@@ -39,4 +39,4 @@ def test_a_series_of_links_makes_no_wire_and_the_branch_current_still_bounds_the
 
 def test_a_link_closes_its_pin_net_and_never_the_fuse() -> None:
     result, fuse = _branch(fr.BUSBAR)
-    assert net_of(result.model, fuse["1"].id) != net_of(result.model, fuse["2"].id)
+    assert net_of(result.model, fuse[1].id) != net_of(result.model, fuse[2].id)

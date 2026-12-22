@@ -15,7 +15,7 @@ MARKER_SLOT = "ref"
 MARKER_FACING = frozendict({"E": "R0", "S": "R90", "W": "MR0", "N": "R270"})
 
 #: The symbol of a marker on a north or south pin: its text reads along the wire (S20 M1-M6).
-MARKER_TURNED = "marker-arrow-turned"
+MARKER_TURNED = "reference-arrow-turned"
 
 #: The turn of `MARKER_TURNED` that points it south or north (it points south at R0).
 MARKER_TURN_FACING = frozendict({"S": "R0", "N": "R180"})

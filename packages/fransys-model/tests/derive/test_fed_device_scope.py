@@ -43,12 +43,12 @@ def _result(tmp_path, *, documented: str = "unit", feeders: int = 1, by_others: 
         (unit,) = units = [d.add(_cabinet, "U1")]
         motor = d.device("M1", "DEMO-MOTOR-4KW", location=field)
         for number, pin in enumerate(("U", "V", "W"), 1):
-            fr.series(unit.out[number], motor.motor[pin], wire=2.5)
+            fr.series(unit.out[number], getattr(motor.motor, pin), wire=2.5)
     else:
         units = [d.add(_feed, f"U{k}") for k in range(1, feeders + 1)]
         switch = d.device("M1", "DEMO-SWITCH-2P", location=field)
         for unit, pin in zip(units, ("1", "2"), strict=True):
-            fr.series(unit.out[1], switch.x1[pin], wire=2.5)
+            fr.series(unit.out[1], getattr(switch.x1, pin), wire=2.5)
     if by_others:
         d.device("M2", "DEMO-MOTOR-4KW", external=True, location=field)
     subjects = {
@@ -164,8 +164,23 @@ def test_an_unprinted_set_names_only_the_items_of_that_set_not_those_of_a_printe
     for k, unit in enumerate(units, 1):
         motor = d.device(f"M{k}", "DEMO-MOTOR-4KW", location=field)
         for number, pin in enumerate(("U", "V", "W"), 1):
-            fr.series(unit.out[number], motor.motor[pin], wire=2.5)
+            fr.series(unit.out[number], getattr(motor.motor, pin), wire=2.5)
     result = built(d, fr.document(PRESET, units[1], cover=cover))
     expect_codes(result, "UNPRINTED_SET")
     (found,) = [f.message for f in check_unprinted_sets(result.model) if "-M1" in f.message]
     assert "-M2" not in found
+
+
+def test_two_documents_of_one_place_name_both_and_the_action(tmp_path) -> None:
+    """The first document of a place prints its sets; the second prints none, so the build says so (R6262)."""
+    d = fr.design("demo_parts", location="PLANT")
+    field = d.location("FIELD", "Field")
+    d.device("M1", "DEMO-MOTOR-4KW", location=field)
+    covers = [tmp_path / f"{name}.md" for name in ("a", "b")]
+    for cover in covers:
+        cover.write_text("# Field\n", encoding="utf-8")
+    result = built(d, *(fr.document(PRESET, field, cover=cover) for cover in covers))
+    (found,) = [f for f in check_unprinted_sets(result.model) if f.code == "DOCUMENT_SUBJECT_TWICE"]
+    assert set(found.subjects) == set(documents(result.model))
+    assert {"documents a, b have one subject", "documents b, a have one subject"} & {found.message[:31]}
+    assert "keep one document per location or unit" in found.message

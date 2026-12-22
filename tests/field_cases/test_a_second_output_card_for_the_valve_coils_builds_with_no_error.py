@@ -51,10 +51,10 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
         dc = d.dc_supply("S", psu)
         x24 = d.terminal_strip("X24", "DEMO-TB-FUSE-2.5", 29, bridged=True)
         x0 = d.terminal_strip("X1", "DEMO-TB-2.5", 29, bridged=True)
-        fr.series(runs[0][6].outer, f1.main["1"], wire=(BU, 2.5))
-        fr.series(f1.main["2"], psu.input["L"], wire=(BU, 2.5))
-        fr.series(nrun[6].outer, f1.main["3"], wire=(BU, 2.5))
-        fr.series(f1.main["4"], psu.input["N"], wire=(BU, 2.5))
+        fr.series(runs[0][6].outer, f1.main[1], wire=(BU, 2.5))
+        fr.series(f1.main[2], psu.input.L, wire=(BU, 2.5))
+        fr.series(nrun[6].outer, f1.main[3], wire=(BU, 2.5))
+        fr.series(f1.main[4], psu.input.N, wire=(BU, 2.5))
         fr.series(dc.plus, x24[1].inner, wire=_W)
     qs, ovs = [], []
     for k in (1, 2):
@@ -65,12 +65,12 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             m = d.device(f"MP{k}", "DEMO-MOTOR-4KW")
             w = d.cable(f"WP{k}", "DEMO-CBL-4G1.5", length_m=10)
             for n, pin in enumerate("UVW", 1):
-                w.core(n, o.main[str(2 * n)], m.motor[pin])
+                w.core(n, o.main[2 * n], getattr(m.motor, pin))
         qs.append(q)
         ovs.append(o)
     with group("FA", "Fan"):
         q = d.device("QF", "DEMO-CTR-3P-NC")
-        fr.series(tuple(r[4].outer for r in runs), f.element, q.main, tuple(m.motor[p] for p in "UVW"), wire=(BU, 2.5))
+        fr.series(tuple(r[4].outer for r in runs), f.element, q.main, tuple(getattr(m.motor, p) for p in "UVW"), wire=(BU, 2.5))
     qs.append(q)
     ovs.append(None)
     for k in (1, 2, 3):
@@ -79,8 +79,8 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             s = d.device(f"SS{k}", "DEMO-PB-NO")
             fe = [x24[17 + 3 * (k - 1) + j].outer for j in range(3)]
             re = [x0[17 + 2 * (k - 1) + j].outer for j in range(2)]
-            fr.series(fe[0], qs[k - 1].coil, sel.co["12"], sel.co["11"], s.sw, re[0], wire=_W)
-            fr.series(s.sw["A"], getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
+            fr.series(fe[0], qs[k - 1].coil, sel.co[12], sel.co[11], s.sw, re[0], wire=_W)
+            fr.series(s.sw.A, getattr(do[0], f"do_{next(do_ch[0])}"), wire=_W)
             fr.series(fe[2], qs[k - 1].aux_nc, getattr(di, f"di_{next(di_ch)}"), wire=_W)
             if ovs[k - 1] is not None:
                 fr.series(x24[19 + 3 * (k - 1)].inner, ovs[k - 1].aux, getattr(di, f"di_{next(di_ch)}"), wire=_W)
@@ -92,8 +92,8 @@ def _skid_body(d: Any, *, hide: bool) -> _Io:  # noqa: PLR0915  one linear repro
             fr.series(getattr(do[1], f"do_{next(do_ch[1])}"), r.coil, zero[k + 1].outer, wire=_W)
     with group("PLC", "Controller"):
         cpu = d.device("A1", "DEMO-PLC-CPU", parent=rack)
-        fr.series(x24[29].inner, cpu.power["24V"], wire=_W)
-        fr.series(cpu.power["0V"], x0[29].inner, wire=_W)
+        fr.series(x24[29].inner, getattr(cpu.power, "24V"), wire=_W)
+        fr.series(getattr(cpu.power, "0V"), x0[29].inner, wire=_W)
     fr.layout.order(*order)
     if hide:
         d.layout.profile(hide_unused_pins=True)
@@ -140,7 +140,11 @@ def test_the_cut_row_fits_its_page_with_unused_pins_hidden(salt: str) -> None:
     assert not codes & {"PAGE_OVERFLOW", "WIDER_THAN_PAGE"}
 
 
-def test_no_reference_marker_hides_another_text_at_any_salt() -> None:
-    """A fed marker never moves, so it is placed before the markers that can: none lands on another's text, with or without hidden pins."""
-    hits = {(salt, hide): sum(f.code == "TEXT_HIDES_TEXT" for f in _found(salt, hide=hide)) for salt in SALTS for hide in (False, True)}
-    assert not {k: n for k, n in hits.items() if n}
+@pytest.mark.parametrize("hide", [False, True])
+@pytest.mark.parametrize("salt", SALTS)
+def test_no_reference_marker_hides_another_text_at_any_salt(salt: str, *, hide: bool) -> None:
+    """A fed marker never moves, so it is placed before the markers that can: none lands on another's text, with or without hidden pins.
+
+    One case per build: a cold worker pays one build (about 2.5 CPU-s) in its body, not all twelve against the per-test cap.
+    """
+    assert sum(f.code == "TEXT_HIDES_TEXT" for f in _found(salt, hide=hide)) == 0

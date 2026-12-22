@@ -27,11 +27,11 @@ def _built():
         for number in (2, 3):
             relay = d.device(f"K{number}", "DEMO-RLY-2CO-24")
             lamp = d.device(f"P{number}", "DEMO-LAMP-24")
-            channel = getattr(module, f"do_{number - 1}")[str(number - 1)]
-            fr.series(channel, relay.coil["A1"], wire=(BU, 0.5))
-            fr.series(relay.co_1["14"], lamp.lamp["1"], wire=(BU, 0.5))
-            fr.series(relay.coil["A2"], rail[2 * number - 3].outer, wire=(BU, 0.5))
-            fr.series(lamp.lamp["2"], rail[2 * number - 2].outer, wire=(BU, 0.5))
+            channel = getattr(module, f"do_{number - 1}")[number - 1]
+            fr.series(channel, relay.coil.A1, wire=(BU, 0.5))
+            fr.series(relay.co_1[14], lamp.lamp[1], wire=(BU, 0.5))
+            fr.series(relay.coil.A2, rail[2 * number - 3].outer, wire=(BU, 0.5))
+            fr.series(lamp.lamp[2], rail[2 * number - 2].outer, wire=(BU, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

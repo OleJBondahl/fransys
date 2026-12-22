@@ -27,7 +27,7 @@ def chain_shape() -> PlacementProblem:
 
 
 def _blocks(prob: PlacementProblem) -> list[Block]:
-    return [b for bl in blocks_of(prob) for b in bl.blocks]
+    return list(blocks_of(prob).blocks)
 
 
 def _held_by(prob: PlacementProblem, sym: str) -> int:
@@ -70,4 +70,4 @@ def test_a_box_held_by_two_blocks_gives_one_no_block_finding_naming_it() -> None
 
 def test_the_assembled_lists_carry_no_no_block_finding_when_every_box_is_held() -> None:
     for prob in (hub_shape(), chain_shape()):
-        assert [f for bl in blocks_of(prob) for f in bl.findings if f.code == "NO_BLOCK"] == []
+        assert [f for f in blocks_of(prob).findings if f.code == "NO_BLOCK"] == []

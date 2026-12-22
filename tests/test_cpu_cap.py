@@ -10,15 +10,19 @@ from _export_signature import is_export
 _CEILINGS = Path(__file__).resolve().parent.parent / "ceilings.toml"
 
 
-def test_a_test_over_the_limit_fails():
+def test_a_test_over_the_limit_fails(monkeypatch):
+    monkeypatch.delenv("FRANSYS_RUNNER_SPEED", raising=False)
     assert "over its cap of 30 s" in over_cap("t.py::a", 30.5, 30, {})
 
 
-def test_a_test_at_the_limit_passes():
+def test_a_test_at_the_limit_passes_also_scaled_by_an_n4s_speed(monkeypatch):
     assert over_cap("t.py::a", 30.0, 30, {}) == ""
+    monkeypatch.setenv("FRANSYS_RUNNER_SPEED", "0.6")
+    assert over_cap("t.py::a", 50.0, 30, {}) == ""
 
 
-def test_a_listed_test_has_its_own_ceiling():
+def test_a_listed_test_has_its_own_ceiling(monkeypatch):
+    monkeypatch.delenv("FRANSYS_RUNNER_SPEED", raising=False)
     assert over_cap("t.py::a", 100.0, 30, {"t.py::a": 120}) == ""
     assert "over its cap of 120 s" in over_cap("t.py::a", 121.0, 30, {"t.py::a": 120})
 

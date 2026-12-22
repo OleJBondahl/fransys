@@ -32,8 +32,8 @@ def _lamp_build() -> fr.BuildResult:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         plus, minus = (d.terminal_strip(name, "DEMO-TB-2.5-TWIN", 4, bridged=True) for name in ("XP", "XN"))
-        fr.series(psu.output["+"], plus[1].inner, wire=(BU, 0.5))
-        fr.series(psu.output["-"], minus[1].inner, wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "+"), plus[1].inner, wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "-"), minus[1].inner, wire=(BU, 0.5))
         for point, tag in enumerate(("H10", "H1", "H2"), start=2):
             lamp = d.device(tag, "DEMO-LAMP-24")
             fr.series(plus[point].inner, lamp["1"], wire=(BU, 0.5))
@@ -48,9 +48,9 @@ def _terminal_build() -> fr.BuildResult:
     prior = strip[12].inner
     for number in (10, 2, 1):
         lamp = d.device(f"P{number}", "DEMO-LAMP-24")
-        fr.series(strip[number].inner, lamp.lamp["1"], wire=("WH", 0.75))
-        fr.series(prior, lamp.lamp["2"], wire=("WH", 0.75))
-        prior = lamp.lamp["2"]
+        fr.series(strip[number].inner, lamp.lamp[1], wire=("WH", 0.75))
+        fr.series(prior, lamp.lamp[2], wire=("WH", 0.75))
+        prior = lamp.lamp[2]
     return _build(d)
 
 

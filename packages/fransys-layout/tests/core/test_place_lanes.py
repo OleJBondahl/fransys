@@ -32,7 +32,6 @@ def dual() -> Sym:
     return Sym(
         "dual",
         None,
-        "",
         LABEL,
         pins,
         (("a",), ("b",)),

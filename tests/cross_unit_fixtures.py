@@ -13,11 +13,11 @@ class Cross(NamedTuple):
 def cross_src(u: fr.Design) -> Cross:
     psu, lamp = u.device("T1", "DEMO-PSU-24"), u.device("H1", "DEMO-LAMP-24")
     x = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("G", 2)
-    u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    u.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     u.dc_supply("S", psu)
     for pole, end in (("+", 1), ("-", 2)):
-        fr.series(psu.output[pole], lamp.lamp[end], wire=("RD", 0.5))
-        fr.series(psu.output[pole], x[end].inner, wire=("RD", 0.5))
+        fr.series(getattr(psu.output, pole), lamp.lamp[end], wire=("RD", 0.5))
+        fr.series(getattr(psu.output, pole), x[end].inner, wire=("RD", 0.5))
     return Cross(x)
 
 

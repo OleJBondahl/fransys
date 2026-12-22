@@ -24,12 +24,12 @@ def _build() -> tuple[fr.Model, Any, Any]:
         block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="block", parent=k1)
         overload = d.device(None, "DEMO-OVERLOAD-A2", name="overload", parent=k1)
     wire = (BU, 0.5)
-    fr.series(feed, k1.coil["A1"], wire=wire)
-    fr.series(k1.coil["A2"], zero, wire=wire)
-    fr.series(feed, block.make["53"], wire=wire)
-    fr.series(block.make["54"], load, wire=wire)
-    fr.series(block.make["53"], block.brk["61"], wire=wire)  # R1266: the feed point takes two conductors
-    fr.series(block.brk["62"], load, wire=wire)
+    fr.series(feed, k1.coil.A1, wire=wire)
+    fr.series(k1.coil.A2, zero, wire=wire)
+    fr.series(feed, block.make[53], wire=wire)
+    fr.series(block.make[54], load, wire=wire)
+    fr.series(block.make[53], block.brk[61], wire=wire)  # R1266: the feed point takes two conductors
+    fr.series(block.brk[62], load, wire=wire)
     return fr.build(d, cabinet_document(_cabinet)).model, block, overload
 
 

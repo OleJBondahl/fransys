@@ -64,18 +64,16 @@ class Tall:
     fans: Sequence[Fan]
 
 
-def _extra(height: Mapping[str, int], blocks: tuple[BlockList, ...]) -> dict[str, int]:
+def _extra(height: Mapping[str, int], blocks: BlockList) -> dict[str, int]:
     """For each column, what its block's row holds beyond the block's tallest column."""
     out: dict[str, int] = {}
-    for b in (b for unit in blocks for b in unit.blocks if b.columns):
+    for b in (b for b in blocks.blocks if b.columns):
         extra = max(0, b.height_est - max(height[c] for c in b.columns))
         out.update(dict.fromkeys(b.columns, extra))
     return out
 
 
-def split_tall(
-    flow: FlowGraph, blocks: tuple[BlockList, ...], problem: PlacementProblem, options: Options
-) -> tuple[FlowGraph, tuple[BlockList, ...], tuple[Ref, ...]]:
+def split_tall(flow: FlowGraph, blocks: BlockList, problem: PlacementProblem, options: Options) -> tuple[FlowGraph, BlockList, tuple[Ref, ...]]:
     """The flow and blocks with every tall or wide column cut into pieces, and the planned references."""
     room = page_room(problem.area, options)
     syms = {s.id: s for s in anchor_folded(problem, options).symbols}
@@ -96,7 +94,7 @@ def split_tall(
     columns = tuple(p for c in flow.columns for p in (folds[c.id].pieces if c.id in folds else (c,)))
     fans = tuple(_rewrite_fan(f, folds) for f in flow.fans)
     links = tuple(replace(x, ends=_moved(x.ends, folds)) for x in flow.cross_links)
-    new_blocks = tuple(_rewrite_blocks(bl, folds, env) for bl in blocks)
+    new_blocks = _rewrite_blocks(blocks, folds, env)
     refs = tuple(r for f in folds.values() for r in (*_tags(f), *f.joints))
     return replace(flow, columns=columns, fans=fans, cross_links=links), new_blocks, refs
 
@@ -287,7 +285,7 @@ def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column
     for side, i in _parted(c, piece_of):
         ends = (c.heads, c.feet)[side]
         root, r = ends[_root(c, ends, i)], _root(c, ends, i)
-        found = [a for f in env.fans for a in (*f.drivers, *f.legs) if a.column == c.id and a.lane == r and a.pin == root.pin]
+        found = [a for f in env.fans for a in f.attached if a.column == c.id and a.lane == r and a.pin == root.pin]
         if root.kind == "fan" and found:
             cell = len(c.lanes[i].cells) - 1 if side else 0
             taps.append((found[0], Attach(c.id, i, cell, _own_pin(c, side, i), found[0].pole, net=found[0].net)))
@@ -342,7 +340,6 @@ def _column_block(b: Block, p: Column) -> Block:
     return Block(
         block_id("column", p.id),
         "column",
-        b.unit,
         (p.id,),
         None,
         None,

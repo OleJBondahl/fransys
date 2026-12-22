@@ -248,7 +248,14 @@ def guard(env: RouteEnv, grid: Occupancy, drawn: Drawn, first: str = "trunk") ->
     trunk_of = {j: i for i, w in enumerate(wires) if w.kind == "trunk" for j in _taps(drawn, w)[0]}
     handed = {i: t for i in dict.fromkeys(trunk_of.get(s, s) for s in still) if (t := _hand(env, drawn, i))}
     gone = {j for t in handed.values() for j in t.taps}
-    warned = tuple(_warn(env, wires[i], net_of_key(wires[i].net)) for i in still if trunk_of.get(i, i) not in handed)
+    for i in (*handed, *gone):
+        for w in kept[i]:
+            grid.unmark_wire(net_of_key(w.net), w.points)
+    warned = tuple(
+        _warn(env, wires[i], net_of_key(wires[i].net))
+        for i in still
+        if trunk_of.get(i, i) not in handed and _meets(env, grid, kept[i][0], net_of_key(wires[i].net), hard)
+    )
     return replace(
         drawn,
         wires=tuple(w for i in range(len(wires)) if i not in gone for w in (handed[i].wires if i in handed else kept[i])),

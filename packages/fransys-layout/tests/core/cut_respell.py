@@ -27,7 +27,7 @@ def spelling(ids: set[str], form: str) -> Maps:
     return {i: form.format(n) for n, i in enumerate(sorted(ids, key=natural_key), 1)}
 
 
-def id_sets(prob: PlacementProblem, flow: FlowGraph, lists: tuple[BlockList, ...]) -> dict[str, set[str]]:
+def id_sets(prob: PlacementProblem, flow: FlowGraph, lists: BlockList) -> dict[str, set[str]]:
     """The ids of the input, by kind."""
     return {
         "sym": {s.id for s in prob.symbols},
@@ -35,7 +35,7 @@ def id_sets(prob: PlacementProblem, flow: FlowGraph, lists: tuple[BlockList, ...
         "group": {s.group for s in prob.symbols if s.group} | {g for h in (prob.hints.group_order,) for g in h},
         "col": {c.id for c in flow.columns},
         "fan": {f.id for f in flow.fans},
-        "block": {b.id for bl in lists for b in bl.blocks},
+        "block": {b.id for b in lists.blocks},
     }
 
 
@@ -111,7 +111,7 @@ def respell_flow(flow: FlowGraph, m: Maps) -> FlowGraph:
     )
 
 
-def respell_blocks(lists: tuple[BlockList, ...], m: Maps) -> tuple[BlockList, ...]:
+def respell_blocks(lists: BlockList, m: Maps) -> BlockList:
     def block(b: Block) -> Block:
         return replace(
             b,
@@ -122,7 +122,7 @@ def respell_blocks(lists: tuple[BlockList, ...], m: Maps) -> tuple[BlockList, ..
             group=m[b.group] if b.group else None,
         )
 
-    return tuple(replace(bl, blocks=tuple(block(b) for b in bl.blocks)) for bl in lists)
+    return replace(lists, blocks=tuple(block(b) for b in lists.blocks))
 
 
 def back_of(m: Maps) -> Callable[[str | None], str | None]:

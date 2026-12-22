@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 import fransys_parts
+import pytest
 from fransys import _exports as export_files
 from fransys_overview import html
 from fransys_overview._app import APP_JS
@@ -125,10 +126,12 @@ def test_write_without_releases_or_a_stored_release_passes_no_diff(monkeypatch: 
     assert _written_changes(monkeypatch, tmp_path, releases=tmp_path / "none")[0] is None
 
 
-def test_write_passes_the_diff_since_the_previous_release(monkeypatch: Any, tmp_path: Path) -> None:
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("version", [pytest.param("1.0", marks=pytest.mark.rule("RELEASE-CHANGES"), id="RELEASE-CHANGES")])
+def test_write_passes_the_diff_since_the_previous_release(monkeypatch: Any, tmp_path: Path, version) -> None:
     """Breaks if `write` ignores `releases=` or diffs against the wrong release."""
     previous = dataclasses.replace(_previous(), unit=dataclasses.replace(listing(_laid()[0], None).unit, revision=0))
-    _store(tmp_path / "rel", "1.0", previous)
+    _store(tmp_path / "rel", version, previous)
     passed, now = _written_changes(monkeypatch, tmp_path, releases=tmp_path / "rel")
     assert passed == diff(previous, now)
     assert any(c.change == "removed" and c.subject == _GHOST for c in passed.changes)

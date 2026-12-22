@@ -24,9 +24,9 @@ class _Io(NamedTuple):
 def _box(u: fr.Design) -> _Io:
     lamp = u.device("P1", "DEMO-LAMP-24")
     sig = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("SIG", 1)
-    fr.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
+    fr.series(sig[1].inner, lamp.lamp[1], wire=("WH", 0.75))
     ret = u.terminal_strip("X2", "DEMO-TB-2.5", 1)
-    fr.series(ret[1].inner, lamp.lamp["2"], wire=("WH", 0.75))
+    fr.series(ret[1].inner, lamp.lamp[2], wire=("WH", 0.75))
     return _Io(sig[1])
 
 
@@ -35,16 +35,16 @@ def build_room(tmp_path: Path, *, beyond: bool = False) -> fr.BuildResult:
     room = d.location("R", "Room")
     box = d.add(_box, "U1", location=room)
     lamp = d.device("H1", "DEMO-LAMP-24", location=room)
-    fr.series(box.out.outer, lamp.lamp["1"], wire=("WH", 0.75))
+    fr.series(box.out.outer, lamp.lamp[1], wire=("WH", 0.75))
     x9 = d.terminal_strip("X9", "DEMO-TB-2.5", 2, location=room)
-    fr.series(x9[1].inner, lamp.lamp["2"], wire=("WH", 0.75))
+    fr.series(x9[1].inner, lamp.lamp[2], wire=("WH", 0.75))
     extra = [unit_document("demo-core-box")]
     if beyond:  # a net with one end in another room: the set cuts it (the box's net is whole there, through the terminal replica)
         room2 = d.location("R2", "Room 2")
         extra.append(cabinet_document(room2))
         far = d.device("H2", "DEMO-LAMP-24", location=room2)
-        fr.series(lamp.lamp["2"], far.lamp["1"], wire=("WH", 0.75))
-        fr.series(x9[2].inner, far.lamp["2"], wire=("WH", 0.75))
+        fr.series(lamp.lamp[2], far.lamp[1], wire=("WH", 0.75))
+        fr.series(x9[2].inner, far.lamp[2], wire=("WH", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     return fr.build(d, fr.document(preset, room, cover=tmp_path / "r.md"), *extra)

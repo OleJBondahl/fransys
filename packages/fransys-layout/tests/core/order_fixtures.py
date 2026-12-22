@@ -53,7 +53,6 @@ def block(
     return Block(
         "b",
         kind,
-        "u",
         tuple(cols),
         "=U1" if kind == "box" else None,
         fan_id,

@@ -68,7 +68,7 @@ REGISTER: tuple[Build, ...] = (
     Build("rail text: one supply-named PLC page", ("tests.test_corpus_drawing_invariants", "_rail_text_build")),
     Build("rank invariance: solved per case", ("tests.test_rule_rank_invariance", "_solved")),
     Build("rank invariance: id-renamed salts", ("tests.test_rule_rank_invariance", "_salted")),
-    Build("no wires meet: routed per case", ("tests.test_no_wires_meet", "_routed")),
+    Build("no wires meet: routed per case", ("packages.fransys-model.tests.derive.test_no_wires_meet", "_routed")),
 )
 ASKS: list[Ask] = []  # this process's asks; each is also a line of the store directory's `register.jsonl` when a store stands
 patch_key.install()

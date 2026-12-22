@@ -131,6 +131,8 @@ def _attach_key(net: str, ends: tuple[NetEnd, ...], env: FanEnv) -> tuple[str, i
     _lane_through(net, ends, env)
     end = next(e for e in ends if e.site != "boxpin")
     hit = env.slot.get((end.elem or "", env.elems[end.elem or ""].n_pin or "" if end.site == "through" else end.pin.pin))
+    if hit is not None and end.site == "through":  # each face of a terminal has the side of its own pin (R6422)
+        return (hit[0].column, hit[0].index, "head" if end.pin.pin == env.elems[end.elem or ""].n_pin else "foot")
     return None if hit is None else (hit[0].column, hit[0].index, hit[1])
 
 
@@ -180,7 +182,7 @@ def _facing(ends: Sequence[NetEnd], elems: Mapping[str, Elem]) -> dict[str, str]
 
 def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> bool:
     """Deal one net into its fan with its lane index (a bundle shares a fan); False: cross-link."""
-    own = {id(e) for e, _ in own_wired(ends)}  # an own-wired end is joined to its mate, never a trunk attachment
+    own = {id(e): e.pin for e, _ in own_wired(ends)}  # an own-wired end is joined to its mate, never a trunk attachment
     drivers, legs, throughs, is_cross = classify(tuple(e for e in ends if id(e) not in own), env.slot, env.syms)
     bundle = env.bundle_of.get(net)
     # R499: the one cut end of a bundled net is a lane of its bundle's fan
@@ -188,7 +190,7 @@ def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> b
     if is_cross or len(drivers) + len(legs) + len(throughs) < (1 if alone else MIN_ATTS):
         return False
     key = bundle.id if bundle else net
-    one = FanDraft(f"f:{key}", [net], drivers, legs)
+    one = FanDraft(f"f:{key}", [net], drivers, legs, tied={e.pin for e in ends if len({p.sym for p in e.far.difference(own.values())}) > 1})
     rest = _stand_hubs(one, ends, env)
     env.lanes.extend(deal(one, rest, env.elems, "c:", env.apart))
     turn_foot_hub(one, _facing(ends, env.elems), env.flip_turn)

@@ -45,7 +45,7 @@ def test_the_marker_box_is_measured_at_all_eight_orientations() -> None:
     assert views["R90"] != views["R0"]
 
 
-@pytest.mark.parametrize("key", ["marker-arrow", "marker-arrow-turned", "marker-box"])
+@pytest.mark.parametrize("key", ["reference-arrow", "reference-arrow-turned", "reference-box"])
 def test_each_marker_symbol_has_a_keepout_box_at_every_orientation(key) -> None:
     views = marker_views(library_symbol(LIBRARY, key), LIBRARY)
     assert len(views) == 8

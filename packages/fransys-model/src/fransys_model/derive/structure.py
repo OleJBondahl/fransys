@@ -4,7 +4,7 @@
 `enclosing_boards` (decision model-0040), are re-exported from `derive.facts.units`, their home.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
@@ -41,7 +41,7 @@ from .indexes import build_indexes
 from .lookups import board_set, descendants, effective_placement, net_name, require
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
-from .rows import BoardNetlist, ExtUsage, NetlistNode, NetlistPart
+from .rows import BoardNetlist, NetlistNode, NetlistPart
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -54,7 +54,6 @@ __all__ = [
     "boards",
     "boundary",
     "enclosing_boards",
-    "ext_usage",
     "is_sole_unit_root",
     "items_at",
     "schematic_functions",
@@ -251,26 +250,3 @@ def items_at(model: Model, node: Id[AspectNode]) -> tuple[Id[Item], ...]:
     direct = {placement.item for placement in placements(model).values() if placement.node in below}
     inherited = {item_id for item_id in items(model) if item_id not in direct and effective_placement(model, item_id, target.aspect) in below}
     return tuple(item_id for item_id in items(model) if item_id in direct or item_id in inherited)
-
-
-def ext_usage(model: Model) -> tuple[ExtUsage, ...]:
-    """One `ExtUsage` per `(record kind, top-level ext key)` over every namespace.
-
-    `subjects` are the record ids in id order, `count` their number, sorted by `(kind, key)`;
-    nested keys inside an `ext` value are not walked. It keeps `ext` a tracked escape hatch
-    rather than a silent second schema (design/kernel-records.md 5.3).
-
-    Args:
-        model: The model to read.
-
-    Returns:
-        One `ExtUsage` per `(record kind, top-level ext key)` found, sorted.
-    """
-    found: dict[tuple[str, str], list[Id[Any]]] = {}
-    for kind, table in model.tables.items():
-        for record in table.values():
-            for key in record.ext:
-                found.setdefault((kind, key), []).append(record.id)
-    return tuple(
-        ExtUsage(kind=kind, key=key, count=len(subjects), subjects=tuple(sorted(subjects))) for (kind, key), subjects in sorted(found.items())
-    )

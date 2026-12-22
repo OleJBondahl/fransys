@@ -7,6 +7,7 @@ Ruling (a), 2026-09-24: a unit's `terminals.csv`, `connectors.csv` and
 import csv
 import importlib.util
 import io
+import runpy
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -16,6 +17,7 @@ import pytest
 from _pdf_lists import terminal_list_page
 from fransys._exports import _Export, _exports
 from fransys_pdf._lists import (
+    document_core_rows,
     terminal_rows_for,
     wire_rows_for,
 )
@@ -23,9 +25,10 @@ from fransys_render import bridge_pieces
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_model.derive import cell_text
+from fransys_model.derive import cell_text, document_row
 from fransys_model.kernel import make_id
 from fransys_model.vocab import ConductorKind, DocumentPreset, Mate
+from fransys_model.vocab.tables import documents
 
 # `--import-mode=importlib` (root pyproject.toml) never puts a test directory on `sys.path`, and
 # ty cannot resolve a `sys.path` insert; `fransys_pdf`'s own hand-built model helpers are
@@ -37,6 +40,7 @@ assert _build_spec.loader is not None
 _build = importlib.util.module_from_spec(_build_spec)
 sys.modules["_pdf_tests_build"] = _build
 _build_spec.loader.exec_module(_build)
+_cores = runpy.run_path(str(Path(__file__).resolve().parent.parent / "packages" / "fransys" / "tests" / "test_cores_csv.py"))
 bridged_terminal = _build.bridged_terminal
 conductor = _build.conductor
 connector = _build.connector
@@ -161,3 +165,17 @@ def test_a_units_wire_label_csv_equals_the_pdf_wire_label_list_row_for_row(built
     pdf_cells = [(r.from_, r.to, r.ends) for r in wire_rows_for(m, doc)]
     assert csv_cells == pdf_cells
     assert ("+EXT-M1:U1", "+C1-X3:T:1", "-M1:U1 -X3:T:1") in csv_cells  # lower designation first (OL-7, R4302; supersedes V8 terminal-first)
+
+
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("designs", [pytest.param((_cores["_worked"], _cores["_paired"]), marks=pytest.mark.rule("CORE-LIST"), id="CORE-LIST")])
+def test_the_cores_csv_equals_the_pdf_core_list_row_for_row(designs, tmp_path):
+    """The core list prints the rows of `cores.csv`. Can-fail: a page that drops the spare branch loses its rows."""
+    (tmp_path / "cover.md").write_text("# System\n", encoding="utf-8")
+    for design in designs:
+        result = design(tmp_path / "cover.md")
+        (record,) = [document_row(result.model, i) for i, d in documents(result.model).items() if d.preset is DocumentPreset.SYSTEM]
+        page_rows = [(r.cable, str(r.core), r.colour, r.pair, r.end_a, r.end_b, r.note) for r in document_core_rows(result.model, record)]
+        csv_rows = [tuple(r.values()) for r in _read({p.name: p.read_bytes() for p in fr.write(result, tmp_path)}, "cores.csv")]
+        assert page_rows == csv_rows
+        assert any(r[6] == "spare" for r in page_rows)

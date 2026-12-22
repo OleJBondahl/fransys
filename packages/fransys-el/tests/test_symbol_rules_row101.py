@@ -24,25 +24,33 @@ def test_part_file_choice_beats_kind_choice() -> None:
     assert kit[sw.sw.id].key == "make-contact"
 
 
-def test_rest_and_push_draw_push_button_break() -> None:
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize(
+    ("part", "name", "key"),
+    [
+        pytest.param("DEMO-PB-NC", "sw", "push-button-break", marks=pytest.mark.rule("SWITCH-OPERATOR-SYMBOLS"), id="SWITCH-OPERATOR-SYMBOLS"),
+        ("DEMO-PB-NO", "sw", "push-button"),
+        ("DEMO-ESTOP-STATION", "state", "make-contact"),
+    ],
+)
+def test_rest_and_push_draw_push_button_break(part, name, key) -> None:
     d = fr.design("demo_parts")
-    pb = d.device("S1", "DEMO-PB-NO")
-    pc = d.device("S2", "DEMO-PB-NC")
-    kit = symbol_kit(built(d).model, LIBRARY)
-    assert kit[pc.sw.id].key == "push-button-break"
-    assert kit[pb.sw.id].key == "push-button"
+    button = d.device("S1", part)
+    assert symbol_kit(built(d).model, LIBRARY)[getattr(button, name).id].key == key
 
 
-def test_s4_every_connector_gender_has_a_live_row() -> None:
+_CONTACTS = {None: "contact", "genderless": "contact", "male": "contact-male", "female": "contact-female"}
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize(
+    "gender",
+    [pytest.param(None, marks=pytest.mark.rule("CONNECTOR-GENDER-SYMBOLS"), id="CONNECTOR-GENDER-SYMBOLS"), *(g.name.lower() for g in Gender)],
+)
+def test_s4_every_connector_gender_has_a_live_row(gender) -> None:
     """S4: each connector gender, and none, has a live row; the rows give the three contacts."""
-    genders = [None, *(g.name.lower() for g in Gender)]
-    assert {"male", "female"} <= set(genders)
-    symbols = set()
-    for gender in genders:
-        row = default_row(Facts("connector", None, None, gender, None))
-        assert row is not None
-        symbols.add(row.symbol)
-    assert symbols == {"contact", "contact-male", "contact-female"}
+    assert {"male", "female"} <= {g.name.lower() for g in Gender}
+    assert getattr(default_row(Facts("connector", None, None, gender, None)), "symbol", None) == _CONTACTS[gender]
 
 
 def test_s2_two_choices_at_one_specificity_refuse() -> None:

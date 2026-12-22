@@ -68,3 +68,10 @@ def test_the_selector_build_shows_no_shorted_nets(built) -> None:
 
 def test_the_selector_build_shows_no_wire_meets_net(built) -> None:
     assert "WIRE_MEETS_NODE" not in {f.code for f in built.findings}
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize("case", [pytest.param(test_the_selector_is_drawn_turned_with_its_commons_toward_the_load, id="M1/changeover-selector")])
+def test_symbol_law(built, case) -> None:
+    """Class test of M1: a changeover whose throws state side = "line" is drawn turned, its commons toward the load."""
+    case(built)

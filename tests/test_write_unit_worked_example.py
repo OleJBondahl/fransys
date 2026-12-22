@@ -373,7 +373,7 @@ def test_write_by_name_of_a_unit_placed_once_keeps_reference_and_its_placed_pdf(
     grp = d.group("FLD", "Field wiring")
     wire_field_to_motor(d, field, fld=fld, grp=grp, motor_tag="M1")
     switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=grp)
-    wire_field_to_switch(d, field[1], switch.fn("x1")["1"], cable_tag="WM1S")
+    wire_field_to_switch(d, field[1], switch.fn("x1")[1], cable_tag="WM1S")
     draft = d.draft()
     cabinet = _unit_id(fr.build(parts, draft).model, name="demo-pump-cabinet", prefix="pump1")
     document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=_cover(tmp_path, "cover.md", "# Cabinet\n"))

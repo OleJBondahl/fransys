@@ -48,12 +48,12 @@ A fuse or a breaker feeds a branch. It does not source one. An agent that sees a
 
 ```text title="wrong: a breaker pin as the supply"
 q0 = d.device("Q0", "DEMO-MCB-3P")
-d.ac_supply("230V", 230, q0.element["1"])
+d.ac_supply("230V", 230, q0.element[1])
 ```
 
 The call raises: `a fused branch is not a supply`. Declare the supply on the source, here the terminals that feed `Q0`, and start the branch as a second series from the common feed.
 
-A load wired to a supply pole with nothing wired to the return builds, and the build reports `FUNCTION_HALF_CONNECTED` (ERROR). End every series on the supply's other pole: `fr.series(dc.plus, h1.lamp, dc.minus, wire=(BU, 0.75))`.
+A load wired to a supply pole with nothing wired to the return builds and draws the load open at its return. End every series on the supply's other pole: `fr.series(dc.plus, h1.lamp, dc.minus, wire=(BU, 0.75))`.
 
 ## Related
 

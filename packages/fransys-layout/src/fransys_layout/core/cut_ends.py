@@ -3,7 +3,7 @@
 `ref_pins` lists the pins a fan or net names by lane, each with its position in the unit's
 sequence. Both ends of a reference name pins of one lane (R544): the first lane, in the fan's
 `nets` order, with a pin on each page the fan has pins on. An end names the pin of that lane on
-its page nearest the end's own position, ties by `natural_key`; a page with none names no pin.
+its page nearest the end's own position, ties by its symbol's rank, then by pin name; a page with none names no pin.
 """
 
 from __future__ import annotations
@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 Placed = tuple[tuple[int, "PinRef"], ...]
 Lanes = tuple[Placed, ...]
+#: Each position's page and row in the plan, and each symbol's rank (`order.sym_ranks`).
+Maps = tuple["Mapping[int, int]", "Mapping[int, int]", "Mapping[str, int]"]
 
 
 class ReferenceLaneError(CoreError):
@@ -37,12 +39,12 @@ class ReferenceLaneError(CoreError):
 
 def _placed(ends: Sequence[Attach], pos: Mapping[str, int]) -> Placed:
     """The pins of `ends` that stand in this unit's sequence, as the cut's span counts them."""
-    return tuple((pos[n], a.pin) for a in ends if (n := a.column or a.pin.sym) in pos)
+    return tuple((pos[n], a.pin) for a in ends if (n := a.node) in pos)
 
 
 def _lanes(fan: Fan, pos: Mapping[str, int]) -> Lanes:
     """The placed pins of each net of the fan, in the order of `fan.nets`."""
-    ends = (*fan.drivers, *fan.legs)
+    ends = fan.attached
     return tuple(_placed([a for a in ends if a.net == net], pos) for net in fan.nets)
 
 
@@ -70,18 +72,19 @@ def rows_of(plan: Plan) -> dict[int, int]:
     return {q: bisect_right(row_starts(state), q) for first, last, state in plan for q in range(first, last + 1)}
 
 
-def end_at(at: int, column: str, placed: Placed, page_of: Mapping[int, int], row_of: Mapping[int, int]) -> RefEnd:
+def end_at(at: int, column: str, placed: Placed, maps: Maps) -> RefEnd:
     """The end of a reference at position `at`, whose column is `column`."""
+    page_of, row_of, ranks = maps
     page = page_of[at]
-    near = [(abs(i - at), natural_key(p.sym), natural_key(p.pin), p) for i, p in placed if page_of[i] == page]
+    near = [(abs(i - at), ranks[p.sym], natural_key(p.pin), p) for i, p in placed if page_of[i] == page]
     pin = min(near, key=lambda n: n[:3])[3] if near else None
     return RefEnd(page, column, pin, row_of[at])
 
 
-def _near(ln: Placed, at: int, column: str, cut: int, maps: tuple[Mapping[int, int], Mapping[int, int]]) -> RefEnd:
+def _near(ln: Placed, at: int, column: str, cut: int, maps: Maps) -> RefEnd:
     """The end at `at` on lane `ln`: its pin on `at`'s page and side of the cut, else a pass-through lane's nearest pin on the page (BUNDLE-ARROW)."""
     on_side = tuple(x for x in ln if _same_side(x[0], at, cut) and maps[0][x[0]] == maps[0][at])
-    return end_at(at, column, on_side or ln, *maps)
+    return end_at(at, column, on_side or ln, maps)
 
 
 def _same_side(i: int, at: int, cut: int) -> bool:
@@ -103,15 +106,14 @@ def lane_ends(
     name: str,
     lanes: Lanes,
     ats: Sequence[tuple[int, str]],
-    page_of: Mapping[int, int],
-    row_of: Mapping[int, int],
+    maps: Maps,
 ) -> tuple[RefEnd, ...]:
     """The two ends of a reference of `name`, both on one crossing lane.
 
     A cut that no lane crosses has no ends: the arrow is not planned (R547). A page where no
     crossing lane has a pin names none. Crossing lanes that split the ends raise (R545).
     """
-    cut = ats[0][0]
+    cut, page_of = ats[0][0], maps[0]
     crossing = [ln for ln in lanes if ln and min(i for i, _ in ln) <= cut < max(i for i, _ in ln)]
     if not crossing:
         return ()
@@ -124,7 +126,6 @@ def lane_ends(
             "with a pin on each"
         )
         raise ReferenceLaneError(msg)
-    maps = (page_of, row_of)
     runs = [ln for ln in crossing if ln is not lane and all(_runs(ln, q, cut, page_of) for q in needed)]
     return tuple(bundled(_near(lane, q, c, cut, maps), [p for ln in runs if q in needed and (p := _near(ln, q, c, cut, maps).pin)]) for q, c in ats)
 

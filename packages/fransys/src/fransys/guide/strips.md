@@ -72,8 +72,8 @@ d = fr.design("demo_parts")
 psu = d.device("G1", "DEMO-PSU-24")
 feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
 back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-fr.series(back, psu.output["-"], wire=(BU, 0.75))
+fr.series(getattr(psu.output, "+"), feed, wire=(BU, 0.75))
+fr.series(back, getattr(psu.output, "-"), wire=(BU, 0.75))
 d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
 for tag in ("H1", "H2", "H3"):
     fr.series(feed, d.device(tag, "DEMO-LAMP-24").lamp, back, wire=(BU, 0.75))
@@ -107,7 +107,7 @@ An agent that sees the graph of a net wires every load to the same supply pin. T
 ```text title="wrong: one pin takes every load"
 for tag in ("H1", "H2", "H3"):
     lamp = d.device(tag, "DEMO-LAMP-24").lamp
-    fr.series(psu.output["+"], lamp, psu.output["-"], wire=(BU, 0.75))
+    fr.series(getattr(psu.output, "+"), lamp, getattr(psu.output, "-"), wire=(BU, 0.75))
 ```
 
 Bridge a run instead and give each load its own terminal, as the growing bridged run above does: `fr.series(feed, lamp, back, wire=(BU, 0.75))`.

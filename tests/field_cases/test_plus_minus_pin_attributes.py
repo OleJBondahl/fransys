@@ -24,8 +24,8 @@ def test_the_generated_module_declares_the_names() -> None:
 
 def test_an_underscore_pin_attribute_gives_the_pin_of_the_brackets() -> None:
     _, cell = _cell()
-    assert cell.cell._plus == cell.cell["+"]
-    assert cell.cell._minus == cell.cell["-"]
+    assert cell.cell._plus == getattr(cell.cell, "+")
+    assert cell.cell._minus == getattr(cell.cell, "-")
     assert cell._plus == cell["+"]
 
 

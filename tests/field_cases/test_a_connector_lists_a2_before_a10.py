@@ -15,7 +15,7 @@ def built() -> tuple[fr.BuildResult, object]:
     j2 = d.device("X2", "DEMO-CONN-2P-LETTERED")
     cable = d.cable("W1", "DEMO-CBL-4G1.5", name="cable")
     for core, pin in enumerate(_PIN_ORDER, start=1):
-        cable.core(core, j1.x1[pin], j2.x1[pin])
+        cable.core(core, getattr(j1.x1, pin), getattr(j2.x1, pin))
     return fr.build(d), j1
 
 

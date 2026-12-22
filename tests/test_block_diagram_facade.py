@@ -26,7 +26,7 @@ def _design(leaves: int):
     for n in range(1, leaves + 1):
         hub = hubs[(n - 1) // 2 * 2 + 1]  # leaves 1,2 -> M91; 3,4 -> M93; ...
         leaf = d.item("DEMO-MOTOR-4KW", designation=f"M{n}", at=loc, group=grp)
-        d.cable("DEMO-CBL-4G1.5", designation=f"W{n}").core(1, hub["U"], leaf["U"])
+        d.cable("DEMO-CBL-4G1.5", designation=f"W{n}").core(1, hub.U, leaf.U)
     return parts, d.draft(), loc
 
 

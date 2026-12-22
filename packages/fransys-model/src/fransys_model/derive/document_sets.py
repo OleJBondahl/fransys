@@ -8,6 +8,8 @@ marked `from_release` (`printed_by_release`: its release prints it). A unit set 
 takes the root's document (SYSTEM-UNIT-SETS). A set in a documented unit never takes a place document.
 """
 
+from typing import cast
+
 from fransys_model.layout import DrawingSet, layout_of
 from fransys_model.vocab.enums import PageKind
 from fransys_model.vocab.tables import documents, units
@@ -22,7 +24,16 @@ from .lookups import unit_chain
 from .memo import Memo
 from .page_presets import document_page_kinds
 
-__all__ = ["printed_by_release", "printing_document", "set_context", "set_location", "set_printers", "set_unit", "unit_has_printer"]
+__all__ = [
+    "printed_by_release",
+    "printing_document",
+    "set_context",
+    "set_location",
+    "set_printers",
+    "set_unit",
+    "subjects_claimed_twice",
+    "unit_has_printer",
+]
 
 
 def set_unit(drawing_set: DrawingSet) -> Id[Unit] | None:
@@ -52,22 +63,44 @@ def set_location(model: Model, drawing_set: DrawingSet) -> Id[AspectNode] | None
     return unit_location(model, unit) if unit is not None and drawing_set.location is None else drawing_set.location
 
 
+type _Subject = tuple[bool, Id[AspectNode] | Id[Unit] | None]
+
+
+def _claims(model: Model) -> dict[_Subject, list[Id[Document]]]:
+    """The documents of each subject in table order: a location (`True`), else a unit, else the root (unit `None`).
+
+    The root's document is one with no subject at all whose pages hold a SCHEMATIC.
+    """
+    found: dict[_Subject, list[Id[Document]]] = {}
+    for document in documents(model).values():
+        if document.location is not None:
+            subject: _Subject = (True, document.location)
+        elif (unit := record_unit(model, document)) is not None:
+            subject = (False, unit)
+        elif PageKind.SCHEMATIC in document_page_kinds(model, document.id):
+            subject = (False, None)
+        else:
+            continue
+        found.setdefault(subject, []).append(document.id)
+    return found
+
+
+def subjects_claimed_twice(model: Model) -> tuple[tuple[Id[Document], ...], ...]:
+    """The documents of each subject that more than one document claims; the first prints its sets, the rest none."""
+    return tuple(tuple(claimed) for claimed in _claims(model).values() if len(claimed) > 1)
+
+
 def _subjects(
     model: Model,
 ) -> tuple[dict[Id[Unit] | None, Id[Document]], dict[Id[AspectNode], Id[Document]]]:
-    """The first document of each unit and of each location (a location document wins).
-
-    The `None` key of the unit map is the design root's document: the first with no subject at all.
-    """
+    """The first document of each unit and of each location; the `None` unit key is the design root's."""
     by_unit: dict[Id[Unit] | None, Id[Document]] = {}
     by_location: dict[Id[AspectNode], Id[Document]] = {}
-    for document in documents(model).values():
-        if document.location is not None:
-            by_location.setdefault(document.location, document.id)
-        elif (unit := record_unit(model, document)) is not None:
-            by_unit.setdefault(unit, document.id)
-        elif PageKind.SCHEMATIC in document_page_kinds(model, document.id):
-            by_unit.setdefault(None, document.id)
+    for (is_location, subject), claimed in _claims(model).items():
+        if is_location:
+            by_location[cast("Id[AspectNode]", subject)] = claimed[0]
+        else:
+            by_unit[cast("Id[Unit] | None", subject)] = claimed[0]
     return by_unit, by_location
 
 

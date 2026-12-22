@@ -128,7 +128,7 @@ def cut_nets(columns: Sequence[Column], fans: Sequence[Fan], net_of: Mapping[Pin
 
 
 def _ends_of(fan: Fan, net: str) -> tuple[Attach, ...]:
-    return tuple(dict.fromkeys(a for a in (*fan.drivers, *fan.legs) if a.net == net))
+    return tuple(dict.fromkeys(a for a in fan.attached if a.net == net))
 
 
 def _split_fan(fan: Fan, cuts: AbstractSet[str]) -> tuple[Fan | None, dict[str, tuple[Attach, ...]]]:

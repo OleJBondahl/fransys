@@ -3,6 +3,7 @@
 Only the call phase is charged, so a shared build in a fixture is not (R4990). A test above the limit is listed in `[test_cpu]`
 (`path::function`, every parameter of it) at a ceiling that only falls."""
 
+import os
 import time
 import tomllib
 from pathlib import Path
@@ -22,6 +23,7 @@ def cap_for(key: str, limit: int, listed: dict[str, int]) -> int:
 def over_cap(key: str, cpu: float, limit: int, listed: dict[str, int]) -> str:
     """The failure message when `cpu` passes the cap of `key`, else the empty string."""
     cap = cap_for(key, limit, listed)
+    cpu *= float(os.environ.get("FRANSYS_RUNNER_SPEED", "1.0"))  # a slower family's CPU-s count in C4A seconds (R6184)
     return f"{key} used {cpu:.1f} CPU-s in its body, over its cap of {cap} s: share its build in a fixture, or cut the case" if cpu > cap else ""
 
 

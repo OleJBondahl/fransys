@@ -7,6 +7,7 @@ last. One free-channel queue per (unit, signal type), the order inside each queu
 import dataclasses
 from typing import TYPE_CHECKING
 
+import pytest
 from plant import Plant
 
 from fransys_model.checks.plc import check_plc, check_plc_wiring
@@ -178,28 +179,22 @@ def test_a_unit_short_of_its_own_channels_is_unservable_however_free_another_uni
     assert devices[2] not in _bound(model)
 
 
-def test_a_top_level_request_binds_only_to_a_top_level_rack() -> None:
-    """The unit rack `rack-a1` sorts first, but the top-level request takes `rack-t9`'s channel."""
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize(
+    ("top_racks", "codes"),
+    [pytest.param(1, [], marks=pytest.mark.rule("PLC-ALLOCATION"), id="PLC-ALLOCATION"), (0, [PLC_REQUEST_UNSERVABLE])],
+)
+def test_a_top_level_request_binds_only_to_a_top_level_rack(top_racks: int, codes: list[str]) -> None:
+    """The unit rack `rack-a1` sorts first, but a top-level request takes only a top-level channel."""
     plant = Plant()
     unit_a = plant.unit("unit-a", name="unit A")
     _site(plant, Site("rack-a1", "mod-u", "A1", 1, unit_a))
-    (top_channel,) = _site(plant, Site("rack-t9", "mod-t", "A9", 1))
+    channels = [c for _ in range(top_racks) for c in _site(plant, Site("rack-t9", "mod-t", "A9", 1))]
     top = _device(plant, "dev-top", None)
     model, findings = allocate_plc(plant.model())
-    assert findings == ()
-    assert _bound(model) == {top: top_channel}
-
-
-def test_a_top_level_request_with_only_a_unit_rack_declared_is_unservable() -> None:
-    """A unit's channels are not the top level's: one ERROR, no binding."""
-    plant = Plant()
-    unit_a = plant.unit("unit-a", name="unit A")
-    _site(plant, Site("rack-a1", "mod-u", "A1", 1, unit_a))
-    top = _device(plant, "dev-top", None)
-    model, (finding,) = allocate_plc(plant.model())
-    assert _bound(model) == {}
-    assert finding.code == PLC_REQUEST_UNSERVABLE
-    assert top in finding.subjects
+    assert [f.code for f in findings] == codes
+    assert _bound(model) == ({top: channels[0]} if channels else {})
+    assert all(top in finding.subjects for finding in findings)
 
 
 def test_units_each_with_exactly_enough_channels_are_all_served_in_key_order() -> None:

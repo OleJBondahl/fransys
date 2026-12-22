@@ -72,8 +72,6 @@ class Cut:
     """Measured.rows: a window to the (need width, band height) placement gave it: `row_size` reads it before any estimate."""
     widths: Mapping[str, int] = field(default_factory=dict)
     """`block_widths`: a fan or column block's id to its row width, which `wraps` reads."""
-    kept: frozenset[str] = frozenset()
-    """`Hints.keep_together`: the together keys that are groups, whose split over pages is KEEP_TOGETHER_SPLIT, not OUTLINE_SPLIT."""
     prices: Prices = field(init=False, repr=False, compare=False)
     loose: tuple[bool, ...] = field(init=False, repr=False, compare=False)  # `loose_runs`
 
@@ -257,7 +255,7 @@ def _best_state(states: Mapping[int, RowState], cut: Cut, *, last: bool) -> tupl
     chosen: tuple[Cost, RowState] | None = None
     for st in states.values():
         thin = int(fill(st, cut) < cut.options.min_fill and not last)
-        cost = st.cost + cut.prices.fill * (cut.page_w * cut.page_h - st.area) ** 2 // (cut.page_w * cut.page_h) ** 2
+        cost = st.cost + (0 if last else cut.prices.fill * (cut.page_w * cut.page_h - st.area) ** 2 // (cut.page_w * cut.page_h) ** 2)
         if chosen is None or (thin, cost) < chosen[0]:
             chosen = ((thin, cost), replace(st, cost=cost))
     return chosen
@@ -268,7 +266,17 @@ Cost = tuple[int, int]
 Best = list[tuple[Cost, int, RowState | None]]
 
 
-def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cut) -> None:
+def kept_spans(cut: Cut, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[range]:
+    """The page ends no cut may take: inside the first..last span of each kept group one page holds (KEEP-TOGETHER-PAGE)."""
+    spans = {g: [q for q, it in enumerate(cut.seq) if it.group == g] for g in dict.fromkeys(it.group for it in cut.seq if it.group)}
+    return [
+        range(a[0], a[-1])
+        for a in spans.values()
+        if not any(it.forced_break_before for it in cut.seq[a[0] + 1 : a[-1] + 1]) and rows(cut, a[0], sizes)[a[-1]]
+    ]
+
+
+def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cut, kept: Sequence[range] = ()) -> None:
     n = len(cut.seq)
     forced = {b for b in range(n - 1) if cut.seq[b + 1].forced_break_before}
     cost_in = cut.prices.page_cut[i - 1] if i > 0 else 0
@@ -276,7 +284,7 @@ def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cu
         if k - 1 in forced and k > i:
             break
         found = _best_state(states[k], cut, last=k == n - 1 or k in forced)
-        if found is None:
+        if found is None or any(k in span for span in kept):
             continue
         (thin, state_cost), state = found
         total = (best[i][0][0] + thin, best[i][0][1] + state_cost + cut.prices.page + cost_in)
@@ -293,9 +301,10 @@ def pages(cut: Cut) -> Plan | None:
     best: Best = [((n + 1, 0), -1, None)] * (n + 1)
     best[0] = ((0, 0), -1, None)
     sizes = row_sizes(cut)
+    kept = kept_spans(cut, sizes)
     for i in range(n):
         if best[i][0][0] <= n:
-            _relax(best, i, rows(cut, i, sizes), cut)
+            _relax(best, i, rows(cut, i, sizes), cut, kept)
     return _unwind(best, n)
 
 
@@ -334,7 +343,7 @@ def _split_sets(cut: Cut, span: range, row: Mapping[int, int], number: int) -> l
     """OUTLINE_SPLIT once for each together set whose items stand in more than one row of the page, with its cause."""
     rows: dict[str, set[int]] = {}
     for q in span:
-        if (group := cut.seq[q].together_key) is not None and group not in cut.kept:
+        if (group := cut.seq[q].together_key) is not None:
             rows.setdefault(group, set()).add(row[q])
     wide = {cut.seq[q].together_key for q in span if cut.loose[q]}
     cause = {True: "no row holds them", False: "other symbols stand between them in the block order"}
@@ -349,13 +358,13 @@ def _split_groups(cut: Cut, plan: Plan, first: int) -> list[Finding]:
     """KEEP_TOGETHER_SPLIT once for each kept group whose items stand on more than one page, naming the pages."""
     pages_of: dict[str, list[int]] = {}
     for p, (i, k, _) in enumerate(plan):
-        for g in dict.fromkeys(cut.seq[q].together_key for q in range(i, k + 1)):
-            if g in cut.kept:
+        for g in dict.fromkeys(cut.seq[q].group for q in range(i, k + 1)):
+            if g is not None:
                 pages_of.setdefault(g, []).append(first + p)
     return [
         Finding(
             "KEEP_TOGETHER_SPLIT",
-            f"group ={g} is kept together but stands on pages {', '.join(map(str, n))}: it stays in one row only when one row holds it",
+            f"group ={g} is kept together but no page holds it whole: it stands on pages {', '.join(map(str, n))}",
             min(n),
             g,
         )

@@ -30,13 +30,13 @@ def _banks(u: fr.Design) -> _Io:
             with u.group(f"R{b}_{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{b}{i + 1:02d}", "DEMO-RLY-2CO-24")
                 lamp = u.device(f"P{b}{i + 1:02d}", "DEMO-LAMP-24")
-                fr.series(ends.get("feed", feeds[b][1].inner), relay.coil["A1"], wire=("WH", 0.75))
-                fr.series(controller[_PINS[i]] if i < len(_PINS) else coils[i - len(_PINS)], relay.coil["A2"], wire=("BU", 0.75))
-                fr.series(relay.co_1["14"], lamp.lamp[1], wire=("WH", 0.75))
-                fr.series(ends.get("back", backs[b][1].inner), relay.co_1["11"], wire=("WH", 0.75))
+                fr.series(ends.get("feed", feeds[b][1].inner), relay.coil.A1, wire=("WH", 0.75))
+                fr.series(controller[_PINS[i]] if i < len(_PINS) else coils[i - len(_PINS)], relay.coil.A2, wire=("BU", 0.75))
+                fr.series(relay.co_1[14], lamp.lamp[1], wire=("WH", 0.75))
+                fr.series(ends.get("back", backs[b][1].inner), relay.co_1[11], wire=("WH", 0.75))
                 fr.series(lamp.lamp[2], backs[b][9 + i].inner, wire=("BU", 0.75))
-                coils.append(relay.coil["A2"])
-                ends["feed"], ends["back"] = relay.coil["A1"], relay.co_1["11"]
+                coils.append(relay.coil.A2)
+                ends["feed"], ends["back"] = relay.coil.A1, relay.co_1[11]
     return _Io(feeds[0])
 
 

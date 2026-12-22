@@ -30,7 +30,7 @@ def _lost(ref: Ref, fan: Fan, trunks: Sequence[Trunk], plans: Mapping[int, PageP
 
 
 def _unstood(t: Trunk, fan: Fan, dead: Sequence[Ref], live: Sequence[Ref], plan: PagePlan) -> Trunk:
-    """`t` with `stood` False at every lane end where only a dead arrow stands: no marker is drawn there, MARKER_UNPLACED says so."""
+    """`t` with `stood` False at every lane end where only a dead arrow stands: no marker is drawn there, REFERENCE_UNPLACED says so."""
     gone, kept = arrow_poles(fan, dead, plan, t.row), arrow_poles(fan, live, plan, t.row)
     stood = tuple((s[0] and not (j in gone[0] and j not in kept[0]), s[1] and not (j in gone[1] and j not in kept[1])) for j, s in enumerate(t.stood))
     return replace(t, stood=stood)

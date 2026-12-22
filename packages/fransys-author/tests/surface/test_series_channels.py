@@ -79,10 +79,10 @@ def test_a_module_passed_whole_is_refused_naming_the_call_and_the_lowest_free_pi
     d = design(lib, location="C1")
     a1, s1 = d.device("A1", "TEST-PLC-IO"), _button(d, "S1")
     assert _refused(s1.contact, a1) == "A1.di_1"
-    assert not _wired(d, a1.di_1["I1"])
+    assert not _wired(d, a1.di_1.I1)
     fr.series(s1.contact, a1.di_1, wire=WIRE)
-    assert _wired(d, a1.di_1["I1"])
-    assert not _wired(d, a1.di_2["I2"])
+    assert _wired(d, a1.di_1.I1)
+    assert not _wired(d, a1.di_2.I2)
     assert _refused(_button(d, "S2").contact, a1) == "A1.di_2"
 
 
@@ -113,8 +113,8 @@ def test_a_path_starting_at_a_module_is_refused_naming_the_lowest_free_output(li
     a1, k1 = d.device("A1", "TEST-PLC-IO"), d.device("K1", "TEST-KM-3P")
     assert _refused(a1, k1.coil) == "A1.do_1"
     fr.series(a1.do_1, k1.coil, wire=WIRE)
-    assert _wired(d, a1.do_1["O1"])
-    assert not _wired(d, a1.di_1["I1"])
+    assert _wired(d, a1.do_1.O1)
+    assert not _wired(d, a1.di_1.I1)
 
 
 def test_a_module_in_the_middle_of_a_path_raises(lib: Draft) -> None:

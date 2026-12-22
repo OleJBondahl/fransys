@@ -76,8 +76,8 @@ def test_a_wire_carries_the_function_block_it_was_written_in() -> None:
     """model-0442: `Conductor.block` is the `d.group` block of the call, none outside one."""
     d, j1, h1, h2 = _devices()
     with d.group("B", "Load") as block:
-        fr.series(j1["1"], h1.lamp["1"], wire=0.75)
-    fr.series(j1["2"], h2.lamp["1"], wire=0.75)
+        fr.series(j1[1], h1.lamp[1], wire=0.75)
+    fr.series(j1["2"], h2.lamp[1], wire=0.75)
     blocks = {c.block for c in d.draft().records() if isinstance(c, Conductor) and c.kind.value == "wire"}
     assert blocks == {block.id, None}
 
@@ -105,7 +105,7 @@ def test_a_wire_of_another_conductor_kind_is_refused() -> None:
 
 def test_a_series_naming_one_terminal_twice_is_refused_naming_the_fix(lib: Any) -> None:
     d = design(lib, location="C1")
-    a, b, c = (d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(3))
+    a, b, c = (getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(3))
     for call in ((a, b, a), (a, b, c, a)):
         with pytest.raises(AuthorError, match=r"stands twice in fr\.series\(.*name each terminal once"):
             fr.series(*call)

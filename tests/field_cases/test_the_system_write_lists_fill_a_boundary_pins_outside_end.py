@@ -43,8 +43,8 @@ def _cab(d: Any) -> _Open:
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     k2 = d.device("K2", "DEMO-RLY-2CO-24")
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, k1.coil["A1"], k2.coil["A1"])
-    cable.core(2, k1.coil["A2"], k2.coil["A2"])
+    cable.core(1, k1.coil.A1, k2.coil.A1)
+    cable.core(2, k1.coil.A2, k2.coil.A2)
     return _Open()
 
 
@@ -128,9 +128,9 @@ def written_unit_cable(tmp_path_factory: pytest.TempPathFactory) -> _Written:
     k9 = d.device("K9", "DEMO-RLY-2CO-24", location=field)
     motor = d.device("M9", "DEMO-MOTOR-4KW", location=field)
     w9 = d.cable("W9", "DEMO-CBL-4G1.5", location=field)
-    w9.core(1, k9.coil["A1"], motor["U"])
+    w9.core(1, k9.coil.A1, motor["U"])
     x8 = d.terminal_strip("X8", _TB, 1, location=field)
-    fr.series(k9.coil["A2"], x8[1].outer, wire=(BK, 2.5))
+    fr.series(k9.coil.A2, x8[1].outer, wire=(BK, 2.5))
     (root / "cab.md").write_text("# cab\n", encoding="utf-8")
     cab = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-edge-cab", cover=root / "cab.md")
     result = fr.build(d, cab, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, field, cover=root / "cab.md"))

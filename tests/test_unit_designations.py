@@ -91,8 +91,8 @@ def test_a_top_level_cable_in_a_units_location_leaves_that_location_own() -> Non
     fld, field = d.location("FLD", "Field"), d.group("FLD", "Field wiring")
     p2 = d.item("DEMO-CONN-2P", designation="P2", at=fld, group=field)
     cable = d.cable("DEMO-CBL-4G1.5", name="w3c", at=c1)
-    cable.core(1, x1["1"], p2["1"])
-    cable.core(2, x1["2"], p2["2"])
+    cable.core(1, x1[1], p2[1])
+    cable.core(2, x1[2], p2[2])
     model = fr.build(parts, *printed(d.draft())).model
     (cabinet,) = units(model)
     assert "C1" in {aspect_nodes(model)[node].label.text for node in own_nodes(model, cabinet)}

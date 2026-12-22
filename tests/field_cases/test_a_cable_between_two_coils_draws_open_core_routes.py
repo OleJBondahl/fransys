@@ -28,8 +28,8 @@ def _cab(u: Any) -> _Open:
 
 def _cores(d: Any, k1: Any, k2: Any) -> None:
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, k1.coil["A1"], k2.coil["A1"])
-    cable.core(2, k1.coil["A2"], k2.coil["A2"])
+    cable.core(1, k1.coil.A1, k2.coil.A1)
+    cable.core(2, k1.coil.A2, k2.coil.A2)
 
 
 @folded

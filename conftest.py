@@ -88,6 +88,12 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     if session.config.getoption("--regenerate-golden") and session.config.getoption("numprocesses", None):
         message = "--regenerate-golden must be run single-process (no -n): parallel workers would overwrite the golden files concurrently."
         raise pytest.UsageError(message)
+    if is_export() or hasattr(session.config, "workerinput"):
+        return
+    n = getattr(session.config.option, "numprocesses", None) or 0
+    why = importlib.import_module("resources").refusal(n if isinstance(n, int) else 99, dict(os.environ))
+    if why:
+        pytest.exit(why, returncode=75)  # CPU-SLOTS (R6213)
 
 
 @pytest.fixture

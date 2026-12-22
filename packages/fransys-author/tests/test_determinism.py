@@ -11,8 +11,8 @@ def _build(d):
     t2 = x1.terminal("TEST-TB", group=sup)
     k1 = d.item("TEST-RLY-2CO", name="run", at=c1, group=sup)
     wire = d.wiring(colour="BU", cross_section="0.75")
-    wire(t1.inner, k1.fn("coil")["A1"])
-    wire(k1.fn("coil")["A2"], t2.inner)
+    wire(t1.inner, k1.fn("coil").A1)
+    wire(k1.fn("coil").A2, t2.inner)
 
 
 def test_two_runs_from_the_same_call_site_give_equal_models(parts):
@@ -43,8 +43,8 @@ def test_two_runs_can_disagree_when_content_differs(parts):
     t2 = x1.terminal("TEST-TB", group=sup)
     k1 = b.item("TEST-RLY-2CO", name="run", at=c1, group=sup)
     wire = b.wiring(colour="RD", cross_section="0.75")  # the deliberate difference: wire colour
-    wire(t1.inner, k1.fn("coil")["A1"])
-    wire(k1.fn("coil")["A2"], t2.inner)
+    wire(t1.inner, k1.fn("coil").A1)
+    wire(k1.fn("coil").A2, t2.inner)
 
     model_a = freeze(merge(parts, a.draft()))
     model_b = freeze(merge(parts, b.draft()))

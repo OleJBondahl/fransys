@@ -17,8 +17,8 @@ dev = [
     "fonttools==4.68.0",
     "typst==0.15.2",
     "symdef==0.42.0",
-    "refdef==0.5.1",
-    "elecdef==0.11.1",
+    "refdef==0.5.2",
+    "elecdef==0.12.0",
     "electrical-symbols",
     "fransys-kernel",
     "fransys-model",
@@ -252,6 +252,11 @@ invalid-ignore-comment = "error"
 # Enum members of the data model that no Python code names: the data files and the guide's vocabulary spell them as strings.
 paths = ["packages/fransys-model/src/fransys_model/layout/enums.py"]
 used-names = ["ITEM", "PIN"]
+
+[[tool.unref.overrides]]
+# `TIER = "T2"` is read by internal/scripts/tier_plan.py as text, never as a Python name.
+paths = ["packages/fransys-el/tests/test_drawn_readers.py"]
+used-names = ["TIER"]
 
 [[tool.unref.overrides]]
 # Test helper modules in a directory with no `__init__.py`: tests import these by name (`from .x import name`) or read them

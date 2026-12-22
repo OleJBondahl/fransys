@@ -23,7 +23,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 ## New in 0.23.69
 
 - A marker alone on an overflowing page is no longer given up while the page can still widen.
-- The `MARKER_UNPLACED` message no longer says the marker was dropped, and prints its room in G.
+- The `REFERENCE_UNPLACED` message no longer says the marker was dropped, and prints its room in G.
 - Two earthed connector pins in series inside a group draw every connection again (a PE pair).
 
 ## New in 0.23.68
@@ -80,7 +80,7 @@ This page lists what a 0.23 release changed that needs a change on your side, wh
 - Wires colour by potential across a bridged strip: the powered set closes over strip bridges, and the control wire size is a fransys setting.
 - A switch whose pole box two lanes share reaches a free pole's terminal inside its own column, without a cross link.
 - Some drawings move: a room grant is a y-solve keep-out, and a wide joint is cut.
-- New INFO `MARKER_STOOD_BLOCKED`: a reference marker with no clear place stands at its preferred place and is reported, once per marker (findings-render.md).
+- New INFO `REFERENCE_STOOD_BLOCKED`: a reference marker with no clear place stands at its preferred place and is reported, once per marker (findings-render.md).
 - The offline guide drops the moving-to pages for 0.6 to 0.20 and `moving-to-fransys.md`; read them on the docs site.
 - Internal tooling and test changes.
 

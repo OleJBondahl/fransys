@@ -76,7 +76,7 @@ def rated(model: Model, mpn: str, function: str, **fields: str | int) -> Model:
 def lamp_on(d: Design, *potentials: str) -> Item:
     """A lamp `h1` whose port 1, then port 2, is on a declared net of the given potential."""
     lamp = d.item("DEMO-LAMP-24", name="h1")
-    for port, potential in zip(("1", "2"), potentials, strict=False):
+    for port, potential in zip((1, 2), potentials, strict=False):
         d.node(potential, lamp[port], cls="power", potential=potential)
     return lamp
 
@@ -93,10 +93,10 @@ def line_motor() -> tuple[Model, dict[Any, Any]]:
     m1 = d.item("DEMO-MOTOR-4KW", name="m1")
     main = q1.fn("main")
     for rail, pole in (("L1", "1"), ("L2", "3"), ("L3", "5")):
-        d.node(rail, main[pole], cls="power", potential=rail)
+        d.node(rail, getattr(main, pole), cls="power", potential=rail)
     for out, fuse, motor_pole in (("2", fuses[0], "U"), ("4", fuses[1], "V"), ("6", fuses[2], "W")):
-        wire(main[out], fuse["1"])
-        wire(fuse["2"], m1[motor_pole])
+        wire(getattr(main, out), fuse[1])
+        wire(fuse[2], getattr(m1, motor_pole))
     return freeze_design(d), {"q1": q1, "m1": m1}
 
 
@@ -104,11 +104,11 @@ def changeover_lamp() -> tuple[Model, dict[Any, Any]]:
     """Contact `co_1` of a relay with 12 on L1 and 14 on L2, its common 11 wired to a lamp on N."""
     d, wire = design()
     contact = d.item("DEMO-RLY-2CO-24", name="k1").fn("co_1")
-    d.node("L1", contact["12"], cls="power", potential="L1")
-    d.node("L2", contact["14"], cls="power", potential="L2")
+    d.node("L1", contact[12], cls="power", potential="L1")
+    d.node("L2", contact[14], cls="power", potential="L2")
     lamp = d.item("DEMO-LAMP-24", name="h1")
-    d.node("N", lamp["2"], cls="power", potential="N")
-    wire(contact["11"], lamp["1"])
+    d.node("N", lamp[2], cls="power", potential="N")
+    wire(contact[11], lamp[1])
     return freeze_design(d), {"lamp": lamp}
 
 
@@ -129,18 +129,18 @@ def reversing_starter(*, reverse: bool = False) -> tuple[Model, dict[Any, Any]]:
     k1, k2 = items["k1"].fn("main"), items["k2"].fn("main")
     m1, h1, h2 = items["m1"], items["h1"], items["h2"]
     steps: list[Callable[[], None]] = [
-        lambda: d.node("L1", k1["1"], k2["1"], h1["1"], cls="power", potential="L1"),
-        lambda: d.node("L2", k1["3"], k2["3"], cls="power", potential="L2"),
-        lambda: d.node("L3", k1["5"], k2["5"], cls="power", potential="L3"),
-        lambda: d.node("N", h1["2"], cls="power", potential="N"),
-        lambda: wire(k1["2"], m1["U"]),
-        lambda: wire(k1["4"], m1["V"]),
-        lambda: wire(k1["6"], m1["W"]),
-        lambda: wire(k2["2"], m1["W"]),
-        lambda: wire(k2["4"], m1["V"]),
-        lambda: wire(k2["6"], m1["U"]),
-        lambda: wire(k1["1"], h2["1"]),
-        lambda: wire(k2["1"], h2["2"]),
+        lambda: d.node("L1", k1[1], k2[1], h1[1], cls="power", potential="L1"),
+        lambda: d.node("L2", k1[3], k2[3], cls="power", potential="L2"),
+        lambda: d.node("L3", k1[5], k2[5], cls="power", potential="L3"),
+        lambda: d.node("N", h1[2], cls="power", potential="N"),
+        lambda: wire(k1[2], m1.U),
+        lambda: wire(k1[4], m1.V),
+        lambda: wire(k1[6], m1.W),
+        lambda: wire(k2[2], m1.W),
+        lambda: wire(k2[4], m1.V),
+        lambda: wire(k2[6], m1.U),
+        lambda: wire(k1[1], h2[1]),
+        lambda: wire(k2[1], h2[2]),
     ]
     for step in reversed(steps) if reverse else steps:
         step()

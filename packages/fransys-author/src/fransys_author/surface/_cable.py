@@ -14,7 +14,6 @@ from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._tags import required_tag
 from fransys_author.surface._unit_strip import take_pe
 from fransys_author.surface.colours import GNYE
-from fransys_model.derive import core_on_pe_not_gnye, cores_past_product
 from fransys_model.vocab import RESERVED_CODES
 lazy from fransys_author._cable_handles import Cable as EngineCable
 lazy from fransys_author.surface._device import Device
@@ -85,13 +84,6 @@ class Cable(SeriesBridge):
             raise AuthorError(msg)
         return hits[0]
 
-    def _refuse_pe(self, index: int, ends: tuple[Terminal, Terminal]) -> None:
-        """Only the GNYE core may land on a PE-role port."""
-        known = not cores_past_product(len(self._colours), index)
-        if known and core_on_pe_not_gnye(self._colours[index - 1], [p.pin_role for p in ends]):
-            msg = f"core {index} is {self._colours[index - 1]}: the PE core is GNYE (IEC 60204-1)"
-            raise AuthorError(msg)
-
     def _claim(self, index: int) -> None:
         """Take core `index` for a wire or a mark; a second claim is an error."""
         if index in self._used:
@@ -116,7 +108,7 @@ class Cable(SeriesBridge):
         """Detail: wire core `which` (a colour or a 1-based number) between `a` and `b`.
 
         Try `fr.series` first: it takes the next free core. `core(which, a)` is for `SH` only, refused for now.
-        Does not accept a colour twice, or a non-GNYE core on a PE port.
+        Does not accept a colour twice.
         """
         index = self._index(which)
         if b is None:
@@ -124,7 +116,6 @@ class Cable(SeriesBridge):
             return
         ends = (_outer(a, self._ledger), _outer(b, self._ledger))
         refuse_carried(self._ledger, ends)
-        self._refuse_pe(index, ends)
         self._claim(index)
         self._cable.core(index, *ends)
 

@@ -9,7 +9,7 @@ from typing import Any
 import fransys as fr
 import pytest
 import symdef
-from _drawn_built import netlist, swept
+from _drawn_hand import netlist, swept
 from _factory import salted
 from conventions_fixtures import house
 from fransys.colours import BU
@@ -22,7 +22,7 @@ from ring_cases import bank_model, box_kit
 from electrical_symbols import LIBRARY, drawn_symbol
 from fransys_layout.core import Box, CoreError, Size
 from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText, DrawnWire
-from fransys_layout.symbols import label_sizes
+from fransys_layout.symbols import label_sizes, line_pitch
 from fransys_model.kernel import Id, Severity
 
 PAGE = Id(kind="page", value="page-1")
@@ -161,7 +161,7 @@ def test_a_real_build_passes_its_cut_ends_so_a_page_cut_net_is_not_lost(salt, re
         with salted(salt):
             found, drawn, *_ = _laid_bank(40)
     assert len(drawn) > 1
-    assert [f for f in found if f.code in {"CONNECTION_NOT_DRAWN", "MARKER_UNPLACED"}] == []  # R1506: widen hands every pass's losses to the cut
+    assert [f for f in found if f.code in {"CONNECTION_NOT_DRAWN", "REFERENCE_UNPLACED"}] == []  # R1506: widen hands every pass's losses to the cut
 
 
 def test_a_symbol_drawn_at_a_pin_end_over_a_body_raises_overlap_not_anchor_overlap():
@@ -189,36 +189,40 @@ def _marker_codes(*wires: tuple[Any, ...], dots: tuple[Any, ...] = (), body: boo
 
 
 def test_a_wire_ending_inside_a_marker_box_raises_wire_over_marker_alone():
-    assert _marker_codes(((0, 11), (12, 11))) == ["WIRE_OVER_MARKER"]
+    assert _marker_codes(((0, 11), (12, 11))) == ["WIRE_OVER_REFERENCE"]
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_wire_ending_exactly_on_a_marker_box_edge_raises_wire_over_marker():
-    assert _marker_codes(((30, 11), (16, 11))) == ["WIRE_OVER_MARKER"]
+    assert _marker_codes(((30, 11), (16, 11))) == ["WIRE_OVER_REFERENCE"]
 
 
 def test_a_wire_crossing_a_marker_box_or_a_dot_in_it_raises_wire_over_marker():
-    assert _marker_codes(((12, 0), (12, 30))) == ["WIRE_OVER_MARKER"]
-    assert _marker_codes(dots=((13, 11),)) == ["WIRE_OVER_MARKER"]
+    assert _marker_codes(((12, 0), (12, 30))) == ["WIRE_OVER_REFERENCE"]
+    assert _marker_codes(dots=((13, 11),)) == ["WIRE_OVER_REFERENCE"]
 
 
 def test_the_wire_that_ends_at_the_markers_own_port_and_a_far_wire_raise_nothing():
-    assert _marker_codes(((0, 12), (10, 12)), ((40, 0), (40, 50)), dots=((60, 60),)) == []
+    assert _marker_codes(((0, 12), (10, 12)), ((10, 12), (10, 10)), ((40, 0), (40, 50)), dots=((60, 60),)) == []  # R5621: an edge run
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_wire_that_runs_through_its_own_markers_box_before_its_port_raises_wire_over_marker():
-    assert _marker_codes(((12, 0), (12, 12), (10, 12))) == ["WIRE_OVER_MARKER"]
-    assert _marker_codes(((12, 0), (12, 30), (0, 30), (0, 12), (10, 12))) == ["WIRE_OVER_MARKER"]
+    assert _marker_codes(((12, 0), (12, 12), (10, 12))) == ["WIRE_OVER_REFERENCE"]
+    assert _marker_codes(((12, 0), (12, 30), (0, 30), (0, 12), (10, 12))) == ["WIRE_OVER_REFERENCE"]
     assert _marker_codes(((0, 12), (10, 12))) == []
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
 def test_an_entry_segment_along_the_marker_box_edge_is_exempt_but_one_through_the_interior_is_not():
     assert _marker_codes(((10, 10), (10, 12))) == []  # R2101: ends at the port, runs along the west edge
-    assert _marker_codes(((12, 8), (12, 12), (10, 12))) == ["WIRE_OVER_MARKER"]
+    assert _marker_codes(((12, 8), (12, 12), (10, 12))) == ["WIRE_OVER_REFERENCE"]
     assert _marker_codes(((6, 11), (10, 11))) == []  # R3571: a lane ends on the flat edge from outside the box
-    assert _marker_codes(((14, 11), (10, 11))) == ["WIRE_OVER_MARKER"]  # from inside it, it is over the marker
+    assert _marker_codes(((14, 11), (10, 11))) == ["WIRE_OVER_REFERENCE"]  # from inside it, it is over the marker
+
+
+def test_a_wire_from_the_port_straight_through_the_marker_box_raises_wire_over_marker():
+    assert _marker_codes(((10, 12), (20, 12))) == _marker_codes(((20, 12), (10, 12))) == ["WIRE_OVER_REFERENCE"]  # R5557
 
 
 def test_a_wire_through_a_body_that_is_no_marker_is_still_overlap():
@@ -234,9 +238,13 @@ def _body_codes(*wires: tuple[Any, ...], key: str = "coil") -> list[str]:
 
 
 @pytest.mark.rule("LABEL-LADDER")
-def test_a_wire_sharing_interior_with_a_body_raises_overlap_ending_inside_or_across():
-    assert _body_codes(((0, 25), (30, 25))) == ["OVERLAP"]
-    assert _body_codes(((0, 25), (60, 25))) == ["OVERLAP"]
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize(
+    "end",
+    [pytest.param(30, marks=pytest.mark.rule("WIRE-NEVER-THROUGH-BODY"), id="WIRE-NEVER-THROUGH-BODY"), 60],
+)
+def test_a_wire_sharing_interior_with_a_body_raises_overlap_ending_inside_or_across(end):
+    assert _body_codes(((0, 25), (end, 25))) == ["OVERLAP"]
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -252,7 +260,7 @@ def test_a_diagonal_wire_through_a_body_a_marker_or_a_text_raises_its_finding():
     """R1828: a diagonal segment is the true segment, not a horizontal at its first y."""
     assert _body_codes(((0, 0), (60, 60))) == ["OVERLAP", "WIRE_NOT_ORTHOGONAL"]
     assert _body_codes(((0, 40), (20, 30))) == ["WIRE_NOT_ORTHOGONAL"]  # ends at the corner, no length inside
-    assert _marker_codes(((0, 0), (30, 30))) == ["WIRE_OVER_MARKER", "WIRE_NOT_ORTHOGONAL"]
+    assert _marker_codes(((0, 0), (30, 30))) == ["WIRE_OVER_REFERENCE", "WIRE_NOT_ORTHOGONAL"]
     text = DrawnText("T1", Box(20, 20, 20, 10), "designation", "NW")
     drawing = Drawing(Size(100, 100), (), (DrawnWire("w", ((0, 0), (60, 60)), "signal"),), (text,), (), "v")
     assert _codes({PAGE: drawing}) == ["OVERLAP", "WIRE_NOT_ORTHOGONAL"]
@@ -269,8 +277,13 @@ def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
     return page_overlaps(_drawing(body, dot)[PAGE], {"P": pin_at})[0]
 
 
-def test_a_dot_on_its_symbols_own_pin_point_is_no_overlap():
-    assert _dot_page((5, 0), (5, 0)) == []
+@pytest.mark.rule("G06-WIRES")
+@pytest.mark.parametrize(
+    "pin",
+    [pytest.param((5, 0), marks=pytest.mark.rule("DOT-OVER-MARKER"), id="DOT-OVER-MARKER")],
+)
+def test_a_dot_on_its_symbols_own_pin_point_is_no_overlap(pin):
+    assert _dot_page(pin, pin) == []
 
 
 def test_a_dot_off_the_pin_point_or_on_another_symbols_pin_still_overlaps():
@@ -280,11 +293,13 @@ def test_a_dot_off_the_pin_point_or_on_another_symbols_pin_still_overlaps():
 
 @pytest.mark.rule("G10-TEXT")
 @pytest.mark.parametrize("code", [pytest.param("WHERE_TEXT_FAR", marks=pytest.mark.rule("WHERE-TEXT-PITCH"), id="WHERE-TEXT-PITCH")])
-def test_a_where_line_two_pitches_off_its_stack_raises_where_text_far(code):
-    """TP6 (layout-0623): a where line stands within the stack distance of the line before it, else WHERE_TEXT_FAR."""
+def test_a_where_line_more_than_one_pitch_off_its_stack_raises_where_text_far(code):
+    """WHERE-TEXT-PITCH: a where line stands within one `line_pitch` of the line before it, else WHERE_TEXT_FAR; two extents is no longer near."""
     tag = DrawnText("-X1", Box(10, 10, 8, 2), "TAG", "NW", "x")
-    near, far = (DrawnText("p2", Box(10, y, 8, 2), "WHERE", "NW", "x") for y in (13, 16))
-    assert _codes(_drawing(texts=(tag, near))) == []
+    pitch = line_pitch(LIBRARY, 2)
+    on, off, far = (DrawnText("p2", Box(10, 10 + g, 8, 2), "WHERE", "NW", "x") for g in (pitch, pitch + 1, 2 * pitch + 2))
+    assert _codes(_drawing(texts=(tag, on))) == []
+    assert _codes(_drawing(texts=(tag, off))) == [code]
     assert _codes(_drawing(texts=(tag, far))) == [code]
 
 
@@ -404,7 +419,7 @@ def test_an_overlap_message_names_each_text_string_and_owner_the_wire_id_and_a_p
 
 @pytest.mark.rule("KEEP-OUT")
 def test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_across_it_raises_wire_over_marker_alone():
-    """MARKER-OFF-WIRE (R3752): a marker's slot ink is its measured text box; a wire on it is WIRE_OVER_MARKER's."""
+    """MARKER-OFF-WIRE (R3752): a marker's slot ink is its measured text box; a wire on it is WIRE_OVER_REFERENCE's."""
     _, _, drawn = lay_out_drawn(model := bank_model(40), kit := box_kit(model), build(model, kit, house(), LIBRARY)[0], house(), LIBRARY)
     markers = [s for d in drawn.values() for s in d.symbols if s.slots and s.net]
     assert markers
@@ -416,7 +431,7 @@ def test_a_placed_marker_carries_the_ink_symdef_measures_of_its_text_so_a_wire_a
     assert page_overlaps(drawing)[0] == []
     part = replace(_portless_part(drawing), ports={})
     codes = [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: part}))]
-    assert codes == ["WIRE_OVER_MARKER"]
+    assert codes == ["WIRE_OVER_REFERENCE"]
 
 
 @pytest.mark.rule("TEXT-BOX-MEASURED")
@@ -425,8 +440,8 @@ def test_a_tags_drawn_box_is_the_block_placement_sized_for_its_lines(tmp_path):
     d = fr.design("demo_parts", location="C1")
     cab = d.location("C1", "Cabinet")
     resistor, relay = d.device("R1", "DEMO-RES-10K"), d.device("K1", "DEMO-RLY-2CO-24")
-    fr.series(resistor.resistor["1"], relay.coil["A1"], wire=(BU, 0.5))
-    fr.series(resistor.resistor["2"], relay.coil["A2"], wire=(BU, 0.5))
+    fr.series(resistor.resistor[1], relay.coil.A1, wire=(BU, 0.5))
+    fr.series(resistor.resistor[2], relay.coil.A2, wire=(BU, 0.5))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
     tags = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "TAG"]

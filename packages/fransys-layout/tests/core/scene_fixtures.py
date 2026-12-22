@@ -29,7 +29,6 @@ def sym(sid: str, pins: tuple[Pin, ...], **kw: Any) -> Sym:
     return Sym(
         sid,
         None,
-        "U1",
         {"": Size(8, 8)},
         pins,
         tuple((p.id,) for p in pins),
@@ -80,7 +79,7 @@ def _placed(sid: str, page: int, x: int, y: int, orient: Orientation, *pins: Pin
 
 
 def layout() -> CoreLayout:
-    plans = tuple(PagePlan(i, "U1", (), groups=()) for i in (1, 2))
+    plans = tuple(PagePlan(i, (), groups=()) for i in (1, 2))
     page1 = PagePlacement(
         1,
         (

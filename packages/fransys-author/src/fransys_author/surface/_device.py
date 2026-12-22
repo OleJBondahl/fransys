@@ -6,8 +6,9 @@ lazy from types import EllipsisType
 
 from fransys_author._catalogue import part_pair
 from fransys_author.errors import AuthorAttributeError, AuthorError
+from fransys_author.handles import attribute_pin
 from fransys_author.surface._box import check_box, with_box
-from fransys_author.surface._handles import Fn, Terminal, attribute_pin, pick
+from fransys_author.surface._handles import Fn, Terminal, pick
 from fransys_author.surface._tags import bare
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Item, Location, Strip, TerminalBlock

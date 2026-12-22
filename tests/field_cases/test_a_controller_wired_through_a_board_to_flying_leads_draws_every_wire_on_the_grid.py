@@ -41,7 +41,7 @@ def _cabinet(d: fr.Design) -> _Io:
         ctrl = d.device("A1", None, terminals=tuple(f"P{i}" for i in range(1, _CHANNELS + 1)), external=True)
         q1 = d.device("Q1", "DEMO-CTR-LEADS")
         q2 = d.device("Q2", "DEMO-CTR-LEADS")
-        tails = (q1.coil["A1"], q1.coil["A2"], q2.coil["A1"], q2.coil["A2"])
+        tails = (q1.coil.A1, q1.coil.A2, q2.coil.A1, q2.coil.A2)
         for k, tail in enumerate(tails, 1):
             strip = d.terminal_strip(f"XS1{k}", "DEMO-TB-2.5", 1)
             fr.series(board.j7.x1.terminals[k - 1], strip[1], tail, wire=(WH, 0.5))

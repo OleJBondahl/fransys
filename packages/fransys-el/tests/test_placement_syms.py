@@ -6,6 +6,7 @@ import pytest
 from conventions_fixtures import house
 from fransys_el.placement_kit import ProblemError
 from fransys_el.placement_syms import syms_of
+from fransys_el.scopes import sym_units
 from placement_fixtures import leads, sid
 lazy from fransys_el.placement_env import Env
 
@@ -85,10 +86,11 @@ def test_a_pick_the_library_lacks_raises_problem_with_fix(planted: tuple[Env, tu
 def test_nested_unit_sym_differs_and_syms_keep_the_kit_order(
     planted: tuple[Env, tuple[Sym, ...]],
 ) -> None:
-    """A sym inside a nested unit carries that unit's id, and syms come in function order (model-0396)."""
+    """A sym inside a nested unit has that unit in `sym_units` (R6173), and syms come in function order (model-0396)."""
     env, syms = planted
+    units = sym_units(env.model, env.kit)
     nested = _sym(syms, sid(env.model, "U1-1.terminal"))
     top = _sym(syms, sid(env.model, "1.terminal"))
-    assert nested.unit != ""
-    assert nested.unit != top.unit
+    assert units[nested.id] != ""
+    assert units[nested.id] != units[top.id]
     assert [s.id for s in syms] == [env.ids[lead] for lead in functions_in_order(env.model, env.kit)]

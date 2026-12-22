@@ -24,7 +24,7 @@ def _records(tmp_path, part: str, pins: tuple[str, str]) -> list[PowerSymbol]:
         strip = d.strip(strip_tag, at=cab)
         terminals = [strip.terminal("DEMO-TB-2.5", f"T{i}", group=g) for i in range(2)]
         for box, terminal in zip(boxes, terminals, strict=True):
-            wire(box[pin], terminal.outer)
+            wire(getattr(box, pin), terminal.outer)
         d.bridge(*terminals)
         d.rail(*terminals, mark=fr.L_PLUS if rail == "24V" else fr.M, name=rail)
         d.node(rail, *(t.outer for t in terminals), cls="power", potential=rail)

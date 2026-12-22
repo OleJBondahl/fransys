@@ -14,6 +14,7 @@ from ._constants import DIAGRAM_TEXT_PAD_G
 from ._diagram_boxes import box_parts
 from ._diagram_lines import line_parts, marker_parts
 from ._library import smallest_height_mm
+from .draw import DrawError
 
 if TYPE_CHECKING:
     from electrical_symbols import Library
@@ -30,7 +31,10 @@ def _sheet_body(model: Model, pen: Pen, diagram: PlacedDiagram, sheet: PlacedShe
     numbered = {other.number: other for other in diagram.sheets}
     for marker in sheet.markers:
         ends = (marker.cable, marker.a, marker.b)
-        partner = next(m for m in numbered[marker.at_sheet].markers if (m.cable, m.a, m.b) == ends)
+        partner = next((m for m in numbered[marker.at_sheet].markers if (m.cable, m.a, m.b) == ends), None)
+        if partner is None:
+            msg = f"cut marker of cable {marker.cable} has no partner marker on sheet {marker.at_sheet}"
+            raise DrawError(msg)
         seat = (DiagramSheet(unit=unit, number=sheet.number), (partner.x, partner.y))
         body.append(marker_parts(model, pen, marker, seat))
     return "".join(body)

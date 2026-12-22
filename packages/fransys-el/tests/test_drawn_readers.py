@@ -1,11 +1,11 @@
-"""The drawn readers on hand-made stand-ins (READER-T1, R3164): no build, no layout, each case small (tier T1, R3100)."""
+"""The drawn readers on hand-made stand-ins (READER-T1, R3164): no build, no layout, each case small (tier T2, R3100)."""
 
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import pytest
-from _drawn_built import netlist, swept
+from _drawn_hand import netlist, swept
 from _expected_codes import expect_codes
 from fransys_el import drawn_ends as drawn_ends_module
 from fransys_el import drawn_netlist as drawn_netlist_module
@@ -30,6 +30,9 @@ from fransys_model.derive import (
 )
 from fransys_model.kernel import Id, UnionFind
 from fransys_model.layout import Page
+
+# Builds nothing: its one builder import is the expect_codes door, which a hand-made result passes.
+TIER = "T2"
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -90,7 +93,7 @@ def test_a_marker_on_a_port_is_a_drawn_node_with_no_wire_to_it(monkeypatch: pyte
     """R916 W1, R1029: the wire stands on the near pin; a marker standing on the far pin is a node, one grid off the pin is none."""
     near, far = Id[Any](kind="port", value="near"), Id[Any](kind="port", value="far")
     terminal = SimpleNamespace(id="t", key="terminal", x=0, y=16, ports=(), net=None)
-    marker = SimpleNamespace(id="m", key="marker-arrow-turned", x=0, y=32 if on_port else 40, ports=("p",), net="n")
+    marker = SimpleNamespace(id="m", key="reference-arrow-turned", x=0, y=32 if on_port else 40, ports=("p",), net="n")
     drawing = SimpleNamespace(symbols=(terminal, marker), wires=(SimpleNamespace(points=((0, 0), (0, 16))),))
     monkeypatch.setattr(drawn_netlist_module, "port_points", lambda s, _lib: [((0, 16), "1"), ((0, 32), "2")] if s is terminal else [])
     part = drawn_netlist_module._part(cast("Any", drawing), {"t": {"1": near, "2": far}}, LIBRARY)

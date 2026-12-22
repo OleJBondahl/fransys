@@ -34,13 +34,13 @@ def _build(rename: int | None = None) -> Model:
     for column, (carrier_tag, side_tag, breaker_tag) in enumerate(COLUMNS):
         carrier = d.item(RELAY, designation=carrier_tag, at=c, group=g).fn("coil")
         side = d.item(RELAY, designation=side_tag, at=c, group=g).fn("coil")
-        wire(carrier["A1"], side["A1"])
-        wire(carrier["A2"], side["A2"])
+        wire(carrier.A1, side.A1)
+        wire(carrier.A2, side.A2)
         feed, zero = (strip.terminal(TERMINAL, group=g) for _ in range(2))
         breaker = d.item(MCB, designation=breaker_tag, at=c, group=g)
-        wire(feed.outer, breaker["1"])
-        wire(breaker["2"], side["A1"], n=rename if column == 0 else None)
-        wire(side["A2"], zero.inner)
+        wire(feed.outer, breaker[1])
+        wire(breaker[2], side.A1, n=rename if column == 0 else None)
+        wire(side.A2, zero.inner)
     return build(parts, d, prints=c).model
 
 

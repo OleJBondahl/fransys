@@ -131,16 +131,6 @@ def test_drawing_reads_defines_no_protocol_class() -> None:
     assert "Protocol" not in bases
 
 
-def test_needless_bends_counts_bends_beyond_what_the_ends_need() -> None:
-    needless = drawing_reads.needless_bends
-    assert needless([(0, 0), (10, 0), (10, 10)]) == 0
-    assert needless([(0, 0), (5, 0), (5, 5), (10, 5)]) == 0
-    assert needless([(0, 0), (0, 5), (5, 5), (5, 0)]) == 0
-    assert needless([(0, 0), (10, 0), (10, 5), (20, 5), (20, 0), (30, 0)]) == 4
-    assert needless([(0, 0), (10, 0)]) == 0
-    assert needless([(0, 0), (5, 0), (10, 0)]) == 0
-
-
 def test_a_text_is_struck_as_the_placers_open_room_says() -> None:
     from fransys_layout.core.clearance import Keep, KeepKind, room
 

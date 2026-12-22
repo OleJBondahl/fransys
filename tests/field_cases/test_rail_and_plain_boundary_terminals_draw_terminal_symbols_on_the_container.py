@@ -29,15 +29,15 @@ def _box(u: fr.Design) -> _Io:
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
     plain = x1.run("SIG", 1)
-    dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
+    dc = u.dc_supply("24V", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24)
     fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
     fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
-    fr.series(plain[1].inner, sig.lamp["1"], wire=("WH", 0.75))
-    fr.series(minus[2].inner, sig.lamp["2"], wire=("BK", 0.75))
-    fr.series(plus[2].inner, tap.lamp["1"], wire=("RD", 0.75))
-    fr.series(minus[2].inner, tap.lamp["2"], wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp[1], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp[2], wire=("BK", 0.75))
+    fr.series(plain[1].inner, sig.lamp[1], wire=("WH", 0.75))
+    fr.series(minus[2].inner, sig.lamp[2], wire=("BK", 0.75))
+    fr.series(plus[2].inner, tap.lamp[1], wire=("RD", 0.75))
+    fr.series(minus[2].inner, tap.lamp[2], wire=("BK", 0.75))
     return _Io((plus[1], plus[2]), (minus[1], minus[2]), plain[1])
 
 
@@ -46,12 +46,12 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     cabinet = d.location("C1", "Cabinet")
     io = d.add(_box, "U1")
     h1, h2, h3 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H1", "H2", "H3"))
-    fr.series(io.rail[0].outer, h1.lamp["1"], wire=("RD", 0.75))
-    fr.series(io.gnd[0].outer, h1.lamp["2"], wire=("BK", 0.75))
-    fr.series(io.plain.outer, h2.lamp["1"], wire=("WH", 0.75))
-    fr.series(io.gnd[1].outer, h2.lamp["2"], wire=("BK", 0.75))
-    fr.series(io.rail[1].outer, h3.lamp["1"], wire=("RD", 0.75))
-    fr.series(io.gnd[1].outer, h3.lamp["2"], wire=("BK", 0.75))
+    fr.series(io.rail[0].outer, h1.lamp[1], wire=("RD", 0.75))
+    fr.series(io.gnd[0].outer, h1.lamp[2], wire=("BK", 0.75))
+    fr.series(io.plain.outer, h2.lamp[1], wire=("WH", 0.75))
+    fr.series(io.gnd[1].outer, h2.lamp[2], wire=("BK", 0.75))
+    fr.series(io.rail[1].outer, h3.lamp[1], wire=("RD", 0.75))
+    fr.series(io.gnd[1].outer, h3.lamp[2], wire=("BK", 0.75))
     (tmp_path / "own.md").write_text("# Mixed box\n", encoding="utf-8")
     (tmp_path / "box.md").write_text("# Container\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -68,7 +68,10 @@ def _pages(model: Any, *, container: bool) -> list[Any]:
 def _near(model: Any, designation: str) -> list[str]:
     """The key of the nearest non-marker symbol to each print of `designation` on the container's pages (a drawn symbol names no subject)."""
     return [
-        min((s for s in d.symbols if not s.key.startswith("marker")), key=lambda s, t=tag: abs(s.x - t.box.x) + abs(s.y - t.box.y)).key
+        min(
+            (s for s in d.symbols if not s.key.startswith(("reference-arrow", "reference-box"))),
+            key=lambda s, t=tag: abs(s.x - t.box.x) + abs(s.y - t.box.y),
+        ).key
         for d in _pages(model, container=True)
         for tag in tag_texts(d, designation)
     ]

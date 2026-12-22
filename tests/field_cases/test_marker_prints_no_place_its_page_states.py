@@ -23,9 +23,9 @@ def _box(u: fr.Design) -> _Io:
     u.location("C1", "Cabinet")
     lamp = u.device("P1", "DEMO-LAMP-24")
     sig = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True).run("SIG", 1)
-    fr.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
+    fr.series(sig[1].inner, lamp.lamp[1], wire=("WH", 0.75))
     ret = u.terminal_strip("X2", "DEMO-TB-2.5", 1)
-    fr.series(ret[1].inner, lamp.lamp["2"], wire=("WH", 0.75))
+    fr.series(ret[1].inner, lamp.lamp[2], wire=("WH", 0.75))
     return _Io(sig[1])
 
 
@@ -34,9 +34,9 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     cabinet = d.location("C1", "Cabinet")
     io = d.add(_box, "U1")
     lamp = d.device("H1", "DEMO-LAMP-24")
-    fr.series(io.out.outer, lamp.lamp["1"], wire=("WH", 0.75))
+    fr.series(io.out.outer, lamp.lamp[1], wire=("WH", 0.75))
     x9 = d.terminal_strip("X9", "DEMO-TB-2.5", 2)
-    fr.series(x9[1].inner, lamp.lamp["2"], wire=("WH", 0.75))
+    fr.series(x9[1].inner, lamp.lamp[2], wire=("WH", 0.75))
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC

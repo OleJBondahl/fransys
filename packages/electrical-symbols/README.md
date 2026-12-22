@@ -67,6 +67,7 @@ copied from the standard.
 | `diagram-box` | Diagram box (block diagram) | symbol |
 | `diagram-box-by-others` | Diagram box, by others (block diagram) | symbol |
 | `detector-loop-point` | Loop point detector | symbol |
+| `detector-loop-point-2out` | Loop point detector, two outputs | symbol |
 | `diode` | Semiconductor diode, general symbol | symbol |
 | `earth` | Earth, general symbol | symbol |
 | `emergency-stop` | Emergency stop, mushroom push-button with latching break contact | symbol |
@@ -99,9 +100,9 @@ copied from the standard.
 | `rectifier-pe` | Rectifier, with protective earth terminal | symbol |
 | `rectifier` | Rectifier | symbol |
 | `reference-marker` | Reference marker (continuation flag) | element |
-| `marker-arrow` | Marker arrow (reference marker, horizontal text) | element |
-| `marker-arrow-turned` | Marker arrow (reference marker, text along the wire) | element |
-| `marker-box` | Marker box (shared reference marker) | element |
+| `reference-arrow` | Marker arrow (reference marker, horizontal text) | element |
+| `reference-arrow-turned` | Marker arrow (reference marker, text along the wire) | element |
+| `reference-box` | Marker box (shared reference marker) | element |
 | `residual-current-core` | Residual current sensing core | qualifier |
 | `resistor` | Resistor, general symbol | symbol |
 | `selector-break` | Switch, manually operated, turning, with stay-put, break contact | symbol |

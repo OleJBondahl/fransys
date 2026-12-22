@@ -25,6 +25,7 @@ EXPECTED = {
     PageKind.WIRE_LABEL_LIST: (_F.LIST, _L.WIRE_LABEL, False),
     PageKind.DESIGNATION_LIST: (_F.LIST, _L.DESIGNATION, False),
     PageKind.CABLE_LIST: (_F.CABLE_LIST, _L.CABLE, False),
+    PageKind.CORE_LIST: (_F.LIST, _L.CORE, False),
     PageKind.PARTS_LIST: (_F.LIST, _L.BOM, False),
 }
 

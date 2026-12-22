@@ -68,9 +68,9 @@ def io_board(s, *, mark_boundary=True, tag=None):
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
-    u.node("internal", k1.fn("co_1")["11"], k1.fn("co_2")["21"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
+    u.node("internal", k1.fn("co_1")[11], k1.fn("co_2")[21])
     if mark_boundary:
         u.boundary(x1)
     return x1, u
@@ -86,8 +86,8 @@ def pump_cabinet(s, *, name, tag=None, spares=False):
     field = [x2.terminal("DEMO-TB-2.5-TWIN", group=grp) for _ in range(2)]
     board_x1, _ = io_board(u.scope("io", at=c), tag=None if tag is None else "U1")
     cable = u.cable("DEMO-CBL-4G1.5", name="w1c", at=c)
-    cable.core(1, field[0].outer, board_x1["1"])
-    cable.core(2, field[1].outer, board_x1["2"])
+    cable.core(1, field[0].outer, board_x1[1])
+    cable.core(2, field[1].outer, board_x1[2])
     for t in field:
         u.boundary(t)
     if spares:
@@ -110,11 +110,11 @@ def _system_design(parts, *, name1="C1", name2="C2", tags=(None, None), spares=F
     wire_field_to_motor(d, field1, fld=fld, grp=fld_grp, motor_tag="M1")
     wire_field_to_motor(d, field2, fld=fld, grp=fld_grp, motor_tag="M2")
     switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=fld_grp)
-    wire_field_to_switch(d, field1[1], switch.fn("x1")["1"], cable_tag="WM1S")
+    wire_field_to_switch(d, field1[1], switch.fn("x1")[1], cable_tag="WM1S")
     switch2 = d.item("DEMO-SWITCH-2P", designation="K2", at=fld, group=fld_grp)  # a device is fed by one unit only
-    wire_field_to_switch(d, field2[1], switch2.fn("x1")["1"], cable_tag="WM2S")
+    wire_field_to_switch(d, field2[1], switch2.fn("x1")[1], cable_tag="WM2S")
     if linked:
-        d.cable("DEMO-CBL-4G1.5", designation="WK12", length_mm=5000).core(1, switch.fn("x1")["2"], switch2.fn("x1")["2"])
+        d.cable("DEMO-CBL-4G1.5", designation="WK12", length_mm=5000).core(1, switch.fn("x1")[2], switch2.fn("x1")[2])
     return d, field1, field2
 
 
@@ -373,7 +373,7 @@ def test_removing_the_boards_boundary_gives_unit_boundary_bypassed():
         field = [x2.terminal("DEMO-TB-2.5-TWIN", group=grp) for _ in range(2)]
         board_x1, _ = io_board(u.scope("io", at=c), mark_boundary=False)
         cable = u.cable("DEMO-CBL-4G1.5", name="w1c", at=c)
-        cable.core(1, field[0].outer, board_x1["1"])
+        cable.core(1, field[0].outer, board_x1[1])
         for t in field:
             u.boundary(t)
         return field
@@ -458,11 +458,11 @@ def _cabinet_terminal_straight_to_board_relay(s, *, name):
     k1 = io_u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=board_grp)
     io_u.boundary(x1)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(field[0].outer, k1.fn("coil")["A1"])
+    wire(field[0].outer, k1.fn("coil").A1)
     h1 = io_u.item("DEMO-LAMP-24", name="h1", parent=board, group=board_grp)  # a lamp across the coil closes its second leg inside the board
     io_wire = io_u.wiring(colour="BU", cross_section="0.5")
-    io_wire(k1.fn("coil")["A2"], h1.fn("lamp")["1"])
-    io_wire(h1.fn("lamp")["2"], k1.fn("coil")["A1"])
+    io_wire(k1.fn("coil").A2, h1.fn("lamp")[1])
+    io_wire(h1.fn("lamp")[2], k1.fn("coil").A1)
     for t in field:
         u.boundary(t)
     return field

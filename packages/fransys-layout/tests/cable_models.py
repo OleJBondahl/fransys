@@ -68,11 +68,11 @@ def flat() -> SimpleNamespace:
     m2 = d.item(_MOTOR, designation="M2", at=fld, group=gf)
     w1 = d.cable(_CABLE, designation="W1", at=er, group=g)
     for n, port in enumerate(("U", "V", "W", "PE"), start=1):
-        w1.core(n, t1[n - 1].outer, m1[port])
+        w1.core(n, t1[n - 1].outer, getattr(m1, port))
     d.cable(_CABLE, designation="W2", at=er, group=g).core(1, t1[4].outer, t1[5].outer)
     w3 = d.cable(_CABLE, designation="W3", at=er, group=g)
     for n, (near, far) in enumerate(((2, "U"), (0, "V"), (1, "W")), start=1):
-        w3.core(n, t2[near].outer, m2[far])
+        w3.core(n, t2[near].outer, getattr(m2, far))
     return _built(parts, d)
 
 
@@ -86,7 +86,7 @@ def unit() -> SimpleNamespace:
     c1, grp = cab.location("C1", "Cabinet"), cab.group("G1", "Group")
     terminal = cab.strip("X5", at=c1).terminal(_TB, group=grp)
     motor = d.item(_MOTOR, designation="M9", at=fld, group=gf, external=True)
-    cab.cable(_CABLE, name="w", at=c1).core(1, terminal.outer, motor["U"])
+    cab.cable(_CABLE, name="w", at=c1).core(1, terminal.outer, motor.U)
     return _built(parts, d)
 
 
@@ -102,7 +102,7 @@ def nested() -> SimpleNamespace:
     inner.revision(1, date="2026-01-01", text="First release", created="XX")
     strip = inner.strip("X5", at=cab)
     terminals = [strip.terminal(_TB, group=inner.group("IN", "Inner")) for _ in range(2)]
-    inner.cable(_CABLE, name="w", at=cab).core(1, terminals[1].inner, p9["2"])
+    inner.cable(_CABLE, name="w", at=cab).core(1, terminals[1].inner, p9[2])
     return _built(parts, d)
 
 
@@ -117,7 +117,7 @@ def fan_out() -> SimpleNamespace:
     motors = [d.item(_MOTOR, designation=f"M{n}", at=fld, group=gf) for n in (1, 2, 3)]
     cable = d.cable(_CABLE, designation="W1", at=er, group=g)
     for n, (terminal, motor) in enumerate(zip(terminals, motors, strict=True), start=1):
-        cable.core(n, terminal.outer, motor["U"])
+        cable.core(n, terminal.outer, motor.U)
     return _built(parts, d, cable=cable.id)
 
 
@@ -134,9 +134,9 @@ def swap() -> SimpleNamespace:
     m1 = d.item(_MOTOR, designation="M1", at=fld, group=gf, external=True)
     m2 = d.item(_MOTOR, designation="M2", at=fld, group=gf, external=True)
     cable = cab.cable(_CABLE, name="w", at=c1)
-    for n, terminal, far in ((1, t[0], m1["U"]), (2, t[1], m2["U"]), (3, t[2], m1["V"])):
+    for n, terminal, far in ((1, t[0], m1.U), (2, t[1], m2.U), (3, t[2], m1.V)):
         cable.core(n, terminal.outer, far)
-    cable.core(4, t[3].outer, m2["V"])
+    cable.core(4, t[3].outer, m2.V)
     return _built(parts, d, cable=cable.id)
 
 
@@ -148,9 +148,9 @@ def harness_fan() -> SimpleNamespace:
     harness = d.harness(designation="WH1", at=c1, group=g)
     m1, m2, m3 = (d.item(_MOTOR, designation=f"M{n}", parent=harness, at=c1, group=g) for n in (1, 2, 3))
     w1 = d.cable(_CABLE, designation="W1", parent=harness, at=c1, length_mm=5000)
-    w1.core(1, m1["U"], m2["U"])
-    w1.core(2, m1["V"], m2["V"])
-    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, m1["W"], m3["U"])
+    w1.core(1, m1.U, m2.U)
+    w1.core(2, m1.V, m2.V)
+    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, m1.W, m3.U)
     return _built(parts, d, harness=harness.id)
 
 
@@ -161,8 +161,8 @@ def chain() -> SimpleNamespace:
     c1, g = d.location("C1", "Cabinet"), d.group("G", "Group")
     harness = d.harness(designation="WH2", at=c1, group=g)
     x1, x2, x3 = (d.item(_MOTOR, designation=f"X{n}", parent=harness, at=c1, group=g) for n in (1, 2, 3))
-    d.cable(_CABLE, designation="W1", parent=harness, at=c1).core(1, x1["U"], x2["U"])
-    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, x2["V"], x3["U"])
+    d.cable(_CABLE, designation="W1", parent=harness, at=c1).core(1, x1.U, x2.U)
+    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, x2.V, x3.U)
     return _built(parts, d, harness=harness.id)
 
 
@@ -173,8 +173,8 @@ def pair() -> SimpleNamespace:
     c1, g = d.location("C1", "Cabinet"), d.group("G", "Group")
     harness = d.harness(designation="WH3", at=c1, group=g)
     ends = {t: d.item(_MOTOR, designation=t, parent=harness, at=c1, group=g) for t in ("A1", "B1", "A2", "B2")}
-    d.cable(_CABLE, designation="W1", parent=harness, at=c1).core(1, ends["A1"]["U"], ends["B1"]["U"])
-    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, ends["A2"]["U"], ends["B2"]["U"])
+    d.cable(_CABLE, designation="W1", parent=harness, at=c1).core(1, ends["A1"].U, ends["B1"].U)
+    d.cable(_CABLE, designation="W2", parent=harness, at=c1).core(1, ends["A2"].U, ends["B2"].U)
     return _built(parts, d, harness=harness.id)
 
 
@@ -186,9 +186,9 @@ def ring() -> SimpleNamespace:
     harness = d.harness(designation="WH7", at=c1, group=g)
     a, b, c = (d.item(_MOTOR, designation=t, parent=harness, at=c1, group=g) for t in "ABC")
     cables = [d.cable(_CABLE, designation=f"W{n}", parent=harness, at=c1) for n in (1, 2, 3)]
-    cables[0].core(1, a["U"], b["U"])
-    cables[1].core(1, b["V"], c["V"])
-    cables[2].core(1, c["W"], a["W"])
+    cables[0].core(1, a.U, b.U)
+    cables[1].core(1, b.V, c.V)
+    cables[2].core(1, c.W, a.W)
     return _built(parts, d, harness=harness.id, w3=cables[2].id, c=c.id)
 
 
@@ -202,9 +202,9 @@ def l1_picture() -> SimpleNamespace:
     terminals = [strip.terminal(_TB, group=g) for _ in range(2)]
     h2 = d.item(_MOTOR, designation="H2", at=fld, group=gf)
     cable = d.cable(_CABLE, designation="W1", at=er, group=g)
-    cable.core(1, terminals[0].outer, h2["U"])
-    cable.core(2, terminals[1].outer, h2["V"])
-    cable.core(3, h2["W"], h2["PE"])
+    cable.core(1, terminals[0].outer, h2.U)
+    cable.core(2, terminals[1].outer, h2.V)
+    cable.core(3, h2.W, h2.PE)
     return _built(parts, d, cable=cable.id, h2=h2.id)
 
 

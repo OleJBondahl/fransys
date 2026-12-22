@@ -7,6 +7,7 @@ unit with its own boundary connector and internal wiring (`_board_unit`, similar
 import hashlib
 import json
 import shutil
+import tomllib
 from pathlib import Path
 
 import fransys as fr
@@ -47,8 +48,8 @@ def _board_unit(s, *, wire_colour="BU", revision=1, version=1):
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour=wire_colour, cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     return x1, u
 
@@ -153,7 +154,9 @@ def test_release_manifest_has_the_l3_shape(released):
         "checked": "",
         "approved": "",
     }
-    assert len(manifest["packages"]) == 12
+    root = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text())
+    members = root["tool"]["uv"]["workspace"]["members"]
+    assert {p["name"] for p in manifest["packages"]} == {m[9:] for m in members if m.startswith("packages/")}
     assert {"name": "demo-parts", "version": "0.1.0"} in manifest["part_libraries"]
     assert set(manifest["tool_versions"]) == {"typst"}
     assert manifest["nested"] == []
@@ -293,7 +296,7 @@ def test_an_unrealised_net_is_an_error_that_blocks_the_release(tmp_path_factory)
     grp = design.group("SYS", "System")
     p1 = design.item("DEMO-CONN-2P", designation="P1", at=loc, group=grp)
     p2 = design.item("DEMO-CONN-2P", designation="P2", at=loc, group=grp)
-    design.node("unreal", p1["1"], p2["1"])  # never wired: two separate physical nets
+    design.node("unreal", p1[1], p2[1])  # never wired: two separate physical nets
 
     result = built(parts, design.draft())
     # R703.1: NODE_UNREALISED is an ERROR now (deliberately raised from WARNING), so it blocks the release.
@@ -372,8 +375,8 @@ def _build_interface_board(  # noqa: PLR0913 -- one keyword per release/scenario
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     if with_spare:
         x2 = u.item("DEMO-CONN-2P", designation="X2", parent=board, group=grp)
@@ -500,8 +503,8 @@ def _build_rating_board(parts, *, revision, wire_colour="BU"):
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", parent=board, group=grp)
     wire = u.wiring(colour=wire_colour, cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     result = built(parts, design.draft(), unit_document(u))
     return result, u
@@ -828,9 +831,9 @@ def test_retiring_a_part_less_and_a_coded_item_together_does_not_crash_the_sort(
 # -- built(releases=) seeding ----------------------
 
 
-def test_the_worked_example_with_releases_keeps_coil_as_number_and_reserves_coil_bs(
-    tmp_path_factory,
-):
+@pytest.mark.rule("G11-NAMES")
+@pytest.mark.parametrize(("kept", "fresh"), [pytest.param("K1", "K3", marks=pytest.mark.rule("RELEASE-PIN-SEEDING"), id="RELEASE-PIN-SEEDING")])
+def test_the_worked_example_with_releases_keeps_coil_as_number_and_reserves_coil_bs(tmp_path_factory, kept, fresh):
     """With `releases=` at BUILD time, `coil-a` keeps `K1` across the
     revision that drops `coil-b` and adds `aux`, and `aux` gets `K3` (not `K2`, `coil-b`'s
     retired number) -- both the no-reuse rule and the seeding, together. The v1.2 release
@@ -846,8 +849,8 @@ def test_the_worked_example_with_releases_keeps_coil_as_number_and_reserves_coil
     _assert_no_errors(result_v2)
     pins_v2 = numbering_pins.pins(result_v2.model, u_v2.unit_id)
     by_last_segment = {row.key[-1]: row.text for row in pins_v2.items}
-    assert by_last_segment["coil-a"] == "K1", "coil-a's pinned number must survive the reshuffle"
-    assert by_last_segment["aux"] == "K3", "aux must skip both K1 (pinned) and K2 (reserved)"
+    assert by_last_segment["coil-a"] == kept, "coil-a's pinned number must survive the reshuffle"
+    assert by_last_segment["aux"] == fresh, "aux must skip both K1 (pinned) and K2 (reserved)"
 
     target_v2 = fr.release(result_v2, into, unit=u_v2)
     assert target_v2.exists()

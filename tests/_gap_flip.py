@@ -8,7 +8,7 @@ import pytest
 
 from fransys_kernel.errors import SchemaError
 
-__all__ = ["EXCEPTIONS", "GAP_PREFIX", "field_raises", "gaps", "mark_gaps", "other_gaps"]
+__all__ = ["EXCEPTIONS", "GAP_PREFIX", "field_raises", "gaps", "mark_gaps", "other_gaps", "raises_names"]
 
 GAP_FILE = Path(__file__).parent / "field_cases" / "gap_flip.toml"
 OTHER_FILE = Path(__file__).parent / "gap_flip_other.toml"
@@ -18,16 +18,24 @@ EXCEPTIONS: dict[str, type[BaseException]] = {
 }
 
 
-def gaps() -> dict[str, Any]:
-    """Field-case test id (below `tests/field_cases/`) to its `GAP-FLIP-<n>` row."""
+def _field_table() -> dict[str, Any]:
     table: dict[str, Any] = tomllib.loads(GAP_FILE.read_text(encoding="utf-8"))["gaps"]
     return table
 
 
+def gaps() -> dict[str, Any]:
+    """Field-case test id (below `tests/field_cases/`) to its `GAP-FLIP-<n>` row."""
+    return {test_id: entry["row"] if isinstance(entry, dict) else entry for test_id, entry in _field_table().items()}
+
+
+def raises_names() -> dict[str, str]:
+    """The exception name of each field case whose gap line is `{row = ..., raises = ...}`: one line holds both (R1342)."""
+    return {test_id: entry["raises"] for test_id, entry in _field_table().items() if isinstance(entry, dict)}
+
+
 def field_raises(test_id: str) -> type[BaseException]:
-    """The exception a field case's defect raises: its `[raises]` entry, else `AssertionError` (R1342)."""
-    table: dict[str, Any] = tomllib.loads(GAP_FILE.read_text(encoding="utf-8")).get("raises", {})
-    return EXCEPTIONS[table.get(test_id, "AssertionError")]
+    """The exception a field case's defect raises: named on its gap line, else `AssertionError` (R1342)."""
+    return EXCEPTIONS[raises_names().get(test_id, "AssertionError")]
 
 
 def other_gaps() -> dict[str, Any]:

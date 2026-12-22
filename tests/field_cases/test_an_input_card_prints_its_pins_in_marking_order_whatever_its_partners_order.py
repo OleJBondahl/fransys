@@ -33,14 +33,14 @@ def _result(shape: str):
             with d.group(group, f"Group {group}"):
                 for n in channels:
                     contactor = d.device(f"Q{n}", "DEMO-CTR-3P-NC")
-                    fr.series(source.X1[str(n)], contactor.aux["14"], wire=WIRE)
-                    fr.series(contactor.aux["13"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
+                    fr.series(source.X1[n], contactor.aux[14], wire=WIRE)
+                    fr.series(contactor.aux[13], getattr(module, f"di_{n}")[n], wire=WIRE)
     else:
         for n in range(1, 7):
             with d.group(f"B{n}", f"Block {n}"):
                 contact = d.device(f"S{n}", "DEMO-BLOCK-1NO")
-                fr.series(source.X1[str(n)], contact.make["13"], wire=WIRE)
-                fr.series(contact.make["14"], getattr(module, f"di_{n}")[str(n)], wire=WIRE)
+                fr.series(source.X1[n], contact.make[13], wire=WIRE)
+                fr.series(contact.make[14], getattr(module, f"di_{n}")[n], wire=WIRE)
     return fr.build(d, unit_document(cab))
 
 
@@ -109,10 +109,10 @@ def test_interleaved_groups_hang_six_straight_drops_under_pins_in_order() -> Non
         assert contact.x == pins[n][0], n  # a contact's origin stands on its port axis: a drop
 
 
-def test_the_interleaved_build_has_no_half_connected_function_and_no_wire_over_a_net() -> None:
+def test_the_interleaved_build_has_no_wire_over_a_net() -> None:
     """FLOW-DOWN: every chain faces its box, so no column runs a wire over its own contact's wire (R926, R927)."""
     codes = {f.code for f in _result("interleaved").findings}
-    assert codes.isdisjoint({"FUNCTION_HALF_CONNECTED", "DRAWING_SHORTS_NODES", "WIRE_MEETS_NODE"})
+    assert codes.isdisjoint({"DRAWING_SHORTS_NODES", "WIRE_MEETS_NODE"})
 
 
 def test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved() -> None:

@@ -51,7 +51,7 @@ def engine(lib: Draft) -> Draft:
     wire = e.wiring(colour="BU", cross_section="0.75")
     for tag, n in SENSORS.items():
         s = e.item("TEST-SENSOR", name=f"SENS/{tag}", designation=tag, at=c1, group=g)
-        wire(s.fn("sensor")["OUT"], x1.terminal("TEST-TB", index=n, group=g).inner)
+        wire(s.fn("sensor").OUT, x1.terminal("TEST-TB", index=n, group=g).inner)
     return e.draft()
 
 

@@ -47,12 +47,16 @@ _GROUPS: tuple[tuple[tuple[str, ...], ...], ...] = (
     (("uv", "run", "python", "scripts/lean_check.py", "report"),),
 )
 
+# every pool shape x one lost pin (R2624), in the sweep's run: the instance cannot dispatch `just fallback-property` (R6274)
+FALLBACK_TEST = "packages/fransys-el/tests/test_drawn_netlist.py::test_no_conductor_end_is_undrawn_after_any_single_lost_pin"
+FALLBACK = ((*["env", "FALLBACK_PROPERTY=1", "uv", "run", "pytest", "-n", "4", "-q", "-p", "no:cacheprovider", "--timeout=1800"], FALLBACK_TEST),)
+
 Block = tuple[int, bytes]
 Groups = tuple[tuple[tuple[str, ...], ...], ...]
 Runner = Callable[[list[str], dict[str, str]], tuple[int, str]]
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTEST_MARKS = ("cov", "internal-gate")
+PYTEST_MARKS = ("cov", "internal-gate", "FALLBACK_PROPERTY=1")
 
 # Tracked files a test reads as data or at import only; the sweep key (sweep_cache) hashes them.
 DATA_GLOBS: tuple[str, ...] = (
@@ -148,7 +152,7 @@ def tiered(groups: Groups) -> Groups:
 def all_groups(root: Path = ROOT) -> Groups:
     """`_GROUPS`, plus the maintainers' gate (`internal-gate`) where the repo has internal/internal.just (R1348); `cov` runs as two tier sessions."""
     internal = (("just", "internal-gate"),)
-    return tiered((*_GROUPS, internal) if (root / "internal" / "internal.just").is_file() else _GROUPS)
+    return tiered((*_GROUPS, internal, FALLBACK) if (root / "internal" / "internal.just").is_file() else _GROUPS)
 
 
 def runs_pytest(group: tuple[tuple[str, ...], ...]) -> bool:

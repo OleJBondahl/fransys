@@ -516,9 +516,10 @@ PCB_SYMBOLS = {
 
 def test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_95():
     """PCB-SYMBOLS (R4104, R4381): ten symbols join the set, each with a tag slot and no rating key;
-    with SYMBOLS-FIRE-GAS (R5951) 95, the box pole (GBS-2) 96, the thermistor (R5893) 97; the name stays (rules.toml gate)."""
+    with SYMBOLS-FIRE-GAS (R5951) 95, the box pole (GBS-2) 96, the thermistor (R5893) 97, the 2out detector
+    (SYMBOLS-FIRE-GAS-DOC) 98; the name stays (rules.toml gate)."""
     stems = {p.stem for p in SYMBOL_FILES}
-    assert len(SYMBOL_FILES) == 97
+    assert len(SYMBOL_FILES) == 98
     assert stems >= PCB_SYMBOLS
     for stem in PCB_SYMBOLS:
         doc = load_toml(ROOT / "symbols" / f"{stem}.toml")
@@ -548,6 +549,7 @@ FIRE_GAS_PORTS = {
     "detector-loop-point": ["in_plus", "in_minus", "out_plus", "out_minus"],
     "call-point-manual": ["in_plus", "in_minus", "out_plus", "out_minus"],
     "transmitter-3-wire": ["supply_plus", "zero_volt", "signal"],
+    "detector-loop-point-2out": ["in_plus", "in_minus", "out1_plus", "out1_minus", "out2_plus", "out2_minus"],
 }
 
 

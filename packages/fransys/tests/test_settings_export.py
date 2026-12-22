@@ -51,9 +51,11 @@ def test_a_reports_subset_writes_the_listed_reports_only(tmp_path: Path) -> None
     assert {"bom", "cores"} <= stems
 
 
-def test_a_report_kind_that_is_not_one_is_refused_naming_the_kinds(tmp_path: Path) -> None:
-    path = consumer_file(tmp_path, '[export]\nreports = ["bom", "nope"]\n')
-    with pytest.raises(fr.SettingsError, match=r'"reports" is \'nope\'; known: bom, plc, wires'):
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("kind", [pytest.param("nope", marks=pytest.mark.rule("EXPORT-OPTION-CHECKS"), id="EXPORT-OPTION-CHECKS")])
+def test_a_report_kind_that_is_not_one_is_refused_naming_the_kinds(tmp_path: Path, kind) -> None:
+    path = consumer_file(tmp_path, f'[export]\nreports = ["bom", "{kind}"]\n')
+    with pytest.raises(fr.SettingsError, match=rf'"reports" is \'{kind}\'; known: bom, plc, wires'):
         skid_result(path)
 
 
@@ -310,4 +312,4 @@ def test_a_wire_with_both_ends_in_the_units_own_strip_is_a_row_of_its_sheet(tmp_
     fr.write(_ring_cab_result(), tmp_path / "out")
     (path,) = (tmp_path / "out").glob("*.xlsx")
     wires = [r for r in _sheet_rows(path.read_bytes()) if r[0].isdigit() and r[1] == "Wire"]
-    assert wires == [["1", "Wire", "-X1:2", "-X1:3", "-X1:2 -X1:3", "BK", "2.5", "p2:2A", "", "", ""]]
+    assert wires == [["1", "Wire", "-X1:2", "-X1:3", "-X1:2 -X1:3", "BK", "2.5", "p2:5A", "", "", ""]]

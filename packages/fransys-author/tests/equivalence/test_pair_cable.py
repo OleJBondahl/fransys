@@ -23,10 +23,10 @@ def engine(lib: Draft) -> Draft:
     wire = e.wiring(colour="BK", cross_section="2.5")
     terminals = [x1.terminal("TEST-TERM", index=n) for n in (1, 2, 3)]
     for out, terminal in zip("246", terminals, strict=True):
-        wire(q1.fn("main")[out], terminal.inner)
+        wire(getattr(q1.fn("main"), out), terminal.inner)
     for number, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), start=1):
-        w1.core(number, terminal.outer, m1.fn("load")[pin])
-    w1.core(4, x1.terminal("DEMO-TB-PE-2.5", index=4).outer, m1.fn("load")["PE"])
+        w1.core(number, terminal.outer, getattr(m1.fn("load"), pin))
+    w1.core(4, x1.terminal("DEMO-TB-PE-2.5", index=4).outer, m1.fn("load").PE)
     return e.draft()
 
 

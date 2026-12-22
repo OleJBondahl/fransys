@@ -26,7 +26,7 @@ def _box(case: str) -> tuple[Any, Any]:
     fr.series(ac.L1, g1.input.L, wire=(BK, 1.5))
     if case == "pe":
         fr.series(ac.N, g1.input.N, wire=(BK, 1.5))
-        fr.series(g1.input["PE"], pe[1].inner, wire=(GNYE, 1.5))
+        fr.series(g1.input.PE, pe[1].inner, wire=(GNYE, 1.5))
     else:
         n_bar = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("N", 2, bridged=True, rail=fr.N if case == "n" else None)
         fr.series(n_bar[2].inner, g1.input.N, wire=(BK, 1.5))

@@ -9,7 +9,6 @@ from fransys_layout.symbols import Ask, symbol_views
 from fransys_model.derive import (
     function_item,
     item_kind,
-    item_unit,
     layered,
     printed_strip_tag,
     printed_tag,
@@ -125,7 +124,6 @@ def _drawn(env: Env, lead: PickKey, pick: Pick, homes: Collection[Id[Unit] | Non
     return Sym(
         id=env.ids[lead],
         group=group_of(env.model, function),
-        unit="" if (unit := item_unit(env.model, item)) is None else unit.value,  # empty for the integrating script's own wiring
         labels=_labels(env, symbol, ask, drawn.label, {u.value: printed_tag(env.model, lead, unit=u) + room for u in homes if u}),
         pins=pins,
         nodes=nodes_of(shape),

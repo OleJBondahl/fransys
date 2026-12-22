@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import fransys_render
+import pytest
 from _build import (
     PDF,
     cable_facet,
@@ -69,14 +70,17 @@ def _format(name: str, **numbers) -> SheetFormat:
     return SheetFormat(id=make_id(SheetFormat, key), key=key, name=name, **fields)
 
 
-def test_a_20mm_band_gets_a_title_block_and_a_19mm_band_does_not():
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    ("height", "has_block"), [pytest.param(257, True, marks=pytest.mark.rule("BARE-FRAME-PAGE"), id="BARE-FRAME-PAGE"), (258, False)]
+)
+def test_a_20mm_band_gets_a_title_block_and_a_19mm_band_does_not(height, has_block):
     """One mm under 20 already leaves the title block out -- the off-by-one, not just 12 mm."""
-    for height, has_block in ((257, True), (258, False)):
-        fmt = _format(f"band{height}", content_height_mm=height)  # band = 277 - height
-        m, doc, _page = _cabinet(fmt)
-        back = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)[SheetKey(doc.id, K.COVER, 0)]
-        assert (back.counter_box is not None) is has_block
-        assert (back.logo_box is not None) is has_block
+    fmt = _format(f"band{height}", content_height_mm=height)  # band = 277 - height
+    m, doc, _page = _cabinet(fmt)
+    back = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)[SheetKey(doc.id, K.COVER, 0)]
+    assert (back.counter_box is not None) is has_block
+    assert (back.logo_box is not None) is has_block
 
 
 def test_title_block_band_too_small_still_draws_frame_and_grid_with_no_title_block():

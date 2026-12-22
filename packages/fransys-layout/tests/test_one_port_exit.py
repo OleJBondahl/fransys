@@ -42,10 +42,10 @@ def test_the_scan_finds_the_shape_it_looks_for() -> None:
 
 
 def test_no_module_but_the_home_writes_a_facing_step_table() -> None:
-    """Every module reads `FACING_STEP` or calls `port_exit`; none writes the four steps again."""
+    """Every module reads `FACING_STEP`; none writes the four steps again."""
     found = {}
     for path in sorted(SRC_ROOT.rglob("*.py")):
         name = path.relative_to(SRC_ROOT).as_posix()
         if name not in HOMES and (lines := step_tables(path.read_text(encoding="utf-8"))):
             found[name] = lines
-    assert not found, f"use core.SIDE_STEP, geometry.FACING_STEP or port_exit, not a table of your own: {found}"
+    assert not found, f"use core.SIDE_STEP, geometry.FACING_STEP, not a table of your own: {found}"

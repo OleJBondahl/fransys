@@ -28,8 +28,8 @@ def _supply(u: fr.Design, plug: fr.Device) -> None:
     psu, x = u.device("G1", "DEMO-PSU-24"), u.terminal_strip("X15", "DEMO-TB-2.5", 2)
     for n, port in ((1, "+"), (2, "-")):
         fr.series(plug[str(n)], x[n].inner, wire=W)
-        fr.series(psu.output[port], x[n].outer, wire=W)
-    u.dc_supply("24V", psu.output, plus=psu.output["+"], minus=psu.output["-"], names=("24V", "GND"))
+        fr.series(getattr(psu.output, port), x[n].outer, wire=W)
+    u.dc_supply("24V", psu.output, plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), names=("24V", "GND"))
 
 
 def test_a_splice_standing_by_its_foot_is_dealt_once_and_the_set_gets_a_page(tmp_path: Path) -> None:
@@ -44,8 +44,8 @@ def test_a_splice_standing_by_its_foot_is_dealt_once_and_the_set_gets_a_page(tmp
     def board(u: fr.Design) -> Board:
         j6, j5 = (u.device(t, "DEMO-CONN-2P", interface=True) for t in ("X6", "X5"))
         k = u.device("K4", "DEMO-CTR-3P-24")
-        fr.series(j6["1"], k.coil["A2"], wire=W)
-        fr.series(j6["2"], k.coil["A1"], j5["2"], wire=W)
+        fr.series(j6["1"], k.coil.A2, wire=W)
+        fr.series(j6["2"], k.coil.A1, j5["2"], wire=W)
         return Board(j6, j5)
 
     @fc_unit("hfj-pack", title="Pack", number="P-1")
@@ -86,8 +86,8 @@ def test_a_wire_off_a_splices_unturned_pin_is_drawn_and_accounted(tmp_path: Path
     @fc_unit("hfj-board", title="Board", number="B-1")
     def board(u: fr.Design) -> Io:
         j, k = u.device("X5", "DEMO-CONN-2P", interface=True), u.device("K4", "DEMO-CTR-3P-24")
-        fr.series(j["1"], k.coil["A2"], wire=W)
-        fr.series(j["2"], k.coil["A1"], wire=W)
+        fr.series(j["1"], k.coil.A2, wire=W)
+        fr.series(j["2"], k.coil.A1, wire=W)
         return Io(j)
 
     @fc_unit("hfj-cabinet", title="Cabinet", number="C-1")

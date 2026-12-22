@@ -36,10 +36,10 @@ def _series_result(n: int, tap: tuple[int, int] | None = None) -> fr.BuildResult
             _ = run_a[1], run_b[1]
             fuses = [d.device(f"G{i}", "DEMO-FUSE-DC-160") for i in range(1, n + 1)]
         fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
-        fr.series(run_a[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
-        fr.series(fuses[-1].element["2"], run_b[1].inner, wire=(RD, 1.0))
+        fr.series(run_a[1].inner, fuses[0].element[1], wire=(RD, 1.0))
+        fr.series(fuses[-1].element[2], run_b[1].inner, wire=(RD, 1.0))
         if tap is not None:
-            fr.series(fuses[tap[0] - 1].element["2"], fuses[tap[1] - 1].element["1"], wire=(RD, 1.0))
+            fr.series(fuses[tap[0] - 1].element[2], fuses[tap[1] - 1].element[1], wire=(RD, 1.0))
         return _Cab()
 
     d = fr.design("demo_parts")
@@ -84,7 +84,7 @@ def _marks_and_routes(result) -> tuple[dict[str, list[Any]], set[str]]:
     markers: dict[str, list[Any]] = defaultdict(list)
     for d in drawings:
         for s in d.symbols:
-            if s.key.startswith("marker"):
+            if s.key.startswith(("reference-arrow", "reference-box")):
                 markers[s.ports[0]].append(s)
     return markers, {w.net for d in drawings for w in d.wires}
 

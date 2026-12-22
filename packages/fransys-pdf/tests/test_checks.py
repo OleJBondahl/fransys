@@ -123,16 +123,18 @@ def _cabinet_with_pages(*, formats):
     return model(*records), doc
 
 
-def test_mixed_sheet_formats_is_an_error_naming_each_format_and_its_pages():
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize(("other", "width"), [pytest.param("a3", 420, marks=pytest.mark.rule("DOCUMENT-FINDINGS"), id="DOCUMENT-FINDINGS")])
+def test_mixed_sheet_formats_is_an_error_naming_each_format_and_its_pages(other, width):
     a4 = sheet_format("a4", width_mm=210, height_mm=297)
-    a3 = sheet_format("a3", width_mm=420, height_mm=297)
+    a3 = sheet_format(other, width_mm=width, height_mm=297)
     m, doc = _cabinet_with_pages(formats=(a4, a3))
     findings = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_MIXED_SHEET_FORMATS"]
     (finding,) = findings
     assert finding.severity is Severity.ERROR
     assert finding.subjects == (doc.id,)
     assert "a4" in finding.message
-    assert "a3" in finding.message
+    assert other in finding.message
     assert "1" in finding.message
     assert "2" in finding.message
 

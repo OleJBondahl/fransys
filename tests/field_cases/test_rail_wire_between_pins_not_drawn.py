@@ -27,15 +27,15 @@ def _board() -> fr.BuildResult:
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
         j1 = d.device("X3", "DEMO-CONN-2P")
         j2 = d.device("X4", "DEMO-CONN-2P")
-        d.dc_supply("S", plus=j2.x1["1"], minus=j1.x1["1"], voltage=24)
-        live = [j2.x1["1"], k1.co_1["11"], k2.co_1["11"]]
-        zero = [j1.x1["1"], k1.coil["A2"], k2.coil["A2"]]
+        d.dc_supply("S", plus=j2.x1[1], minus=j1.x1[1], voltage=24)
+        live = [j2.x1[1], k1.co_1[11], k2.co_1[11]]
+        zero = [j1.x1[1], k1.coil.A2, k2.coil.A2]
         for members in (live, zero):
             fr.series(members[0], members[1], wire=(WH, 0.5))
             fr.series(members[0], members[2], wire=(WH, 0.5))
         feed = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
         for n, k in enumerate((k1, k2), 1):
-            fr.series(k.coil["A1"], feed[n].outer, wire=(WH, 0.5))
+            fr.series(k.coil.A1, feed[n].outer, wire=(WH, 0.5))
     return _finish(d, cab)
 
 
@@ -47,7 +47,7 @@ def _pump() -> fr.BuildResult:
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
         zero = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("G", 2, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-        fr.series(overload.a2["A2"], zero[1].outer, wire=(BU, 0.5))
+        fr.series(overload.a2.A2, zero[1].outer, wire=(BU, 0.5))
     return _finish(d, cab)
 
 

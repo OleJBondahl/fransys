@@ -20,9 +20,10 @@ from fransys_el.drawn_power import _inked, _symbols
 from fransys_el.placement_env import make_env
 from test_drawn_symbols_placed_by_core import _built_with_unlaid, _observed
 
-from electrical_symbols import LIBRARY, marking_slot, power_symbol_key
+from electrical_symbols import LIBRARY, MARKER_FACING, marking_slot, power_symbol_key
 from fransys_layout.core.cut_drawn import stand_pins
-from fransys_layout.core.values import PinRef
+from fransys_layout.core.sides import SIDE_STEP
+from fransys_layout.core.values import PinRef, StandClass
 from fransys_model.derive import far_pins
 from fransys_model.kernel import UnionFind
 
@@ -190,6 +191,12 @@ def near(m, xy) -> PinRef:
     return min((PinRef(s, p) for s, p in xy if s == m.end.sym), key=lambda k: abs(xy[k.sym, k.pin][0] - m.x) + abs(xy[k.sym, k.pin][1] - m.y))
 
 
+def faced(m: Any, pin: tuple[int, int]) -> tuple[Any, Any]:
+    """The marker's point, or for a marker on its pin the point one step out along its facing."""
+    dx, dy = {MARKER_FACING[side]: step for side, step in SIDE_STEP.items()}[m.orient] if (m.x, m.y) == pin else (0, 0)
+    return m.x + dx, m.y + dy
+
+
 def page_side_strikes(problem, layout) -> list[object]:
     """Each marker standing on a side a drawn wire of its page leaves its (stand) pin by."""
     stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols)
@@ -200,11 +207,12 @@ def page_side_strikes(problem, layout) -> list[object]:
         (m.page, m.end.sym, m.end.pin)
         for m in layout.annotations.markers
         if m.kind.value != "arrow"
-        and (pin := stands.get(m.end, {}).get(turned.get(m.end.sym), near(m, xy))) is not None  # a leg's marker stands off its pin
-        and (pin.sym, pin.pin) in xy
+        and (pin := stands.get(m.end, {}).get(turned.get(m.end.sym), near(m, xy)) or (near(m, xy) if m.stand is not StandClass.LEG else None))
+        and (pin.sym, pin.pin) in xy  # no free side: only a leg's marker stands off its pin (R5557)
         and side_strikes(
-            [(0, xy[pin.sym, pin.pin], (m.x, m.y))], [list(w) for w in wires.get(m.page, ()) if (m.x, m.y) not in (w[0], w[-1])]
-        )  # the marker's own lead ends at it
+            [(0, xy[pin.sym, pin.pin], faced(m, xy[pin.sym, pin.pin]))],
+            [list(w) for w in wires.get(m.page, ()) if (m.x, m.y) == xy[pin.sym, pin.pin] or (m.x, m.y) not in (w[0], w[-1])],
+        )  # the marker's own lead ends at it, unless it stands on its pin
     ]
 
 
@@ -220,7 +228,7 @@ def test_every_marker_stands_on_a_side_no_drawn_wire_leaves_by(solved) -> None:
 @pytest.mark.rule("MARKER-FREE-SIDE")
 def test_no_stub_of_a_fan_wired_pin_is_left_unplaced(solved) -> None:
     name, runs = solved
-    unplaced = [f.subject for problem, layout in runs for f in layout.findings if f.code == "MARKER_UNPLACED"]
+    unplaced = [f.subject for problem, layout in runs for f in layout.findings if f.code == "REFERENCE_UNPLACED"]
     assert unplaced == [], f"{name}: {len(unplaced)} markers unplaced {unplaced[:3]}"
 
 

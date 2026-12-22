@@ -16,7 +16,7 @@ from fransys_el.placement_options import options
 from fransys_el.placement_syms import strip_tags
 from fransys_el.read_markers import drawn_marker
 from fransys_el.restrict import restriction
-from fransys_el.scopes import bare_pins, cut_lines, drawing_scopes
+from fransys_el.scopes import bare_pins, cut_lines, drawing_scopes, sym_units
 from fransys_el.write_stubs import far_port
 from kit_instances import INSTANCES
 
@@ -61,7 +61,11 @@ def built():
     chosen = options(conventions, LIBRARY)
     lines = cut_lines(model, kit)
     tags = strip_tags(make_env(model, kit, conventions, LIBRARY))
-    parts = [(one, restriction(problem, one, bare, lines, options=conventions.options, tags=tags).problem) for one in drawing_scopes(model, kit)]
+    units = sym_units(model, kit)
+    parts = [
+        (one, restriction(problem, one, bare, lines, options=conventions.options, tags=tags, units=units).problem)
+        for one in drawing_scopes(model, kit)
+    ]
     core = [_solved(model, kit, one, part, chosen) for one, part in parts]
     written, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
     stubs = [m for m in layout_of(written, LinkMarker).values() if m.key[:3] == _CORE and m.key[3] == "stub"]

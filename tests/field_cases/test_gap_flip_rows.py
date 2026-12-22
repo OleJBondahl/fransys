@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from _gap_flip import EXCEPTIONS, GAP_PREFIX, field_raises, gaps, mark_gaps, other_gaps
+from _gap_flip import EXCEPTIONS, GAP_PREFIX, field_raises, gaps, mark_gaps, other_gaps, raises_names
 
 ROW = re.compile(r"GAP-(?:FLIP-\d+|OTHER-(?:CYCLE|SALT-GROUP|SALT-FAN))")
 HERE = Path(__file__).parent
@@ -114,8 +114,19 @@ def test_every_field_case_xfail_names_the_exception_it_raises() -> None:
 
 
 def test_every_raises_entry_names_a_listed_case_and_a_known_exception() -> None:
-    table = tomllib.loads((HERE / "gap_flip.toml").read_text(encoding="utf-8")).get("raises", {})
-    assert {t: e for t, e in table.items() if t not in gaps() or e not in EXCEPTIONS} == {}
+    """A raises name sits on its own gap line, so it cannot outlive the case; each names a known exception."""
+    assert {t: e for t, e in raises_names().items() if t not in gaps() or e not in EXCEPTIONS} == {}
+
+
+def test_a_raises_name_on_a_gap_line_marks_that_case_and_an_unknown_one_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    import _gap_flip
+
+    monkeypatch.setattr(_gap_flip, "_field_table", lambda: {"x.py::a": {"row": "GAP-FLIP-1", "raises": "SchemaError"}, "x.py::b": "GAP-FLIP-2"})
+    assert _gap_flip.gaps() == {"x.py::a": "GAP-FLIP-1", "x.py::b": "GAP-FLIP-2"}
+    assert _gap_flip.field_raises("x.py::a") is EXCEPTIONS["SchemaError"]
+    assert _gap_flip.field_raises("x.py::b") is AssertionError
+    monkeypatch.setattr(_gap_flip, "_field_table", lambda: {"x.py::a": {"row": "GAP-FLIP-1", "raises": "Nope"}})
+    assert {t: e for t, e in raises_names().items() if e not in EXCEPTIONS} == {"x.py::a": "Nope"}
 
 
 def test_every_other_gap_xfail_names_assertion_error() -> None:

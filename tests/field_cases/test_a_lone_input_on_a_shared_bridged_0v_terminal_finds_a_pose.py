@@ -25,7 +25,7 @@ def _unit(d: fr.Design) -> _Io:
     cu1 = d.device("KE1", "DEMO-CTRL-SUPPLY-2DO-1AI")
     psu = d.device("PSU", "DEMO-PSU-24")
     k1, k2, k4, q1, q2 = (d.device(tag, _RELAY) for tag in ("K1", "K2", "K4", "Q1", "Q2"))
-    dc = d.dc_supply("24VDC", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=("24V", "GND"))
+    dc = d.dc_supply("24VDC", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24, names=("24V", "GND"))
     fr.series(dc.minus, x7[2], wire=(BK, 0.5))
     for pin, t in ((cu1.supply_control.S24V, 3), (k1.coil.A1, 4), (k2.coil.A1, 5)):
         fr.series(x4[t].inner, pin, wire=(RD, 0.5))

@@ -6,7 +6,7 @@ named that view by the port. Every other module reads the key through these func
 
 from typing import TYPE_CHECKING, cast
 
-from electrical_symbols import GENERIC_BOX_KEY
+from electrical_symbols import is_generic_box
 from fransys_model.derive import (
     export_form_of,
     function_ports,
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function, Terminal
 
-__all__ = ["PickKey", "box_ports", "function_of", "held_ports", "hidden_box_ports", "is_known"]
+__all__ = ["PickKey", "box_ports", "function_of", "held_ports", "hidden_box_ports", "hides_unused_pins", "is_known"]
 
 
 def _function(model: Model, key: PickKey) -> Id[Function] | None:
@@ -51,6 +51,11 @@ def held_ports(model: Model, key: PickKey) -> tuple[Id[Terminal], ...]:
     return (cast("Id[Terminal]", key),) if function is None else function_ports(model, function)
 
 
+def hides_unused_pins(model: Model, function: Id[Function]) -> bool:
+    """Whether the profile of the function's first scope hides its unused pins."""
+    return profile_of(model, scope_context(function_scopes(model, function)[0])).hide_unused_pins
+
+
 def box_ports(model: Model, key: PickKey) -> tuple[Id[Terminal], ...]:
     """The ports a generic box draws for a function key: all, but the unused ones where its unit hides them (`derive.port_is_unused`).
 
@@ -61,8 +66,7 @@ def box_ports(model: Model, key: PickKey) -> tuple[Id[Terminal], ...]:
     ports = function_ports(model, function)
     if export_form_of(model).hide_pe:
         ports = tuple(p for p in ports if not is_pe_pin(model, p))
-    hides = profile_of(model, scope_context(function_scopes(model, function)[0])).hide_unused_pins
-    if not (hides or function_role(model, function).pin_group):
+    if not (hides_unused_pins(model, function) or function_role(model, function).pin_group):
         return ports
     return tuple(p for p in ports if not port_is_unused(model, p))
 
@@ -72,7 +76,7 @@ def hidden_box_ports(model: Model, kit: Mapping[PickKey, Pick]) -> frozenset[Id[
     return frozenset(
         p
         for key, pick in kit.items()
-        if pick.key == GENERIC_BOX_KEY
+        if is_generic_box(pick.key)
         for f in (key, *pick.members)
         for p in set(held_ports(model, f)) - set(box_ports(model, f))
     )

@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import NamedTuple
 
 import fransys as fr
+import pytest
 from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
@@ -19,16 +20,21 @@ def _problem():
     d = fr.design("demo_parts", location="CAB")
     first, second = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     third = d.device("K3", "DEMO-RLY-2CO-24")
-    fr.series(first.coil["A2"], second.coil["A1"], wire=(BU, 0.5))
-    fr.series(first.coil["A2"], third.coil["A1"], wire=(BU, 0.5))
+    fr.series(first.coil.A2, second.coil.A1, wire=(BU, 0.5))
+    fr.series(first.coil.A2, third.coil.A1, wire=(BU, 0.5))
     zero = d.terminal_strip("X1", "DEMO-TB-2.5", 3, bridged=True, rail=fr.M)
     rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
     d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
-    fr.series(first.coil["A1"], zero[1].outer, wire=(BU, 0.5))
-    fr.series(second.coil["A2"], zero[2].outer, wire=(BU, 0.5))
-    fr.series(third.coil["A2"], zero[3].outer, wire=(BU, 0.5))
+    fr.series(first.coil.A1, zero[1].outer, wire=(BU, 0.5))
+    fr.series(second.coil.A2, zero[2].outer, wire=(BU, 0.5))
+    fr.series(third.coil.A2, zero[3].outer, wire=(BU, 0.5))
     model = built(d).model
     return build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)[0]
+
+
+def _root(problem):
+    """`restriction`'s units of a model with no unit: every symbol in the root."""
+    return dict.fromkeys((s.id for s in problem.symbols), "")
 
 
 def _shared(problem):
@@ -36,7 +42,7 @@ def _shared(problem):
 
 
 def _scoped(problem, ids):
-    return restriction(problem, DrawingScope(None, None, frozenset(ids)), options=house().options, tags={}).problem
+    return restriction(problem, DrawingScope(None, None, frozenset(ids)), options=house().options, tags={}, units=_root(problem)).problem
 
 
 def test_a_net_cut_to_two_symbols_one_symbol_or_none_keeps_its_in_set_pins_and_marks_them_cut() -> None:
@@ -62,9 +68,14 @@ def test_a_net_cut_with_three_in_set_pins_names_one_carrier_the_first() -> None:
     assert _carriers(pins, (), ()) == (PinRef("K1", "1"),)
 
 
-def test_a_unit_boundary_pin_is_the_carrier_before_a_lower_pin() -> None:
+@pytest.mark.rule("G12-UNIT-SCOPE")
+@pytest.mark.parametrize(
+    "boundary",
+    [pytest.param("K2", marks=pytest.mark.rule("UNIT-CUT-CARRIERS"), id="UNIT-CUT-CARRIERS"), "K3"],
+)
+def test_a_unit_boundary_pin_is_the_carrier_before_a_lower_pin(boundary) -> None:
     pins = tuple(PinRef(sym, "1") for sym in ("K1", "K2", "K3"))
-    assert _carriers(pins, [PinRef("K2", "1")], ()) == (PinRef("K2", "1"),)
+    assert _carriers(pins, [PinRef(boundary, "1")], ()) == (PinRef(boundary, "1"),)
 
 
 def test_a_pin_no_conductor_leaves_is_never_the_carrier() -> None:
@@ -79,7 +90,9 @@ def test_a_scopes_frames_reach_the_restricted_problems_hints_whole_or_cut() -> N
     frames = (("unit:u", frozenset(cut[:1])),)
     for ids in ([s.id for s in problem.symbols], cut):
         assert (
-            restriction(problem, DrawingScope(None, None, frozenset(ids), frames=frames), options=house().options, tags={}).problem.hints.frames
+            restriction(
+                problem, DrawingScope(None, None, frozenset(ids), frames=frames), options=house().options, tags={}, units=_root(problem)
+            ).problem.hints.frames
             == frames
         )
 
@@ -100,11 +113,11 @@ class _Open(NamedTuple):
 def _ext(u):
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     x90 = u.terminal_strip("X90", None, 3, external=True)
-    fr.series(x90[1].outer, k1.coil["A1"], wire=("WH", 0.5))
+    fr.series(x90[1].outer, k1.coil.A1, wire=("WH", 0.5))
     zero = u.terminal_strip("X91", "DEMO-TB-2.5", 1, rail=fr.M)
     rail = u.terminal_strip("X92", "DEMO-TB-2.5", 1)
     u.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
-    fr.series(k1.coil["A2"], zero[1].outer, wire=("BU", 0.5))
+    fr.series(k1.coil.A2, zero[1].outer, wire=("BU", 0.5))
     return _Open()
 
 
@@ -130,7 +143,7 @@ def test_a_copy_pin_whose_only_conductor_stays_in_its_own_unit_carries_no_cut_ne
     lone, *rest = sorted({p.sym for p in net.pins})
     pin = next(p for p in net.pins if p.sym == lone)
     far = next(p for p in net.pins if p.sym == rest[0])
-    inner = replace(problem, symbols=tuple(replace(s, unit="v") for s in problem.symbols), facts=replace(problem.facts, far_ends=((pin, far),)))
+    inner = replace(problem, facts=replace(problem.facts, far_ends=((pin, far),)))
     scope = DrawingScope(None, None, frozenset({lone}), copies=frozenset({lone}))
-    scoped = restriction(inner, scope, options=house().options, tags={}).problem
+    scoped = restriction(inner, scope, options=house().options, tags={}, units=dict.fromkeys(_root(problem), "v")).problem
     assert [n for n in scoped.nets if n.id == net.id] == []

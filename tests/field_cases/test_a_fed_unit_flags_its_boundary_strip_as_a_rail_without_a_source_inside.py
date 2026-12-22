@@ -38,10 +38,10 @@ def _unit_alone() -> fr.BuildResult:
 def _parent() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     psu = d.device("T1", "DEMO-PSU-24")
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("S", psu)
     unit = d.add(_fed, "U1")
-    fr.series(psu.output["-"], unit.x1[1].outer, wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "-"), unit.x1[1].outer, wire=(BU, 0.5))
     r = fr.build(d, unit_document(unit))
     expect_codes(r, "BOUNDARY_UNCONNECTED")  # the strip's second point stays open
     return r

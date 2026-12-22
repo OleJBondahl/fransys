@@ -16,8 +16,7 @@ from fransys_model.derive.facts.colours import (
     unknown_core_colours,
     unknown_wire_colours,
 )
-from fransys_model.derive.facts.pe_cores import core_on_pe_not_gnye
-from fransys_model.elecdef import Colour, TerminalRole, core_colour
+from fransys_model.elecdef import Colour, core_colour
 from fransys_model.kernel import Id, make_id
 from fransys_model.vocab.core import Item
 from fransys_model.vocab.enums import PartCategory
@@ -125,13 +124,6 @@ def test_known_colour_cross_product_matches_the_library_colours() -> None:
                 read = core_colour(a + b)
                 assert read is not None
                 assert read.colours == (Colour[a], Colour[b])
-
-
-def test_green_yellow_with_a_core_number_is_protective_and_fine_on_pe() -> None:
-    assert not core_on_pe_not_gnye("GNYE1", [TerminalRole.PE])
-    assert not core_on_pe_not_gnye("SH", [TerminalRole.PE])
-    assert core_on_pe_not_gnye("BK1", [TerminalRole.PE])
-    assert not core_on_pe_not_gnye("BK1", [None])
 
 
 def test_cores_past_product_is_one_rule_on_plain_values() -> None:

@@ -332,7 +332,7 @@ def test_a_card_keeps_its_pin_order() -> None:
     fl = flow([fan("f", ["c1", "c2"])], columns=[box_column(c, p) for c, p in pins.items()])  # f pulls c1 and c2 together
     card = block(["c5", "c4", "c3", "c2", "c1"], kind="box", pin_edges=(("7", "N"), ("3", "N"), ("5", "N")))
     assert ordered(card, fl) == ["c2", "c3", "c1", "c4", "c5"]
-    (out,) = order.order_blocks((BlockList("u", (card,)),), fl, OPTIONS, (), ())
+    out = order.order_blocks(BlockList((card,)), fl, OPTIONS, (), ())
     assert out.blocks[0].columns == ("c2", "c3", "c1", "c4", "c5")
 
 
@@ -375,7 +375,7 @@ def test_a_fixed_order_block_keeps_its_columns_and_reads_no_pin_order() -> None:
     fixed = block(cols, "f1", fixed_order=True)
     assert ordered(fixed, fl) == cols
     assert ordered(replace(fixed, fixed_order=False), fl) != cols  # the same block, not fixed, is searched
-    (out,) = order.order_blocks((BlockList("u", (fixed,)),), fl, OPTIONS, (), ())
+    out = order.order_blocks(BlockList((fixed,)), fl, OPTIONS, (), ())
     assert out.blocks[0] == fixed
 
 
@@ -385,7 +385,6 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
     odd = Block(
         "b1",
         "fan",
-        "u7",
         ("c3", "c1", "c2"),
         None,
         "f1",
@@ -401,15 +400,15 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
     card = replace(odd, id="b3", kind="box", anchor="=A1", columns=("c2", "c1"), pin_edges=(("2", "S"), ("1", "N")))
     fl = flow([fan("f1", ["c1", "c3"])], columns=[box_column("c1", "1"), box_column("c2", "2")])
     findings = (Finding("NO_CELL", "text", 2, "g9"),)
-    lists = (BlockList("u7", (odd, fixed, card), findings), BlockList("u8", ()))
+    lists = BlockList((odd, fixed, card), findings)
     out = order.order_blocks(lists, fl, OPTIONS, (), ())
-    assert [(bl.unit, bl.findings) for bl in out] == [("u7", findings), ("u8", ())]
-    assert [b.id for b in out[0].blocks] == ["b1", "b2", "b3"]
-    for before, after in zip(lists[0].blocks, out[0].blocks, strict=True):
+    assert out.findings == findings
+    assert [b.id for b in out.blocks] == ["b1", "b2", "b3"]
+    for before, after in zip(lists.blocks, out.blocks, strict=True):
         assert replace(after, columns=before.columns) == before  # only the columns may move
-    assert out[0].blocks[1].fixed_order is True
-    assert out[0].blocks[1].columns == fixed.columns
-    assert out[0].blocks[2].columns == ("c2", "c1")  # the card: pin 2 then pin 1
+    assert out.blocks[1].fixed_order is True
+    assert out.blocks[1].columns == fixed.columns
+    assert out.blocks[2].columns == ("c2", "c1")  # the card: pin 2 then pin 1
 
 
 # ---- T4: the stage never asks what a thing is ----------------------------------------------------

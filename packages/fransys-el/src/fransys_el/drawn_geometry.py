@@ -89,38 +89,27 @@ def dot_on_pin(a: DrawnSymbol, b: DrawnSymbol, ports: Mapping[str, XY]) -> bool:
     return (dot.x, dot.y) in {ports[p] for p in body.ports if p in ports}
 
 
-def _without_port_end(points: Sequence[XY], ports: Sequence[XY]) -> tuple[Sequence[XY], Sequence[XY]]:
-    """The wire's points less an end point at one of `ports`, and those less the far point of that entry segment too.
-
-    The first is the run the wire keeps; the second the points that may lie in a box: the entry segment is exempt whole (R2101).
-    """
-    kept, free = points, points
-    if any(own_end(q, kept[-1]) for q in ports):
-        kept, free = kept[:-1], free[:-2]
-    if kept and any(own_end(q, kept[0]) for q in ports):
-        kept, free = kept[1:], free[1:]
-    return kept, free
-
-
-def _leaves_into(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
-    """A wire end at one of `ports` whose first unit step runs into the box's interior: the entry exemption does not cover it."""
-    for (px, py), (qx, qy) in ((points[0], points[1]), (points[-1], points[-2])):
-        sx, sy = px + (qx > px) - (qx < px), py + (qy > py) - (qy < py)
-        if any(own_end(q, (px, py)) for q in ports) and box.x < sx < box.x + box.w and box.y < sy < box.y + box.h:
-            return True
-    return False
+def _on_edge(a: XY, b: XY, box: Box) -> bool:
+    return (a[0] == b[0] and a[0] in (box.x, box.x + box.w)) or (a[1] == b[1] and a[1] in (box.y, box.y + box.h))
 
 
 def _meets_box(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
-    kept, free = _without_port_end(points, ports)
-    return any(_in(p, box) for p in free) or _runs(kept, box, ports) or _leaves_into(points, box, ports)
+    """True when a wire point but its end at a port lies in `box`, or a run passes it.
+
+    Exempt are the port touch and an entry segment along the box edge to the port (R2101); a run through the interior is not (R5557, R5621).
+    """
+    first = any(own_end(q, points[0]) for q in ports)
+    last = any(own_end(q, points[-1]) for q in ports)
+    head, tail = first and _on_edge(points[0], points[1], box), last and _on_edge(points[-1], points[-2], box)
+    free = points[first + head : len(points) - last - tail]
+    return any(_in(p, box) for p in free) or _runs(points[head : len(points) - tail], box, ports)
 
 
 def over_markers(part: PagePart, piece: Callable[[XY], object]) -> list[str]:
     """One member per (wire or dot, marker): `wire / <key> at (x, y)` or `dot / <key> at (x, y)`, the marker's point, in drawing order.
 
     A wire with a point in the marker's box (its edge included) or crossing it counts. Only the end
-    segment that enters the marker's own port is exempt, so a wire that runs on through the box counts (R2062).
+    point at the marker's own port and an entry segment along the box edge are exempt, so a run through the box counts (R2062, R5557).
     """
     found: list[str] = []
     for marker in part.drawing.symbols:

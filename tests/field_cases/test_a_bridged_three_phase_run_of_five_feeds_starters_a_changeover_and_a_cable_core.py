@@ -44,9 +44,9 @@ def _cabinet(u: Any) -> _Open:
     with u.group("C1", "Changeover"):
         co = u.device("Q9", "DEMO-CO-4P-24")
         for i, r in enumerate(runs, start=1):
-            fr.series(r[5].outer, co.co[f"{i}1"], wire=_WIRE)
+            fr.series(r[5].outer, getattr(co.co, f"{i}1"), wire=_WIRE)
     for i in (1, 2, 3):
-        cable.core(i, co.co[f"{i}1"], far.X9[i].outer)
+        cable.core(i, getattr(co.co, f"{i}1"), far.X9[i].outer)
     return _Open()
 
 
@@ -61,7 +61,7 @@ def test_a_bridged_three_phase_run_of_five_leaves_no_marker_unplaced_and_no_conn
     with salted(salt):
         result = _built()
     found = Counter(f.code for f in result.findings)
-    assert (found["MARKER_UNPLACED"], found["CONNECTION_NOT_DRAWN"], found["DANGLING_WIRE_END"]) == (0, 0, 0)
+    assert (found["REFERENCE_UNPLACED"], found["CONNECTION_NOT_DRAWN"], found["DANGLING_WIRE_END"]) == (0, 0, 0)
 
 
 def test_no_text_sits_under_a_unit_frames_title() -> None:

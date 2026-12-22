@@ -307,7 +307,6 @@ class Row(NamedTuple):
     """A block without its opaque id."""
 
     kind: str
-    unit: str
     group: str | None
     anchor: str | None
     cols: tuple[str, ...]
@@ -319,15 +318,15 @@ class Row(NamedTuple):
 
 def summary(b: Block) -> Row:
     sizes = (b.height_est, b.keep_whole, b.forced_break_before)
-    return Row(b.kind, b.unit, b.group, b.anchor, b.columns, b.fan, sizes, b.pin_edges, b.fixed_order)
+    return Row(b.kind, b.group, b.anchor, b.columns, b.fan, sizes, b.pin_edges, b.fixed_order)
 
 
-def result_world(w: World) -> list[tuple[str, list[Row], list[str]]]:
+def result_world(w: World) -> tuple[list[Row], list[str]]:
     lists = build(w.syms, w.cols, w.fans, w.hints)
-    return [(bl.unit, [summary(b) for b in bl.blocks], [f.code for f in bl.findings]) for bl in lists]
+    return [summary(b) for b in lists.blocks], [f.code for f in lists.findings]
 
 
-def through(want: list[tuple[str, list[Row], list[str]]], m: dict[str, str]) -> list[tuple[str, list[Row], list[str]]]:
+def through(want: tuple[list[Row], list[str]], m: dict[str, str]) -> tuple[list[Row], list[str]]:
     """The original's listing with its group, anchor, column and fan ids sent through the map."""
 
     def one(x: str | None) -> str | None:
@@ -337,7 +336,8 @@ def through(want: list[tuple[str, list[Row], list[str]]], m: dict[str, str]) -> 
         cols = tuple(m[c] for c in r.cols)
         return r._replace(group=one(r.group), anchor=one(r.anchor), cols=cols, fan=one(r.fan))
 
-    return [(unit, [row(r) for r in rows], codes) for unit, rows, codes in want]
+    rows, codes = want
+    return [row(r) for r in rows], codes
 
 
 @pytest.mark.parametrize("case", CASES_world)

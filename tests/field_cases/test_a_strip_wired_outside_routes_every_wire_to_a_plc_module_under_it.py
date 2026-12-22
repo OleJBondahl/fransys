@@ -29,7 +29,7 @@ def _cab(u: Any) -> _Io:
     x = u.terminal_strip("X", "DEMO-TB-2.5", _COUNT, interface=True)
     k1 = u.device("K1", "DEMO-PLC-DI-16")
     for n in range(1, _COUNT + 1):
-        fr.series(x[n].inner, getattr(k1, f"di_{n}")[str(n)], wire=(BU, 0.5))
+        fr.series(x[n].inner, getattr(k1, f"di_{n}")[n], wire=(BU, 0.5))
     return _Io(x)
 
 

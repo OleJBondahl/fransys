@@ -41,7 +41,6 @@ def elem(sym_id: str, width: int = 16, height: int = 32, group: str | None = Non
     return Sym(
         sym_id,
         group,
-        "",
         LABEL,
         pins,
         (("n",), ("s",)),
@@ -62,7 +61,6 @@ def free(sym_id: str) -> Sym:
     return Sym(
         sym_id,
         None,
-        "",
         LABEL,
         pins,
         (("e", "n", "s", "w"),),
@@ -78,7 +76,6 @@ def side(sym_id: str, width: int, height: int, group: str | None = None) -> Sym:
     return Sym(
         sym_id,
         group,
-        "",
         LABEL,
         pins,
         (("e",),),
@@ -95,7 +92,6 @@ def box_sym(count: int, north: int = 0) -> Sym:
     return Sym(
         "A1",
         "PLC",
-        "",
         LABEL,
         pins,
         tuple((p.id,) for p in pins),

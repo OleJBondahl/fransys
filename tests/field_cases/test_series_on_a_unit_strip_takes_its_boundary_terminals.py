@@ -135,7 +135,7 @@ def test_a_fixed_terminal_and_the_whole_strip_in_one_series_do_not_double_take()
     s = d.add(_strip_unit(3, unused=(3,), pe_unused=True), "U1")
     h1, h2, h3 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H1", "H2", "H3"))
     fr.series(h1.lamp, s.x1[1], h2.lamp, s.x1, h3.lamp, wire=(BK, 2.5))
-    fr.series(h1.lamp["1"], h3.lamp["2"], wire=(BK, 2.5))
+    fr.series(h1.lamp[1], h3.lamp[2], wire=(BK, 2.5))
     assert {k[-1] for k in _landed(fr.build(d))} == {"1", "2"}
 
 
@@ -147,7 +147,7 @@ def test_a_unit_that_names_its_own_terminal_in_a_series_still_offers_it_to_the_c
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 3, interface=True)  # the container lands beside the unit's own wire (R1266)
         h0, h9 = (d.device(tag, "DEMO-LAMP-24") for tag in ("H4", "H9"))
         fr.series(h0.lamp, x1[1], h9.lamp, wire=(BK, 2.5))
-        fr.series(h0.lamp["1"], h9.lamp["2"], wire=(BK, 2.5))
+        fr.series(h0.lamp[1], h9.lamp[2], wire=(BK, 2.5))
         return _Io(x1)
 
     d = fr.design("demo_parts", location="C1")

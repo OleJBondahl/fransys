@@ -39,7 +39,7 @@ def is_bare(block: Block) -> bool:
 def is_chain_box(box: str | None, flow: FlowGraph) -> bool:
     """True when a trunk joins the box to nothing but boxes: one hop of a chain."""
     for fan in flow.fans:
-        attached = [*fan.drivers, *fan.legs]
+        attached = fan.attached
         if all(a.column is None for a in attached) and any(a.pin.sym == box for a in attached):
             return True
     return False
@@ -137,7 +137,7 @@ def _peers(flow: FlowGraph) -> dict[str, frozenset[str]]:
     """Each box to the other boxes its nets meet at box pins."""
     out: dict[str, set[str]] = {}
     for fan in flow.fans:
-        boxes = {a.pin.sym for a in (*fan.drivers, *fan.legs) if a.column is None}
+        boxes = {a.pin.sym for a in fan.attached if a.column is None}
         for box in boxes:
             out.setdefault(box, set()).update(boxes - {box})
     return {box: frozenset(near) for box, near in out.items()}
@@ -160,7 +160,7 @@ def _peer_host(card: Block, peers: Mapping[str, frozenset[str]], by_anchor: Mapp
 
 def _pin_key(card: Block, host: Block, flow: FlowGraph) -> NaturalKey:
     """The first of the host's pins that a net of the card meets, by its id."""
-    fans = [(*f.drivers, *f.legs) for f in flow.fans]
+    fans = [f.attached for f in flow.fans]
     keys = [natural_key(a.pin.pin) for att in fans if any(x.pin.sym == card.anchor for x in att) for a in att if a.pin.sym == host.anchor]
     return min(keys, default=_NO_PIN)
 
@@ -169,7 +169,7 @@ def _host(card: Block, blocks: Sequence[Block], flow: FlowGraph) -> Block | None
     """The fan block most trunk ends at the card's box reach; None when no fan block has one."""
     ends: Counter[str] = Counter()
     for fan in flow.fans:
-        attached = [*fan.drivers, *fan.legs]
+        attached = fan.attached
         n = sum(1 for a in attached if a.column is None and a.pin.sym == card.anchor)
         cols = {a.column for a in attached if a.column}
         for b in blocks:

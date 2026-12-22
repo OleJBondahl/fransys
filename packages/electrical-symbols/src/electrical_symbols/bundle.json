@@ -4831,6 +4831,354 @@
       },
       "status": "unverified"
     },
+    "detector-loop-point-2out": {
+      "anchors": [],
+      "body_box": [
+        [
+          -5,
+          -3
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "elements": [
+        {
+          "line": [
+            [
+              -1,
+              -3
+            ],
+            [
+              -1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              1,
+              -3
+            ],
+            [
+              1,
+              -2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -4,
+              3
+            ],
+            [
+              -4,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              -2,
+              3
+            ],
+            [
+              -2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "line": [
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              -5,
+              -2
+            ],
+            [
+              5,
+              -2
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              -5,
+              2
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        },
+        {
+          "circle": [
+            0,
+            0
+          ],
+          "fill": "none",
+          "r": 1,
+          "weight": "normal"
+        },
+        {
+          "circle": [
+            0,
+            0
+          ],
+          "fill": "solid",
+          "r": 0.25,
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -5,
+          -3
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "kind": "symbol",
+      "lint_allow": [
+        {
+          "reason": "the marking boxes sit outside the outline, beside the pin and clear of its neighbours; the text boxes do not rotate, so in a turned orientation a box crosses the outline; the box is drawn upright",
+          "rule": "slot-overlap-body"
+        },
+        {
+          "reason": "the loop pairs sit at x = -4, -2, 2 and 4: no path has its ports at (0, -a) N and (0, a) S, so no path can be the through path",
+          "rule": "through-missing"
+        },
+        {
+          "reason": "the out pairs carry the loop on to the next devices; whether a base links them to the in pair, directly or through an isolator, is the maker's, so the symbol joins nothing",
+          "rule": "port-isolated"
+        }
+      ],
+      "name": "Loop point detector, two outputs",
+      "nodes": [
+        {
+          "ports": [
+            "in_plus"
+          ]
+        },
+        {
+          "ports": [
+            "in_minus"
+          ]
+        },
+        {
+          "ports": [
+            "out1_plus"
+          ]
+        },
+        {
+          "ports": [
+            "out1_minus"
+          ]
+        },
+        {
+          "ports": [
+            "out2_plus"
+          ]
+        },
+        {
+          "ports": [
+            "out2_minus"
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "from": "in_plus",
+          "kind": "impedance",
+          "through": false,
+          "to": "in_minus"
+        }
+      ],
+      "ports": [
+        {
+          "at": [
+            -1,
+            -3
+          ],
+          "description": "loop in, positive",
+          "dir": "N",
+          "id": "in_plus"
+        },
+        {
+          "at": [
+            1,
+            -3
+          ],
+          "description": "loop in, negative",
+          "dir": "N",
+          "id": "in_minus"
+        },
+        {
+          "at": [
+            -4,
+            3
+          ],
+          "description": "first loop out to the next device, positive",
+          "dir": "S",
+          "id": "out1_plus"
+        },
+        {
+          "at": [
+            -2,
+            3
+          ],
+          "description": "first loop out to the next device, negative",
+          "dir": "S",
+          "id": "out1_minus"
+        },
+        {
+          "at": [
+            2,
+            3
+          ],
+          "description": "second loop out to the next device, positive",
+          "dir": "S",
+          "id": "out2_plus"
+        },
+        {
+          "at": [
+            4,
+            3
+          ],
+          "description": "second loop out to the next device, negative",
+          "dir": "S",
+          "id": "out2_minus"
+        }
+      ],
+      "reference": {
+        "number": "detector-loop-point-2out",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "marking.in_minus": {
+          "at": [
+            1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.in_plus": {
+          "at": [
+            -1.25,
+            -2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.out1_minus": {
+          "at": [
+            -1.75,
+            2.75
+          ],
+          "box": [
+            1.75,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out1_plus": {
+          "at": [
+            -4.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "W"
+        },
+        "marking.out2_minus": {
+          "at": [
+            4.25,
+            2.75
+          ],
+          "box": [
+            3.5,
+            1
+          ],
+          "side": "E"
+        },
+        "marking.out2_plus": {
+          "at": [
+            1.75,
+            2.75
+          ],
+          "box": [
+            1.75,
+            1
+          ],
+          "side": "W"
+        },
+        "tag": {
+          "at": [
+            -5.5,
+            0
+          ],
+          "box": [
+            6,
+            1
+          ],
+          "side": "W"
+        }
+      },
+      "status": "unverified"
+    },
     "diagram-box": {
       "anchors": [],
       "body_box": [
@@ -7535,282 +7883,6 @@
         }
       },
       "status": "unverified"
-    },
-    "marker-arrow": {
-      "anchors": [],
-      "body_box": [
-        [
-          0,
-          -0.75
-        ],
-        [
-          2.25,
-          0.75
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "tint",
-          "polyline": [
-            [
-              0,
-              0
-            ],
-            [
-              0.375,
-              -0.75
-            ],
-            [
-              2.25,
-              -0.75
-            ],
-            [
-              2.25,
-              0.75
-            ],
-            [
-              0.375,
-              0.75
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          0,
-          -0.75
-        ],
-        [
-          2.25,
-          0.75
-        ]
-      ],
-      "kind": "element",
-      "lint_allow": [
-        {
-          "reason": "the text box is centred in the flag and its width is the text's: it lies inside the outline",
-          "rule": "slot-overlap-body"
-        }
-      ],
-      "name": "Marker arrow (reference marker, horizontal text)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "marker-arrow",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "ref": {
-          "at": [
-            1.125,
-            0
-          ],
-          "box": [
-            1.75,
-            1
-          ],
-          "side": "C"
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 1.125,
-          "axis": "x"
-        }
-      ]
-    },
-    "marker-arrow-turned": {
-      "anchors": [],
-      "body_box": [
-        [
-          -0.75,
-          0
-        ],
-        [
-          0.75,
-          2.25
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "tint",
-          "polyline": [
-            [
-              -0.125,
-              0
-            ],
-            [
-              -0.75,
-              0.375
-            ],
-            [
-              -0.75,
-              2.25
-            ],
-            [
-              0.75,
-              2.25
-            ],
-            [
-              0.75,
-              0.375
-            ],
-            [
-              0.125,
-              0
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          -0.75,
-          0
-        ],
-        [
-          0.75,
-          2.25
-        ]
-      ],
-      "kind": "element",
-      "lint_allow": [
-        {
-          "reason": "the text box is centred in the flag and its length is the text's: it lies inside the outline",
-          "rule": "slot-overlap-body"
-        }
-      ],
-      "name": "Marker arrow (reference marker, text along the wire)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "marker-arrow-turned",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "ref": {
-          "at": [
-            -0.5,
-            0.375
-          ],
-          "box": [
-            1,
-            1.75
-          ],
-          "side": "SE",
-          "turn": true
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 1.125,
-          "axis": "y"
-        },
-        {
-          "at": 0,
-          "axis": "x"
-        }
-      ]
-    },
-    "marker-box": {
-      "anchors": [],
-      "body_box": [
-        [
-          0,
-          0
-        ],
-        [
-          2.25,
-          1.5
-        ]
-      ],
-      "elements": [
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              0,
-              0
-            ],
-            [
-              2.25,
-              0
-            ],
-            [
-              2.25,
-              1.5
-            ],
-            [
-              0,
-              1.5
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          0,
-          0
-        ],
-        [
-          2.25,
-          1.5
-        ]
-      ],
-      "kind": "element",
-      "lint_allow": [
-        {
-          "reason": "the text box is centred in the box and its size is the text's: it lies inside the outline",
-          "rule": "slot-overlap-body"
-        }
-      ],
-      "name": "Marker box (shared reference marker)",
-      "nodes": [],
-      "paths": [],
-      "ports": [],
-      "reference": {
-        "number": "marker-box",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "ref": {
-          "at": [
-            1.125,
-            0.75
-          ],
-          "box": [
-            1.75,
-            1
-          ],
-          "side": "C"
-        }
-      },
-      "status": "unverified",
-      "stretch": [
-        {
-          "at": 1.125,
-          "axis": "x"
-        },
-        {
-          "at": 0.75,
-          "axis": "y"
-        }
-      ]
     },
     "mosfet-n": {
       "anchors": [],
@@ -12630,6 +12702,282 @@
         }
       },
       "status": "unverified"
+    },
+    "reference-arrow": {
+      "anchors": [],
+      "body_box": [
+        [
+          0,
+          -0.75
+        ],
+        [
+          2.25,
+          0.75
+        ]
+      ],
+      "elements": [
+        {
+          "closed": true,
+          "fill": "tint",
+          "polyline": [
+            [
+              0,
+              0
+            ],
+            [
+              0.375,
+              -0.75
+            ],
+            [
+              2.25,
+              -0.75
+            ],
+            [
+              2.25,
+              0.75
+            ],
+            [
+              0.375,
+              0.75
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          0,
+          -0.75
+        ],
+        [
+          2.25,
+          0.75
+        ]
+      ],
+      "kind": "element",
+      "lint_allow": [
+        {
+          "reason": "the text box is centred in the flag and its width is the text's: it lies inside the outline",
+          "rule": "slot-overlap-body"
+        }
+      ],
+      "name": "Marker arrow (reference marker, horizontal text)",
+      "nodes": [],
+      "paths": [],
+      "ports": [],
+      "reference": {
+        "number": "reference-arrow",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "ref": {
+          "at": [
+            1.125,
+            0
+          ],
+          "box": [
+            1.75,
+            1
+          ],
+          "side": "C"
+        }
+      },
+      "status": "unverified",
+      "stretch": [
+        {
+          "at": 1.125,
+          "axis": "x"
+        }
+      ]
+    },
+    "reference-arrow-turned": {
+      "anchors": [],
+      "body_box": [
+        [
+          -0.75,
+          0
+        ],
+        [
+          0.75,
+          2.25
+        ]
+      ],
+      "elements": [
+        {
+          "closed": true,
+          "fill": "tint",
+          "polyline": [
+            [
+              -0.125,
+              0
+            ],
+            [
+              -0.75,
+              0.375
+            ],
+            [
+              -0.75,
+              2.25
+            ],
+            [
+              0.75,
+              2.25
+            ],
+            [
+              0.75,
+              0.375
+            ],
+            [
+              0.125,
+              0
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          -0.75,
+          0
+        ],
+        [
+          0.75,
+          2.25
+        ]
+      ],
+      "kind": "element",
+      "lint_allow": [
+        {
+          "reason": "the text box is centred in the flag and its length is the text's: it lies inside the outline",
+          "rule": "slot-overlap-body"
+        }
+      ],
+      "name": "Marker arrow (reference marker, text along the wire)",
+      "nodes": [],
+      "paths": [],
+      "ports": [],
+      "reference": {
+        "number": "reference-arrow-turned",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "ref": {
+          "at": [
+            -0.5,
+            0.375
+          ],
+          "box": [
+            1,
+            1.75
+          ],
+          "side": "SE",
+          "turn": true
+        }
+      },
+      "status": "unverified",
+      "stretch": [
+        {
+          "at": 1.125,
+          "axis": "y"
+        },
+        {
+          "at": 0,
+          "axis": "x"
+        }
+      ]
+    },
+    "reference-box": {
+      "anchors": [],
+      "body_box": [
+        [
+          0,
+          0
+        ],
+        [
+          2.25,
+          1.5
+        ]
+      ],
+      "elements": [
+        {
+          "closed": true,
+          "fill": "none",
+          "polyline": [
+            [
+              0,
+              0
+            ],
+            [
+              2.25,
+              0
+            ],
+            [
+              2.25,
+              1.5
+            ],
+            [
+              0,
+              1.5
+            ]
+          ],
+          "style": "solid",
+          "weight": "normal"
+        }
+      ],
+      "keepout_box": [
+        [
+          0,
+          0
+        ],
+        [
+          2.25,
+          1.5
+        ]
+      ],
+      "kind": "element",
+      "lint_allow": [
+        {
+          "reason": "the text box is centred in the box and its size is the text's: it lies inside the outline",
+          "rule": "slot-overlap-body"
+        }
+      ],
+      "name": "Marker box (shared reference marker)",
+      "nodes": [],
+      "paths": [],
+      "ports": [],
+      "reference": {
+        "number": "reference-box",
+        "standard": "IEC 60617"
+      },
+      "schema": 1,
+      "slots": {
+        "ref": {
+          "at": [
+            1.125,
+            0.75
+          ],
+          "box": [
+            1.75,
+            1
+          ],
+          "side": "C"
+        }
+      },
+      "status": "unverified",
+      "stretch": [
+        {
+          "at": 1.125,
+          "axis": "x"
+        },
+        {
+          "at": 0.75,
+          "axis": "y"
+        }
+      ]
     },
     "reference-marker": {
       "anchors": [],

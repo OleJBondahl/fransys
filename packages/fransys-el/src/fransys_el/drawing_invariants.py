@@ -3,7 +3,7 @@
 `OVERLAP`: two symbol bodies, a text and a body, a wire through a text, or a wire
 across a body meet with positive area. `TEXT_HIDES_TEXT`: two things that each carry reader text (a marker, a text,
 a slot string) meet. `OUT_OF_PAGE`: a body, a text or a wire vertex lies outside
-the content box or touches its edge (R746). `WIRE_OVER_MARKER`: a wire or a dot meets a reference marker's box.
+the content box or touches its edge (R746). `WIRE_OVER_REFERENCE`: a wire or a dot meets a reference marker's box.
 `WIRE_NOT_ORTHOGONAL`: a wire has a diagonal segment. A unit frame is not
 a body and a text is not part of an outline. Pure: reads `Drawing` values only. One finding per
 member (a body pair, a wire and what it meets, a text).
@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from fransys_layout.core import Box, inside, overlaps
 from fransys_layout.drawing import page_texts, struck_texts, text_overlaps
+from fransys_layout.symbols import line_pitch
 lazy from fransys_model.kernel import Finding
 
 from .drawn_geometry import crooked, dot_on_marker, dot_on_pin, over_markers, stray, through_bodies, wire_name
@@ -23,8 +24,9 @@ from .drawn_places import Spot, finding_at
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
+    from electrical_symbols import Library
     from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText, SlotText
-    from fransys_model.kernel import Id, UnionFind
+    from fransys_model.kernel import Id
     from fransys_model.layout import Page
 
     from .drawn_netlist import Netlist, PagePart
@@ -70,7 +72,7 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
                 yield f"{_text_name(t, t.box)} / {s.key} at {_at(s.outline)}", _side(t), _mark(s)
     for a, b in text_overlaps(texts):
         yield f"{_text_name(a, a.box)} / {_text_name(b, b.box)}", _side(a), _side(b)
-    markers = {s.id for s in drawing.symbols if is_marker(s)}  # a wire on a marker is WIRE_OVER_MARKER's
+    markers = {s.id for s in drawing.symbols if is_marker(s)}  # a wire on a marker is WIRE_OVER_REFERENCE's
     for w, t in struck_texts(drawing.wires, [t for t in texts if not (t.kind == "SLOT" and t.owner in markers)]):
         yield f"{wire_name(w)} / {_text_name(t, t.box)}", None, _side(t)
 
@@ -93,25 +95,24 @@ def outside(drawing: Drawing) -> list[str]:
     return found + texts
 
 
-def _off_stack(t: DrawnText, stacked: Sequence[DrawnText]) -> bool:
-    """A where-text with no line of its owner's stack within its own extent before it (layout-0623)."""
+def _off_stack(t: DrawnText, stacked: Sequence[DrawnText], library: Library) -> bool:
+    """A where-text with no line of its owner's stack within one `line_pitch` before it (WHERE-TEXT-PITCH)."""
     start = t.box.x if t.turned else t.box.y
     gaps = [start - (p.box.x if p.turned else p.box.y) for p in stacked if p.owner == t.owner and p is not t]
-    return t.kind == "WHERE" and not any(0 < g <= 2 * (t.box.w if t.turned else t.box.h) for g in gaps)
+    return t.kind == "WHERE" and not any(0 < g <= line_pitch(library, t.box.w if t.turned else t.box.h) for g in gaps)
 
 
 def _stacked(texts: Sequence[DrawnText]) -> list[DrawnText]:
     return [t for t in texts if t.kind in {"TAG", "WHERE"}]
 
 
-def where_far(drawing: Drawing) -> list[str]:
-    """The where-texts that stand off their stack: none within the TP6 stack distance (layout-0623) of the line before it.
+def where_far(drawing: Drawing, library: Library) -> list[str]:
+    """The where-texts that stand off their stack: none within one `line_pitch` of the line before it.
 
-    `write_tables.line_box` stacks line i one `line_pitch` after the tag; the drawn boxes carry no pitch, so the distance is
-    the previous text's extent along the stack plus one text height (its own extent), which a pitch never exceeds.
+    `write_tables.line_box` stacks line i one `line_pitch` after the tag, at the text height, which is the box's own extent.
     """
     stacked = _stacked(drawing.texts)
-    return [f"text at {_at(t.box)}" for t in stacked if _off_stack(t, stacked)]
+    return [f"text at {_at(t.box)}" for t in stacked if _off_stack(t, stacked, library)]
 
 
 def _findings(places: Places, code: str, page: Id[Page], members: list[str]) -> list[Finding]:
@@ -119,17 +120,17 @@ def _findings(places: Places, code: str, page: Id[Page], members: list[str]) -> 
     return [finding_at(places, code, page, member) for member in members]
 
 
-def _page_findings(places: Places, page: Id[Page], part: PagePart, union: UnionFind[tuple[Id[Page], XY]]) -> list[Finding]:
-    drawing = part.drawing
+def _page_findings(places: Places, page: Id[Page], part: PagePart, net: Netlist) -> list[Finding]:
+    drawing, library = part.drawing, net.library
     box = Box(0, 0, drawing.area.w, drawing.area.h)
     over, hides = page_overlaps(drawing, part.ports)
-    marked = over_markers(part, lambda point: union.find((page, point)))
+    marked = over_markers(part, lambda point: net.union.find((page, point)))
     out = [*outside(drawing), *stray(part, box)]
-    far = where_far(drawing)
+    far = where_far(drawing, library)
     return [
         *_findings(places, "OVERLAP", page, [*over, *through_bodies(part)]),
         *_findings(places, "TEXT_HIDES_TEXT", page, hides),
-        *_findings(places, "WIRE_OVER_MARKER", page, marked),
+        *_findings(places, "WIRE_OVER_REFERENCE", page, marked),
         *_findings(places, "OUT_OF_PAGE", page, out),
         *(finding_at(places, "WIRE_NOT_ORTHOGONAL", page, f"wire at {w.points[0]}", Spot(w.net, w.points[0])) for w in crooked(part)),
         *_findings(places, "WHERE_TEXT_FAR", page, far),
@@ -138,4 +139,4 @@ def _page_findings(places: Places, page: Id[Page], part: PagePart, union: UnionF
 
 def drawing_invariant_findings(net: Netlist, places: Places) -> tuple[Finding, ...]:
     """The invariant codes for each page of `net` that has any."""
-    return tuple(f for page, part in net.pages.items() for f in _page_findings(places, page, part, net.union))
+    return tuple(f for page, part in net.pages.items() for f in _page_findings(places, page, part, net))

@@ -38,7 +38,7 @@ class Plan(NamedTuple):
 
 
 class Round(NamedTuple):
-    """What the loop leaves: the markers with their MARKER_UNPLACED findings and room demands.
+    """What the loop leaves: the markers with their REFERENCE_UNPLACED findings and room demands.
 
     Also the routes, and the references of the lost conductors.
     """

@@ -4,14 +4,13 @@ One list for the index's "two or more" and for the outline. The PDF's own page n
 stay with Typst.
 """
 
-from fransys_model.vocab import DocumentPreset, PageKind
-from fransys_model.vocab.tables import documents
+from fransys_model.vocab import PageKind
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.layout import Page
 lazy from fransys_model.vocab import Document
 
 from .document_pages import drawn_pages
-from .document_unit import document_unit
+from .document_reading import document_reading
 lazy from .rows_sheet import DiagramSheet
 
 __all__ = ["diagram_sheets", "sheets"]
@@ -22,10 +21,8 @@ def diagram_sheets(model: Model, document: Id[Document], diagrams: tuple[Diagram
 
     `document` is the document's id; `diagrams` are every sheet the diagram engine placed.
     """
-    unit = document_unit(model, document)
-    if unit is None and documents(model)[document].preset is not DocumentPreset.SYSTEM:
-        return ()
-    return tuple(sorted((d for d in diagrams if d.unit == unit), key=lambda d: d.number))
+    reading = document_reading(model, document)
+    return tuple(sorted((d for d in diagrams if (d.unit,) == reading), key=lambda d: d.number))
 
 
 def sheets(

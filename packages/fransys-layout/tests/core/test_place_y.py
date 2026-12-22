@@ -212,7 +212,7 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
 
 
 def _lane_sym(sid: str, body: Box, foot: Box) -> Sym:
-    return Sym(sid, None, "", {"": Size(8, 8)}, (), (), views=views_of(body, body, foot, (), ("R0",)), rank=0)
+    return Sym(sid, None, {"": Size(8, 8)}, (), (), views=views_of(body, body, foot, (), ("R0",)), rank=0)
 
 
 @pytest.mark.parametrize("grown", [16, 90])
@@ -284,11 +284,11 @@ def test_place_y_keeps_a_granted_footprint_off_the_lower_cells_body(monkeypatch,
         assert (y[nodes["A"]], y[nodes["G"]]) == (16, 0)
 
 
-def test_place_y_raises_when_the_keep_out_order_contradicts_the_stacks(monkeypatch) -> None:
-    """The keep-out puts G over A (by body) while the stacks put A over G: the page's YCycleError, never a silent skip."""
-    env, _ = _keep_out_page(monkeypatch, 90, Box(-8, 30, 76, 16), (("S", "A", 0), ("A", "G", 10)))
-    with pytest.raises(home.YCycleError, match="cyclic y constraints"):
-        place_y(env, {})
+def test_the_keep_out_takes_its_side_from_the_stacks_order_not_the_body_y(monkeypatch) -> None:
+    """R6387: by body G stands over A, but the stacks put A over G, so the keep-out puts A over G (it raised YCycleError before)."""
+    env, nodes = _keep_out_page(monkeypatch, 90, Box(-8, 30, 76, 16), (("S", "A", 0), ("A", "G", 10)))
+    y, _ = place_y(env, {})
+    assert y[nodes["G"]] - y[nodes["A"]] >= 16 + env.options.wire_min + env.options.box_gap
 
 
 def test_place_y_raises_when_the_stacks_alone_are_cyclic(monkeypatch) -> None:
@@ -324,8 +324,10 @@ def test_a_page_whose_stacks_rows_and_joins_alone_are_cyclic_raises_before_the_k
         g.after(b, a, 8)
 
     monkeypatch.setattr(home, "join_constraints", cyclic)
-    with pytest.raises(home.YCycleError, match=r"^cyclic y constraints through symbols .*k1.*k2"):
+    with pytest.raises(home.YCycleError, match=r"^cyclic y constraints through symbols .*k1.*k2") as caught:
         home._y_graph(env, spans, (frozenset(), frozenset()), {})
+    assert f"ring edges: {a} -> {b} +8; {b} -> {a} +8" in str(caught.value)  # R6387: the edge chain, and no place_foreign guess
+    assert "place_foreign" not in str(caught.value)
 
 
 def _pair_env(*hangs: Hanging) -> Any:

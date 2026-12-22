@@ -24,7 +24,7 @@ The design calls are in `keywords-design.md`, the `fr.*` functions in `keywords-
 
 `fn.pole(n)` takes one pole number, counted from 1 in pole order, and gives that one pole of the function as a series element: `fr.series(s1.main.pole(2), f2.element, wire=(BK, 1.5))`.
 
-A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: `fr.series(k1.coil["A1"], a1.di_1, wire=(BK, 1.0))` leaves from A1, where `fr.series(k1.coil, a1.di_1)` leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.
+A pin, or a tuple of one device's pins, is a series element anywhere. First, its pins are the load ends: `fr.series(k1.coil.A1, a1.di_1, wire=(BK, 1.0))` leaves from A1, where `fr.series(k1.coil, a1.di_1)` leaves from A2. Last, they are the line ends. In the middle a pin is both: it takes as many pins as its neighbours have poles.
 
 `fn.terminals` is the function's pins as a typed tuple in the connector list's order (`1, 2, 10, A1`): `a.terminals[i]` is the i-th pin from 0, and a loop over it types as `fr.Terminal`.
 
@@ -81,7 +81,7 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 ## `fr.layout.keep_together`
 
-`fr.layout.keep_together(*groups)` takes function groups: each group's blocks stay in one row of a page when one row holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `KEEP_TOGETHER_GROUP_DRAWS_NOTHING`. A group no row holds, or one that spans units, stands loose and gives the WARNING `KEEP_TOGETHER_SPLIT`: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: `fr.layout.keep_together(valves, pumps)`, with `valves` from `with d.group(...) as valves`.
+`fr.layout.keep_together(*groups)` takes function groups: each group's blocks stay on one page when one page holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `KEEP_TOGETHER_GROUP_DRAWS_NOTHING`. A group no page holds, or one that spans units, stands loose and gives the WARNING `KEEP_TOGETHER_SPLIT`: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: `fr.layout.keep_together(valves, pumps)`, with `valves` from `with d.group(...) as valves`.
 
 ## Keywords a consumer never passes
 

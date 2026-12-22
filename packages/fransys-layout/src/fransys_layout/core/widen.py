@@ -68,7 +68,7 @@ def _spans_of(measured: Measured, cut: CutResult, placement: Placements, env: tu
     (as `item_height` counts), never its block's.
     """
     problem, options = env
-    blocks = {b.id for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id for b in cut.blocks.blocks}
     columns = {c.id for c in cut.flow.columns}
     heights: dict[str, int] = {}
     own: dict[str, int] = {}
@@ -113,7 +113,7 @@ def _culprit(rows: Sequence[RowMeasure], *, tall: bool) -> int | None:
 def overflows(placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options) -> tuple[Finding, ...]:
     """PAGE_OVERFLOW, the one home of the verdict: each page, in page order, whose rows or bands pass the page less margin."""
     room = page_room(problem.area, options)
-    blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id: b for b in cut.blocks.blocks}
     columns = {c.id: c for c in cut.flow.columns}
     out = []
     for page, plan in zip(placement.pages, cut.spec.pages, strict=True):
@@ -124,7 +124,9 @@ def overflows(placement: Placements, cut: CutResult, problem: PlacementProblem, 
             by = f"{g_text(max(wide, 0))} G wide and {g_text(max(tall, 0))} G high"
             msg = f"the page is over by {by}"
             devices = () if row is None else row_devices(plan, row, blocks, columns)
-            out.append(Finding("PAGE_OVERFLOW", msg, page.page, None if row is None else plan.rows[row].blocks[0], plan.unit or None, row, devices))
+            out.append(
+                Finding("PAGE_OVERFLOW", msg, page.page, None if row is None else plan.rows[row].blocks[0], problem.unit or None, row, devices)
+            )
     return tuple(out)
 
 
@@ -136,7 +138,7 @@ def _excess(placement: Placements, problem: PlacementProblem, options: Options) 
 
 
 def _attempt(
-    lists: tuple[BlockList, ...],
+    lists: BlockList,
     flow: FlowGraph,
     env: tuple[PlacementProblem, Options, Measured],
     lanes: int,
@@ -178,7 +180,7 @@ def _stalled(excess: tuple[int, int], best: tuple[tuple[int, int], CutResult, Pl
 
 
 def _again(
-    lists: tuple[BlockList, ...],
+    lists: BlockList,
     flow: FlowGraph,
     env: tuple[PlacementProblem, Options, Measured],
     state: tuple[int, list[CutResult], int],
@@ -202,7 +204,7 @@ def _again(
 
 
 def _recut(
-    lists: tuple[BlockList, ...],
+    lists: BlockList,
     flow: FlowGraph,
     problem: PlacementProblem,
     options: Options,

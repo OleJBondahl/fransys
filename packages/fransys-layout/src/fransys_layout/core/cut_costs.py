@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from .flow_values import Block, BlockList, Column, Fan, FlowGraph, Seat
     from .values import Options
 
+    Sets = Sequence[tuple[str, frozenset[str]]]
+
 TWO_ENDS = 2  # a trunk with two attachments is a two-pin net
 
 
@@ -35,6 +37,7 @@ class Item:
     rise: int = 0
     row: int = 0  # the measured row the rise was read in
     together_key: str | None = None  # the together set that holds one of its symbols (`column_items`)
+    group: str | None = None  # the kept group that holds one of its symbols (`column_items`)
 
     @property
     def together(self) -> str | None:
@@ -74,14 +77,15 @@ def item_height(column: Column, options: Options) -> int:
 
 
 def column_items(
-    unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack], together: Sequence[tuple[str, frozenset[str]]] = ()
+    unit: BlockList, flow: FlowGraph, options: Options, packed: Mapping[str, Pack], sets: tuple[Sets, Sets] = ((), ())
 ) -> tuple[Item, ...]:
-    """The unit's items over a given pack: stage 4's, or the pack stage 7 widened; `together` names the symbol sets kept in one row."""
+    """The unit's items over a given pack: stage 4's, or the pack stage 7 widened; `sets`: the symbol sets kept in a row, then on a page."""
+    together, groups = sets
     columns = {c.id: c for c in flow.columns}
     out: list[Item] = []
     for b in unit.blocks:
         if b.seat != "none" and not b.columns:
-            out.append(_bare_item(b, packed, _group({b.anchor}, together)))
+            out.append(_bare_item(b, packed, _group({b.anchor}, together), _group({b.anchor}, groups)))
         for i, col in enumerate(b.columns):
             height = item_height(columns[col], options)
             syms = {c.sym for lane in columns[col].lanes for c in lane.cells}
@@ -95,6 +99,7 @@ def column_items(
                     *packed[col],
                     seat="none",
                     together_key=_group(syms, together),
+                    group=_group(syms, groups),
                 )
             )
     return tuple(out)
@@ -104,7 +109,7 @@ def _group(syms: Iterable[str | None], together: Sequence[tuple[str, frozenset[s
     return next((name for name, members in together if not members.isdisjoint(syms)), None)
 
 
-def _bare_item(b: Block, packed: Mapping[str, Pack], group: str | None) -> Item:
+def _bare_item(b: Block, packed: Mapping[str, Pack], together: str | None, group: str | None) -> Item:
     """A seated column-less card is one whole item named by its box (layout-0288)."""
     box = b.anchor or ""
     return Item(
@@ -115,7 +120,8 @@ def _bare_item(b: Block, packed: Mapping[str, Pack], group: str | None) -> Item:
         forced_break_before=b.forced_break_before,
         **packed[box]._asdict(),
         seat=b.seat,
-        together_key=group,
+        together_key=together,
+        group=group,
     )
 
 
@@ -136,10 +142,6 @@ def is_pair(fan: Fan) -> bool:
 def ref_name(fan: Fan) -> str:
     """The name a fan's references carry: its net for a two-pin net, else its own id."""
     return fan.nets[0] if is_pair(fan) else fan.id
-
-
-def fan_columns(fan: Fan) -> list[str]:
-    return [a.column or a.pin.sym for a in (*fan.drivers, *fan.legs)]
 
 
 class _Tally:
@@ -172,9 +174,9 @@ def boundaries(
     tally = _Tally(len(seq))
     for fan in flow.fans:
         name = ref_name(fan)
-        tally.add(_span(fan_columns(fan), pos), name, pair=is_pair(fan))
+        tally.add(_span([a.node for a in fan.attached], pos), name, pair=is_pair(fan))
     for link in flow.cross_links:
-        ends = [a.column or a.pin.sym for a in link.ends]
+        ends = [a.node for a in link.ends]
         tally.add(_span(ends, pos), link.net, pair=True)
     c = tally.counts
     return tuple(

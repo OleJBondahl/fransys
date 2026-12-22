@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from fransys_model.vocab.connectivity import Conductor
     from fransys_model.vocab.core import Item, Unit
 
+    from .overview_conns import Conn
+
     type _Group = tuple[Id[Item], Id[Item], OverviewLinkKind, Id[Item] | None]
 
 
@@ -189,6 +191,11 @@ def links_of(model: Model, item: Id[Item]) -> tuple[OverviewLink, ...]:
     """The links of `overview_graph` that end at `item`, in link order."""
     links = overview_graph(model).links
     return tuple(links[at] for at in _links_at(model).get(item, ()))
+
+
+def far_item(link: OverviewLink | Conn, near: Id[Item]) -> Id[Item]:
+    """The item at the end of `link` away from `near`; `near` itself when both ends are there."""
+    return link.b if link.a == near else link.a
 
 
 def unit_links(model: Model, unit: Id[Unit]) -> tuple[OverviewLink, ...]:

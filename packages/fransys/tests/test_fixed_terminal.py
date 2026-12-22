@@ -26,10 +26,10 @@ def test_a_fixed_terminal_builds_the_detail_wire_script_byte_for_byte() -> None:
     g1, _, y1 = _lamp(twin)
     h2 = twin.device("H1", "DEMO-LAMP-24")
     wire = fr.series
-    wire(g1.output["+"], y1[3], wire=PATH)
-    wire(y1[3].outer, h2.lamp["1"], wire=PATH)
-    wire(h2.lamp["2"], y1[4], wire=PATH)
-    wire(y1[4].outer, g1.output["-"], wire=PATH)
+    wire(getattr(g1.output, "+"), y1[3], wire=PATH)
+    wire(y1[3].outer, h2.lamp[1], wire=PATH)
+    wire(h2.lamp[2], y1[4], wire=PATH)
+    wire(y1[4].outer, getattr(g1.output, "-"), wire=PATH)
     assert wire_records(d) == wire_records(twin)
     assert len(wire_records(d)) == 8
     assert {frozenset(("-G1:+", "-X1:3")), frozenset(("-H1:2", "-X1:4"))} <= wire_ends(d)
@@ -62,7 +62,7 @@ def test_a_slice_is_a_multi_pole_element_in_order() -> None:
     y1, m2 = twin.terminal_strip("X1", "DEMO-TB-2.5", 6), twin.device("M1", "DEMO-MOTOR-4KW")
     for number, motor in zip((1, 2, 3), "UVW", strict=True):
         fr.series(xb[number].outer, y1[number], wire=POWER)
-        fr.series(y1[number].outer, m2.motor[motor], wire=POWER)
+        fr.series(y1[number].outer, getattr(m2.motor, motor), wire=POWER)
     assert wire_ends(d) == wire_ends(twin)
     assert len(wire_ends(d)) == 6
 
@@ -89,4 +89,4 @@ def test_a_device_pin_in_the_middle_of_a_series_must_match_the_width() -> None:
     d = fr.design("demo_parts")
     q1, k1 = d.device("Q1", "DEMO-MCB-3P"), d.device("K1", "DEMO-CTR-3P-24")
     with pytest.raises(fr.AuthorError, match=r"leaves with 3 poles .* takes 1 pole"):
-        fr.series(q1.element, k1.main["1"], k1.main, wire=POWER)
+        fr.series(q1.element, k1.main[1], k1.main, wire=POWER)

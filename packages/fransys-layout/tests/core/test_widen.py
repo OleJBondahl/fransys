@@ -80,7 +80,7 @@ def recut(prob: PlacementProblem, measured: Measured | None) -> CutResult:
 
 def all_heights(prob: PlacementProblem, height: int) -> Measured:
     lists = ordered_of(prob, PLAIN)
-    blocks = [b for lst in lists for b in lst.blocks]
+    blocks = list(lists.blocks)
     return Measured({}, {b.id: height for b in blocks}, {c: height for b in blocks for c in b.columns})
 
 
@@ -170,7 +170,7 @@ def test_an_annex_owner_s_block_grows_by_the_annex_height_in_its_measure_and_its
     """R1129: block_reserves and the solved span read one number, annex_room, so the recut leaves the annex room."""
     prob = card_with_coils()
     cut = cut_of(prob, PLAIN)
-    card = next(b for lst in cut.blocks for b in lst.blocks if b.holds_box)
+    card = next(b for b in cut.blocks.blocks if b.holds_box)
     assert card.anchor is not None
     annexed = replace(prob, annexes=(Annex(card.anchor, Size(40, 16), None, {"R0": (Spot("TL", "TL", 0, -16, "up"),)}),))
     bare = measured_of(cut, placed_from(cut, prob, PLAIN), routed_from(cut, prob, PLAIN), prob, PLAIN)
@@ -256,7 +256,7 @@ def test_block_reserves_hold_only_the_stub_box_below_the_row_content_on_a_card_a
     far = PinRef("x", "1")
     for box_h in (472, 8):
         for prob in (card_with_coils(), three_columns()):
-            first = next(b for lst in cut_of(prob, PLAIN).blocks for b in lst.blocks)
+            first = next(b for b in cut_of(prob, PLAIN).blocks.blocks)
             pin = PinRef(first.anchor or "a", "out")
             options = replace(PLAIN, stub_lines={(pin, far): (2,)}, stub_table={(2, 1): {"R0": Box(0, -8, 71, box_h)}})
             cut = cut_of(prob, options)
@@ -267,7 +267,7 @@ def test_block_reserves_hold_only_the_stub_box_below_the_row_content_on_a_card_a
             cut = replace(cut, flow=replace(cut.flow, fans=(fan,)), spec=replace(cut.spec, reference_plan=refs))
             reserves = block_reserves(cut, (), options)
             columns = {c.id: c for c in cut.flow.columns}
-            blocks = [b for lst in cut.blocks for b in lst.blocks]
+            blocks = list(cut.blocks.blocks)
             held = [reserves[b.anchor or b.id].y if b.holds_box else reserves[b.anchor or b.id, c].y for b in blocks for c in b.columns[:1]]
             want = [max(0, box_h - (b.height_est if b.holds_box else item_height(columns[c], options))) for b in blocks for c in b.columns[:1]]
             assert held
@@ -292,7 +292,7 @@ def test_block_reserves_hold_the_arrow_room_under_the_lane_where_it_exceeds_the_
     room = arrow_room(refs, page, cut.flow.fans, cut.flow.fans, (0, options))
     cut = replace(cut, spec=replace(cut.spec, reference_plan=refs))
     reserves = block_reserves(cut, (), options)
-    blocks = [b for b in (x for lst in cut.blocks for x in lst.blocks) if b.id in page.rows[0].blocks]
+    blocks = [b for b in (x for x in cut.blocks.blocks) if b.id in page.rows[0].blocks]
     held = [reserves[b.anchor or b.id].y if b.holds_box else reserves[b.anchor or b.id, c].y for b in blocks for c in b.columns[:1]]
     want = [max(0, room - options.wiring_grid) for b in blocks for c in b.columns[:1]]
     assert held == want

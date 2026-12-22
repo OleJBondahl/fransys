@@ -181,7 +181,7 @@ def test_is7_names_a_solve_that_reads_an_id_spelling(monkeypatch: pytest.MonkeyP
 
 
 def _unplaced_note(subject: str) -> Finding:
-    return Finding("MARKER_UNPLACED", f"tag marker at {subject}: no place", 1, subject)
+    return Finding("REFERENCE_UNPLACED", f"tag marker at {subject}: no place", 1, subject)
 
 
 def test_is3_exempts_only_the_end_a_marker_unplaced_names_r449() -> None:

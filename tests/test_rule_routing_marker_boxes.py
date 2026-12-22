@@ -42,7 +42,7 @@ def _struck(layout: Any, options: Any) -> list[str]:
     ]
 
 
-#: R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1): panel_di16p kept one struck marker, recorded not defended.
+#: R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_REFERENCE +1): panel_di16p kept one struck marker, recorded not defended.
 #: R1193 (KI-457): the ledger's leg and copy stubs add one to panel_di16p and one to distribution_board.
 _LOOKS = {
     "panel_di16p": 2,

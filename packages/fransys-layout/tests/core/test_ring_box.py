@@ -10,7 +10,7 @@ import pytest
 from fransys_layout.core import CoreError
 from fransys_layout.core.flow_values import Attach, Cell, Column, End, Fan, Lane
 from fransys_layout.core.pack import PlacedColumn
-from fransys_layout.core.place_ring import ring_symbols
+from fransys_layout.core.place_ring import ring
 from fransys_layout.core.place_trunk import fan_roles
 from fransys_layout.core.topology_split import y_cycles
 from fransys_layout.core.values import PinRef
@@ -101,7 +101,7 @@ def test_ring_symbols_names_cells_and_boxes_and_a_ycycleerror_is_a_core_error() 
     g.after("row:0", "trunk:f:0", 8)
     pc = PlacedColumn("cA", (_cells("a"),), (0,), 0, flipped=False)
     env: Any = SimpleNamespace(pcs={"cA": pc})
-    assert set(ring_symbols(env, g)) == {"G", "a"}
+    assert set(ring(env, g)[0]) == {"G", "a"}
     assert issubclass(YCycleError, CoreError)
 
 

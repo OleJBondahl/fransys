@@ -8,7 +8,7 @@ or text that differs, or one `#n` naming two groups in one drawing set, is an er
 """
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from electrical_symbols import MARKER_SLOT
@@ -41,7 +41,7 @@ class References:
     faults: tuple[_Fault, ...]
     markers: dict[str, _Node]
     groups: dict[object, list[_Node]]
-    stubs: dict[_Node, set[str]] = field(default_factory=dict)
+    stubs: dict[_Node, set[str]]
 
 
 def _drawn(pages: Mapping[Id[Page], PagePart]) -> dict[tuple[Id[Page], str, str], list[XY]]:

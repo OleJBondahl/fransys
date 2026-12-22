@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 __all__ = (
     "SlotText",
     "fill_percent",
-    "needless_bends",
     "page_texts",
     "struck_texts",
     "text_overlaps",
@@ -69,18 +68,6 @@ def wire_bends(wires: Sequence[DrawnWire]) -> int:
         segs = _segments(wire.points)
         found += sum(_turns(a, b, c) for (a, b), (_, c) in pairwise(segs))
     return found
-
-
-def needless_bends(points: Sequence[XY]) -> int:
-    """Bends beyond the fewest the end directions need: 0 same line and sense, 1 perpendicular, else 2 (points hold no pin facing)."""
-    segs = _segments(points)
-    if not segs[1:]:
-        return 0
-    ((ax, ay), (bx, by)), ((cx, cy), (dx, dy)) = segs[0], segs[-1]
-    first, last = (bx - ax, by - ay), (dx - cx, dy - cy)
-    cross, dot = first[0] * last[1] - first[1] * last[0], first[0] * last[0] + first[1] * last[1]
-    fewest = 0 if cross == 0 and dot > 0 and first[0] * (dy - ay) == first[1] * (dx - ax) else 1 if dot == 0 else 2
-    return max(0, sum(_turns(a, b, c) for (a, b), (_, c) in pairwise(segs)) - fewest)
 
 
 def wire_length(wires: Sequence[DrawnWire]) -> int:

@@ -36,6 +36,7 @@ PRESET_PAGES: frozendict[DocumentPreset, tuple[PageKind, ...]] = frozendict(
             _K.NOTES,
             _K.PAGE_INDEX,
             _K.CABLE_LIST,
+            _K.CORE_LIST,
             _K.PARTS_LIST,
         ),
     }

@@ -32,10 +32,10 @@ def _wide_chain(u: Any) -> _Io:
         with u.group(f"C{b}", f"Control {b}"):
             k = u.device(f"K{b}", "DEMO-CONTACTOR-DC")
             r = u.device(f"R{b}", "DEMO-HEATER-24")
-        fr.series(x1[b + 1].inner, m.main["1"], wire=(RD, 100))
-        fr.series(m.main["2"], f.element, k.pole, x2[b + 1].inner, wire=(RD, 100))
-        fr.series(k.pole[2], r.load["+"], wire=(RD, 100))
-        fr.series(r.load["-"], x3[b + 1], wire=(BK, 1.5))
+        fr.series(x1[b + 1].inner, m.main[1], wire=(RD, 100))
+        fr.series(m.main[2], f.element, k.pole, x2[b + 1].inner, wire=(RD, 100))
+        fr.series(k.pole[2], getattr(r.load, "+"), wire=(RD, 100))
+        fr.series(getattr(r.load, "-"), x3[b + 1], wire=(BK, 1.5))
     return _Io(x1, x2)
 
 

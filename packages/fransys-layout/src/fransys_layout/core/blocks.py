@@ -1,4 +1,4 @@
-"""Stage 2, blocks: cards, fans and columns per unit in group order (layout-0279).
+"""Stage 2, blocks: cards, fans and columns in group order (layout-0279).
 
 A card is a box with the columns on its pins, a fan the free columns of one trunk, a column
 stands alone. Two edges (E4) split a box's pins by halves; the columns a half cannot hold leave
@@ -47,8 +47,8 @@ def assign_blocks(
     problem: PlacementProblem,
     options: Options,
     arrows: Mapping[str | tuple[str, str], RowReserve] | None = None,
-) -> tuple[BlockList, ...]:
-    """One BlockList per unit (one empty list for an empty flow), blocks in group order.
+) -> BlockList:
+    """The problem's blocks in group order; a problem is one drawing set, one unit (R6173).
 
     `arrows` is the measured arrow width of each card's row, which its edges must leave free.
     """
@@ -63,9 +63,7 @@ def assign_blocks(
     }
     spill = [c for e in edges.values() for c in e.spilled]
     blocks = [_sized(draft_block(m, edges.get(m.anchor or ""), env), env) for m in members(env, box_of, spill)]
-    notes = _notes(edges, by_box, blocks, env)
-    units = sorted({b.unit for b in blocks}, key=natural_key) or [""]
-    return tuple(_unit_list(u, [b for b in blocks if b.unit == u], notes.get(u, ()), env, spill) for u in units)
+    return _unit_list(blocks, _notes(edges, by_box, blocks, env), env, spill)
 
 
 def _sized(block: Block, env: Env) -> Block:
@@ -78,46 +76,32 @@ def _notes(
     by_box: Mapping[str, Sequence[str]],
     blocks: Sequence[Block],
     env: Env,
-) -> dict[str, tuple[Finding, ...]]:
-    """The findings of each unit: overfull cards, then drawn boxes held by other than one block."""
-    notes = _overfull_notes(edges, by_box, env)
+) -> tuple[Finding, ...]:
+    """The overfull cards, then the drawn boxes held by other than one block."""
+    overfull_cards = (overfull(box, e.spilled, len(by_box[box])) for box, e in edges.items() if e.spilled)
     cells = chain_boxes(env.flow)
-    for f in box_findings([d for d in env.flow.drawn if d not in cells], env.syms, blocks):
-        unit = _unit_of(f.subject or "", env)
-        notes[unit] = (*notes.get(unit, ()), f)
-    return notes
+    return (*overfull_cards, *box_findings([d for d in env.flow.drawn if d not in cells], env.syms, blocks))
 
 
-def _unit_of(sym: str, env: Env) -> str:
-    return env.syms[sym].unit
-
-
-def _overfull_notes(edges: Mapping[str, CardEdges], by_box: Mapping[str, Sequence[str]], env: Env) -> dict[str, tuple[Finding, ...]]:
-    notes: dict[str, list[Finding]] = defaultdict(list)
-    for box, e in edges.items():
-        if e.spilled:
-            notes[_unit_of(box, env)].append(overfull(box, e.spilled, len(by_box[box])))
-    return {u: tuple(fs) for u, fs in notes.items()}
-
-
-def _unit_list(unit: str, blocks: Sequence[Block], notes: Sequence[Finding], env: Env, spill: Sequence[str]) -> BlockList:
-    """Group order, then symbol rank, then natural key of the anchor or first column, then hints.
+def _unit_list(blocks: Sequence[Block], notes: Sequence[Finding], env: Env, spill: Sequence[str]) -> BlockList:
+    """Group order, then the rank of the block's lead symbol (layout-0388), natural key only between equal ranks, then hints.
 
     The spilled columns stand after the cards and the first starts a page (PAGE-CUT).
     """
     rank = env.rank
-    ranks = {s.id: s.rank for s in env.problem.symbols}
-    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *_tie(b, ranks)))
+    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *_stand(_lead(b, env), env)))
     out = _spilled_last(apply_hints(ordered, env.problem.hints, env), spill)
-    return BlockList(unit, tuple(out), tuple(notes))
+    return BlockList(tuple(out), tuple(notes))
 
 
-def _tie(block: Block, ranks: Mapping[str, int]) -> tuple[int, int, NaturalKey]:
-    """A ranked anchor stands by its rank (0388), the rest after them by natural key."""
-    anchor = block.anchor or block.columns[0]
-    if anchor in ranks:
-        return 0, ranks[anchor], natural_key("")
-    return 1, 0, natural_key(anchor)
+def _stand(sym: str, env: Env) -> tuple[int, NaturalKey]:
+    """A symbol stands by its rank, equal ranks by the natural key of its id."""
+    return env.syms[sym].rank, natural_key(sym)
+
+
+def _lead(block: Block, env: Env) -> str:
+    """The symbol a block stands by: its box, else the first symbol of its first column."""
+    return block.anchor or env.columns[block.columns[0]].lanes[0].cells[0].sym
 
 
 def _spilled_last(blocks: Sequence[Block], spill: Sequence[str]) -> list[Block]:

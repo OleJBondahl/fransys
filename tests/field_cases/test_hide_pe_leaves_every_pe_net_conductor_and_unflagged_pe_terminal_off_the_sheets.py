@@ -25,10 +25,10 @@ def _built(tmp_path: Path, *, hide: bool) -> fr.BuildResult:
     live, one = mixed.run("L", 2), mixed.run("PE", 1)
     motors = [d.device(f"M{k}", "DEMO-MOTOR-4KW") for k in (1, 2, 3, 4)]
     for motor, terminal in zip(motors, [bar[1], bar[2], bar[3], one[1]], strict=True):
-        fr.series(motor.motor["PE"], terminal.outer, wire=(GNYE, 2.5))
-        fr.earth(motor.motor["PE"], terminal)
+        fr.series(motor.motor.PE, terminal.outer, wire=(GNYE, 2.5))
+        fr.earth(motor.motor.PE, terminal)
     for k, motor in enumerate(motors[:2], 1):
-        fr.series(live[k].outer, motor.motor["U"], wire=("BK", 1.5))
+        fr.series(live[k].outer, motor.motor.U, wire=("BK", 1.5))
     return fr.build(d, unit_document(cab), settings=fr.settings(toml))
 
 

@@ -1,5 +1,6 @@
 """`terminal_strip` and `X1[3]`, explicit numbers only."""
 
+from contextlib import AbstractContextManager, nullcontext
 from typing import Any, NamedTuple
 
 import fransys as fr
@@ -121,6 +122,21 @@ def test_a_series_takes_its_terminals_in_the_open_block(lib: Draft) -> None:
     with d.group("P1", "first") as p1:
         fr.series(q1.main, x1, k1, wire=("BK", 2.5))
     assert _groups_of(d, x1[1]) == [p1.id]
+
+
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize(
+    ("label", "outcome"),
+    [
+        pytest.param(
+            "PE", pytest.raises(AuthorError, match="no PE terminal part"), marks=pytest.mark.rule("AUTHOR-STRIP-RUNS"), id="AUTHOR-STRIP-RUNS"
+        ),
+        ("pe", nullcontext()),
+    ],
+)
+def test_only_a_run_labelled_exactly_pe_needs_the_strips_pe_part(lib: Draft, label: str, outcome: AbstractContextManager[object]) -> None:
+    with outcome:
+        design(lib).terminal_strip("X1", "TEST-TERM").run(label, 1)
 
 
 def test_a_run_counts_in_its_block_too(parts: Draft) -> None:

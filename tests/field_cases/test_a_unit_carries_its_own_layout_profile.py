@@ -28,8 +28,8 @@ def _release(profile: dict[str, Any] | None) -> Any:
             u.layout.profile(**profile)
         switch = u.device("U9", "DEMO-SW-8P")
         lamp = u.device("P1", "DEMO-LAMP-24")
-        fr.series(switch.p1["1"], lamp["1"], wire=("WH", 0.75))
-        fr.series(switch.p2["1"], lamp.lamp["2"], wire=("WH", 0.75))
+        fr.series(switch.p1[1], lamp[1], wire=("WH", 0.75))
+        fr.series(switch.p2[1], lamp.lamp[2], wire=("WH", 0.75))
         return _Io(switch)
 
     return box
@@ -144,7 +144,9 @@ def _plc_box(*, hide: bool) -> Any:
         plc = u.device("A1", "DEMO-PLC-DI-4P")
         psu = u.device("G1", "DEMO-PSU-24")
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2)
-        for n, (source, sink) in enumerate(((psu.output["+"], plc.power["24V"]), (psu.output["-"], plc.power["0V"])), 1):
+        for n, (source, sink) in enumerate(
+            ((getattr(psu.output, "+"), getattr(plc.power, "24V")), (getattr(psu.output, "-"), getattr(plc.power, "0V"))), 1
+        ):
             fr.series(source, x1[n], wire=("WH", 0.75))
             fr.series(x1[n].outer, sink, wire=("WH", 0.75))
         return _PlcIo(plc)

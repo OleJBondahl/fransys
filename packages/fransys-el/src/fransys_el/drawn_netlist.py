@@ -77,6 +77,7 @@ class Netlist:
     ids: frozendict[str, Id[Terminal]]
     markers: frozendict[str, tuple[Id[Page], XY]]
     records: frozendict[str, LinkMarker]
+    library: Library
     joins: tuple[tuple[Id[Terminal], Id[Terminal]], ...] = ()
     live: frozenset[object] = frozenset()
     lined: frozendict[str, str] = field(default_factory=frozendict)
@@ -223,6 +224,7 @@ def drawn_netlist(
         ids,
         frozendict(read.markers),
         records,
+        library,
         home=_homes(model, ids, placed),
         owners=frozendict({p.value: sym for sym, pins in by.items() for p in pins.values()}),
         lanes=lanes,

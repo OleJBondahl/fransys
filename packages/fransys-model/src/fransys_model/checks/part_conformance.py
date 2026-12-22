@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+from fransys_model.derive.facts.children import child_items
 from fransys_model.derive.facts.junctions import junction_pins
 from fransys_model.derive.facts.roles import function_role, link_role, port_boundary, port_pin_role
 from fransys_model.derive.facts.unit_index import unit_index
@@ -142,11 +143,16 @@ def _item_findings(model: Model, item: Item, templates: tuple[FunctionTemplate, 
     return found
 
 
+def _owns_parts(model: Model, item: Id[Item]) -> bool:
+    kids = child_items(model, item)
+    return bool(kids) and all(items(model)[kid].part is not None for kid in kids)
+
+
 def check_part_conformance(model: Model) -> tuple[Finding, ...]:
     """Check every `Item` with a `part` has exactly its part's functions and ports.
 
-    `ITEM_PART_MISMATCH` (`ERROR`), one per discrepancy; `ITEM_WITHOUT_PART` (`INFO`): `part=None` and neither
-    external nor a junction; `PART_POLE_WITHOUT_SIDE` (`ERROR`): a protecting function's conductive link has no sides.
+    `ITEM_PART_MISMATCH` (`ERROR`), one per discrepancy; `ITEM_WITHOUT_PART` (`INFO`): `part=None`, not external,
+    a junction or a container of parted children; `PART_POLE_WITHOUT_SIDE` (`ERROR`): a protecting link has no sides.
     """
     index = _Index(
         templates_of=_group(function_templates(model).values(), lambda template: template.part),
@@ -159,7 +165,7 @@ def check_part_conformance(model: Model) -> tuple[Finding, ...]:
     outside = unit_index(model).external_root
     for item in items(model).values():
         if item.part is None:
-            if item.id in outside or item.id in junction_pins(model):
+            if item.id in outside or item.id in junction_pins(model) or _owns_parts(model, item.id):
                 continue
             found.append(
                 finding(

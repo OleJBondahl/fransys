@@ -70,7 +70,7 @@ class Trunk:
     lane_ends: tuple[tuple[int, int] | None, ...]
     """(x0, x1) of each lane j, first tap to last; None: lane j has no tap in the row."""
     stood: tuple[tuple[bool, bool], ...] = ()
-    """Per lane j, whether its arrow's box stood at the (left, right) end; False: no room, the marker is MARKER_UNPLACED (layout-0507).
+    """Per lane j, whether its arrow's box stood at the (left, right) end; False: no room, the marker is REFERENCE_UNPLACED (layout-0507).
     Empty: all stood."""
     room: tuple[int, int] = (0, 0)
     """The G the solve held above and below the trunk line (`place_trunk.held_room`): the spans read it, never recompute it."""
@@ -78,7 +78,7 @@ class Trunk:
     """Per tap and side, the lane end it sets as the outermost live tap (`place_lanes.lane_reaches`, R3982); the router takes it."""
     blocked: tuple[tuple[bool, bool], ...] = ()
     """Per lane j, whether its arrow's end stands blocked at the (left, right) end: no clear stand, the walk stopped at a wire it cannot cross
-    (MARKER_STOOD_BLOCKED). Empty: none."""
+    (REFERENCE_STOOD_BLOCKED). Empty: none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,6 +273,7 @@ class Outline:
     page: int
     box: Box
     run: int
+    label: Box  # the title box in G, as wide as the title draws (R4174)
 
 
 @dataclass(frozen=True, slots=True)

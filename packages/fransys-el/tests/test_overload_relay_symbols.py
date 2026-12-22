@@ -1,4 +1,4 @@
-"""SWITCH-SYMBOLS: an overload relay draws one thermal-overload box per pole; only 95-96 opens."""
+"""M1: an overload relay draws one thermal-overload box per pole; only 95-96 opens."""
 
 import fransys as fr
 from _factory import built

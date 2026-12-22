@@ -1,7 +1,6 @@
-"""`CABLE_CORES_FEWER` counts open cores; `FUNCTION_HALF_CONNECTED` counts a spare pin wired."""
+"""`CABLE_CORES_FEWER` counts open cores; `wired_ports` counts a spare pin wired."""
 
 from decimal import Decimal
-from typing import Any
 
 from plant import Plant
 from query_builders import make_part, make_pin
@@ -11,8 +10,8 @@ from fransys_model.checks.cables import (
     CORE_INDEX_PAST_PRODUCT,
     check_cables,
 )
-from fransys_model.checks.connectivity import FUNCTION_HALF_CONNECTED, check_connectivity
 from fransys_model.derive.facts.cables import open_core_is_spare
+from fransys_model.derive.facts.wired_ports import wired_ports
 from fransys_model.elecdef import TerminalRole
 from fransys_model.kernel import Id, Severity, make_id
 from fransys_model.vocab.core import Item, Terminal
@@ -78,19 +77,14 @@ def test_one_core_too_many_stays_an_error() -> None:
 
 
 def test_a_pin_a_spare_lands_on_is_connected() -> None:
-    # MUTATION: `_half_connected` leaves `OpenCoreFacet.at` out of the wired set
+    # MUTATION: `wired_ports` leaves `OpenCoreFacet.at` out
     plant, _ = _plant()
     coil = plant.function(plant.item("k1"), "coil", kind=FunctionKind.COIL)
     a1, a2 = plant.port(coil, "A1"), plant.port(coil, "A2")
     plant.wire(a1, make_pin(plant, "peer", "P"), key="w")
-
-    def open_ports() -> set[tuple[Id[Any], ...]]:
-        found = check_connectivity(plant.model())
-        return {f.subjects for f in found if f.code == FUNCTION_HALF_CONNECTED}
-
-    assert open_ports() == {(a2,)}
+    assert a2 not in wired_ports(plant.model())
     _open(plant, 2, a2)
-    assert open_ports() == set()
+    assert a2 in wired_ports(plant.model())
 
 
 def test_a_core_past_its_product_is_an_error_naming_the_remedy() -> None:

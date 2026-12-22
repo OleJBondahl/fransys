@@ -6,6 +6,7 @@ Size(16, 8) everywhere (cut_fixtures).
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import replace
 from itertools import accumulate, combinations, permutations, product
 from types import SimpleNamespace
@@ -32,7 +33,7 @@ from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_account_check import carriers
 from fransys_layout.core.cut_ends import ReferenceLaneError, lane_ends
-from fransys_layout.core.cut_ledger import _pole_carried, account
+from fransys_layout.core.cut_ledger import _merged, _pole_carried, account
 from fransys_layout.core.cut_loss import arrowed, restood, whole, withdrawn
 from fransys_layout.core.cut_pieces import fan_pins
 from fransys_layout.core.cut_refs import _column_pin, across, star_of, with_copies
@@ -260,9 +261,11 @@ def hub_case(widths: tuple[int, int, int], heights: tuple[int, int, int]) -> Cut
 
 
 def test_a_row_wrap_through_the_trunk_of_a_free_sided_hub_is_not_priced_as_a_copy() -> None:
-    """Short columns wrap inside one page, where v keeps its arrow pair."""
-    (page,) = hub_case((600, 600, 600), (100, 210, 40)).spec.pages
-    assert [row.columns for row in page.rows] == [("c:k1",), ("c:k2", "c:k3")]
+    """Short columns wrap inside one page through v, which keeps its arrow pair and gets no copy."""
+    spec = hub_case((600, 600, 600), (100, 210, 40)).spec
+    (page,) = spec.pages
+    assert [row.columns for row in page.rows] == [("c:k1", "c:k2"), ("c:k3",)]
+    assert [(r.net, r.kind) for r in spec.reference_plan] == [("f:v", "arrow")]
 
 
 # stubs
@@ -272,7 +275,7 @@ NO_FLOW = FlowGraph((), (), (), (), ())
 
 def test_an_end_that_carries_an_arrow_gets_no_stub() -> None:
     """The same net, cut by the DP: every end already stands under an arrow, so none stubs too."""
-    syms = [replace(side(n, 700, 500), unit=u) for n, u in zip("xyz", ("U1", "U3", "U2"), strict=True)]
+    syms = [side(n, 700, 500) for n in "xyz"]
     facts = Facts(
         units=(Unit("U1", None, (PinRef("x", "e"),)), Unit("U2", None, (PinRef("z", "e"),))),
         far_ends=(),
@@ -283,6 +286,34 @@ def test_an_end_that_carries_an_arrow_gets_no_stub() -> None:
     assert {e.pin for r in arrows for e in r.ends} >= {PinRef("x", "e"), PinRef("z", "e")}
 
 
+def test_the_pin_ends_of_one_nets_stubs_stand_in_one_stub_and_the_stubs_of_two_nets_stay_two() -> None:
+    a, b, c = _pins("abc")
+
+    def stub(net_id: str, p: PinRef) -> Ref:
+        return Ref(net_id, RefKind.STUB, (RefEnd(1, None, p),), 0)
+
+    assert _merged([stub("n", a), stub("n", b), stub("m", c)]) == [Ref("n", RefKind.STUB, (RefEnd(1, None, a), RefEnd(1, None, b)), 0), stub("m", c)]
+
+
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(
+            test_the_pin_ends_of_one_nets_stubs_stand_in_one_stub_and_the_stubs_of_two_nets_stay_two,
+            marks=pytest.mark.rule("STUB-STAND"),
+            id="STUB-STAND",
+        ),
+        pytest.param(
+            test_two_stars_a_pair_joins_become_one_and_disjoint_stars_and_other_nets_stay, marks=pytest.mark.rule("TAG-STAND"), id="TAG-STAND"
+        ),
+    ],
+)
+def test_stub_and_tag_stand(case) -> None:
+    """Class test of STUB-STAND and TAG-STAND: one stub a net at its pin ends; one tag a star."""
+    case()
+
+
 def test_a_copied_hub_end_on_a_page_cut_keeps_one_stub_per_pin_for_its_conductors_out_of_the_set() -> None:
     """The copy of t0 on page 2 names k2.n, wired out: the copy carries the net, the stub still names k2.n's conductor (KI1069-B)."""
     syms = [free("t0"), elem("k1", 700, 400), elem("k2", 600, 400), elem("k3", 600, 400)]
@@ -291,7 +322,6 @@ def test_a_copied_hub_end_on_a_page_cut_keeps_one_stub_per_pin_for_its_conductor
     facts = replace(
         facts, far_ends=(*facts.far_ends, (PinRef("t0", "n"), PinRef("k1", "n")), (PinRef("t0", "n"), PinRef("k2", "n")))
     )  # the hub's own conductors
-    syms = [replace(s, unit="U1") if s.id in ("k2", "k3") else s for s in syms]
     result = cut_of(syms, [net("feed", *hub_pins("t0"), "k1.n", "k2.n", "k3.n", crosses_unit=True)], facts)
     (copy,) = refs_of(result, "copy")
     assert copy.ends == (RefEnd(2, "c:k1", PinRef("k2", "n")),)
@@ -326,7 +356,7 @@ def test_a_tall_column_is_cut_into_two_columns_with_one_planned_tag() -> None:
         5 * 96 + 4 * 8,
     )  # each half its own height: cells and 8 G wires
     assert (top.width, bottom.width) == (40, 40)
-    assert result.blocks[0].blocks[0].columns == ("c:k00#a", "c:k00#b")
+    assert result.blocks.blocks[0].columns == ("c:k00#a", "c:k00#b")
     assert result.spec.reference_plan == (
         Ref(
             "x6",
@@ -373,12 +403,12 @@ def test_the_split_keeps_every_field_of_the_fan_and_block_it_rewrites() -> None:
     flow = build_flow(prob, options)
     (_tail,) = flow.fans
     lists = order_blocks(assign_blocks(flow, prob, options), flow, options, prob.symbols, ("row_group", "net"))
-    lists = tuple(replace(bl, blocks=tuple(replace(b, fixed_order=True) for b in bl.blocks)) for bl in lists)
+    lists = replace(lists, blocks=tuple(replace(b, fixed_order=True) for b in lists.blocks))
     result = cut_pages(lists, flow, prob, options)
     (moved,) = result.flow.fans
     assert (moved.drivers[0].column, moved.drivers[0].cell) == ("c:k00#b", 11 - 7)
-    before = next(b for bl in lists for b in bl.blocks if "c:k00" in b.columns)
-    after = next(b for bl in result.blocks for b in bl.blocks if "c:k00#a" in b.columns)
+    before = next(b for b in lists.blocks if "c:k00" in b.columns)
+    after = next(b for b in result.blocks.blocks if "c:k00#a" in b.columns)
     assert after.fixed_order
     assert after.height_est < before.height_est  # the block is as tall as its pieces
     assert replace(after, columns=before.columns, height_est=before.height_est) == before
@@ -399,7 +429,7 @@ def overfull(height: int) -> CutResult:
 
 def spilled_of(result: CutResult) -> tuple[list[str], list[str]]:
     """The columns of the card of A1 and the columns that left it, as the blocks stage made them."""
-    (unit,) = result.blocks
+    unit = result.blocks
     card = [c for b in unit.blocks if b.kind == "box" for c in b.columns]
     return card, [c for b in unit.blocks if b.kind == "column" for c in b.columns]
 
@@ -479,7 +509,7 @@ def _account(syms, nets, facts, planned=()):
 
 def _pair(size: int):
     """Units' boundary pins x.e and y.e, one conductor between them: one page when small, two when big."""
-    syms = [replace(side(n, size, size), unit=u) for n, u in (("x", "U1"), ("y", "U2"))]
+    syms = [side(n, size, size) for n in "xy"]
     x, y = PinRef("x", "e"), PinRef("y", "e")
     return syms, [net("m", "x.e", "y.e", crosses_unit=True)], _wired((x, y)), (x, y)
 
@@ -623,7 +653,7 @@ def _legs_of(far: tuple[tuple[PinRef, PinRef], ...], ink: set[tuple[PinRef, PinR
 
     x = PinRef("x", "e")
     fan = Fan("f", ("m",), (Attach("c:x", 0, 0, x, net="m"),), (), None, 1, "H")
-    page = PagePlan(1, "", (RowPlan(("c:x",), ()),), ())
+    page = PagePlan(1, (RowPlan(("c:x",), ()),), ())
     problem = PlacementProblem(AREA, (side("x", 40, 40),), (net("m", "x.e", "y.e"),), Facts(far_ends=far))
     made = [Ref("m", RefKind.STUB, (RefEnd(1, None, x),), 0)]
     flow: Any = SimpleNamespace(fans=[fan] if fanned else [], columns=())
@@ -681,7 +711,7 @@ def _lane_legs(poles: int, far: str, *, arrow: bool) -> list[Ref]:
     on_x, on_y = (tuple(Attach(f"c:{p[0].sym}", i, 0, q, net=f"n{i}") for i, q in enumerate(p)) for p in (xs, ys))
     fans = [Fan("f", tuple(f"n{i}" for i in range(poles)), on_x, on_y if far == "same" else (), None, poles, "H")]
     fans += [Fan("g", fans[0].nets, on_y, (), None, poles, "H")] if far == "other" else []
-    pages = [PagePlan(1, "", (RowPlan(("c:x",), ()),), ()), PagePlan(2, "", (RowPlan(("c:y",), ()),), ())]
+    pages = [PagePlan(1, (RowPlan(("c:x",), ()),), ()), PagePlan(2, (RowPlan(("c:y",), ()),), ())]
     nets = tuple(net(f"n{i}", f"x.e{i}", f"y.e{i}") for i in range(poles))
     problem = PlacementProblem(AREA, (side("x", 40, 40), side("y", 40, 40)), nets, Facts(far_ends=tuple(zip(xs, ys, strict=True))))
     made = [Ref(f"n{i}", RefKind.STUB, (RefEnd(1, None, p),), 0) for i, p in enumerate(xs)]
@@ -746,9 +776,9 @@ def test_a_piece_whose_references_pair_among_themselves_is_joined_to_the_rest_by
     facts = Facts(units=(), far_ends=((a, b), (b, a), (c, d), (d, c)), groups=((a, b, c, d),))
     planned = (Ref("m", RefKind.TAG, (RefEnd(1, None, a), RefEnd(2, None, b)), 0), Ref("m", RefKind.TAG, (RefEnd(2, None, c), RefEnd(3, None, d)), 0))
     pages = (
-        PagePlan(1, "U1", (RowPlan(("a",), ("a",)),), ()),
-        PagePlan(2, "U1", (RowPlan(("b",), ("b",)), RowPlan(("c",), ("c",))), ()),
-        PagePlan(3, "U1", (RowPlan(("d",), ("d",)),), ()),
+        PagePlan(1, (RowPlan(("a",), ("a",)),), ()),
+        PagePlan(2, (RowPlan(("b",), ("b",)), RowPlan(("c",), ("c",))), ()),
+        PagePlan(3, (RowPlan(("d",), ("d",)),), ()),
     )
     got = account(
         PlacementProblem(AREA, tuple(syms), (net("m", "a.e", "b.e", "c.e", "d.e"),), facts), NO_FLOW, {"a": 1, "b": 2, "c": 2, "d": 3}, planned, pages
@@ -771,8 +801,8 @@ def _copy_account(*, fanned: bool):
         Ref("m", RefKind.TAG, (RefEnd(1, None, a), RefEnd(1, None, z)), 0),
     )
     pages = (
-        PagePlan(1, "U1", (RowPlan(("a", "c", "z"), ("a", "c", "z")),), ()),
-        PagePlan(2, "U1", (RowPlan(("c:b", "d"), ("c:b", "d")),), ()),
+        PagePlan(1, (RowPlan(("a", "c", "z"), ("a", "c", "z")),), ()),
+        PagePlan(2, (RowPlan(("c:b", "d"), ("c:b", "d")),), ()),
     )
     problem = PlacementProblem(AREA, tuple(syms), (net("m", "a.e", "b.e", "c.e", "z.e", "d.e"),), facts)
     fan = Fan("f", ("m",), (Attach("c:b", 0, 0, b, net="m"),), (), None, 1, "H")
@@ -898,13 +928,13 @@ def test_every_conductor_of_a_cut_fan_is_drawn_whole_or_carried_at_both_ends_by_
     planned = []
     for b in (b for b in range(size - 1) if (page[b], row[b]) != (page[b + 1], row[b + 1])):
         try:
-            ends = lane_ends("f", lanes, ((b, f"s{b}"), (b + 1, f"s{b + 1}")), dict(enumerate(page)), dict(enumerate(row)))
+            ends = lane_ends("f", lanes, ((b, f"s{b}"), (b + 1, f"s{b + 1}")), (dict(enumerate(page)), dict(enumerate(row)), defaultdict(int)))
         except ReferenceLaneError:
             reject()
         if ends:
             planned.append(Ref(f"n{lane_of[b]}", RefKind.ARROW, ends, b))
     plan = tuple(
-        PagePlan(p, "U1", tuple(RowPlan(tuple(f"s{i}" for i in range(size) if (page[i], row[i]) == (p, r)), ()) for r in sorted(set(row))), ())
+        PagePlan(p, tuple(RowPlan(tuple(f"s{i}" for i in range(size) if (page[i], row[i]) == (p, r)), ()) for r in sorted(set(row))), ())
         for p in sorted(set(page))
     )
     problem = PlacementProblem(AREA, tuple(side(f"s{i}", 100, 100) for i in range(size)), tuple(nets), facts)
@@ -960,7 +990,7 @@ def test_one_pole_has_one_end_at_a_cut_a_pole_an_arrow_end_stands_for_takes_no_s
     pins = [PinRef(f"s{k}", "p") for k in range(3)]
     fan = Fan("f", ("n0", "n1", "n2"), tuple(Attach("c", 0, k, pins[k], k, net=f"n{k}") for k in range(3)), (), None, 3, "S")
     arrow = Ref("f", RefKind.ARROW, (RefEnd(1, "c", PinRef("a", "x"), 0, StandClass.PIN, also=(pins[1], pins[2])),), 0)
-    plan = PagePlan(1, "u", (RowPlan(("c",), ()),), ())
+    plan = PagePlan(1, (RowPlan(("c",), ()),), ())
     assert _pole_carried(fan, pins[pole], (plan, 0), [arrow]) == (pole != 0)  # the arrow's lead is pole 0: its end is the lane's own
 
 
@@ -984,6 +1014,32 @@ def test_a_far_groups_copy_and_stub_end_on_the_same_pin_of_its_page_by_rank_not_
     stubs, _ = _fan_refs(problem, flow, where)  # ty: ignore[invalid-argument-type]  # SimpleNamespace stands for PlacementProblem and FlowGraph
     stub_end = next(e for s in stubs for e in s.ends if e.page == 2)
     assert copy.ends[0].pin == stub_end.pin == PinRef(named, "n")
+
+
+def test_a_bundled_fan_on_three_pages_gets_a_copy_per_conductor_ending_on_each_page_beyond_the_hubs() -> None:
+    """WHERE-WIRED "a copy per conductor" (R6259) and KI-495: each net of a two-pole bundle gets its copy, with an end on both far pages."""
+    from fransys_layout.core.cut_ledger import copies
+
+    far = (("c1", "k"), ("c2", "m"))
+    poles = [Attach(c, 0, j, PinRef(s, f"p{j}"), j, net=f"n{j}") for c, s in far for j in range(2)]
+    fan = Fan("f", ("n0", "n1"), (Attach("c0", 0, 0, PinRef("t", "e"), net="n0"),), tuple(poles), "t", 2, "s")
+    keys = {a.pin: (0, i) for i, a in enumerate(poles)}
+    got = copies(SimpleNamespace(fans=(fan,)), {"c0": 1, "c1": 2, "c2": 3}, {"f"}, keys)  # ty: ignore[invalid-argument-type]  # a SimpleNamespace stands for FlowGraph
+    assert [(r.net, [(e.page, e.pin) for e in r.ends]) for r in got] == [
+        ("n0", [(2, PinRef("k", "p0")), (3, PinRef("m", "p0"))]),
+        ("n1", [(2, PinRef("k", "p1")), (3, PinRef("m", "p1"))]),
+    ]
+
+
+def test_a_bundled_pole_whose_pins_stand_on_the_hubs_page_gets_no_copy() -> None:
+    """A copy ends only on a page that holds a pin of its own net: the pole held on the hub's page needs none (R6259)."""
+    from fransys_layout.core.cut_ledger import copies
+
+    poles = (Attach("c1", 0, 0, PinRef("k", "p0"), 0, net="n0"), Attach("c0", 0, 1, PinRef("k", "p1"), 1, net="n1"))
+    fan = Fan("f", ("n0", "n1"), (Attach("c0", 0, 0, PinRef("t", "e"), net="n0"),), poles, "t", 2, "s")
+    keys = {PinRef("k", "p0"): (0, 0), PinRef("k", "p1"): (0, 1)}
+    got = copies(SimpleNamespace(fans=(fan,)), {"c0": 1, "c1": 2}, {"f"}, keys)  # ty: ignore[invalid-argument-type]  # a SimpleNamespace stands for FlowGraph
+    assert [(r.net, [(e.page, e.pin) for e in r.ends]) for r in got] == [("n0", [(2, PinRef("k", "p0"))])]
 
 
 # what a loss withdraws and the plan it makes (ACCOUNT-IN-PLAN, R3430)
@@ -1182,7 +1238,7 @@ def _bundle_loss(loss: Refused) -> tuple[list[Ref], dict[PinRef, str]]:
         0,
     )
     stub = Ref("n0", RefKind.STUB, (RefEnd(1, "c", b[0], 0, StandClass.LEG, also=(b[1], b[2]), far=tuple(q)),), 0)
-    pages = (PagePlan(1, "u", (RowPlan(("c", "d"), ()),), ()), PagePlan(2, "u", (RowPlan(("e",), ()),), ()))
+    pages = (PagePlan(1, (RowPlan(("c", "d"), ()),), ()), PagePlan(2, (RowPlan(("e",), ()),), ()))
     gone = withdrawn([loss], far_ends, ink, ([fan], []))
     groups, down = whole([loss], far_ends, ink, (gone, {p.sym for p in (*b, *x, *q)}), ([fan], []))
     return [*restood(arrowed([arrow, stub], [fan], pages, down.keys()), down.keys(), groups, gone, ink)], down
@@ -1214,7 +1270,7 @@ def test_an_arrow_to_a_page_with_no_pin_left_goes_unless_its_lane_relays(kept: i
     arrows = [Ref("f", RefKind.ARROW, (RefEnd(1, "k", k, 0, StandClass.PIN), RefEnd(2, "a", a, 0, StandClass.PIN)), 0)]
     if second:
         arrows.append(Ref("f", RefKind.ARROW, (RefEnd(2, "a", a, 0, StandClass.PIN), RefEnd(3, "m", m, 0, StandClass.PIN)), 0))
-    pages = tuple(PagePlan(i, "u", (RowPlan((c,), ()),), ()) for i, c in enumerate("kam", 1))
+    pages = tuple(PagePlan(i, (RowPlan((c,), ()),), ()) for i, c in enumerate("kam", 1))
     assert len([r for r in arrowed(arrows, [fan], pages, {a}) if r.ends]) == kept
 
 
@@ -1271,3 +1327,28 @@ def test_stub_bundles_holds_each_bundle_with_a_lone_cut_net_with_every_pin_of_it
         Net("n4", (PinRef("K3", "1"),), cut=cut),
     )
     assert stub_bundles(PlacementProblem(Size(100, 100), (), nets, Facts(far_ends=()))) == (frozenset({a, b, PinRef("F3", "in")}),)
+
+
+@pytest.mark.rule("REFERENCE-PAIR")
+def test_two_losses_of_one_net_that_share_a_pin_are_one_group() -> None:
+    """R6197: losses A-J and J-K of one net share J, so one reference joins A, J and K, not two that stack at J."""
+    a, j, k = (PinRef(s, "e") for s in "AJK")
+    fan = Fan("f", ("n",), (Attach(None, 0, 0, a, net="n"),), (Attach(None, 0, 0, j, net="n"), Attach(None, 0, 0, k, net="n")), None, 1, "S")
+    far_ends = ((a, j), (j, a), (j, k), (k, j))
+    ink = frozenset(far_ends)
+    losses = [Refused("n", (a, j)), Refused("n", (j, k))]
+    gone = withdrawn(losses, far_ends, ink, ([fan], []))
+    groups, down = whole(losses, far_ends, ink, (gone, _placed(far_ends)), ([fan], []))
+    assert [set(r.ends) for r in groups] == [{a, j, k}]
+    assert set(down) == {a, j, k}
+
+
+@pytest.mark.rule("REFERENCE-PAIR")
+def test_a_link_and_a_lone_loss_of_one_pin_set_stay_two_groups() -> None:
+    """R6211: a lone loss joins only a group naming a different pin set; the same set changes no plan."""
+    from fransys_layout.core.cut_loss import _joined as _loss_joined
+
+    a, j = (PinRef(s, "e") for s in "AJ")
+    link, lone = Refused("n", (a, j)), Refused("n", (j, a))
+    assert _loss_joined([(link, True), (lone, False)]) == (link, lone)
+    assert len(_loss_joined([(link, True), (Refused("n", (j,)), False)])) == 1

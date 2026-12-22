@@ -55,7 +55,7 @@ def _build() -> fr.BuildResult:
             motor = d.device(f"M{n}", "DEMO-MOTOR-4KW")
             cable = d.cable(f"W{n}", "DEMO-CBL-4G1.5")
             for (pin, colour), run in zip(_PHASES, out, strict=True):
-                cable.core(colour, run[n].outer, motor.motor[pin])
+                cable.core(colour, run[n].outer, getattr(motor.motor, pin))
             cable.core(GNYE, pe3[n].outer, motor.motor.PE)
     return fr.build(d, unit_document(cabinet), unit_document(cab))
 

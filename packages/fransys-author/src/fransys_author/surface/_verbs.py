@@ -97,9 +97,9 @@ class _LayoutVerbs:
 
     @staticmethod
     def keep_together(*groups: Group) -> None:
-        """Advise that the function groups stay in one row of a page; the layout places the rest.
+        """Advise that the function groups stay on one page; the layout places the rest.
 
-        Does not name a page number. A group no row holds stays loose and gives the WARNING KEEP_TOGETHER_SPLIT.
+        Does not name a page number. A group no page holds stays loose and gives the WARNING KEEP_TOGETHER_SPLIT.
         """
         home_of("fr.layout.keep_together", handles_of(groups))._engine.keep_together(*groups)
 

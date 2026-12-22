@@ -21,7 +21,7 @@ def _design(kind: str, *, live_short: bool = False) -> tuple[fr.Design, fr.Draft
         live, back = x[1], mains.N
     else:
         psu = d.device("T1", "DEMO-PSU-24")
-        live, back = psu.output["+"], d.dc_supply("24VDC", psu).minus
+        live, back = getattr(psu.output, "+"), d.dc_supply("24VDC", psu).minus
     fr.series(back, pe, wire=2.5)
     if live_short:
         fr.series(live, back, wire=2.5)
@@ -36,6 +36,7 @@ def test_n_or_0v_bonded_to_pe_builds_and_draws(kind: str, net: str) -> None:
     assert any(net in w.net for d in drawn_pages(result.model).values() for w in d.wires)
 
 
-@pytest.mark.parametrize("kind", ["ac", "dc"])
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize("kind", [pytest.param("ac", marks=pytest.mark.rule("NODE-POTENTIAL-CONFLICT"), id="NODE-POTENTIAL-CONFLICT"), "dc"])
 def test_two_live_nets_that_meet_still_fail_with_pe_bonded(kind: str) -> None:
     expect_codes(fr.build(*_design(kind, live_short=True)), "NODE_SHORTED", "NODE_POTENTIAL_CONFLICT")

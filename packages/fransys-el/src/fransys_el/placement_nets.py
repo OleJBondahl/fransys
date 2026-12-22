@@ -18,6 +18,7 @@ from fransys_model.derive import (
 from fransys_model.derive.order import port_designation_key
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 
+from .drawn_lanes import sole
 from .placement_env import drawn_pins, refuse_inside_board
 from .placement_forms import DRAWN_FORMS
 from .placement_ids import net_key, net_lead, symbol_key
@@ -41,8 +42,7 @@ __all__ = ["net_ports", "nets_of", "wired_ends"]
 
 def _bundle(env: Env, ports: Sequence[Id[Terminal]]) -> Bundle | None:
     """The bundle every port of the net travels in, with its pole; `None` when the ports do not agree (R1623)."""
-    rows = {bundle_of(env.model, p, DRAWN_FORMS) for p in ports}
-    found = next(iter(rows)) if len(rows) == 1 else None
+    found = sole(bundle_of(env.model, p, DRAWN_FORMS) for p in ports)
     return None if found is None else Bundle(net_key(env.model, cast("PhysicalNet", drawn_net_of(env.model, found[0])).ports), found[1], found[2])
 
 

@@ -22,13 +22,13 @@ def _built() -> fr.BuildResult:
         psu = d.device("T1", "DEMO-PSU-24")
         h1 = d.device("H1", "DEMO-LAMP-24")
         h2 = d.device("H2", "DEMO-LAMP-24")
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("S", psu)
-    fr.series(psu.output["+"], x10[1].inner, wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "+"), x10[1].inner, wire=(BU, 0.5))
     fr.series(x10[1].inner, h1.lamp[1], wire=(BU, 0.5))
     fr.series(x10[2].inner, h2.lamp[1], wire=(BU, 0.5))
-    fr.series(psu.output["-"], h1.lamp[2], wire=(BU, 0.5))
-    fr.series(psu.output["-"], h2.lamp[2], wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "-"), h1.lamp[2], wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "-"), h2.lamp[2], wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cab))
 
 
@@ -40,7 +40,7 @@ def test_no_rail_terminal_is_drawn_and_each_device_pin_draws_the_rail_symbol() -
     assert all(is_rail_terminal(model, i) for i in rail)
     keys = sorted(s.key for d in drawn_pages(model).values() for s in d.symbols)
     # the supply, two lamps and the power symbols the core places (el-0045); no terminal symbol
-    # the two lamp returns (FUNCTION_HALF_CONNECTED) add two ground symbols to the supply's own: x1 became x3
+    # the two lamp returns add two ground symbols to the supply's own: x1 became x3
     assert keys == ["generic-box", *["ground"] * 3, "lamp", "lamp", *["power-supply"] * 3]
     symbols = {port_designation(model, s.port) for s in layout_of(model, PowerSymbol).values() if s.symbol.startswith("power-supply")}
     assert {"-H1:1", "-H2:1", "-T1:+"} <= symbols

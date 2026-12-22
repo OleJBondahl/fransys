@@ -109,6 +109,18 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
+        code="DOCUMENT_SUBJECT_TWICE",
+        severity=Severity.WARNING,
+        stage="render",
+        who="consumer",
+        cause="Two documents have one subject, a location, a unit or the design root; only the first prints its drawing sets.",
+        fix=(
+            "Give each document its own location or unit, or keep one document per location or unit. "
+            "Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)"
+        ),
+        page="findings-render",
+    ),
+    CodeInfo(
         code="UNPRINTED_SET",
         severity=Severity.ERROR,
         stage="render",

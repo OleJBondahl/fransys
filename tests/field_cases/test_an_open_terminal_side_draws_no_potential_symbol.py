@@ -23,7 +23,7 @@ def test_a_plc_card_fed_from_a_rail_strip_draws_no_ground_on_the_open_return_pin
     cabinet = d.location("C1", "Cabinet")
     psu = d.device("G1", "DEMO-PSU-24")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", BUTTONS + 1).run("P", BUTTONS + 1, bridged=True, rail=fr.L_PLUS)
-    fr.series(psu.output["+"], live, wire=(BU, 0.75))
+    fr.series(getattr(psu.output, "+"), live, wire=(BU, 0.75))
     d.dc_supply("24VDC", psu)
     card = d.device("A1", "DEMO-PLC-DI-16")
     for n in range(1, BUTTONS + 1):
@@ -44,7 +44,7 @@ def test_only_the_wired_side_of_a_terminal_wired_to_a_supply_pin_stands_a_potent
     xi = d.terminal_strip("XI", "DEMO-TB-2.5", 1)
     with d.group("SUP", "Supply"):
         psu = d.device("T1", "DEMO-PSU-24")
-        dc = d.dc_supply("24VDC", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=("24V", "GND"))
+        dc = d.dc_supply("24VDC", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24, names=("24V", "GND"))
         fr.series(dc.plus, xi[1].inner, wire=(RD, 0.75))
     model = fr.build(d, cabinet_document(cab)).model
     placed = [port_designation(model, s.port) for s in layout_of(model, PowerSymbol).values()]
@@ -57,10 +57,10 @@ def test_a_device_pin_no_conductor_ends_at_stands_no_symbol_but_a_d_earth_pin_ke
     cab = d.location("CAB", "Cabinet")
     with d.group("SUP", "Supply"):
         psu = d.device("T1", "DEMO-PSU-24")
-        dc = d.dc_supply("24VDC", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=("24V", "GND"))
+        dc = d.dc_supply("24VDC", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24, names=("24V", "GND"))
         k = d.device("K1", "DEMO-RLY-2CO-24")
-        fr.series(dc.plus, k.coil["A1"], wire=(RD, 0.75))
-        fr.earth(k.coil["A2"])
+        fr.series(dc.plus, k.coil.A1, wire=(RD, 0.75))
+        fr.earth(k.coil.A2)
     model = fr.build(d, cabinet_document(cab)).model
     assert {port_designation(model, p) for p in stands(model)} == {"-K1:A2", "-T1:-"}
     assert {port_designation(model, p): k for p, k in drawn_stands(model).items()} == {"-K1:A2": PowerKind.PE}

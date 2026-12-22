@@ -29,7 +29,7 @@ def _rows(tmp_path: Path, supplier: str | None) -> dict[str, dict[str, Any]]:
     cabinet = d.location("C1", "Cabinet")
     k1 = d.device("K1", _RELAY, location=cabinet)
     g1 = d.device("G1", _PSU, location=cabinet)
-    d.ac_supply("MAINS", 230, g1.input["L"], n=g1.input["N"])
+    d.ac_supply("MAINS", 230, g1.input.L, n=g1.input.N)
     dc = d.dc_supply("24VDC", g1)
     with d.group("FIELD", "Feed"):
         fr.series(dc.plus, k1.coil, dc.minus, wire=("BU", 0.75))

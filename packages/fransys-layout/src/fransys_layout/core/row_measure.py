@@ -71,7 +71,7 @@ def page_rows(page: PagePlacement, plan: PagePlan, env: tuple[Mapping[str, Block
 
 def row_measures(placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options) -> tuple[RowMeasure, ...]:
     """The rows of every page, page by page: `CoreLayout.rows`."""
-    blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id: b for b in cut.blocks.blocks}
     columns = {c.id: c for c in cut.flow.columns}
     env = (blocks, columns, block_reserves(cut, problem.annexes, options))
     return tuple(m for page, plan in zip(placement.pages, cut.spec.pages, strict=True) for m in page_rows(page, plan, env))

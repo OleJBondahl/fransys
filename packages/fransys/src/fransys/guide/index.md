@@ -58,14 +58,14 @@ from `fransys.colours`.
 | name a group block | `with d.group("M1", text):` | authoring.md, name a group block |
 | add a device | `d.device("Q1", P.X, location=, parent=, mounted_on=)` | authoring.md, add a device |
 | a device outside the cabinet, with named pins only | `d.device("Q8", None, external=True, terminals=("L1", "L2"))` | detail.md, Equipment others supply |
-| read a function or pin | `Q1.coil`, `Q1["A1"]`, `Q1[2]` | authoring.md, read a function or pin |
+| read a function or pin | `Q1.coil`, `Q1.coil.A1`, `Q1.coil[2]` | authoring.md, read a function or pin |
 | add a terminal strip, take a terminal | `d.terminal_strip("X1", P.X, n)`, `X1[3]` | strips.md, Strips and terminals |
 | a named, bridged run on a strip | `X1.run(label, n, bridged=True)` | strips.md, Bridges |
 | bridge a set of auto-numbered terminals | `X1.run(label, bridged=True)`, then the run passed to each `fr.series` | strips.md, Bridges |
 | wire along a current path | `fr.series(a, b, c, wire=(BU, 0.75))` | series.md, wire along a current path |
 | branch inside a series | `fr.parallel(a, b)` | series.md, branch inside a series |
 | a branch across part of a path | a second `fr.series(split, ..., join, wire=...)` | series.md, Branch inside a series |
-| a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil["A1"], a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
+| a series from one pin, or a branch looped at a fuse's line pins | `fr.series(k1.coil.A1, a1.di_1)`, `fr.series((f4.element[1], f4.element[3], f4.element[5]), f8.element)` | keywords-handles.md |
 | bridge adjacent plain terminals | `d.terminal_strip("X4", P.X, 6, bridged=(2, 6))` | strips.md, Bridges |
 | a pinout the plan fixes, a swap or a bridge between two named pins, when no core call can write it | `fr.series(a, b, wire=(BU, 0.75))` | detail.md, bare pins |
 | add a cable | `d.cable("W1", P.X, length_m=)` in a `fr.series`, which takes the next free core | cables.md |
@@ -161,6 +161,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.26.md`: the names and pin spellings 0.26.0 renames or removes.
 - `moving-to-0.25.md`: the names that left `fr.derive` in 0.25.0.
 - `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`.
 - `moving-to-0.23.md`: what stays refused, the known issues, and the breaking changes of each release up to 0.23.52.

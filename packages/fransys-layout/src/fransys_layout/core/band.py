@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .flow_values import is_bundle
 from .geometry import marker_box_at, marker_drawn_at
 from .sides import VERTICAL, step_out
 
@@ -66,25 +67,25 @@ def _shares(ends: Sequence[tuple[int, int] | None], j: int) -> bool:
     return here is not None and after is not None and here[0] < here[1] == after[0]
 
 
-def lane_line(t: Trunk, pole: int, lanes: int, step: int) -> tuple[int, int, int, tuple[bool, bool]]:
-    """(x0, x1, y, stood) of the line a pole's arrow stands on: the trunk's, or its own lane's when the fan has `lanes` > 1.
+def lane_line(t: Trunk, pole: int, step: int) -> tuple[int, int, int, tuple[bool, bool]]:
+    """(x0, x1, y, stood) of the line a pole's arrow stands on: the trunk's, or its own lane's when the trunk has `lanes` > 1.
 
     `stood` says whether the (left, right) end stood. One home: the marker stage stands the arrow on it and a leg stand clears it.
     """
     stood = t.stood[pole] if t.stood else (True, True)
-    if lanes == 1:
+    if not is_bundle(t.lanes):
         return t.x0, t.x1, t.y, stood
     x0, x1 = t.lane_ends[pole] or (t.x0, t.x1)
     return x0, x1, t.y + lane_offset(lane_rows(t.lane_ends)[pole], step), stood
 
 
-def lane_span(t: Trunk, pole: int, lanes: int, step: int, *, right: bool) -> int:
+def lane_span(t: Trunk, pole: int, step: int, *, right: bool) -> int:
     """The G from a pole's arrow lane to the last lane below it that runs to the same end: the reach its flat edge stretches over (BUNDLE-ARROW).
 
     A lane that stops short of the arrow's x, or lies above it, is not in the reach.
     """
     own = t.lane_ends[pole]
-    if lanes == 1 or own is None:
+    if not is_bundle(t.lanes) or own is None:
         return 0
     rows, at = lane_rows(t.lane_ends), own[int(right)]
     return max((lane_offset(rows[k] - rows[pole], step) for k, e in enumerate(t.lane_ends) if e and e[int(right)] == at), default=0)

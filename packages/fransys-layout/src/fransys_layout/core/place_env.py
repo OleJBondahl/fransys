@@ -63,7 +63,7 @@ def _env(plan: PagePlan, cut: CutResult, problem: PlacementProblem, options: Opt
     """The page's env: its symbols hold the page's hangings, so every stage reads one footprint."""
     plain = {s.id: s for s in problem.symbols}
     columns = {c.id: c for c in cut.flow.columns}
-    blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id: b for b in cut.blocks.blocks}
     owners = page_owners(plan, placed_columns(plan, columns, attach, Faces(blocks, plain, options.card_edges[1], options.flip_turn)), blocks)
     refs = cut.spec.reference_plan
     stands = cut_stands(problem, cut)
@@ -99,7 +99,7 @@ def page_envs(
 
     reserves: a (left column, right column) pair to the tracks its gap holds (stage 7).
     """
-    blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id: b for b in cut.blocks.blocks}
     attach = attachments(cut.flow.columns, blocks)
     envs = (_env(plan, cut, problem, options, attach) for plan in cut.spec.pages)
     return tuple(replace(env, reserves=reserves or {}) for env in envs)

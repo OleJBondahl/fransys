@@ -41,7 +41,7 @@ def _build(*, in_unit: bool, nested: bool):
     for i in range(_PAIRS):
         panel = scope.item("DEMO-CONN-2P", name=f"panel{i}", at=field)
         peer = scope.item("DEMO-CONN-2P", name=f"peer{i}", at=cab)
-        wire(panel.fn("x1")["1"], peer.fn("x1")["1"])
+        wire(panel.fn("x1")[1], peer.fn("x1")[1])
     documents = (layout_trigger_document("u1"),) if in_unit else (cabinet_document(field), cabinet_document(cab))
     return built(parts, d.draft(), *documents)
 

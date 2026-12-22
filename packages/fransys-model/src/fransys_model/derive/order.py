@@ -42,23 +42,27 @@ lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
 
     from _typeshed import SupportsRichComparison
 
     from fransys_model.derive.rows_baseline import Change
+    from fransys_model.derive.rows_item_boxes import BoxCandidate
     from fransys_model.vocab.facets.terminal import TerminalFacet
 
 
 __all__ = [
     "NaturalKey",
     "bom_sort_key",
+    "box_lead",
     "change_key",
     "cores_in_lane_order",
+    "deepest_node",
     "designation_key",
     "drawn_on_page",
     "finding_order_key",
     "findings_in_order",
+    "first_seen",
     "function_order_text",
     "functions_by_authoring_key",
     "functions_in_order",
@@ -81,6 +85,7 @@ __all__ = [
     "reading_ranks",
     "series_part_key",
     "stub_far_order",
+    "terminal_first",
     "throw_key",
     "unit_designation_key",
     "units_in_order",
@@ -97,9 +102,41 @@ class _Placed(Protocol):
     def y(self) -> int: ...
 
 
-def change_key(change: Change) -> tuple[NaturalKey, str]:
-    """A baseline diff row's place: its subject in natural order, then its field."""
-    return natural_key(change.subject), change.field
+def change_key(change: Change) -> tuple[NaturalKey, str, str, NaturalKey, NaturalKey, tuple[str, ...], str]:
+    """A baseline diff row's place: its subject in natural order, its field, then the rest of the row.
+
+    The rest makes the key total: two keyed wires can print the same ends (R6262).
+    """
+    return (
+        natural_key(change.subject),
+        change.field,
+        change.change,
+        natural_key(change.before),
+        natural_key(change.after),
+        change.parts,
+        change.detail,
+    )
+
+
+def box_lead(group: Sequence[BoxCandidate]) -> BoxCandidate:
+    """A generic box's lead function: the candidate of the lowest key (R6262)."""
+    lowest = min(c.key for c in group)
+    return next(c for c in group if c.key == lowest)
+
+
+def deepest_node(depth: Mapping[int, int], nodes: Iterable[int]) -> int | None:
+    """The deepest of `nodes`, the larger node on a tie; `None` for none (R6262)."""
+    return max(((depth[n], n) for n in nodes), default=(0, None))[1]
+
+
+def first_seen[T](values: Iterable[T]) -> tuple[T, ...]:
+    """`values` without repeats, each where it first appears (R6262)."""
+    return tuple(dict.fromkeys(values))
+
+
+def terminal_first[T](ends: Sequence[T], terminals: Sequence[T]) -> list[T]:
+    """`ends` with the first of its `terminals` moved to the front, the rest in their order (model-0235)."""
+    return [*terminals[:1], *(one for one in ends if one not in terminals[:1])]
 
 
 def widest_text(texts: Iterable[str]) -> str:

@@ -1,11 +1,9 @@
 """WHERE-WIRED (R404, R407): one page one wire, a cut a reference pair, out a stub in each unit.
 
-A conductor that crosses a unit boundary draws a stub in each unit it touches, unless the net is
-drawn to its far end on the page (MARKER-FREE-SIDE, M1): the wire is the reference there.
+A solve is one drawing set (R6173); a set stubs the nets it cuts: test_core_stubs and test_placement_sets_dropped.
 """
 
 import importlib
-from collections import defaultdict
 
 import pytest
 
@@ -17,13 +15,13 @@ WRAPS = {  # census 2026-10-25: the 7 builds of R847
     # BLOCK-SPAN-ROW R4515 (R4513, R3774, layout-0644): correct cut, 4 pages to 3; nets F1, F5, F6 wrap, was 3.
     # EARTH-NEVER-SPARE (R5044): its earth-joined PE terminals draw, one ARROW wrap falls, was 4.
     # R4001: was 5; KI-1130 (R2646): was 2; R1730: ARROW wraps of f:U1-F1, cuts 4 and 16
-    "distribution_board": 3,
+    "distribution_board": 4,  # PAGE-FILL-COST (R6453, looks): the last page pays no fill term, was 3
     # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
     # SEAT-BARE-CIRCUIT (R5143, looks): PE strip columns stand after the block of their strip; two more ARROW wraps on p1, was 9.
     # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
     # WIDEN-TALLEST (R5453): correct block heights move the cut, two ARROW wraps fall, was 11.
     "distribution_board_large": 9,
-    "skid_v48_m6": 0,  # KI-283-DEMO-FLAG (R6062, looks): X12 rail flag repages, the -X1 wrap is a cross-page pair, was 1; R5150: was 0; R4289: was 3
+    "skid_v48_m6": 1,  # PAGE-FILL-COST (R6453, looks): the last page pays no fill term, was 0; KI-283-DEMO-FLAG (R6062): was 1; R4289: was 3
     "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }
 SIZES = {"machine_panel": {"channels": 32}}
@@ -41,23 +39,6 @@ def _solved(name: str) -> list[tuple[object, object]]:
 )
 def solved(request: pytest.FixtureRequest):
     return request.param, _solved(request.param)
-
-
-@pytest.mark.rule("WHERE-WIRED")
-def test_a_crossing_net_has_a_stub_in_every_unit_it_touches(solved) -> None:
-    name, runs = solved
-    missing = []
-    for problem, layout in runs:
-        unit_of = {s.id: s.unit for s in problem.symbols}
-        stubbed = defaultdict(set)
-        for ref in layout.references:
-            if ref.kind.value == "stub":
-                stubbed[ref.net].update(unit_of[e.pin.sym] for e in ref.ends if e.pin)
-        for net in problem.nets:
-            units = {unit_of[p.sym] for p in net.pins}
-            if net.crosses_unit and len(units) > 1:
-                missing += [(net.id[:8], u) for u in units - stubbed[net.id]]
-    assert missing == [], name
 
 
 @pytest.mark.rule("REFERENCE-PAIR")

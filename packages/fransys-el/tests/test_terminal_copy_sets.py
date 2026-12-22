@@ -12,7 +12,7 @@ from fransys_el import build, symbol_kit
 from fransys_el.placement_env import make_env
 from fransys_el.placement_syms import strip_tags
 from fransys_el.restrict import restriction
-from fransys_el.scopes import drawing_scopes, frame_titles
+from fransys_el.scopes import drawing_scopes, frame_titles, sym_units
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import function_replicas, function_scopes, item_functions
@@ -39,9 +39,9 @@ def _skid(u: Any) -> _Open:
         with u.group(f"V{i}", f"Valve {i}"):
             v = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             c = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
-            c.core(1, ends[0], v.power["1"])
-            c.core(2, ends[1], v.power["2"])
-            ends = (v.power["1"], v.power["2"])
+            c.core(1, ends[0], v.power[1])
+            c.core(2, ends[1], v.power[2])
+            ends = (v.power[1], v.power[2])
     return _Open()
 
 
@@ -69,15 +69,16 @@ def test_the_net_is_whole_in_the_set_that_draws_the_copy_and_cut_where_one_pin_i
     scopes = drawing_scopes(model, kit)
     tags = strip_tags(make_env(model, kit, house(), LIBRARY))
     (copied,) = (s for s in scopes if s.replicas)
-    made = restriction(problem, copied, scopes=scopes, options=house().options, tags=tags)
+    units = sym_units(model, kit)
+    made = restriction(problem, copied, scopes=scopes, options=house().options, tags=tags, units=units)
     assert all(n.cut == () for n in made.problem.nets if {p.sym for p in n.pins} & copied.replicas)
-    units = {s.id: (s.unit, s.labels) for s in problem.symbols}
+    labels = {s.id: s.labels for s in problem.symbols}
     mine = [s for s in made.problem.symbols if s.id in copied.replicas]
     assert mine
-    assert all(s.unit == ("" if copied.of_unit is None else copied.of_unit.value) and s.labels == units[s.id][1] for s in mine)
-    assert all(units[s.id][0] != s.unit for s in mine)  # the replica leaves its home unit, keeps its printed label
+    assert made.problem.unit == ("" if copied.of_unit is None else copied.of_unit.value)  # the replica is paged in its set's unit (R6173)
+    assert all(units[s.id] != made.problem.unit and s.labels == labels[s.id] for s in mine)  # it keeps its home unit and printed label
     home = next(s for s in scopes if s is not copied and s.symbols & copied.replicas)
-    alone = restriction(problem, home, scopes=scopes, options=house().options, tags=tags)
+    alone = restriction(problem, home, scopes=scopes, options=house().options, tags=tags, units=units)
     lone = [n for n in alone.problem.nets if len(n.pins) == 1 and n.pins[0].sym in copied.replicas]
     assert lone
     assert all(n.cut for n in lone)
@@ -128,20 +129,20 @@ def _rail(u: Any) -> _Mains:
     runs = [x1.run(k, 1) for k in ("L1", "L2", "L3", "N")]
     q1 = u.device("Q1", "DEMO-ISO-4P")
     for r, pin in zip(runs, "1357", strict=True):
-        fr.series(r[1].inner, q1.main[pin], **w)
+        fr.series(r[1].inner, getattr(q1.main, pin), **w)
     rail = u.terminal_strip("X4", "DEMO-TB-2.5").run("L1", 4, bridged=True)
-    fr.series(q1.main["2"], rail[1].inner, **w)
+    fr.series(q1.main[2], rail[1].inner, **w)
     f01, t1 = u.device("F1", "DEMO-MCB-3P"), u.device("T1", "DEMO-PSU-24")
-    fr.series(rail[2].inner, f01.element["1"], **w)
-    fr.series(f01.element["2"], t1.input["L"], **w)
-    fr.series(runs[3][1].inner, t1.input["N"], **w)
+    fr.series(rail[2].inner, f01.element[1], **w)
+    fr.series(f01.element[2], t1.input.L, **w)
+    fr.series(runs[3][1].inner, t1.input.N, **w)
     x2 = u.terminal_strip("X2", "DEMO-TB-2.5")
-    fr.series(t1.output["+"], x2.run("24V", 1)[1].inner, **w)
-    fr.series(t1.output["-"], x2.run("GND", 1)[1].inner, **w)
+    fr.series(getattr(t1.output, "+"), x2.run("24V", 1)[1].inner, **w)
+    fr.series(getattr(t1.output, "-"), x2.run("GND", 1)[1].inner, **w)
     for n in (1, 2):
         k, m = u.device(f"Q{n + 1}", "DEMO-CTR-3P-24"), u.device(f"M{n}", "DEMO-MOTOR-4KW")
-        fr.series(rail[2 + n].inner, k.main["1"], **w)
-        fr.series(k.main["2"], m["U"], **w)
+        fr.series(rail[2 + n].inner, k.main[1], **w)
+        fr.series(k.main[2], m["U"], **w)
     return _Mains(*runs)
 
 

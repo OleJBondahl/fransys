@@ -43,8 +43,8 @@ def _build():
     p1 = d.item("DEMO-CONN-2P", designation="P1", at=cabinet, group=group)
     p2 = d.item("DEMO-CONN-2P", designation="P2", at=cabinet, group=group)
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1")
-    cable.core(1, p1["1"], a1.fn("x1")["1"])
-    cable.core(2, p2["1"], a1.fn("x2")["1"])
+    cable.core(1, p1[1], a1.fn("x1")[1])
+    cable.core(2, p2[1], a1.fn("x2")[1])
     return fr.build(parts, d.draft(), layout_trigger_document(), cabinet_document(cabinet), cabinet_document(field))
 
 

@@ -46,16 +46,16 @@ def test_the_worked_example_runs_freezes_numbers_allocates_and_lays_out():
     l1 = x1.terminal("DEMO-TB-2.5", "L", group=p1)
 
     wire = d.wiring(colour="BU", cross_section="0.75")
-    wire(t1.inner, q1["1"])
-    wire(q1["2"], k1["A1"], label="W101")
-    wire.run(k1["A2"], h1["2"], t2.inner)
-    wire(q1["1"], h1["1"])
+    wire(t1.inner, q1[1])
+    wire(q1[2], k1.A1, label="W101")
+    wire.run(k1.A2, h1[2], t2.inner)
+    wire(q1[1], h1[1])
 
     d.node("P24", t1.outer, cls="power", potential="+24V")
     d.node("M24", t2.outer, cls="power", potential="0V")
 
     w1 = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=12000)
-    w1.core(1, l1.outer, m1["U"])
+    w1.core(1, l1.outer, m1.U)
 
     k1.fn("coil").plc("do", "PUMP1_RUN")
 

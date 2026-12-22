@@ -74,7 +74,7 @@ _OWN: tuple[CodeInfo, ...] = (
             "The finding names the channel's pins and every request; none of them binds, and "
             "none goes to the free queue."
         ),
-        fix=('Keep one PLC request per channel and wire each other request to a channel of its own. Write: fr.series(k1.coil["A1"], a1.di_1)'),
+        fix=("Keep one PLC request per channel and wire each other request to a channel of its own. Write: fr.series(k1.coil.A1, a1.di_1)"),
         page="findings-build",
     ),
     CodeInfo(
@@ -86,7 +86,7 @@ _OWN: tuple[CodeInfo, ...] = (
             "A PLC request is wired so that several free channels of its signal tie: its net "
             "reaches them all, or all by a direct conductor. It gets no binding."
         ),
-        fix=('Wire the request straight to one channel of its signal, or free the other channels. Write: fr.series(k1.coil["A1"], a1.di_1)'),
+        fix=("Wire the request straight to one channel of its signal, or free the other channels. Write: fr.series(k1.coil.A1, a1.di_1)"),
         page="findings-build",
     ),
     CodeInfo(

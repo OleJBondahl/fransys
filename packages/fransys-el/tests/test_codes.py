@@ -11,8 +11,8 @@ import fransys_layout.core as core_pkg
 from fransys_model.kernel import Severity
 
 _CORE_ONLY = [
-    "MARKER_UNPLACED",
-    "MARKER_STOOD_BLOCKED",
+    "REFERENCE_UNPLACED",
+    "REFERENCE_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",  # CORE-ACCOUNT (R2650): the core says it after its last round
     "LABEL_NO_ROOM",
     "OUTLINE_NO_ROOM",
@@ -41,7 +41,7 @@ _EL_ONLY = [
     "WHERE_TEXT_FAR",
     "TERMINAL_BLOCK_OFF_PAGE",  # TPC C0 (KI-647): el counts a terminal conductor end drawn on a page without the terminal
     "TEXT_HIDES_TEXT",
-    "WIRE_OVER_MARKER",  # MARKER-FREE-SIDE: el counts what meets a marker box
+    "WIRE_OVER_REFERENCE",  # MARKER-FREE-SIDE: el counts what meets a marker box
     "NOT_SERIES_PARALLEL",  # el emits it for a non-series-parallel region of derive.series_parallel (0364)
     "CONNECTION_NOT_DRAWN",  # DRAWN-NETLIST (el-0052): el checks the finished drawings
     "DANGLING_WIRE_END",  # DRAWN-NETLIST (el-0086): a wire end that meets nothing
@@ -125,8 +125,8 @@ def test_a_shared_name_fix_names_the_bond_the_names_and_the_units():
 
 
 def test_an_unplaced_marker_fix_names_the_field_case_action():
-    """R5068: MARKER_UNPLACED is a Fransys defect, so its fix is a field case."""
-    fix = next(i for i in FINDING_CODES if i.code == "MARKER_UNPLACED").fix
+    """R5068: REFERENCE_UNPLACED is a Fransys defect, so its fix is a field case."""
+    fix = next(i for i in FINDING_CODES if i.code == "REFERENCE_UNPLACED").fix
     assert fix == ("No call clears this: send this finding as a field case; Fransys found no room for this reference on page N.")
 
 

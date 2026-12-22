@@ -55,7 +55,6 @@ def elem(
     return Sym(
         sym_id,
         group,
-        "",
         LABEL,
         pins,
         (("n",), ("s",)),
@@ -77,7 +76,6 @@ def free(sym_id: str, **kw: Any) -> Sym:
     sym = Sym(
         sym_id,
         None,
-        "",
         LABEL,
         pins,
         (("e", "n", "s", "w"),),
@@ -100,7 +98,6 @@ def poles(sym_id: str, count: int = 3) -> Sym:
     return Sym(
         sym_id,
         None,
-        "",
         LABEL,
         pins,
         nodes,

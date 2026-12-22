@@ -55,7 +55,7 @@ def test_each_crossing_net_with_no_wire_drawn_ends_in_two_stubs(problem: Placeme
     """R407 where no wire is drawn: with no far end given, every net stubs at both pins."""
     bare = unwired(problem)
     layout = _layout(bare, chosen)
-    unplaced = sum(f.code == "MARKER_UNPLACED" for f in layout.findings)
+    unplaced = sum(f.code == "REFERENCE_UNPLACED" for f in layout.findings)
     assert dict(_terms(layout, "R"))["stub"] > 0, "R920: a stub on a fixed lead steps straight out, so it stands"
     assert dict(_terms(layout, "R"))["stub"] + unplaced == 2 * TERMINALS
 

@@ -23,15 +23,15 @@ def _built(mpn: str, plus: str, minus: str):
         m1 = d.device("M1", "DEMO-RED-2IN")
         psus = [d.device(f"G{n}", mpn) for n in (1, 2)]
     for n, psu in enumerate(psus, start=1):
-        fr.series(live[n].outer, psu.input["L"], wire=(BN, 1.5))
-        fr.series(neutral[n].outer, psu.input["N"], wire=(BU, 1.5))
+        fr.series(live[n].outer, psu.input.L, wire=(BN, 1.5))
+        fr.series(neutral[n].outer, psu.input.N, wire=(BU, 1.5))
         group = getattr(m1, f"in_{n}")
-        fr.series(psu.output[plus], group[f"{n}+"], wire=(BN, 1.5))
-        fr.series(psu.output[minus], group[f"{n}-"], wire=(BU, 1.5))
+        fr.series(getattr(psu.output, plus), getattr(group, f"{n}+"), wire=(BN, 1.5))
+        fr.series(getattr(psu.output, minus), getattr(group, f"{n}-"), wire=(BU, 1.5))
     rail = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
-    d.dc_supply("S", plus=m1.out["+"], minus=m1.out["-"], voltage=24)
-    fr.series(m1.out["+"], rail.run("P", 2, bridged=True, rail=fr.L_PLUS)[1].outer, wire=(BN, 1.5))
-    fr.series(m1.out["-"], rail.run("M", 2, bridged=True, rail=fr.M)[1].outer, wire=(BU, 1.5))
+    d.dc_supply("S", plus=getattr(m1.out, "+"), minus=getattr(m1.out, "-"), voltage=24)
+    fr.series(getattr(m1.out, "+"), rail.run("P", 2, bridged=True, rail=fr.L_PLUS)[1].outer, wire=(BN, 1.5))
+    fr.series(getattr(m1.out, "-"), rail.run("M", 2, bridged=True, rail=fr.M)[1].outer, wire=(BU, 1.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

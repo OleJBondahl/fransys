@@ -4,6 +4,7 @@ import re
 
 from fransys_model.kernel import NaturalKey, natural_key
 
+from .core import marking_or_name
 lazy from .templates import TerminalTemplate
 
 
@@ -19,5 +20,4 @@ def identifier(name: str) -> str:
 
 def port_order_key(template: TerminalTemplate) -> tuple[NaturalKey, str]:
     """Order of one end: its marking (its name when none is printed), then its name."""
-    marking = template.name if template.marking is None else template.marking
-    return natural_key(marking), template.name
+    return natural_key(marking_or_name(template)), template.name

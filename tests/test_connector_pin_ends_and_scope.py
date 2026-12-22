@@ -33,7 +33,7 @@ def _outer(u: Any) -> _Open:
     fr.series(j1[1], lamp["1"], wire=(BK, 0.5))
     psu = u.device("T1", "DEMO-PSU-24")
     u.dc_supply("S", psu)
-    fr.series(lamp["2"], psu.output["-"], wire=(BK, 0.5))
+    fr.series(lamp["2"], getattr(psu.output, "-"), wire=(BK, 0.5))
     u.add(_inner, "U2")
     return _Open()
 

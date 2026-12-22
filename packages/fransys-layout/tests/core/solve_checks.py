@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from fransys_layout.core.outputs import CoreLayout
 
 
-def _blocks(prob: PlacementProblem, options: Options) -> tuple[BlockList, ...]:
+def _blocks(prob: PlacementProblem, options: Options) -> BlockList:
     """Stages 1 and 2 on a problem."""
     return assign_blocks(build_flow(prob, options), prob, options)
 
@@ -52,7 +52,7 @@ def check_placed_once(layout: CoreLayout, prob: PlacementProblem, options: Optio
 def check_every_net(layout: CoreLayout, prob: PlacementProblem, options: Options) -> list[str]:
     """IS.3: I6.2 on every page, and a marker at every ref end.
 
-    An end that fits nowhere inside the page is a MARKER_UNPLACED on its symbol (R436), not a gap.
+    An end that fits nowhere inside the page is a REFERENCE_UNPLACED on its symbol (R436), not a gap.
     """
     nodes = {s.id: s.nodes for s in prob.symbols}
     fans = build_flow(prob, options).fans
@@ -74,10 +74,10 @@ def check_every_net(layout: CoreLayout, prob: PlacementProblem, options: Options
 
 
 def _unplaced_ends(layout: CoreLayout) -> set[tuple[int | None, str, str]]:
-    """The (page, symbol, net) of each MARKER_UNPLACED, read from its page and subject (R449.1)."""
+    """The (page, symbol, net) of each REFERENCE_UNPLACED, read from its page and subject (R449.1)."""
     ends = set()
     for f in layout.findings:
-        if f.code == "MARKER_UNPLACED" and f.subject:
+        if f.code == "REFERENCE_UNPLACED" and f.subject:
             sym, net = f.subject.split(",")
             ends.add((f.page, sym, net))
     return ends
@@ -112,7 +112,7 @@ def check_findings(layout: CoreLayout, prob: PlacementProblem, options: Options)
     flow = build_flow(prob, options)
     known = {s.id for s in prob.symbols} | {n.id for n in prob.nets}
     known |= {c.id for c in flow.columns} | {f.id for f in flow.fans}
-    known |= {b.id for bl in _blocks(prob, options) for b in bl.blocks}
+    known |= {b.id for b in _blocks(prob, options).blocks}
     msgs = []
     for f in layout.findings:
         if f.code not in codes:
@@ -127,7 +127,7 @@ def check_findings(layout: CoreLayout, prob: PlacementProblem, options: Options)
 def check_plan_drawn(layout: CoreLayout) -> list[str]:
     """IS.6: the markers per class equal the reference plan's ends per class.
 
-    An end named by a MARKER_UNPLACED (its text opens with the kind) counts as drawn (R436).
+    An end named by a REFERENCE_UNPLACED (its text opens with the kind) counts as drawn (R436).
     """
     planned = Counter(r.kind for r in layout.references for _ in r.ends)
     drawn = Counter(m.kind for m in layout.annotations.markers)

@@ -48,7 +48,7 @@ def function_signal(
 ) -> Signal | None:
     """The signal of the function template `template`: its PLC channel's, else its signal facet's; `None` if it has neither.
 
-    `channels` is `plc_channel_facets(model)` and `signals` is `signal_facets(model)`, or a library's facets keyed by their subject.
+    `channels` is `plc_channel_facets(model)`; `signals` is the signal facets keyed by their subject.
     """
     facet = channels.get(template) or signals.get(template)
     return None if facet is None else facet.signal

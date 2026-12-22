@@ -140,9 +140,13 @@ def test_finding_names_by_subject_kind() -> None:
     assert name_of(MODEL, PORT_A) == "-U1-K1:A1"
     assert name_of(MODEL, WIRE) == "-U1-K1:A1 -U1-Q1:1"
     assert name_of(MODEL, UNIT) == "unit -U1"
-    assert subject_text(MODEL, WIRE) == "wire -U1-K1:A1 to -U1-Q1:1"
     assert subject_text(MODEL, ITEM_A) == "-U1-K1"
     assert subject_text(ROLES_MODEL, ROLES_IDS["net_power"]) == name_of(ROLES_MODEL, ROLES_IDS["net_power"])
+
+
+def test_a_wire_subject_prints_the_wire_label_text() -> None:
+    """A finding's wire subject is `wire` and the WIRE label's text, from `wire_text` (R6262)."""
+    assert subject_text(MODEL, WIRE) == "wire -U1-K1:A1 -U1-Q1:1"
 
 
 def test_a_drawing_set_prints_its_units_designation_or_the_top_level_and_never_its_id() -> None:

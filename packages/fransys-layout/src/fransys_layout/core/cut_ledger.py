@@ -83,16 +83,9 @@ def stand_class(attachments: int, *, leg: bool = False) -> StandClass:
     return StandClass.TRUNK_END if attachments >= _PAIR else StandClass.PIN
 
 
-def copy_nets(fan: Fan, copyable: AbstractSet[str]) -> tuple[str, ...]:
-    """The nets a copyable fan's copies carry (G5): one per net, a bundle's one for all; none for a fan not copyable."""
-    if fan.id not in copyable:
-        return ()
-    return fan.nets[:1] if fan.bundled else fan.nets
-
-
 def _page_pin(fan: Fan, page: int, where: Mapping[str, int], keys: Mapping[PinRef, tuple[int, int]], net: str | None = None) -> PinRef | None:
     """The fan's first pin (of `net` when given), by `keys`, that stands on `page`."""
-    on = [a.pin for a in (*fan.drivers, *fan.legs) if where.get(a.column or a.pin.sym) == page and net in (None, a.net)]
+    on = [a.pin for a in fan.attached if where.get(a.node) == page and net in (None, a.net)]
     return min(on, key=lambda p: keys[p]) if on else None
 
 
@@ -104,26 +97,25 @@ def _copy_stand(fan: Fan, page: int, where: Mapping[str, int]) -> StandClass:
 def copies(flow: FlowGraph, where: Mapping[str, int], copyable: AbstractSet[str], keys: Mapping[PinRef, tuple[int, int]]) -> list[Ref]:
     """The one function that plans copies: each net of a copyable fan on two or more pages, an end on each page beyond the hub's.
 
-    A copy covers one conductor (R1133, R866): an end names the net's first pin on its page; the cost reads `copy_nets`.
+    A copy covers one conductor, a bundle's too (R1133, R866, WHERE-WIRED R6259): an end on each page that holds a pin of its net,
+    naming the net's first pin there.
     """
     out: list[Ref] = []
     for fan in flow.fans:
-        attached = (*fan.drivers, *fan.legs)
-        pages = {where[n] for a in attached if (n := a.column or a.pin.sym) in where}
-        if len(pages) > 1 and (nets := copy_nets(fan, copyable)):
+        attached = fan.attached
+        if fan.id in copyable and len({where[n] for a in attached if (n := a.node) in where}) > 1:
             hub = next(a.column for a in attached if a.pin.sym == fan.hub)
-            for net in nets:
-                ends = tuple(
-                    RefEnd(p, hub, _page_pin(fan, p, where, keys, None if fan.bundled else net), stand=_copy_stand(fan, p, where))
-                    for p in sorted(pages - {where[hub or ""]})
-                )
-                out.append(Ref(net, RefKind.COPY, ends, 0))
+            for net in fan.nets:
+                pages = {where[n] for a in attached if a.net == net and (n := a.column or a.pin.sym) in where} - {where[hub or ""]}
+                ends = tuple(RefEnd(p, hub, _page_pin(fan, p, where, keys, net), stand=_copy_stand(fan, p, where)) for p in sorted(pages))
+                if ends:
+                    out.append(Ref(net, RefKind.COPY, ends, 0))
     return out
 
 
 def _attached_on(fan: Fan, where: Mapping[str, int]) -> Counter[int]:
     """The fan's attachments on each page it stands on: the count `stand_class` takes (CL2)."""
-    return Counter(where[n] for a in (*fan.drivers, *fan.legs) if (n := a.column or a.pin.sym) in where)
+    return Counter(where[n] for a in fan.attached if (n := a.node) in where)
 
 
 def _fan_refs(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int]) -> tuple[list[Ref], set[PinRef]]:
@@ -133,7 +125,7 @@ def _fan_refs(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, in
     laned: set[PinRef] = set()
     keys = pin_keys(problem)
     for fan in (f for f in flow.fans if lone & set(f.nets)):
-        attached = (*fan.drivers, *fan.legs)
+        attached = fan.attached
         laned |= {a.pin for a in attached}
         pages = _attached_on(fan, where)
         refs += [
@@ -143,7 +135,7 @@ def _fan_refs(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, in
                 (
                     bundled(
                         RefEnd(p, None, _page_pin(fan, p, where, keys), stand=stand_class(pages[p])),
-                        [a.pin for a in attached if where[a.column or a.pin.sym] == p],
+                        [a.pin for a in attached if where[a.node] == p],
                     ),
                 ),
                 0,
@@ -175,28 +167,24 @@ def _crossing(
     where: Mapping[str, int],
     pins: tuple[AbstractSet[PinRef], AbstractSet[PinRef], AbstractSet[PinRef]],
 ) -> list[Ref]:
-    """One stub per crossing net at its boundary pins, its page-alone ends in units without one and every pin wired out of the set, not in `held`.
+    """One stub per crossing net at its boundary pins, its page-alone ends where none is placed and every pin wired out of the set, not in `held`.
 
     `pins` is `held`, `carried`, `undrawn`: only an undrawn pin stands; one wired to a far pin in no page of this set is undrawn (layout-0338, S4).
     """
     held, carried, undrawn = pins
     wired_out = {a for a, b in problem.facts.far_ends if b.sym not in where}
     boundary = {p for u in problem.facts.units for p in u.boundary}
-    unit_of = {s.id: s.unit for s in problem.symbols}
-    on = {a.pin: _attached_on(f, where) for f in flow.fans for a in (*f.drivers, *f.legs)}
+    on = {a.pin: _attached_on(f, where) for f in flow.fans for a in f.attached}
     out: list[Ref] = []
     for net in (n for n in problem.nets if n.crosses_unit):
         placed = [p for p in net.pins if p.sym in where]
         pages = [where[p.sym] for p in placed]
-        in_units = {unit_of[p.sym] for p in placed if p in boundary}
+        edged = any(p in boundary for p in placed)
         ends = tuple(
             RefEnd(where[p.sym], None, p, stand=stand_class(on[p][where[p.sym]] if p in on else 0))
             for p in placed
             if p in undrawn
-            and (
-                (p in wired_out and p not in carried)
-                or (p not in held and (p in boundary or (pages.count(where[p.sym]) == 1 and unit_of[p.sym] not in in_units)))
-            )
+            and ((p in wired_out and p not in carried) or (p not in held and (p in boundary or (pages.count(where[p.sym]) == 1 and not edged))))
         )
         if ends:
             out.append(Ref(net.id, RefKind.STUB, ends, 0))
@@ -208,7 +196,7 @@ def _leads(problem: PlacementProblem, flow: FlowGraph, where: Mapping[str, int])
 
     A fan lane or an open end has its own wire. `where` maps a symbol to its page; a symbol it does not name is on no page.
     """
-    wired = {a.pin for f in flow.fans for a in (*f.drivers, *f.legs)} | {e.pin for c in flow.columns for e in (*c.heads, *c.feet) if e.kind == "open"}
+    wired = {a.pin for f in flow.fans for a in f.attached} | {e.pin for c in flow.columns for e in (*c.heads, *c.feet) if e.kind == "open"}
     out: dict[PinRef, None] = {}
     for net in problem.nets:
         for pin in (p for p in net.pins if p.sym in where and p not in wired):
@@ -372,7 +360,7 @@ def _fan_ends(
     legged, legless, arrows, plans = held
     by_page: dict[int, list[RefEnd]] = {}
     dropped: set[PinRef] = set()
-    for a in (*fan.drivers, *fan.legs):
+    for a in fan.attached:
         if a.pin not in legged or a.column is None or a.column not in where or (where[a.column], a.column) not in rows:
             continue
         page, row = where[a.column], rows[where[a.column], a.column]

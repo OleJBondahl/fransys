@@ -60,8 +60,8 @@ def test_a_connector_is_one_view_per_wired_pin_and_an_idle_one_is_not_drawn() ->
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", name="k2", at=c1, group=grp)
     plug = d.item("DEMO-CONN-2P", designation="X3", name="j1", at=c1, group=grp)
     d.item("DEMO-CONN-2P", designation="X7", name="j7", at=c1, group=grp)
-    wire(k1.fn("co_1")["14"], plug["1"])
-    wire(k2.fn("co_1")["14"], plug["2"])
+    wire(k1.fn("co_1")[14], plug[1])
+    wire(k2.fn("co_1")[14], plug[2])
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model
     wired = _placements(model, "j1", "x1")
     assert len(wired) == 2
@@ -82,7 +82,7 @@ def _star_of_relays(*wires, strip=False):
 
     def pin(spec):
         tag, name = spec.split(".")
-        return relays[tag][name]
+        return getattr(relays[tag], name)
 
     if strip:
         terminal = d.strip("X1", at=c1).terminal("DEMO-TB-2.5", group=grp)
@@ -153,10 +153,10 @@ def test_a_black_box_pin_carries_no_star_marker() -> None:
     strip = d.strip("X1", at=c1)
     for tag in ("K1", "K2"):
         k = d.item("DEMO-RLY-2CO-24", designation=tag, name=tag.lower(), at=c1, group=grp)
-        wire(terminal.outer, k.fn("coil")["A1"])
-        wire(k.fn("co_1")["11"], k.fn("co_1")["14"])  # layout-0112: an unwired contact is not drawn
-        wire(k.fn("co_2")["21"], k.fn("co_2")["24"])
-        wire(k.fn("coil")["A2"], strip.terminal("DEMO-TB-2.5", group=grp).outer)
+        wire(terminal.outer, k.fn("coil").A1)
+        wire(k.fn("co_1")[11], k.fn("co_1")[14])  # layout-0112: an unwired contact is not drawn
+        wire(k.fn("co_2")[21], k.fn("co_2")[24])
+        wire(k.fn("coil").A2, strip.terminal("DEMO-TB-2.5", group=grp).outer)
     model = fr.build(parts, d.draft(), cabinet_document(c1), cabinet_document(unit)).model
     pin = terminal.outer.id
     every = markers(model)

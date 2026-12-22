@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 __all__ = ["Facts", "symbol_for"]
 
 TWO_MAKE_THROWS = "make+make"
+BREAK_MAKE_THROWS = "break+make"
 
 
 class Facts(NamedTuple):
@@ -34,7 +35,7 @@ class Facts(NamedTuple):
     operated_by: str | None
     port_shape: str = "other"
     link: str = "none"
-    throws: str = "break+make"
+    throws: str = BREAK_MAKE_THROWS
 
 
 def port_shape(names: Collection[str]) -> str:

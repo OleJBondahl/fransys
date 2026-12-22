@@ -24,9 +24,9 @@ def _inputs(hint: Callable[[Any, Any, Any], None]) -> tuple[Any, Any]:
         psu = d.device("G1", "DEMO-PSU-24")
     with d.group("F2", "Two") as two:
         d.device("K2", "DEMO-RLY-2CO-24")
-    fr.series(di.di_1["1"], k1.co_1["14"], wire=(BU, 0.5))
-    fr.series(k1.co_1["11"], h1.lamp[1], wire=(BU, 0.5))
-    fr.series(h1.lamp[2], psu.output["-"], wire=(BU, 0.5))
+    fr.series(di.di_1[1], k1.co_1[14], wire=(BU, 0.5))
+    fr.series(k1.co_1[11], h1.lamp[1], wire=(BU, 0.5))
+    fr.series(h1.lamp[2], getattr(psu.output, "-"), wire=(BU, 0.5))
     hint(d, (one, two), (k1, h1, di))
     return d, cabinet_document(cab)
 
@@ -76,6 +76,6 @@ def test_a_group_that_draws_one_function_of_its_split_relay_is_ordered_where_it_
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
     with d.group("RUN", "Run") as run:
         g1 = d.device("G1", "DEMO-PSU-24")
-        fr.series(g1.output["+"], k1.coil, g1.output["-"], wire=(BU, 0.5))
+        fr.series(getattr(g1.output, "+"), k1.coil, getattr(g1.output, "-"), wire=(BU, 0.5))
     fr.layout.order(mod, run)
     assert _draws_nothing(built(d)) == []

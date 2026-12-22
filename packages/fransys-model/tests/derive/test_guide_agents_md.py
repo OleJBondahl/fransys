@@ -36,7 +36,7 @@ def test_agents_md_mechanism_actually_loads_the_guide():
     call = expression + '.joinpath("index.md").read_text(encoding="utf-8")'
     # Scoped to just `importlib` (so `importlib.resources...`, exactly as named, resolves);
     # no other builtins, since the extracted call needs none.
-    result = eval(call, {"__builtins__": {}, "importlib": importlib}, {})  # noqa: S307
+    result = eval(call, {"__builtins__": {}, "importlib": importlib}, {})  # noqa: S307 -- evals a guide snippet with only `importlib` in scope
     assert result.startswith("# Find the call for a task")
 
 

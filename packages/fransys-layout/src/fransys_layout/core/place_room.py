@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from fransys_model.kernel import natural_key
 
 from .flow_values import hop_wires, lane_pair
-from .geometry import cell_anchor, pin_xy, stair_room
+from .geometry import cell_anchor, cell_footprint, pin_xy, stair_room
 from .intervals import levels
 from .node_names import col_node
 from .pack import cell_node
@@ -145,12 +145,32 @@ def _routed_rooms(env: PageEnv) -> dict[Step, int]:
     return {k: need for k, a, b in pairs if lacking & {a.sym, b.sym}}
 
 
+def _beside(env: PageEnv, origin: Mapping[str, int], j: _Jog) -> Iterator[tuple[Step, int]]:
+    """Each step of a lane beside jog `j` (its upper cell, another lower one) whose lower cell spans the jog's top x, with its rise above its pin.
+
+    The jog is drawn across that cell's top edge; with no room there a wide cell leaves the net no row to run in.
+    """
+    pc, lane, i = env.pcs[j.step[0]], j.step[1], j.step[2]
+    if i < 0:
+        return
+    own = pc.lanes[lane]
+    for li, cells in enumerate(pc.lanes):
+        if li == lane or len(cells) <= i + 1 or cells[i].sym != own[i].sym:
+            continue
+        below = cells[i + 1]
+        if len(own) > i + 1 and below.sym == own[i + 1].sym:
+            continue
+        fp = cell_footprint(env.syms[below.sym], below)
+        if origin[below.sym] + fp.x <= j.top_x <= origin[below.sym] + fp.x + fp.w:
+            yield (pc.id, li, i), pin_xy(env.syms[below.sym], below, below.top_pin)[1] - fp.y if below.top_pin else 0
+
+
 def step_rooms(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int] | None = None) -> dict[Step, int]:
     """The pin-to-pin y step of each cell pair that has a jog; the others keep wire_min. `y` is the page solved before the join rooms."""
     groups: dict[tuple[int, int, bool], list[_Jog]] = defaultdict(list)
     for j in _jogs(env, x, y):
         groups[j.row, j.step[2], j.bottom_x < j.top_x].append(j)
-    grid = env.options.wiring_grid
+    grid, origin = env.options.wiring_grid, origins(env, x)
     rooms: dict[Step, int] = _routed_rooms(env) | _head_rooms(env)
     for (_, _, left), group in groups.items():
         ordered = sorted(group, key=lambda j: (j.top_x, j.bottom_x, natural_key(j.net)), reverse=not left)
@@ -158,4 +178,6 @@ def step_rooms(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int] | None =
         for j, level in zip(ordered, levels(spans, range(len(ordered))), strict=True):
             need = grid * (level + env.options.jog_lanes)
             rooms[j.step] = max(rooms.get(j.step, 0), need, env.options.wire_min)
+            for step, rise in _beside(env, origin, j):
+                rooms[step] = max(rooms.get(step, 0), rooms[j.step] + rise)
     return rooms

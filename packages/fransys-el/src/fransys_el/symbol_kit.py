@@ -7,7 +7,7 @@ and pole-group views are not here.
 
 from typing import TYPE_CHECKING
 
-from electrical_symbols import GENERIC_BOX_KEY, is_mating_port
+from electrical_symbols import is_generic_box, is_mating_port
 from fransys_layout.symbols import library_symbol, ports_at_one_node, symbol_shape
 from fransys_model.derive import (
     CarriedReason,
@@ -19,7 +19,6 @@ from fransys_model.derive import (
     function_poles,
     function_ports,
     function_role,
-    function_scopes,
     function_templates,
     functions,
     internal_links,
@@ -31,21 +30,20 @@ from fransys_model.derive import (
     port_name,
     port_templates,
     schematic_functions,
-    scope_context,
     template_gender,
     terminals,
 )
 from fransys_model.derive.drawing_text import pole_prefix
 from fransys_model.kernel import UnionFind
-from fransys_model.layout import profile_of
 
+from .kit_keys import hides_unused_pins
 from .placement_ids import symbol_key
 from .placement_kit import Pick, PortMissingError, SymbolKit
 from .symbol_apart import link_fact, refuse_joined
 from .symbol_bind import Part, Shape, Target, member_of, port_of, through_ports
 from .symbol_boxes import box_picks, named_picks
 from .symbol_pins import Choice, pin_picks
-from .symbol_rules import TWO_MAKE_THROWS, Facts, port_shape, symbol_for
+from .symbol_rules import BREAK_MAKE_THROWS, TWO_MAKE_THROWS, Facts, port_shape, symbol_for
 from .symbol_unknown import is_unknown
 
 if TYPE_CHECKING:
@@ -79,7 +77,7 @@ def _rest(model: Model, function: Function) -> str | None:
 def _throw_shape(model: Model, function: Function) -> str:
     """`make+make` when a pole's common closes to two make throws and no break throw, else `break+make`."""
     two_makes = any(len(t.makes) == _TWO_MAKES and not t.breaks for t in changeover_throws(model, function.id))
-    return TWO_MAKE_THROWS if two_makes else "break+make"
+    return TWO_MAKE_THROWS if two_makes else BREAK_MAKE_THROWS
 
 
 def _facts(model: Model, function: Function) -> Facts:
@@ -193,12 +191,7 @@ def _pick(bound: tuple[str, int, frozendict[Id[Terminal], str]], gang: PoleGang 
 def hidden_functions(model: Model) -> frozenset[Id[Function]]:
     """The spare functions of a hiding unit, but connectors and terminals (their own views decide), are left off (model-0120)."""
     spare = (c.symbol.function for c in carried_functions(model, wired=connected_ports(model)) if c.reason is CarriedReason.SPARE and c.symbol)
-    return frozenset(
-        f
-        for f in spare
-        if not (function_role(model, f).terminal or function_role(model, f).pin_group)
-        and profile_of(model, scope_context(function_scopes(model, f)[0])).hide_unused_pins
-    )
+    return frozenset(f for f in spare if not (function_role(model, f).terminal or function_role(model, f).pin_group) and hides_unused_pins(model, f))
 
 
 def drawn_functions(model: Model) -> list[Id[Function]]:
@@ -231,7 +224,7 @@ def _chosen(
 ) -> dict[Id[Function], Choice]:
     """The choices, a key the library lacks as none: that function draws as a box (el-0039)."""
     return {
-        f: (None, pm) if key == GENERIC_BOX_KEY or (key and is_unknown(library, key)) else (key, pm)
+        f: (None, pm) if key and (is_generic_box(key) or is_unknown(library, key)) else (key, pm)
         for f, (key, pm) in _raw_choices(model, order, table).items()
     }
 

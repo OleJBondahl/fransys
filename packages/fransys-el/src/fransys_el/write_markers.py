@@ -7,11 +7,12 @@ A lone end (a stub or a copy) is an off stub, written by `write_stubs`.
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
 from fransys_layout.core import LONE_KINDS, stub_bundles, stub_views
 from fransys_model.derive import stub_far, stub_texts
+from fransys_model.derive.order import functions_in_order
 from fransys_model.kernel import make_id
 from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarKind
 
@@ -78,11 +79,11 @@ def _star(count: int, index: int) -> StarKind | None:
 
 
 def _ports(model: Model, kit: SymbolKit) -> dict[object, Id[Terminal]]:
-    """The model port that each symbol pin draws, the lowest where several do."""
+    """The model port that each symbol pin draws, the first in model port-name order where several do."""
+    names = pin_names(model, kit, symbol_ids(model, kit))
     found: dict[object, Id[Terminal]] = {}
-    for port, pin in pin_names(model, kit, symbol_ids(model, kit)).items():
-        if pin not in found or port < found[pin]:
-            found[pin] = port
+    for port in cast("tuple[Id[Terminal], ...]", functions_in_order(model, names)):
+        found.setdefault(names[port], port)
     return found
 
 

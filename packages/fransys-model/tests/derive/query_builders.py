@@ -7,7 +7,7 @@ import dataclasses
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.kernel import Id, Model, make_id
+from fransys_model.kernel import Id, make_id
 from fransys_model.vocab.core import Function, Item, Terminal
 from fransys_model.vocab.enums import (
     ConductorKind,
@@ -129,21 +129,6 @@ def make_channels(plant: Plant, key: str, designation: str | None, signals: tupl
     return found
 
 
-def reversed_tables(model: Model) -> Model:
-    """Tables backwards, under another digest so the model's own cached result is not reused.
-
-    The digest names the model it came from: the caches are keyed by digest alone, so one
-    fixed digest for every model would hand one test's cached result to another.
-    """
-    backwards = dataclasses.replace(
-        model,
-        digest=f"reversed-{model.digest}",
-        tables=type(model.tables)({kind: type(table)(reversed(table.items())) for kind, table in reversed(model.tables.items())}),
-    )
-    assert list(backwards.tables) != list(model.tables)
-    return backwards
-
-
 def make_part(plant: Plant, key: str, mpn: str, *, category: PartCategory = PartCategory.GENERIC) -> Id[Part]:
     """A part with this `mpn`, generic unless `category` says otherwise."""
     part = Part(
@@ -174,10 +159,3 @@ def make_labelled(plant: Plant, key: str, a: Id[Terminal], b: Id[Terminal], labe
         )
     )
     return conductor
-
-
-def with_ext(plant: Plant, record_id: Id[Any], ext: dict[str, Any]) -> None:
-    """Give the record `ext` (replaced in place; records are frozen)."""
-    record = next(r for r in plant.records if r.id == record_id)
-    plant.records.remove(record)
-    plant.add(dataclasses.replace(record, ext=frozendict(ext)))

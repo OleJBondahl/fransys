@@ -132,8 +132,8 @@ def _terminal_page(tmp_path: Path, markings: dict[str, tuple[str | None, str | N
     wire = d.wiring(colour="BU", cross_section="0.5")
     for number, mpn in enumerate(markings, start=1):
         terminal = strip.terminal(mpn, "T", index=number, group=grp)
-        wire(terminal.inner, k1.fn(f"co_{number}")[f"{number}1"], n=number)
-        wire(terminal.outer, k2.fn(f"co_{number}")[f"{number}1"], n=number)
+        wire(terminal.inner, getattr(k1.fn(f"co_{number}"), f"{number}1"), n=number)
+        wire(terminal.outer, getattr(k2.fn(f"co_{number}"), f"{number}1"), n=number)
     document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
     model = fr.build(parts, d.draft(), document).model
     location = next(node.id for node in aspect_nodes(model).values() if node.label.text == "C1")

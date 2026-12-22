@@ -86,7 +86,7 @@ def unit_of(case: str, options: Options = OPTIONS):
         facts=Facts(far_ends=()),
     )
     flow = flow_of(prob, options)
-    unit = ordered_of(prob, options)[0]
+    unit = ordered_of(prob, options)
     return prob, flow, unit
 
 

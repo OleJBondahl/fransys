@@ -75,8 +75,8 @@ FindingCode = Literal[
     "KEEP_TOGETHER_SPLIT",
     "FILL_UNDER_MIN",
     "WIDER_THAN_PAGE",
-    "MARKER_UNPLACED",
-    "MARKER_STOOD_BLOCKED",
+    "REFERENCE_UNPLACED",
+    "REFERENCE_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",
     "WIRE_MEETS_NODE",
     "TAG_ACROSS_BODY",
@@ -252,7 +252,10 @@ class Anchor:
 
 @dataclass(frozen=True, slots=True)
 class PlacementProblem:
-    """The placer's input: the area, the symbols, the nets, the facts and the hints."""
+    """The placer's input: the area, the symbols, the nets, the facts and the hints.
+
+    `unit` is the drawing set's unit, "" for the root set (R6173): a page finding names it.
+    """
 
     area: Size
     symbols: tuple[Sym, ...]
@@ -264,6 +267,7 @@ class PlacementProblem:
     wider: tuple[
         tuple[Annex, ...], ...
     ] = ()  # the annexes at 2, 3, ... digits of a where-text page number (R1883): `widen` swaps them in as pages grow
+    unit: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -383,10 +387,9 @@ class RowPlan:
 
 @dataclass(frozen=True, slots=True)
 class PagePlan:
-    """One planned page of a unit: its rows and its groups."""
+    """One planned page: its rows and its groups."""
 
     page: int
-    unit: str
     rows: tuple[RowPlan, ...]
     groups: tuple[str, ...]
 

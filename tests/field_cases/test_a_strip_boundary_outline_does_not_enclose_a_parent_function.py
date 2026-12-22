@@ -49,7 +49,7 @@ def _strip_pins(io: Any) -> tuple[Any, Any]:
 
 
 def _supply_pins(io: Any) -> tuple[Any, Any]:
-    return io.T1.output["+"], io.T1.output["-"]
+    return getattr(io.T1.output, "+"), getattr(io.T1.output, "-")
 
 
 def _built(cab: Any, pins: Any) -> fr.BuildResult:

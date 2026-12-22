@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from .band import arrow_hang, trunk_room
 from .cut_costs import item_height
 from .cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends, stub_room
+from .flow_values import is_bundle
 from .geometry import marker_box_at, marker_reach, sized, stub_views
 from .ref_kind import kind_of
 from .values import RefKind, StandClass
@@ -177,7 +178,7 @@ def arrow_sides(
 
 def leg_pins(fan: Fan, rows: Mapping[PinRef, int], row: int, column: str | None = None) -> tuple[tuple[int, PinRef], ...]:
     """Each one-sided pin of `fan` (of `column`, when given) that stands a leg at this row's trunk end, with its lane: one leg a pin (R1235)."""
-    return tuple((a.pole, a.pin) for a in (*fan.drivers, *fan.legs) if rows.get(a.pin) == row and column in (None, a.column))
+    return tuple((a.pole, a.pin) for a in fan.attached if rows.get(a.pin) == row and column in (None, a.column))
 
 
 def leg_depth(fan: Fan, rows: Mapping[PinRef, int], row: int, options: Options, arrow: int = 0) -> int:
@@ -203,7 +204,7 @@ def leg_offsets(legs: Sequence[tuple[int, PinRef]], options: Options) -> dict[in
 
 def leg_hull(trunk: Trunk, reach: int) -> int:
     """The x of the trunk end's last tap: the hull for a many-lane trunk, the arrow's step-out `reach` back for a one-lane one."""
-    return trunk.x1 if len(trunk.lane_ends) > 1 else trunk.x1 - reach
+    return trunk.x1 if is_bundle(trunk.lanes) else trunk.x1 - reach
 
 
 def leg_step_out(hull: int, grid: int) -> int:
@@ -218,7 +219,7 @@ def leg_cut(trunk: Trunk, legs: Sequence[tuple[int, PinRef]], reach: int, grid: 
     counts as the lanes' common step-out, one `grid` past the hull: the legs never leave from the arrow's own end.
     """
     hull = leg_hull(trunk, reach)
-    ends = [min(e[1], leg_step_out(hull, grid)) for q, _ in legs if (e := trunk.lane_ends[q])] if len(trunk.lane_ends) > 1 else []
+    ends = [min(e[1], leg_step_out(hull, grid)) for q, _ in legs if (e := trunk.lane_ends[q])] if is_bundle(trunk.lanes) else []
     return max(ends) if ends else hull
 
 
@@ -257,7 +258,7 @@ def row_arrows(refs: Iterable[Ref], plan: PagePlan, blocks: Mapping[str, Block],
     left, right = end_widths(refs, plan, fans, r, options)
     cards = {blocks[b].anchor for b in plan.rows[r].blocks if blocks[b].holds_box}
     for fan in fans:
-        ends = (*fan.drivers, *fan.legs)
+        ends = fan.attached
         if cards.isdisjoint(a.pin.sym for a in ends):
             continue
         for k, row in enumerate(plan.rows):
@@ -274,7 +275,7 @@ def annex_room(annexes: Iterable[Annex], anchor: str | None) -> int:
 
 def block_reserves(cut: CutResult, annexes: Sequence[Annex], options: Options) -> dict[str | tuple[str, str], RowReserve]:
     """Each block's anchor to what its planned row keeps free; a non-card column's (anchor, column) to its own row's x (wrapping fans stay apart)."""
-    blocks = {b.id: b for lst in cut.blocks for b in lst.blocks}
+    blocks = {b.id: b for b in cut.blocks.blocks}
     columns = {c.id: c for c in cut.flow.columns}
     out: dict[str | tuple[str, str], RowReserve] = {}
     for plan in cut.spec.pages:

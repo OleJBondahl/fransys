@@ -51,8 +51,8 @@
 
 # KI-412 (R1173): a page cut inside a copyable fan leaves one phase a lone copy marker, so its net draws as 3 pieces (CONNECTION_NOT_DRAWN)
 
-# R1342: the exception a case's defect raises when it is not AssertionError. A test-side crash (an empty unpack,
-# a missing key) means the fixture draws nothing the test can read: a found defect, each to become an assertion.
+# R1342: a case whose defect raises something but AssertionError names it on its own line: `"id" = {row = "GAP-FLIP-n", raises = "SchemaError"}`.
+# A test-side crash (an empty unpack, a missing key) means the fixture draws nothing the test can read: a found defect, each to become an assertion.
 
 "test_a_terminal_of_a_unit_set_cut_across_pages_is_drawn_on_each_page.py::test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each" = "GAP-FLIP-647"  # KI-647 TERMINAL-PAGE-COPY (WIRE-29): the terminal is drawn once, the far page carries stubs
 "test_a_wide_bank_of_relays_fed_from_a_controllers_pins_builds.py::test_a_chained_bank_of_ten_routes_its_fan" = "GAP-FLIP-1691"  # KI-569 TIL-FAN-LOST (R1497, R5393): the K2/K6/K10 fan is lost to a reference pair

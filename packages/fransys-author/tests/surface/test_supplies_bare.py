@@ -81,7 +81,7 @@ def test_a_single_phase_is_l1_at_phase_zero(lib: Draft) -> None:
 @pytest.mark.parametrize("count", [0, 2, 4])
 def test_ac_supply_takes_one_or_three_phases(lib: Draft, count: int) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(count)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(count)]
     with pytest.raises(AuthorError, match=rf"takes 1 or 3 phase pins, not {count}"):
         d.ac_supply("mains", "230", *pins)
     assert not _records(d, SupplySystem)

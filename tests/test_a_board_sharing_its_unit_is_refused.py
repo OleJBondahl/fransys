@@ -23,8 +23,8 @@ def _rack_and_relay(d: fr.Design) -> _Io:
     rack = d.device("R1", "DEMO-PCB-IO")
     card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)
     relay = d.device("K1", "DEMO-RLY-2CO-24")
-    fr.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
-    fr.series(card.do_2["2"], relay.coil["A2"], wire=(BU, 0.5))
+    fr.series(card.do_1[1], relay.coil.A1, wire=(BU, 0.5))
+    fr.series(card.do_2[2], relay.coil.A2, wire=(BU, 0.5))
     return _Io(rack)
 
 
@@ -51,13 +51,12 @@ def test_a_board_with_no_unit_is_its_own_unit_and_is_not_refused() -> None:
     rack = d.device("R1", "DEMO-PCB-IO")
     j1 = d.device("X1", "DEMO-CONN-2P", parent=rack)  # a board is a black box (R2627): a connector of it is what is wired
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    fr.series(j1["1"], k1.coil["A1"], wire=(BU, 0.5))
-    fr.series(k1.coil["A2"], j1["2"], wire=(BU, 0.5))
+    fr.series(j1["1"], k1.coil.A1, wire=(BU, 0.5))
+    fr.series(k1.coil.A2, j1["2"], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
     assert "BOARD_SHARES_UNIT" not in {f.code for f in result.findings}
-    assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in result.findings}
     assert result.findings, "positive half: the build still reports its findings"
 
 

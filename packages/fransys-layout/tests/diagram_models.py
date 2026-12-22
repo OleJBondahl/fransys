@@ -56,10 +56,10 @@ def station() -> Model:
     m2 = d.item(_MOTOR, designation="M2", group=field)
     k1 = d.item(_SWITCH, designation="K1", group=field, external=True)
     d.cable(_CABLE, designation="W1").core(1, t1.outer, t0.outer)
-    d.cable(_CABLE, designation="W11").core(1, t11.outer, m1["U"])
-    d.cable(_CABLE, designation="W21").core(1, t21.outer, m2["U"])
+    d.cable(_CABLE, designation="W11").core(1, t11.outer, m1.U)
+    d.cable(_CABLE, designation="W21").core(1, t21.outer, m2.U)
     w3 = d.cable(_CABLE, designation="W3")
-    w3.core(1, k1.fn("x1")["1"], c1["1"])
+    w3.core(1, k1.fn("x1")[1], c1[1])
     return _numbered(parts, d)
 
 
@@ -70,7 +70,7 @@ def chain(n: int) -> Model:
     group = d.group("FLD", "Field")
     motors = [d.item(_MOTOR, designation=f"M{i}", group=group) for i in range(1, n + 1)]
     for i, (a, b) in enumerate(pairwise(motors), start=1):
-        d.cable(_CABLE, designation=f"W{i}").core(1, a["U"], b["U"])
+        d.cable(_CABLE, designation=f"W{i}").core(1, a.U, b.U)
     return _numbered(parts, d)
 
 
@@ -79,7 +79,7 @@ def one_box() -> Model:
     """Motor M1 and cable W1 whose one core joins two ports of M1: one box, no line."""
     parts, d = _design()
     m1 = d.item(_MOTOR, designation="M1", group=d.group("FLD", "Field"))
-    d.cable(_CABLE, designation="W1").core(1, m1["U"], m1["V"])
+    d.cable(_CABLE, designation="W1").core(1, m1.U, m1.V)
     return _numbered(parts, d)
 
 
@@ -91,8 +91,8 @@ def fanout() -> Model:
     m1, m2 = (d.item(_MOTOR, designation=f"M{i}", group=group) for i in (1, 2))
     k1 = d.item(_SWITCH, designation="K1", group=group)
     w1 = d.cable(_CABLE, designation="W1")
-    w1.core(1, m1["U"], m2["U"])
-    w1.core(2, m1["V"], k1.fn("x1")["1"])
+    w1.core(1, m1.U, m2.U)
+    w1.core(2, m1.V, k1.fn("x1")[1])
     return _numbered(parts, d)
 
 
@@ -102,7 +102,7 @@ def loose() -> Model:
     parts, d = _design()
     group = d.group("FLD", "Field")
     m1, m2 = (d.item(_MOTOR, designation=f"M{i}", group=group) for i in (1, 2))
-    d.wiring(colour="BU", cross_section="0.75")(m1["U"], m2["U"])
+    d.wiring(colour="BU", cross_section="0.75")(m1.U, m2.U)
     return _numbered(parts, d)
 
 
@@ -130,5 +130,5 @@ def plugs(count: int, edges: tuple[tuple[int, int], ...]) -> Model:
     group = d.group("FLD", "Field")
     items = [d.item(_CONN, designation=f"P{i}", group=group) for i in range(1, count + 1)]
     for k, (a, b) in enumerate(edges, start=1):
-        d.cable(_CABLE, designation=f"W{k}").core(1, items[a - 1]["1"], items[b - 1]["1"])
+        d.cable(_CABLE, designation=f"W{k}").core(1, items[a - 1][1], items[b - 1][1])
     return _numbered(parts, d)

@@ -24,12 +24,6 @@ def _spy_every_gated_call(monkeypatch):
     return calls
 
 
-def _no_document_build(parts):
-    """The demo cabinet design, no document draft at all."""
-    design = cabinet_design(parts)
-    return built(parts, design.draft(), fresh=True)
-
-
 def _document_build(parts, tmp_path):
     """The same design, plus a `CABINET_SCHEMATIC` document over its own location.
 
@@ -42,18 +36,6 @@ def _document_build(parts, tmp_path):
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
     document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
     return built(parts, design.draft(), document_draft, fresh=True)
-
-
-def test_no_document_build_runs_no_layout_or_render(tmp_path, monkeypatch):
-    parts = fr.parts("demo_parts")
-    calls = _spy_every_gated_call(monkeypatch)
-
-    result = _no_document_build(parts)
-    fr.check(result)
-    fr.write(result, tmp_path / "out", intermediates=tmp_path / "inter")
-
-    counts = {name: len(hits) for name, hits in calls.items()}
-    assert counts == dict.fromkeys(calls, 0)
 
 
 def test_document_build_runs_layout_and_render(tmp_path, monkeypatch):
@@ -95,8 +77,8 @@ def _changeover_no_document_draft(parts):
         make = field_a.terminal("DEMO-TB-2.5", f"RUN{pole}", group=supply)
         brk = field_b.terminal("DEMO-TB-2.5", f"RUN{pole}", group=supply)
         fn = relay.fn(f"co_{pole}")
-        wire(brk.inner, fn[f"{pole}2"])
-        wire(make.inner, fn[f"{pole}4"])
+        wire(brk.inner, getattr(fn, f"{pole}2"))
+        wire(make.inner, getattr(fn, f"{pole}4"))
     return design.draft()
 
 

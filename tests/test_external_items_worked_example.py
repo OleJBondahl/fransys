@@ -46,13 +46,13 @@ def _build(*, x0_external=True, switch_external=True):
     wire_field_to_motor(d, field1, fld=fld, grp=fld_grp, motor_tag="M1")
     wire_field_to_motor(d, field2, fld=fld, grp=fld_grp, motor_tag="M2")
     switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=fld_grp, external=switch_external)
-    wire_field_to_switch(d, field1[1], switch.fn("x1")["1"], cable_tag="WM1S")
-    wire_field_to_switch(d, field2[1], switch.fn("x1")["2"], cable_tag="WM2S")
+    wire_field_to_switch(d, field1[1], switch.fn("x1")[1], cable_tag="WM1S")
+    wire_field_to_switch(d, field2[1], switch.fn("x1")[2], cable_tag="WM2S")
     x0 = d.strip("X1", at=fld, external=x0_external)
     x0_terminals = [x0.terminal("DEMO-TB-2.5", group=fld_grp) for _ in range(2)]
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=15000)
-    cable.core(1, x0_terminals[0].outer, switch.fn("sw")["A"])
-    cable.core(2, x0_terminals[1].outer, switch.fn("sw")["B"])
+    cable.core(1, x0_terminals[0].outer, switch.fn("sw").A)
+    cable.core(2, x0_terminals[1].outer, switch.fn("sw").B)
     system_doc = fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
     fld_doc = fr.document(DocumentPreset.CABINET_SCHEMATIC, fld, cover=_COVER)  # the field switch serves both units: its place prints it
     return built_once(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2), fld_doc).model

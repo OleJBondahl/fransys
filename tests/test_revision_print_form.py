@@ -47,8 +47,8 @@ def _io_board(s):
     x1 = u.item("DEMO-CONN-2P", designation="X1", group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", group=grp)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     return x1
 

@@ -7,14 +7,13 @@ lazy from decimal import Decimal
 from fransys_author.errors import AuthorAttributeError, AuthorError
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Fn as EngineFn
-lazy from fransys_author.handles import Terminal
+lazy from fransys_author.handles import Terminal, attribute_pin, typed_spelling
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.derive.order import pin_rungs
 lazy from fransys_model.elecdef import Signal
 lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Function as ModelFunction
-lazy from fransys_model.vocab import identifier
 
 
 def pick(
@@ -34,17 +33,6 @@ def pick(
         names = natural_join({pin.name for _, pin in found}) or "none"
         msg = f"{owner} has no pin {name!r}; pins: {names}"
     raise error(msg)
-
-
-def attribute_pin(name: str, found: Sequence[tuple[str, Terminal]]) -> str:
-    """The pin name that attribute `name` stands for: `P_1_L1` for the pin `1/L1`.
-
-    Does not guess: a name that matches no pin, or several, stays as written for `pick` to report.
-    """
-    if any(pin.name == name for _, pin in found):
-        return name
-    named = {pin.name for _, pin in found if identifier(pin.name) == name}
-    return named.pop() if len(named) == 1 else name
 
 
 def fn_label(fn: Fn) -> str:
@@ -84,10 +72,13 @@ class Fn[P: str | int = Any]:
         return [(self._fn.name, pin) for pin in self._fn.ports]
 
     def __getitem__(self, m: P) -> Terminal:
-        """The pin marked `m`; an integer needs no quotes.
+        """The pin marked `m`, an integer: `K1.coil[2]`; a named pin is an attribute (`K1.coil.A1`).
 
-        Does not guess: an unknown marking raises and lists the pins.
+        Does not accept a string, and does not guess: an unknown marking raises and lists the pins.
         """
+        if isinstance(m, str):
+            msg = f"a pin is not looked up by a string, {m!r}: write {typed_spelling(m)}"
+            raise AuthorError(msg)
         return pick(f"{self._label}.{self._fn.name}", str(m), self._pins())
 
     @overload

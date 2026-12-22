@@ -222,7 +222,7 @@ class UnitScope:
         self._declare_once(record, "/".join(fn.key[:-2]))
 
     def unused_port(self: Scope, port: Terminal) -> None:
-        """Declare `port` left open on purpose, so `FUNCTION_HALF_CONNECTED` stays silent for it.
+        """Declare `port` left open on purpose.
 
         Raises:
             AuthorError: this scope already declared it unused.

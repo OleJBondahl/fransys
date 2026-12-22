@@ -44,7 +44,7 @@ def _earth() -> fr.Design:
     d = fr.design("demo_parts")
     g1 = d.device("G1", "DEMO-PSU-24-PE")
     g2 = d.device("G2", "DEMO-PSU-24-PE")
-    fr.earth(g1.input["PE"], g2.input["PE"])
+    fr.earth(g1.input.PE, g2.input.PE)
     return d
 
 

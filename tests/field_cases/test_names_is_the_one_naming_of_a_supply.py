@@ -17,15 +17,15 @@ def _model() -> fr.BuildResult:
     plus = d.terminal_strip("X1", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=fr.L_PLUS)
     minus = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("GND", 2, bridged=True, rail=fr.M)
     wire = ("RD", 0.75)
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply(
-        "24V", psu.output, plus=psu.output["P"], minus=psu.output["M"],
+        "24V", psu.output, plus=psu.output.P, minus=psu.output.M,
         names=("24V", "GND"),
     )  # fmt: skip
-    fr.series(psu.output["P"], plus[1].inner, wire=wire)
-    fr.series(psu.output["M"], minus[1].inner, wire=("BK", 0.75))
-    fr.series(plus[2].inner, lamp.lamp["1"], wire=wire)
-    fr.series(minus[2].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(psu.output.P, plus[1].inner, wire=wire)
+    fr.series(psu.output.M, minus[1].inner, wire=("BK", 0.75))
+    fr.series(plus[2].inner, lamp.lamp[1], wire=wire)
+    fr.series(minus[2].inner, lamp.lamp[2], wire=("BK", 0.75))
     return fr.build(d, system_document())
 
 

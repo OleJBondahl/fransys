@@ -49,7 +49,7 @@ def _built():
     strip = inner.strip("X5", at=cab)
     terminals = [strip.terminal("DEMO-TB-2.5", group=inner_grp) for _ in range(2)]
     cable = inner.cable("DEMO-CBL-4G1.5", name="w", at=cab)
-    cable.core(1, terminals[1].inner, p9["2"])
+    cable.core(1, terminals[1].inner, p9[2])
     model, _ = assign(freeze(merge(parts, d.draft())))
     layout = lay_out_cables(model, LIBRARY)[0]
     return model, layout, _unit(model, "inner"), _unit(model, "outer"), strip.id, p9.id, cable.id

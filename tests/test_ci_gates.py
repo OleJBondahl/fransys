@@ -50,7 +50,7 @@ def test_the_internal_gate_joins_only_where_the_full_repo_has_its_recipes(tmp_pa
     assert ci_gates.all_groups(tmp_path) == ci_gates.tiered(ci_gates._GROUPS)
     (tmp_path / "internal").mkdir()
     (tmp_path / "internal" / "internal.just").write_text("", encoding="utf-8")
-    assert ci_gates.all_groups(tmp_path) == ci_gates.tiered((*ci_gates._GROUPS, (("just", "internal-gate"),)))
+    assert ci_gates.all_groups(tmp_path) == ci_gates.tiered((*ci_gates._GROUPS, (("just", "internal-gate"),), ci_gates.FALLBACK))
     assert not ci_gates.runs_pytest((ci_gates.RATCHETS,))  # R2270: the ratchets run in the cheap phase
 
 

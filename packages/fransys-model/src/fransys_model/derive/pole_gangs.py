@@ -2,7 +2,7 @@
 
 A gang is the one-pole contacts of one actuator group (`actuated_group`) or of one device
 (`owned_contacts`) that join the poles of one multi-pole function, one contact per pole
-(ACTUATOR-PLACEMENT, R4745, R4868). Contacts of two circuits never share a neighbour's poles.
+(M1, R4745, R4868). Contacts of two circuits never share a neighbour's poles.
 """
 
 from collections import defaultdict

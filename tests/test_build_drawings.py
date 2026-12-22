@@ -73,7 +73,9 @@ def test_the_svg_comparison_can_fail(skid):
 
 def test_the_pdf_links_equal_reference_links(tmp_path, monkeypatch):
     result = fr.build(*motor_feeder_case_drafts(10))
-    assert not [f for f in result.findings if f.code == "MARKER_UNPLACED"]  # LEDGER-RECUT A4: the 10-starter feeder legs every one-sided pin (KI-466)
+    assert not [
+        f for f in result.findings if f.code == "REFERENCE_UNPLACED"
+    ]  # LEDGER-RECUT A4: the 10-starter feeder legs every one-sided pin (KI-466)
     seen = []
 
     real = _exports.fransys_pdf.source

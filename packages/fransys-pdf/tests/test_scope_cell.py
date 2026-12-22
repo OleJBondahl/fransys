@@ -116,8 +116,7 @@ def _pages(spelling):
     box = Box(-20, -20, 40, 40)
     pins = (Pin("e", "E", 20, 0, 0),)
     syms = tuple(
-        Sym(spelling[i], "G", "", {"": Size(16, 8)}, pins, (("e",),), views=views_of(box, box, box, pins, ("R0",)), item=items[i], rank=0)
-        for i in _IDS
+        Sym(spelling[i], "G", {"": Size(16, 8)}, pins, (("e",),), views=views_of(box, box, box, pins, ("R0",)), item=items[i], rank=0) for i in _IDS
     )
     refs = tuple(PinRef(spelling[i], "e") for i in ("A 1", "B 1", "B 2"))
     prob = PlacementProblem(Size(150, 200), syms, (Net("n", refs),), Facts(far_ends=()), Hints())

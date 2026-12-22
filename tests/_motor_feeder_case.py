@@ -45,12 +45,12 @@ def motor_feeder_case_drafts(starters: int = 3, *, control: bool = True) -> tupl
             h = d.device(f"H{3 + s}", "DEMO-LAMP-24")
             for i, (a, b) in enumerate((("1", "2"), ("3", "4"), ("5", "6"))):
                 t = x3[3 * s + i + 1]
-                src = q0.element[b] if s == 0 else x3[3 * (s - 1) + i + 1].inner
+                src = getattr(q0.element, b) if s == 0 else x3[3 * (s - 1) + i + 1].inner
                 fr.series(src, t.inner, wire=POWER)
-                fr.series(t.outer, f.element[a], wire=POWER)
-                fr.series(f.element[b], q.main[a], wire=POWER)
-                fr.series(q.main[b], ol.main[a], wire=POWER)
-                fr.series(ol.main[b], m.motor["UVW"[i]], wire=POWER)
+                fr.series(t.outer, getattr(f.element, a), wire=POWER)
+                fr.series(getattr(f.element, b), getattr(q.main, a), wire=POWER)
+                fr.series(getattr(q.main, b), getattr(ol.main, a), wire=POWER)
+                fr.series(getattr(ol.main, b), getattr(m.motor, "UVW"[i]), wire=POWER)
             if control:
                 fr.series(live, ol.aux, q.aux_nc, q.coil, rail, wire=CONTROL)
                 fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)

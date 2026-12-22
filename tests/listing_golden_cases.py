@@ -43,7 +43,7 @@ def _cabinet(u: Any) -> _Open:
     board = u.add(_board, "U1")
     pe = u.terminal_strip("X2", "DEMO-TB-PE-2.5")
     for i, name in enumerate(("M1", "M2"), 1):
-        fr.series(u.device(name, "DEMO-MOTOR-4KW").motor["PE"], pe[i].inner, wire=(GNYE, 2.5))
+        fr.series(u.device(name, "DEMO-MOTOR-4KW").motor.PE, pe[i].inner, wire=(GNYE, 2.5))
     far = u.device("P6", "DEMO-CONN-2P")
     fr.series(far[2], board.X7[3], wire=(BK, 0.5))
     strip = u.terminal_strip("X1", "DEMO-TB-2.5")

@@ -57,7 +57,7 @@ def test_a_refused_link_gets_a_tag_pair_and_a_wire_as_reference_info(monkeypatch
     layout = _solved()
     (tag,) = [r for r in layout.references if r.net == "n3" and r.kind is RefKind.TAG]
     assert [e.pin for e in tag.ends] == [*ENDS]
-    assert not [f for f in layout.findings if f.code == "MARKER_UNPLACED"]  # the cut planned the pair, so placement reserved its room
+    assert not [f for f in layout.findings if f.code == "REFERENCE_UNPLACED"]  # the cut planned the pair, so placement reserved its room
     assert [f.code for f in layout.findings if f.subject == "n3"].count("WIRE_AS_REFERENCE") == 1
 
 
@@ -157,7 +157,7 @@ def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(mo
     monkeypatch.setattr(loop_stage, "placed_marks", spy)
     cut = cut_of(prob, OPTIONS)
     rnd = loop_stage.route_round(cut, placed_from(cut, prob, OPTIONS), prob, OPTIONS)
-    stood = [f for f in rnd.missed if f.code == "MARKER_STOOD_BLOCKED"]
+    stood = [f for f in rnd.missed if f.code == "REFERENCE_STOOD_BLOCKED"]
     assert len(rounds) == 2
     assert stood
     assert len(stood) == len(rnd.markers)

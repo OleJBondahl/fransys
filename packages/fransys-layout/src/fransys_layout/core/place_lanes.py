@@ -12,8 +12,8 @@ from .errors import CoreError
 from .flow_values import Reach
 from .geometry import sized
 from .hangings import KEEP_KIND, hanging_keep
-from .node_names import col_node
-from .place_trunk import box_at, box_pin_x, in_row
+from .place_room import origins
+from .place_trunk import attach_x, in_row
 from .stand_fit import Limits, fit, may_cross
 from .values import Box
 
@@ -251,7 +251,7 @@ def _levelled(out: tuple[tuple[int, int] | None, ...], stand: Stand) -> tuple[tu
 
 def continuing(fan: Fan, here: Collection[str], cut: Collection[int] = ()) -> frozenset[int]:
     """The poles with an attachment whose symbol is not in `here`, or whose lane ends at a cut end `cut`: their nets continue."""
-    return frozenset(a.pole for a in (*fan.drivers, *fan.legs) if a.pin.sym not in here) | frozenset(cut)
+    return frozenset(a.pole for a in fan.attached if a.pin.sym not in here) | frozenset(cut)
 
 
 def page_syms(env: PageEnv) -> frozenset[str]:
@@ -262,9 +262,10 @@ def page_syms(env: PageEnv) -> frozenset[str]:
 
 
 def taps_x(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, placed: Mapping[str, Placed] | None = None) -> Taps:
-    """Each attachment of the fan in row r with its x and y: the placed pin if `placed` holds it, else its column lane or card pin (y None)."""
+    """Each attachment of the fan in row r with its x and y: the placed pin if `placed` holds it, else `attach_x` (y None)."""
     out: list[tuple[Attach, int, int | None]] = []
-    for a in (*fan.drivers, *fan.legs):
+    origin = origins(env, x)
+    for a in fan.attached:
         if not in_row(env, fan, a, r):
             continue
         if here := (placed or {}).get(a.pin.sym):
@@ -272,10 +273,8 @@ def taps_x(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, placed: Mapping
                 msg = f"placed {a.pin.sym} lacks pin {a.pin.pin} of fan {fan.id}: its pin_xy must list every pin a fan attaches to"
                 raise CoreError(msg)
             out.append((a, pin.x, pin.y))
-        elif a.column is not None:
-            out.append((a, x[col_node(a.column)] + env.pcs[a.column].offsets[a.lane], None))
-        elif box_at(env, a.pin.sym) is not None:
-            out.append((a, box_pin_x(env, x, a.pin.sym, a.pin.pin), None))
+        elif (v := attach_x(env, x, origin, a)) is not None:
+            out.append((a, v, None))
     return tuple(out)
 
 

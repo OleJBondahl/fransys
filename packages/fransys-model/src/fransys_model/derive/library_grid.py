@@ -20,7 +20,6 @@ __all__ = [
     "library_grid",
     "mm_per_division",
     "text_height",
-    "wire_pitch",
 ]
 
 
@@ -45,12 +44,6 @@ def mm_per_division(model: Model, sheet: SheetFormat | SheetRow) -> Decimal:
 def text_height(model: Model, name: str) -> Decimal:
     """The library's capital height in mm for `name` (`smallest`, `body`, `heading_2`, ...)."""
     return library_grid(model).heights[name]
-
-
-def wire_pitch(model: Model, *, fine: bool = False) -> int:
-    """The wire pitch in grid divisions: the house pitch, or the fine one."""
-    record = library_grid(model)
-    return record.wire_pitch_fine if fine else record.wire_pitch
 
 
 def font_family(model: Model) -> str:

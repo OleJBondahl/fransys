@@ -23,8 +23,8 @@ def _cab(u: Any) -> _Io:
     with u.group("CTL", "Controller"):
         x1 = u.terminal_strip("X1", "DEMO-TB-2.5", 2, interface=(1, 2))
         k1 = u.device("K1", "DEMO-LAMP-24")
-        fr.series(x1[1].inner, k1.lamp["1"], wire=(BU, 0.5))
-        fr.series(x1[2].inner, k1.lamp["2"], wire=(BU, 0.5))
+        fr.series(x1[1].inner, k1.lamp[1], wire=(BU, 0.5))
+        fr.series(x1[2].inner, k1.lamp[2], wire=(BU, 0.5))
     return _Io(x1)
 
 
@@ -36,17 +36,17 @@ def _titles() -> list[str]:
     with d.group("BH", "Bulkhead"):
         x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
         p1 = d.device("P1", "DEMO-LAMP-24")
-        fr.series(cab.X1[1].outer, p1.lamp["1"], wire=(BU, 0.5))
-        fr.series(p1.lamp["2"], x2[1].inner, wire=(BU, 0.5))
+        fr.series(cab.X1[1].outer, p1.lamp[1], wire=(BU, 0.5))
+        fr.series(p1.lamp[2], x2[1].inner, wire=(BU, 0.5))
     with d.group("LD", "Load"):
         lamps = [d.device(f"K{i}", "DEMO-LAMP-24", location=loc_b) for i in range(2, 150)]
     with d.group("BH", "Bulkhead"):
         tail = d.device("P3", "DEMO-LAMP-24", location=loc_b)
-    fr.series(x2[1].outer, lamps[0].lamp["1"], wire=(BU, 0.5))
+    fr.series(x2[1].outer, lamps[0].lamp[1], wire=(BU, 0.5))
     for a, b in pairwise(lamps):
-        fr.series(a.lamp["2"], b.lamp["1"], wire=(BU, 0.5))
-    fr.series(lamps[-1].lamp["2"], tail.lamp["1"], wire=(BU, 0.5))
-    fr.series(tail.lamp["2"], cab.X1[2].outer, wire=(BU, 0.5))
+        fr.series(a.lamp[2], b.lamp[1], wire=(BU, 0.5))
+    fr.series(lamps[-1].lamp[2], tail.lamp[1], wire=(BU, 0.5))
+    fr.series(tail.lamp[2], cab.X1[2].outer, wire=(BU, 0.5))
     model = fr.build(d, unit_document("demo-cab")).model
     return [page_title(model, page) for page in layout_of(model, Page).values()]
 

@@ -4,7 +4,6 @@ from fransys_model.derive.facts.children import unit_parent
 from fransys_model.derive.facts.energy_flow import gives_energy, takes_energy
 from fransys_model.derive.facts.figures import figure
 from fransys_model.derive.facts.item_predicates import cable_items, is_cable
-from fransys_model.derive.facts.pe_cores import core_on_pe_not_gnye
 from fransys_model.derive.facts.protection_symbols import protection_symbols
 from fransys_model.derive.facts.rating_index import function_block
 from fransys_model.derive.pole_lists import function_poles
@@ -30,7 +29,7 @@ from fransys_model.vocab import (
     Unit,
     UnitRelease,
 )
-from fransys_model.vocab.enums import ItemKind, RatingFrom
+from fransys_model.vocab.enums import ItemKind
 from fransys_model.vocab.supply_system import rail_phase_problem
 from fransys_model.vocab.tables import (
     aspect_nodes,
@@ -49,7 +48,7 @@ from fransys_model.vocab.tables import (
     unit_releases,
     units,
 )
-from fransys_model.vocab.wiring_rows import control_of, is_control, rail_row
+from fransys_model.vocab.wiring_rows import control_of, rail_row
 
 # Lazy: the checks import derive's submodules, so an eager import here would be a cycle.
 lazy from fransys_model.checks import ALL_VALIDATORS
@@ -78,7 +77,7 @@ from .columns import (
 from .connected_ports import boundary_rail_wires, connected_ports
 from .contact_entries import contact_list_key
 from .contacts import LinkState, Throws, changeover_throws, link_state, owned_contacts
-from .core_list import core_list_rows
+from .core_list import core_list_rows, core_list_rows_of
 from .core_pairs import cores_text
 from .designation import (
     end_outside_nested_unit,
@@ -100,6 +99,7 @@ from .document_pages import (
     ordered_pages,
     page_order_key,
 )
+from .document_reading import document_reading
 from .document_scope import document_bom_lines, document_scope
 from .document_sets import printed_by_release, printing_document, set_context, set_location, set_unit, unit_has_printer
 from .document_sheets import (
@@ -295,7 +295,7 @@ from .overview_tree import (
     own_drawing_line,
     unit_own_drawing,
 )
-from .overview_view_rows import overview_units, overview_view_rows
+from .overview_view_rows import diagram_readings, overview_units, overview_view_rows
 from .overview_views import signal_lens, unit_matrix
 from .page_destination import ItemPage, cell_destination, item_pages, sheet_title_text
 from .page_headings import continued_heading, page_headings, preset_headings
@@ -303,7 +303,6 @@ from .page_presets import PRESET_PAGES, document_page_kinds, page_kinds, page_pr
 from .page_reference_text import covered_documents, page_reference_text, pdf_page, position_at, position_room
 from .page_references import check_references_off_document, references_off_document
 from .page_titles import page_title, page_title_forms, short_title
-from .part_functions import part_function_rows
 from .passes.numbering import Reserved, assign, numbering_findings
 from .passes.plc_allocation import allocate_plc
 from .passes.wire_rows import resolve_wire_rows
@@ -348,7 +347,6 @@ from .queries import (
     drawing_set_is_replica_only,
     effective_placement,
     enclosing_boards,
-    ext_usage,
     harness_cables,
     harness_wires,
     is_black_box_item,
@@ -403,7 +401,6 @@ from .rows import (
     ConnectorRow,
     ContentsRow,
     DesignationRow,
-    ExtUsage,
     HarnessCable,
     HarnessCore,
     HarnessEnd,
@@ -422,7 +419,6 @@ from .rows import (
     OverviewPort,
     OverviewSignal,
     OverviewStub,
-    PartFunctionRow,
     StripTerminal,
     StripView,
     TerminalRow,
@@ -582,7 +578,6 @@ __all__ = [
     "DrawnPageReading",
     "DrawnReading",
     "ExportRow",
-    "ExtUsage",
     "FieldFold",
     "FieldForms",
     "FieldJoin",
@@ -647,7 +642,6 @@ __all__ = [
     "PageIndexRow",
     "PagePreset",
     "ParallelRow",
-    "PartFunctionRow",
     "PhysicalNet",
     "PinNet",
     "PinPosition",
@@ -661,7 +655,6 @@ __all__ = [
     "PoleGang",
     "PortId",
     "PowerKind",
-    "RatingFrom",
     "ReplicaOnlySet",
     "Required",
     "Reserved",
@@ -778,7 +771,7 @@ __all__ = [
     "continued_heading",
     "control_of",
     "core_list_rows",
-    "core_on_pe_not_gnye",
+    "core_list_rows_of",
     "cores_past_product",
     "cores_text",
     "covered_documents",
@@ -788,6 +781,7 @@ __all__ = [
     "designation_holder",
     "designation_list",
     "designation_moves",
+    "diagram_readings",
     "diagram_sheet_key",
     "diagram_sheets",
     "diff_marks",
@@ -798,6 +792,7 @@ __all__ = [
     "document_facts",
     "document_ids",
     "document_page_kinds",
+    "document_reading",
     "document_row",
     "document_rows",
     "document_scope",
@@ -831,7 +826,6 @@ __all__ = [
     "export_ref",
     "export_set",
     "export_set_name",
-    "ext_usage",
     "external",
     "far_pins",
     "field_devices",
@@ -883,7 +877,6 @@ __all__ = [
     "is_bridge",
     "is_cable",
     "is_contact_kind",
-    "is_control",
     "is_earthed_or_hidden",
     "is_own_unit_root",
     "is_pe_conductor",
@@ -984,7 +977,6 @@ __all__ = [
     "page_title",
     "page_title_forms",
     "part_function_pins",
-    "part_function_rows",
     "part_records",
     "pdf_page",
     "pdf_texts",

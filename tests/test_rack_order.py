@@ -32,10 +32,10 @@ def test_a_racks_modules_stand_in_their_authored_position_order() -> None:
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=plc)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=c1, group=plc)
     wire = d.wiring(colour="BU", cross_section="0.5")
-    wire(do.fn("do_1")["1"], k1.fn("coil")["A1"])
-    wire(di.fn("di_1")["1"], k2.fn("co_1")["14"])
+    wire(do.fn("do_1")[1], k1.fn("coil").A1)
+    wire(di.fn("di_1")[1], k2.fn("co_1")[14])
     strip = d.strip("X1", at=c1)
-    for port in (k1.fn("coil")["A2"], k2.fn("co_1")["11"], k2.fn("co_1")["12"]):
+    for port in (k1.fn("coil").A2, k2.fn("co_1")[11], k2.fn("co_1")[12]):
         wire(port, strip.terminal("DEMO-TB-2.5", group=plc).inner)
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model
     x = {}

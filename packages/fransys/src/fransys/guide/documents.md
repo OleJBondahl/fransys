@@ -35,7 +35,10 @@ The page kinds each preset holds, in the order of the PDF: the cover, the drawin
 | `TERMINAL_LIST` | yes | no |
 | `CONNECTOR_LIST` | yes | no |
 | `CABLE_LIST` | no | yes |
+| `CORE_LIST` | no | yes |
 | `PARTS_LIST` | yes | yes |
+
+`CORE_LIST` is the `SYSTEM` document's core list, after the cable list: one table per cable the document draws, headed by its designation, with one row per core, spares included. Each row holds the core, its colour, its pair, and the device and pin at each end (a core on a terminal prints the terminal). It prints the rows `cores.csv` writes. A document that draws no cable gets no page and one `DOCUMENT_EMPTY_LIST` INFO.
 
 Every preset also takes `PageKind.PAGE_INDEX`, a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
@@ -186,7 +189,7 @@ because a unit's strips feed it.
 
 A set of by-others items prints on the document for its place. Without one it prints on the system document, which
 is `fr.DocumentPreset.SYSTEM`: a system document takes `None` or a unit as its subject. With a unit, its block diagram and cable list show that unit's own cables. Its heading and the where-texts into it name the project title (d.project).
-Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
+`fr.derive.document_reading(model, document)` returns the reading a document draws: `(unit,)`, `(None,)` for the system, or `()` for none. Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
 
 A set of your own devices outside a unit prints on the unit whose strips feed it. A set that no document prints is `UNPRINTED_SET`.
 

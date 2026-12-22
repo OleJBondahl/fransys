@@ -137,7 +137,7 @@ def test_a_core_page_title_carries_its_group_blocks_text(fixture) -> None:
 
 
 def _drawn_markers(fixture):
-    return [s for d in fixture[4].values() for s in d.symbols if s.key in ("reference-marker", "marker-arrow-turned")]
+    return [s for d in fixture[4].values() for s in d.symbols if s.key in ("reference-marker", "reference-arrow-turned")]
 
 
 @pytest.mark.skipif(
@@ -163,7 +163,7 @@ def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> 
     page = channels23
     assert (
         len(page[2].annotations.markers) == 36
-    )  # layout-0666: one marker per pin, 37 before; R2076: 35 + the K12.in / K8.in pair main dropped as MARKER_UNPLACED; 34 before LABEL-PLACE
+    )  # layout-0666: one marker per pin, 37 before; R2076: 35 + the K12.in / K8.in pair main dropped as REFERENCE_UNPLACED; 34 before LABEL-PLACE
     assert len(_drawn_markers(page)) == 36
 
 
@@ -236,9 +236,9 @@ def _fan_out(count=39, *, fresh=False):
         live = d.terminal_strip("X2", "DEMO-TB-2.5", 2).run("24V", 2, bridged=True, rail=fr.L_PLUS)
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", count).run("0V", count, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
-    coils = [relay.coil["A2"] for relay in relays]
+    coils = [relay.coil.A2 for relay in relays]
     for n, relay in enumerate(relays, 1):
-        fr.series(relay.coil["A1"], zero[n].outer, wire=(colours.BU, 0.5))
+        fr.series(relay.coil.A1, zero[n].outer, wire=(colours.BU, 0.5))
     for prev, end in pairwise(coils):  # a chain pin to pin: a coil pin takes 2 conductors (R4280)
         fr.series(prev, end, wire=(colours.BU, 0.5))
     return built_once(d, cabinet_document(cabinet), fresh=fresh)

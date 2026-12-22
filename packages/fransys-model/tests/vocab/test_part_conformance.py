@@ -93,6 +93,23 @@ def test_a_part_less_external_item_and_its_children_give_no_item_without_part() 
     assert [f.subjects for f in findings if f.code == ITEM_WITHOUT_PART] == [(plain.id,)]
 
 
+def test_a_container_whose_children_carry_parts_gives_no_item_without_part() -> None:
+    """A container owns its parts' functions; a part-less container with a part-less child, and a leaf, still fire."""
+    bundle = relay_part_bundle()
+    records = (*bundle_records(bundle), *instantiate(bundle, _KEY))
+    (child,) = [r for r in records if isinstance(r, Item)]
+    container = _partless("strip")
+    bare = _partless("bare", parent=container.id)
+    parented = _with(records, child, dataclasses.replace(child, parent=container.id))
+
+    def fired(*extra: Item) -> set[Id[Item]]:
+        found = check_part_conformance(_freeze((*parented, container, *extra)))
+        return {f.subjects[0] for f in found if f.code == ITEM_WITHOUT_PART}
+
+    assert fired() == set()
+    assert fired(bare) == {container.id, bare.id}
+
+
 # ---- each discrepancy is one finding, about the right records ---------------------------
 
 

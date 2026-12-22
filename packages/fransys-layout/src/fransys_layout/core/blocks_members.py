@@ -99,7 +99,7 @@ def members(env: Env, box_of: Mapping[str, str], spill: Sequence[str]) -> list[M
 
     A spilled column joins no box and, being in box_of, no fan: it stands alone.
     """
-    live = [(f, list(dict.fromkeys(a.column for a in (*f.drivers, *f.legs) if a.column and a.column not in box_of))) for f in env.flow.fans]
+    live = [(f, list(dict.fromkeys(a.column for a in f.attached if a.column and a.column not in box_of))) for f in env.flow.fans]
     uf = _unite(box_of, spill, live)
     acc: dict[str, _Acc] = {}
     for box in sorted(set(box_of.values()), key=natural_key):
@@ -124,7 +124,7 @@ def _free_boxes(env: Env, box_of: Mapping[str, str]) -> list[Member]:
     """
     held = set(box_of.values()) | chain_boxes(env.flow)
     free = (s for s in env.flow.drawn if env.syms[s].box is not None and s not in held)
-    return [Member("box", s, None, ()) for s in sorted(free, key=natural_key)]
+    return [Member("box", s, None, ()) for s in sorted(free, key=lambda s: (env.syms[s].rank, natural_key(s)))]
 
 
 def _member(acc: _Acc, env: Env) -> Member:
@@ -158,13 +158,6 @@ def block_group(m: Member, env: Env) -> str | None:
     return env.col_group.get(m.cols[0]) if m.cols else None
 
 
-def block_unit(m: Member, env: Env) -> str:
-    """A card is in its box's unit, any other block in the unit of its first symbol."""
-    if m.anchor is not None:
-        return env.syms[m.anchor].unit
-    return env.syms[env.columns[m.cols[0]].lanes[0].cells[0].sym].unit
-
-
 def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
     """The block of a member with its estimate left at 0; blocks.py measures them."""
     fan = env.fans.get(m.fan or "")
@@ -172,7 +165,6 @@ def draft_block(m: Member, edges: CardEdges | None, env: Env) -> Block:
     return Block(
         block_id(m.kind, m.anchor or m.cols[0]),
         m.kind,
-        block_unit(m, env),
         m.cols,
         m.anchor,
         m.fan,

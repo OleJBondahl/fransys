@@ -15,7 +15,7 @@ from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_syms import strip_tags, syms_of
 from fransys_el.placement_where import where_room
 from fransys_el.restrict import restriction
-from fransys_el.scopes import drawing_scopes
+from fransys_el.scopes import drawing_scopes, sym_units
 from hypothesis import given
 from hypothesis import strategies as st
 from placement_fixtures import demo_model, fixture_codes, kit_for, planted_model, sid
@@ -184,7 +184,11 @@ def test_a_tag_in_a_unit_scoped_set_is_measured_as_that_set_prints_it(monkeypatc
     pin = _pin_of(model)
     scope = next(s for s in scopes if s.of_unit is not None and symbol_key(model, pin) in s.symbols)
     strip = next(sym.row_group for sym in problem.symbols if sym.id == symbol_key(model, pin))
-    label = next(a.size for a in restriction(problem, scope, scopes=scopes, options=house().options, tags=tags).problem.annexes if a.owner == strip)
+    label = next(
+        a.size
+        for a in restriction(problem, scope, scopes=scopes, options=house().options, tags=tags, units=sym_units(model, kit)).problem.annexes
+        if a.owner == strip
+    )
     cap = from_divisions(LIBRARY.grid, house().text_height) * LIBRARY.font.cap_height / LIBRARY.font.units_per_em * LIBRARY.grid.module_mm
     assert label.w == text_footprint(LIBRARY.font, "-X1", cap, LIBRARY.grid)[0]
 

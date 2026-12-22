@@ -11,7 +11,7 @@ from electrical_symbols import LIBRARY
 
 FIT_HEIGHT = 1.0
 DRAW_HEIGHT = 2.4691 / 2.5
-KEYS = ("marker-arrow", "marker-arrow-turned", "marker-box")
+KEYS = ("reference-arrow", "reference-arrow-turned", "reference-box")
 
 
 def _fitted(key, text, orientation=Orientation.R0):
@@ -42,7 +42,7 @@ def test_the_marker_wire_is_a_solid_normal_line() -> None:
 
 def test_an_arrow_grows_with_its_text_and_centres_it_at_floor_of_half_its_width() -> None:
     text = "-W1 → -H1 p2:1B"  # 67 G wide, odd: the centre is 33 divisions from the edge
-    arrow = _fitted("marker-arrow", text)
+    arrow = _fitted("reference-arrow", text)
     box = body_box(arrow, LIBRARY.font)
     assert (box.width, box.height) == (8.375, 1.5)
     assert _outline(arrow) == [(0, 0), (0.375, -0.75), (8.375, -0.75), (8.375, 0.75), (0.375, 0.75)]
@@ -58,7 +58,7 @@ def test_an_arrow_grows_with_its_text_and_centres_it_at_floor_of_half_its_width(
 )
 def test_a_turned_arrow_reads_along_the_wire_south_or_north(orientation, end, text_y, side) -> None:
     text = "#99-p99:8F"  # layout's widest reference: 47 G
-    arrow = _fitted("marker-arrow-turned", text, orientation)
+    arrow = _fitted("reference-arrow-turned", text, orientation)
     ((x, y, anchor, turned),) = _text_points(arrow, "#1-p4:1A")
     assert turned
     assert anchor == side  # the corner slot (SE) hangs the text from the shoulder, below the slanted top edge
@@ -67,19 +67,19 @@ def test_a_turned_arrow_reads_along_the_wire_south_or_north(orientation, end, te
 
 
 def test_a_box_holds_one_or_several_lines_centred() -> None:
-    one = _fitted("marker-box", "-W1 → -H1 p5:2B, -X4 p1:4D")
+    one = _fitted("reference-box", "-W1 → -H1 p5:2B, -X4 p1:4D")
     assert _outline(one) == [(0, 0), (13.375, 0), (13.375, 1.5), (0, 1.5)]
     ((x, y, _, _),) = _text_points(one, "-W1 → -H1 p5:2B, -X4 p1:4D")
     assert (x, y) == pytest.approx((6.625, 1.0003749))
     two = "a\nbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-    box = body_box(_fitted("marker-box", two), LIBRARY.font)
+    box = body_box(_fitted("reference-box", two), LIBRARY.font)
     assert (box.width, box.height) == (16.0, 2.5)
-    rows = [y for _, y, _, _ in _text_points(_fitted("marker-box", two), two)]
+    rows = [y for _, y, _, _ in _text_points(_fitted("reference-box", two), two)]
     assert rows == pytest.approx([1.0003749, 2.0003749])
 
 
 @pytest.mark.rule("BUNDLE-ARROW")
-@pytest.mark.parametrize(("key", "axis"), [("reference-marker", "y"), ("marker-arrow-turned", "x")])
+@pytest.mark.parametrize(("key", "axis"), [("reference-marker", "y"), ("reference-arrow-turned", "x")])
 @pytest.mark.parametrize("lanes", [1, 2, 3])
 def test_every_lane_of_a_bundle_ends_on_the_arrows_flat_edge(key, axis, lanes) -> None:
     """The wire-facing edge is one straight edge from the first lane to the last (R2392, R3544)."""

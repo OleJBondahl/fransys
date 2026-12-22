@@ -36,8 +36,8 @@ def _diagram(number: int, unit: Id[Unit] | None) -> DiagramSheet:
     return DiagramSheet(unit=unit, number=number)
 
 
-def _document(preset: DocumentPreset, unit: Id[Unit] | None) -> Document:
-    key = ("document", preset.value)
+def _document(preset: DocumentPreset, unit: Id[Unit] | None, name: str = "") -> Document:
+    key = ("document", preset.value, name) if name else ("document", preset.value)
     return Document(
         id=make_id(Document, key), key=key, preset=preset,
         location=None, cover="c", notes=None, unit=unit,
@@ -110,3 +110,14 @@ def test_a_diagram_sheet_is_numbered_from_the_front_count_alone_before_the_diagr
     plant = Plant()
     plant.add(top, _page(top, 1), system, *front_pages_records({system.id: 1}))
     assert [pdf_page(plant.model(), _diagram(n, None)) for n in (1, 2)] == [2, 3]
+
+
+def test_a_system_document_with_a_unit_reads_its_unit_and_not_the_absolute_sheets() -> None:
+    """PAGE-NUMBER: the absolute sheet prints the page of the document that reads it; a SYSTEM document with a unit reads its unit."""
+    with_unit = _document(DocumentPreset.SYSTEM, _UNIT, "a")
+    system = _document(DocumentPreset.SYSTEM, None, "z")
+    plant = Plant()
+    plant.add(*_PLANT.records, with_unit, system, *front_pages_records({with_unit.id: 1, system.id: 3}, {with_unit.id: 1, system.id: 1}))
+    model = plant.model()
+    assert pdf_page(model, _diagram(1, None)) == 4  # after the plain SYSTEM document's three front pages
+    assert pdf_page(model, _diagram(1, _UNIT)) == 2

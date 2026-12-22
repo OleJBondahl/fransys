@@ -64,9 +64,9 @@ def test_author_build_write_produces_the_cabinet_exports(tmp_path):
     sup = d.group("SUP", "Supply")
     q1 = d.item("DEMO-MCB-C6", designation="Q1", at=c1, group=sup)
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=c1, group=sup)
-    d.wiring(colour="BU", cross_section="0.75")(q1.fn("element")["2"], k1.fn("coil")["A1"])
-    d.node("0V", k1.fn("coil")["A2"], cls="power", potential="0V")
-    d.node("P24", q1.fn("element")["1"], cls="power", potential="+24V")
+    d.wiring(colour="BU", cross_section="0.75")(q1.fn("element")[2], k1.fn("coil").A1)
+    d.node("0V", k1.fn("coil").A2, cls="power", potential="0V")
+    d.node("P24", q1.fn("element")[1], cls="power", potential="+24V")
 
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
@@ -215,9 +215,9 @@ def _two_documents(root):
     block = d.device(None, "DEMO-CTR-BLOCK-1NO1NC", name="blk", parent=q, location=fld)
     lamp = d.device("P1", "DEMO-LAMP-24", location=fld)
     wire = (BU, 0.5)
-    for a, b in [(psu.output["+"], q.coil["A1"]), (psu.output["-"], q.coil["A2"]), (psu.output["+"], q.aux["13"])]:
+    for a, b in [(getattr(psu.output, "+"), q.coil.A1), (getattr(psu.output, "-"), q.coil.A2), (getattr(psu.output, "+"), q.aux[13])]:
         fr.series(a, b, wire=wire)
-    for a, b in [(q.aux["14"], lamp["1"]), (psu.output["-"], lamp["2"]), (lamp["1"], block.make["53"]), (block.make["54"], lamp["2"])]:
+    for a, b in [(q.aux[14], lamp["1"]), (getattr(psu.output, "-"), lamp["2"]), (lamp["1"], block.make[53]), (block.make[54], lamp["2"])]:
         fr.series(a, b, wire=wire)
     (root / "c.md").write_text("# Docs\n", encoding="utf-8")
     cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
@@ -245,13 +245,13 @@ def _flags(d: Any) -> _Io:
         with d.group(f"C{i + 1:02d}", f"Circuit {i + 1}"):
             k = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
             h = d.device(f"H{i + 1}", "DEMO-LAMP-24")
-            fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil["A1"], wire=("RD", 0.75))
+            fr.series(ends.get(("x1", i % 6), x1[1 + i % 6].inner), k.coil.A1, wire=("RD", 0.75))
             if i:
-                fr.series(ends["a2"], k.coil["A2"], wire=("BK", 0.75))
-            fr.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1["11"], wire=("RD", 0.75))
-            fr.series(k.co_1["14"], h.lamp[1], wire=("RD", 0.75))
-            fr.series(h.lamp[2], k.coil["A2"], wire=("BU", 0.75))  # one 0 V net spans coil and lamp rows
-            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["a2"] = k.coil["A1"], k.co_1["11"], k.coil["A2"]
+                fr.series(ends["a2"], k.coil.A2, wire=("BK", 0.75))
+            fr.series(ends.get(("x2", i % 6), x2[1 + i % 6].inner), k.co_1[11], wire=("RD", 0.75))
+            fr.series(k.co_1[14], h.lamp[1], wire=("RD", 0.75))
+            fr.series(h.lamp[2], k.coil.A2, wire=("BU", 0.75))  # one 0 V net spans coil and lamp rows
+            ends[("x1", i % 6)], ends[("x2", i % 6)], ends["a2"] = k.coil.A1, k.co_1[11], k.coil.A2
     return _Io(x1)
 
 

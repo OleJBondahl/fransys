@@ -7,7 +7,7 @@ import pytest
 from derive_helpers import house_record, with_house
 from plant import Plant
 
-from fransys_model.derive import bom_lines
+from fransys_model.derive import bom_lines, diagram_readings, overview_units
 from fransys_model.derive.bom import TOP_LEVEL
 from fransys_model.derive.passes.numbering import assign
 from fransys_model.kernel import Origin, SchemaError, evolve, make_id
@@ -389,11 +389,28 @@ def test_an_unknown_unit_scope_is_refused() -> None:
 
 
 def test_without_does_not_narrow_a_unit_scope() -> None:
-    """Catches `without` applied in the unit and top-level branches, which the docstring excludes."""
+    """Catches `without` applied in the unit branch of `_scope_of`, which the docstring excludes."""
     plant, unit = _board_unit()
     model = _model(plant)
     assert bom_lines(model, unit, without=[make_id(Item, ("K1",))]) == bom_lines(model, unit)
-    assert bom_lines(model, TOP_LEVEL, without=[make_id(Item, ("loose",))]) == bom_lines(model, TOP_LEVEL)
+
+
+def test_without_narrows_a_top_level_scope_by_item_and_by_unit() -> None:
+    """Catches `without` ignored for `TOP_LEVEL` (the early return) or applied to items only."""
+    plant, _ = _board_unit()
+    model = _model(plant)
+    full = bom_lines(model, TOP_LEVEL)
+    no_loose = bom_lines(model, TOP_LEVEL, without=[make_id(Item, ("loose",))])
+    assert [ln.part for ln in full if ln not in no_loose] == [ln.part for ln in full if ln.designations == ("-L1",)] != []
+    no_unit = bom_lines(model, TOP_LEVEL, without=[make_id(Unit, ("outer",))])
+    assert [ln.part is None for ln in full].count(True) - [ln.part is None for ln in no_unit].count(True) == 1
+
+
+def test_diagram_readings_is_the_overview_units() -> None:
+    """Catches `diagram_readings` drifting from `overview_units` before a rule gives them different lists."""
+    model = _model(_board_unit()[0])
+    assert diagram_readings(model) == overview_units(model)
+    assert diagram_readings(model)[0] is None
 
 
 # ---- supplier part numbers -----------------------------------------------------------------------------------------------------------

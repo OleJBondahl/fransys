@@ -21,7 +21,6 @@ from fransys_model.derive.instance_tag import instance_name, unit_tag
 from fransys_model.derive.kinds import item_kind
 from fransys_model.derive.page_reference_text import page_reference_text
 from fransys_model.derive.plc_channel_text import plc_channel_text
-from fransys_model.derive.wire_ends import ordered_wire_ends
 from fransys_model.kernel import Finding, Id, Model, Record, SchemaError
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.enums import SubjectKind
@@ -114,18 +113,16 @@ def name_of(model: Model, target: Id[Record]) -> str:
 
 
 def subject_text(model: Model, target: Id[Record]) -> str | None:
-    """A finding subject as a person reads it: `wire -K1:A1 to -X1:3`, `-Q1`, `unit U1`.
+    """A finding subject as a person reads it: `wire -K1:A1 -X1:3`, `-Q1`, `unit U1`.
 
     `None` for a record kind with no printed text; the caller then shows the model key.
     """
     wire: Id[Any] = target  # the kind test below makes it a conductor id
     if subject_kind(wire) is SubjectKind.CONDUCTOR and wire in conductors(model):
-        record = conductors(model)[wire]
         try:
-            ends = ordered_wire_ends(model, record.a, record.b)
-            return "wire " + " to ".join(port_designation(model, port) for port in ends)
+            return "wire " + wire_text(model, wire)
         except SchemaError:  # an end that prints no designation
-            return f"{record.kind.value} wire"
+            return f"{conductors(model)[wire].kind.value} wire"
     return name_of(model, target) if target.kind in _NAMERS else None
 
 

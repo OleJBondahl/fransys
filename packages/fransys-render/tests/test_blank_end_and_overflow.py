@@ -1,5 +1,6 @@
-"""A blank cable end draws nothing; a title-block overflow finding names its remedy by field."""
+"""A blank cable end draws nothing; an end label keeps its side; a title-block overflow finding names its remedy by field."""
 
+import re
 from decimal import Decimal
 
 from fransys_render._cable_ink import CableSvg
@@ -30,6 +31,20 @@ def test_a_blank_end_draws_no_box_label_or_cell() -> None:
     ink = CableSvg(Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11, ink="black"))
     _end(ink, end)  # a blank end draws nothing
     assert ink.body() == ""
+
+
+def _label_y(*, top: bool) -> float:
+    end = PlacedEnd(item=make_id(Item, ("item", "x")), top=top, dashed=False, blank=False, label="LBL", x=0, y=40, width=40, height=16, cells=())
+    ink = CableSvg(Pen(LIBRARY, module_mm=Decimal("2.5"), text_height_mm=Decimal("2.5"), pad_g=2, font_g=11, ink="black"))
+    _end(ink, end)
+    (label,) = re.findall(r'<text [^>]*\by="([0-9.\-]+)"[^>]*>LBL</text>', ink.body())
+    return float(label)
+
+
+def test_an_end_label_hangs_above_a_top_box_and_below_a_bottom_one() -> None:
+    box_top, box_bottom = 40 * 2.5 / 8, 56 * 2.5 / 8  # the end box y and y + height, in mm
+    assert _label_y(top=True) < box_top
+    assert _label_y(top=False) > box_bottom
 
 
 def test_only_a_page_title_overflow_points_at_the_block_text() -> None:

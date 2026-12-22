@@ -33,11 +33,11 @@ def _long_label_circuit(d: fr.Design):
         throws = getattr(relay, f"co_{pole}")
         make = make_strip.run(f"RUN{pole}", 1)[1]
         brk = break_strip.run(f"RUN{pole}", 1)[1]
-        fr.series(brk.inner, throws[f"{pole}2"], wire=(BK, 1.5))
-        fr.series(make.inner, throws[f"{pole}4"], wire=(BK, 1.5))
+        fr.series(brk.inner, getattr(throws, f"{pole}2"), wire=(BK, 1.5))
+        fr.series(make.inner, getattr(throws, f"{pole}4"), wire=(BK, 1.5))
     feed = d.terminal_strip("X3", _field_case._TERMINAL, location=cab)
-    fr.series(feed[1].inner, relay.coil["A1"], wire=(BK, 0.75))
-    fr.series(feed[2].inner, relay.coil["A2"], wire=(BK, 0.75))
+    fr.series(feed[1].inner, relay.coil.A1, wire=(BK, 0.75))
+    fr.series(feed[2].inner, relay.coil.A2, wire=(BK, 0.75))
     return _field_case._Open()
 
 
@@ -117,3 +117,15 @@ def test_labels_that_collide_never_overlap_under_a_pole(long_model, pole) -> Non
     a, b = labels
     assert a.x + a.w <= b.x or b.x + b.w <= a.x or a.y + a.h <= b.y or b.y + b.h <= a.y
     assert not markers_in(drawing)
+
+
+def _every_pole_stands_in_one_row(model) -> None:
+    for pole in _POLES:
+        test_second_throw_terminals_stand_in_one_row_under_their_pole(model, pole)
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize("case", [pytest.param(_every_pole_stands_in_one_row, id="M1/second-throw-row")])
+def test_symbol_law(model, case) -> None:
+    """Class test of M1: the throw terminals of a changeover stand in one row under their pole."""
+    case(model)

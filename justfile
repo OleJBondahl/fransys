@@ -7,11 +7,11 @@ pytest_workers := env_var_or_default("PYTEST_WORKERS", "0")
 # 1 failure stops a run; the landing sweep sets 20 (R4337, trial)
 maxfail := env_var_or_default("PYTEST_MAXFAIL", "1")
 
-# the cloud recipes run on Google Compute; this PC takes a slot only on an explicit FRANSYS_RUNNER=local (decision 0643, R4200, R5370, R5402)
-export FRANSYS_RUNNER := env("FRANSYS_RUNNER", "gce")
+# the cloud recipes run on the clouds that are on (FRANSYS_RUNNER=cloud); gce or azure pins one; this PC takes a slot only on an explicit FRANSYS_RUNNER=local (decision 0643, internal-0692, R4200, R5370, R5402, R6312)
+export FRANSYS_RUNNER := env("FRANSYS_RUNNER", "cloud")
 
 check:
-    uv run python internal/scripts/okr_record.py cpu check -- just _check
+    uv run python internal/scripts/okr_record.py cpu check -- just slot -- just _check
 
 _check:
     uv run ruff check .
@@ -33,12 +33,12 @@ build-electrical-symbols:
 # fransys-author and the reports, kicad, wago, overview and pdf output packages and
 # the fransys facade are measured in the same run; each has a fixed 95% floor in coverage-floors.toml
 cov:
-    uv run pytest -n {{pytest_workers}} --maxfail={{maxfail}} --ignore-glob='tests/test_ratchet_*.py' --cov=electrical_symbols --cov=fransys_model --cov=fransys_kernel --cov=fransys_layout --cov=fransys_el --cov=fransys_parts --cov=fransys_author --cov=fransys_reports --cov=fransys_kicad --cov=fransys_wago --cov=fransys_overview --cov=fransys_generic --cov=fransys_pdf --cov=fransys_render --cov=fransys --cov-report=json:.fransys/coverage.json --durations=20
+    just slot -- uv run pytest -n {{pytest_workers}} --maxfail={{maxfail}} --ignore-glob='tests/test_ratchet_*.py' --cov=electrical_symbols --cov=fransys_model --cov=fransys_kernel --cov=fransys_layout --cov=fransys_el --cov=fransys_parts --cov=fransys_author --cov=fransys_reports --cov=fransys_kicad --cov=fransys_wago --cov=fransys_overview --cov=fransys_generic --cov=fransys_pdf --cov=fransys_render --cov=fransys --cov-report=json:.fransys/coverage.json --durations=20
 
 # the gates run side by side and print as blocks in this order: check, dead-code, cov, the coverage
 # floors, lean hard, enforce, report (AW14); the exit code is the first failing gate's
 ci:
-    uv run python internal/scripts/okr_record.py cpu ci -- just _ci
+    uv run python internal/scripts/okr_record.py cpu ci -- just slot -- just _ci
 
 _ci:
     uv run python scripts/ci_gates.py

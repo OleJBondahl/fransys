@@ -34,9 +34,9 @@ def _ungrouped_rack_x(do_position: int, di_position: int) -> dict[Any, Any]:
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", at=cabinet)
     k2 = d.item("DEMO-RLY-2CO-24", designation="K2", at=cabinet)
     wire = d.wiring(colour="BU", cross_section="0.5")
-    wire(do.fn("do_1")["1"], k1.fn("coil")["A1"])
-    wire(do.fn("do_2")["2"], k1.fn("coil")["A2"])
-    wire(di.fn("di_1")["1"], k2.fn("co_1")["14"])
+    wire(do.fn("do_1")[1], k1.fn("coil").A1)
+    wire(do.fn("do_2")[2], k1.fn("coil").A2)
+    wire(di.fn("di_1")[1], k2.fn("co_1")[14])
     model = fr.build(parts, *printed(d.draft())).model
     x = {}
     for drawing in drawn_pages(model).values():

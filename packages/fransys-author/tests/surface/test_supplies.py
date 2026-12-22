@@ -39,8 +39,8 @@ def _records(d: Design, cls: type) -> list[Any]:
 
 def test_ac_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
     d, hand = design(lib, location="C1"), design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
-    hand_pins = [hand.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
+    hand_pins = [getattr(hand.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
     hand._engine.supply(
         "mains",
@@ -65,14 +65,14 @@ def test_ac_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
 def test_ac_supply_takes_a_terminals_inner_pin(lib: Draft) -> None:
     d = design(lib, location="C1")
     strip = d.terminal_strip("X1", "TEST-TERM")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(2)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(2)]
     ac = d.ac_supply("mains", "230", strip[1], *pins)
     assert ac.L1.pin == strip[1].inner
 
 
 def test_ac_supply_without_n_has_no_n_and_the_error_lists_the_rails(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(3)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(3)]
     ac = d.ac_supply("mains", "230", *pins)
     with pytest.raises(AuthorError, match=r"no rail 'N'; rails: L1, L2, L3"):
         _ = ac.N
@@ -81,7 +81,7 @@ def test_ac_supply_without_n_has_no_n_and_the_error_lists_the_rails(lib: Draft) 
 
 def test_a_misspelt_rail_raises_and_a_private_name_is_an_attribute_error(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(3)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(3)]
     ac = d.ac_supply("mains", "230", *pins)
     with pytest.raises(AuthorError, match=r"no rail 'L4'; rails: L1, L2, L3"):
         _ = ac.L4  # ty: ignore[missing-attribute] -- a misspelt rail is a ty error too
@@ -94,7 +94,7 @@ def test_a_misspelt_rail_raises_and_a_private_name_is_an_attribute_error(lib: Dr
 
 def test_ac_rails_stand_in_a_series_as_ends_in_phase_order(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
     ends = ac._series_ends(d._ledger, None)
     assert ac._series_width() == 4
@@ -114,10 +114,10 @@ def test_dc_supply_equals_the_same_calls_by_hand(lib: Draft) -> None:
         "psu",
         current="dc",
         rails={"24V": (Decimal(24), None), "0V": ("0", None)},
-        pins=[h1.out["+"], h1.out["-"]],
+        pins=[getattr(h1.out, "+"), getattr(h1.out, "-")],
     )
-    hand._engine.node("24V", h1.out["+"], cls="power", potential="24V")
-    hand._engine.node("0V", h1.out["-"], cls="power", potential="0V")
+    hand._engine.node("24V", getattr(h1.out, "+"), cls="power", potential="24V")
+    hand._engine.node("0V", getattr(h1.out, "-"), cls="power", potential="0V")
     for cls in (SupplySystem, Node):
         assert sorted(map(repr, _records(d, cls))) == sorted(map(repr, _records(hand, cls)))
 
@@ -201,7 +201,7 @@ def test_plus_and_minus_pins_stand_in_for_missing_marks(lib: Draft) -> None:
 
 def test_ac_names_rename_the_potentials_and_keep_marks_and_phases(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
     ac = d.ac_supply("it", "133", *pins[:3], n=pins[3], names=("EL1", "EL2", "EL3", "EN"))
     assert [r.potential for r in (ac.L1, ac.L2, ac.L3, ac.N)] == ["EL1", "EL2", "EL3", "EN"]
     assert [r.mark for r in (ac.L1, ac.L2, ac.L3, ac.N)] == [
@@ -216,7 +216,7 @@ def test_ac_names_rename_the_potentials_and_keep_marks_and_phases(lib: Draft) ->
 
 def test_ac_names_of_the_wrong_length_raise_with_the_expected_count(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pin = d.device("A1", "TEST-PSU-24V").out["+"]
+    pin = getattr(d.device("A1", "TEST-PSU-24V").out, "+")
     with pytest.raises(AuthorError, match=r"expected 4, not \('A', 'B', 'C'\)"):
         d.ac_supply("a", "230", pin, pin, pin, n=pin, names=("A", "B", "C"))
     with pytest.raises(AuthorError, match=r"expected 3"):
@@ -230,14 +230,14 @@ def test_a_pin_used_as_two_rails_is_refused_naming_the_fix(lib: Draft) -> None:
     g1 = d.device("G1", "PSU-MID")
     with pytest.raises(AuthorError, match=r"stands one pin as two rails; give each rail its own pin"):
         d.dc_supply("psu", g1, mid=g1["C"])
-    pin = d.device("A1", "TEST-PSU-24V").out["+"]
+    pin = getattr(d.device("A1", "TEST-PSU-24V").out, "+")
     with pytest.raises(AuthorError, match=r"stands one pin as two rails"):
         d.ac_supply("mains", "230", pin, pin, pin)
 
 
 def test_supply_pins_are_the_rail_pins_sorted_by_id(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
     d.ac_supply("mains", "400", *reversed(pins[:3]), n=pins[3])
     (system,) = _records(d, SupplySystem)
     assert system.pins == tuple(sorted(pin.id for pin in pins))
@@ -270,7 +270,7 @@ def test_a_bare_engine_supply_has_no_pins_and_no_unit(lib: Draft) -> None:
 
 def test_the_same_supply_declared_twice_with_other_pins_still_conflicts(lib: Draft) -> None:
     d = design(lib, location="C1")
-    a, b = (d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(2))
+    a, b = (getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(2))
     rails = {"24V": ("24", None)}
     d._engine.supply("s", current="dc", rails=rails, pins=[a])
     d._engine.supply("s", current="dc", rails=rails, pins=[a])

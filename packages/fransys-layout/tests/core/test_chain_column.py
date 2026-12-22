@@ -40,7 +40,7 @@ def test_a_chain_of_boxes_is_one_column_in_natural_key_order():
 
 def test_a_chain_is_one_block_that_is_no_card():
     lists = blocks_of(facing_chain(3))
-    blocks = [b for bl in lists for b in bl.blocks]
+    blocks = list(lists.blocks)
 
     assert len(blocks) == 1
     assert len(blocks[0].columns) == 1
@@ -135,7 +135,7 @@ def _chain_beside_a_card() -> PlacementProblem:
 
 
 def test_a_card_beside_a_chain_keeps_its_block_and_the_chain_is_one_block() -> None:
-    blocks = {b.id: b for bl in blocks_of(_chain_beside_a_card()) for b in bl.blocks}
+    blocks = {b.id: b for b in blocks_of(_chain_beside_a_card()).blocks}
     cards = [b for b in blocks.values() if b.holds_box]
     assert [(b.anchor, b.columns) for b in cards] == [("K", ("c:E",))]
     (chain_block,) = [b for b in blocks.values() if not b.holds_box and "c:B1" in b.columns]
@@ -146,7 +146,7 @@ def test_a_chain_box_reaches_a_row_inside_its_block_and_no_bare_seat_is_made() -
     result = cut_of(_chain_beside_a_card())
     rows = [r for p in result.spec.pages for r in p.rows]
     assert any(r.columns == ("c:B1",) or "c:B1" in r.columns for r in rows)
-    assert all(b.seat == "none" for bl in result.blocks for b in bl.blocks)
+    assert all(b.seat == "none" for b in result.blocks.blocks)
 
 
 def test_the_fold_falls_between_two_boxes_and_each_tag_ends_on_the_boxes_beside_it() -> None:

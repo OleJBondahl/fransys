@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 def test_ac_supply_rails_follow_the_table(lib: Draft) -> None:
     d = design(lib, location="C1")
-    pins = [d.device(f"A{i}", "TEST-PSU-24V").out["+"] for i in range(4)]
+    pins = [getattr(d.device(f"A{i}", "TEST-PSU-24V").out, "+") for i in range(4)]
     ac = d.ac_supply("mains", "400", *pins[:3], n=pins[3])
     rails = (ac.L1, ac.L2, ac.L3)
     assert [(r.mark, r.phase) for r in rails] == list(RAIL_DEFAULTS["ac"])

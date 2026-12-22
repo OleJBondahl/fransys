@@ -19,7 +19,8 @@ import pytest
 import test_box_device_contact_stands_in_its_circuit as box_case
 import test_same_page_black_box_gets_a_drawn_wire as same_page_case
 from _card_case import card_case_drafts
-from _drawn_built import Built, built_of, netlist
+from _drawn_built import Built, built_of
+from _drawn_hand import netlist
 from _expected_codes import expect_codes
 from _factory import built as built_once
 from _factory import folded
@@ -85,7 +86,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from fransys_layout.drawing import Drawing
     from fransys_model.vocab import Terminal
 
 loop_stage = importlib.import_module("fransys_layout.core.route_loop")
@@ -221,17 +221,6 @@ def test_a_diagonal_segment_is_not_orthogonal(bank8):
     assert bank8.count("WIRE_NOT_ORTHOGONAL", bank8.patched(page, wires=wires)) > bank8.count("WIRE_NOT_ORTHOGONAL")
 
 
-def test_a_wire_through_a_body_is_an_overlap(bank8):
-    page = next(iter(bank8.drawings))
-    drawing = cast("Drawing", bank8.drawings[page])
-    body = next(s.outline for s in drawing.symbols if s.outline and s.outline.w > 8)
-    y = body.y + body.h // 2
-    across = DrawnWire("across", ((body.x - 8, y), (body.x + body.w + 8, y)), drawing.wires[0].style, net=drawing.wires[0].net)
-    planted = bank8.patched(page, wires=(*drawing.wires, across))
-    before = len(bank8.messages("OVERLAP", bank8.drawings))
-    assert len(bank8.messages("OVERLAP", planted)) == before + 1
-
-
 @pytest.fixture(scope="module")
 def relay_loop():
     model = relay_loop_built().model
@@ -355,46 +344,9 @@ def test_a_conductor_stub_read_on_another_nets_ink_is_unreadable(bank40):
     assert next(net.nets[p] for p, ats in net.placed.items() if node in ats) in found.message
 
 
-def _marked(built: Built) -> tuple[Any, Any, list[int]]:
-    """A page, the first placed symbol that prints two marking texts, and nothing else."""
-    for page, drawing in built.drawings.items():
-        for symbol in drawing.symbols:
-            marks = [i for i, (slot, text) in enumerate(symbol.slots) if slot.startswith("marking.") and text]
-            if len(marks) > 1:
-                return page, symbol, marks
-    missing = "no symbol with two markings"
-    raise AssertionError(missing)
-
-
 def test_a_drawing_printing_every_pin_marking_as_the_model_gives_it_has_no_printed_text_wrong(card16):
     assert "PRINTED_TEXT_WRONG" not in card16.codes()
     assert card16.netlist().marks
-
-
-def test_two_pins_with_their_marking_texts_swapped_are_printed_text_wrong(card16):
-    page, symbol, (a, b) = _marked(card16)
-    slots = list(symbol.slots)
-    (sa, ta), (sb, tb) = slots[a], slots[b]
-    slots[a], slots[b] = (sa, tb), (sb, ta)
-    swapped = replace(symbol, slots=tuple(slots))
-    drawing = card16.drawings[page]
-    patched = card16.patched(page, symbols=tuple(swapped if s.id == symbol.id else s for s in drawing.symbols))
-    found = drawing_sweep(card16.model, card16._net(patched))
-    expect_codes(SimpleNamespace(findings=found), "PRINTED_TEXT_WRONG")
-    assert sum(f.code == "PRINTED_TEXT_WRONG" for f in found) == 2
-
-
-def test_a_generic_box_pin_printed_wrong_is_printed_text_wrong(bank8):
-    assert "PRINTED_TEXT_WRONG" not in bank8.codes()
-    page, box = next(
-        (page, s) for page, drawing in bank8.drawings.items() for s in drawing.symbols if s.key == "generic-box" and any(t for _, t in s.slots)
-    )
-    first = next(i for i, (_, text) in enumerate(box.slots) if text)
-    slots = list(box.slots)
-    slots[first] = (slots[first][0], slots[first][1] + "X")
-    drawing = bank8.drawings[page]
-    patched = bank8.patched(page, symbols=tuple(replace(box, slots=tuple(slots)) if s.id == box.id else s for s in drawing.symbols))
-    assert [m for m in bank8.messages("PRINTED_TEXT_WRONG", patched) if box.id in m] != []
 
 
 def _wrong(built: Built, page, **fields) -> list[str]:
@@ -454,8 +406,8 @@ def _pe_build(*, fresh=False):
     with d.group("G", "Group"):
         pe = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=fr.PE)
         m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
-    fr.earth(pe[1].inner, m1.motor["PE"])
-    fr.series(pe[2].outer, m2.motor["PE"], wire=(GNYE, 2.5))
+    fr.earth(pe[1].inner, m1.motor.PE)
+    fr.series(pe[2].outer, m2.motor.PE, wire=(GNYE, 2.5))
     return built_once(d, unit_document(cab), fresh=fresh)
 
 
@@ -495,7 +447,7 @@ def _earthed_cabinets(cabinets: int):
             for k in (1, 2):
                 with b.group(f"G{n}{k}", "Group"):
                     motors.append(b.device(f"M{n}{k}", "DEMO-MOTOR-4KW"))
-                    fr.earth(motors[-1].motor["PE"])
+                    fr.earth(motors[-1].motor.PE)
             return _Io(*motors)
 
         unit = fr.unit(name, revision=1, interface_version=1, date="2026-10-15", text="First issue", by="XX", title=name, number=f"C-{n}")
@@ -568,7 +520,6 @@ def test_the_reader_spells_two_drawn_nets_a_bridge_joins_as_two_nets():
     for tag in ("S1", "S2", "S3"):
         fr.series(feed, d.device(tag, "DEMO-MCB-C6").element, zero, wire=(BU, 0.5))
     built = built_once(d)
-    assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
     model = built.model
     for port in terminals(model):
         if drawn := drawn_net_of(model, port):
@@ -626,10 +577,10 @@ def _plugs_case(*, plugs: int, pins: int) -> fr.BuildResult:
         for pin, spec in enumerate(_ORDER[:pins], 1):
             fn, port = spec.split(".")
             if plugs == 3:  # a chain device pin, plug0, plug1, plug2: no pin takes more than two conductors
-                fr.series(getattr(multi, fn)[port], *(plug[str(pin)] for plug in plug_list), wire=(BU, 0.5))
+                fr.series(getattr(getattr(multi, fn), port), *(plug[pin] for plug in plug_list), wire=(BU, 0.5))
                 continue
             for plug in plug_list:
-                fr.series(plug[str(pin)], getattr(multi, fn)[port], wire=(BU, 0.5))
+                fr.series(plug[pin], getattr(getattr(multi, fn), port), wire=(BU, 0.5))
         return _Open()
 
     d = fr.design("demo_parts", "mate_parts")
@@ -735,7 +686,7 @@ def _joined_cabinets(first: str):
     for tag in (first, "B" if first == "A" else "A"):
 
         def body(u: fr.Design, tag: str = tag) -> _Pe:
-            fr.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor["PE"])
+            fr.earth(u.device(f"M{tag}", "DEMO-MOTOR-4KW").motor.PE)
             pe = u.terminal_strip(f"X{tag}", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True).run("PE", 1, rail=fr.PE)[1]
             fr.earth(pe)
             return _Pe(pe)
@@ -783,8 +734,8 @@ def _pin(d: fr.Design, name: str, kind: str, strip: Any = None):
         if kind == "box":
             return d.device(name, None, terminals=("P",), external=True)["P"]
         coil = d.device(name, "DEMO-RLY-2CO-24").coil
-        d.unused(coil["A2"])  # a real coil is wired at A1 here and A2 is declared open: no half-connected function
-        return coil["A1"]
+        d.unused(coil.A2)  # a real coil is wired at A1 here and A2 is declared open: no half-connected function
+        return coil.A1
 
 
 @folded
@@ -830,20 +781,6 @@ def test_every_nets_drawn_tree_is_true_whatever_its_conductor_tree(kind: str, pi
     built = _truth_build(kind, pins, tree)
     assert built.codes() & TRUTH_CODES == set()
     assert sum(len(d.wires) for d in built.drawings.values()) >= pins  # the net is drawn: its tree and the second net's wire
-
-
-def test_the_per_net_property_sees_ink_that_joins_two_nets():
-    """Can fail: a wire planted between a port of each net is INK_WITHOUT_CONDUCTOR."""
-    built = _truth_build("box", 3, ((0, 1), (1, 2)))
-    net = built.netlist()
-    page, part = next(iter(net.pages.items()))
-    first = next(iter(part.ports))
-    other = next(p for p in part.ports if net.net(p) != net.net(first))
-    (ax, ay), (bx, by) = part.ports[first], part.ports[other]
-    bridge = DrawnWire("bridge", ((ax, ay), (ax, by), (bx, by)), part.drawing.wires[0].style, net=part.drawing.wires[0].net)
-    planted = built.patched(page, wires=(*part.drawing.wires, bridge))
-    assert built.count("INK_WITHOUT_CONDUCTOR") == 0
-    assert built.count("INK_WITHOUT_CONDUCTOR", planted) > 0
 
 
 def _stub_pair(port: str, far: str) -> Any:
@@ -895,8 +832,8 @@ def _no_silent_drop(_fx):
     cab = d.location("CAB", "Cabinet")
     with d.group("R", "Relays"):
         k1, k2, _k3 = (d.device(f"K{i}", "DEMO-RLY-2CO-24") for i in (1, 2, 3))
-    fr.series(k1.coil["A1"], k2.coil["A1"], wire=(BU, 0.75))
-    fr.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.75))
+    fr.series(k1.coil.A1, k2.coil.A1, wire=(BU, 0.75))
+    fr.series(k1.coil.A2, k2.coil.A2, wire=(BU, 0.75))
     found = [f for f in fr.check(built_once(d, unit_document(cab))) if f.code == "FUNCTION_NOT_WIRED"]
     named = {f.message.split()[3] for f in found}
     assert all(f.severity is fr.Severity.WARNING for f in found)

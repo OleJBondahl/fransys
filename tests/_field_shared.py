@@ -28,8 +28,8 @@ def relay_cab(u: Any) -> Open:
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     k2 = u.device("K2", "DEMO-RLY-2CO-24")
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, k1.coil["A1"], k2.coil["A1"])
-    cable.core(2, k1.coil["A2"], k2.coil["A2"])
+    cable.core(1, k1.coil.A1, k2.coil.A1)
+    cable.core(2, k1.coil.A2, k2.coil.A2)
     return Open()
 
 

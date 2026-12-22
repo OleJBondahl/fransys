@@ -1,41 +1,7 @@
-"""`ItemRole.terminal` reproduces every `ItemKind.TERMINAL` branch (EL-3 RR) over demo parts.
+"""`ItemRole.terminal` is set on the terminal kind only; its agreement with `item_kind` on a model is the MODEL stage contract."""
 
-The oracle is the old test, `item_kind(..) is ItemKind.TERMINAL`, read at the three sites:
-`kinds.py` (`terminal_items`), `marker_targets.py` (a terminal first) and `page_nav.py`
-"""
-
-import fransys as fr
-import pytest
-from _factory import built
-from fransys.colours import BU
-
-from fransys_model.derive import ItemKind, item_kind, item_role
-from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive import ItemKind
 from fransys_model.vocab.roles import ITEM_ROLES
-from fransys_model.vocab.tables import items
-
-
-@pytest.fixture(scope="module")
-def model() -> fr.Model:
-    """A strip of three terminals, a breaker and a two-pin connector, wired to the strip."""
-    d = fr.design("demo_parts")
-    l0 = d.location("L0", "Workshop")
-    with d.group("T", "Terminals"):
-        strip = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
-        cb = d.device("CB", "DEMO-MCB-3P", location=l0)
-        cn = d.device("CN", "DEMO-CONN-2P", location=l0)
-        fr.series(cb[1], cn[1], wire=(BU, 0.5))
-        fr.series(cb[2], strip[1], wire=(BU, 0.5))
-    return built(d).model
-
-
-def test_the_flag_is_the_terminal_branch_on_every_item(model: fr.Model) -> None:
-    """Catches a row that sets `terminal` on another kind or misses the terminal kind."""
-    found = {item_kind(model, i) for i in items(model)}
-    assert {ItemKind.TERMINAL, ItemKind.STRIP, ItemKind.DEVICE} <= found
-    for item in items(model):
-        assert item_role(model, item).terminal == (item in terminal_items(model))
-        assert item_role(model, item).terminal == (item_kind(model, item) is ItemKind.TERMINAL)
 
 
 def test_only_the_terminal_row_sets_the_flag() -> None:

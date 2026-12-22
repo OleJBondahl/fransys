@@ -64,7 +64,7 @@ def test_a_symbol_with_the_terminal_structure_is_placed_the_same_whatever_it_is(
         syms = [hub, elem("l1"), elem("l2")]
         return flow_of(syms, [net("bus", f"{hub_id}.s", "l1.n", "l2.n")])
 
-    terminal = build("t", item="terminal", unit="X1", group="terminals", child_of="strip")
+    terminal = build("t", item="terminal", group="terminals", child_of="strip")
     plain = build("p")
     assert len(terminal.fans) == 1
     assert _anon(terminal, "t") == _anon(plain, "p")

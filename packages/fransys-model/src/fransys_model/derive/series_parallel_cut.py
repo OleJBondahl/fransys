@@ -7,6 +7,8 @@ last node every leg shares is a region of its own, ending on its own net.
 from collections import defaultdict
 lazy from collections.abc import Collection, Sequence
 
+from .order import deepest_node
+
 __all__ = ["cut", "root"]
 
 type Raw = tuple[str, int | None, int | None]
@@ -73,7 +75,7 @@ def _shared(legs: Sequence[Raw], stops: Collection[int]) -> int | None:
     """The last node (an int) every path from a source to an open end passes, else `None`."""
     depth = _depth(legs)
     shared = [n for n in depth if not _open_reached(legs, stops, n)]
-    return max(((depth[n], n) for n in shared), default=(0, None))[1]
+    return deepest_node(depth, shared)
 
 
 def _reach(legs: Sequence[Raw], start: int, *, down: bool) -> set[int]:

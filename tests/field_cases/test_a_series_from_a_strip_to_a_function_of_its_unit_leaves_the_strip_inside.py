@@ -29,7 +29,7 @@ def _station(u):
     run = x1.run("DI", 1)
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
     fr.series(run, k1.coil, wire=(BU, 0.75))
-    fr.series(k1.coil["A2"], u.device("G1", None, external=True, terminals=("P",)).P, wire=(BU, 0.75))
+    fr.series(k1.coil.A2, u.device("G1", None, external=True, terminals=("P",)).P, wire=(BU, 0.75))
     return _Station()
 
 

@@ -67,8 +67,8 @@ def _reauthor(catalogue: Draft) -> Draft:
     feed = x1.terminal("EX-TERMINAL-2.5", group=sup)
     f1 = d.item("EX-FUSE-2A", designation="F1", at=c1, group=sup)
     rail = x2.terminal("EX-TERMINAL-2.5", group=sup)
-    wire(feed.inner, f1.fn("element")["1"], label="W1001")
-    wire(f1.fn("element")["2"], rail.inner, label="W1002")
+    wire(feed.inner, f1.fn("element")[1], label="W1001")
+    wire(f1.fn("element")[2], rail.inner, label="W1002")
 
     def pump(n: int, group, counter: int):
         inlet = x1.terminal("EX-TERMINAL-2.5", group=group)
@@ -77,12 +77,12 @@ def _reauthor(catalogue: Draft) -> Draft:
         field = x3.terminal("EX-TERMINAL-2.5", group=group)
         stop = d.item("EX-PUSHBUTTON-NC", designation=f"S{n}", at=c1, group=group)
         zero = x4.terminal("EX-TERMINAL-2.5", group=group)
-        wire(inlet.inner, breaker.fn("element")["1"], label=f"W{1000 + counter}")
-        wire(breaker.fn("element")["2"], contactor.fn("main")["1"], label=f"W{1000 + counter + 1}")
-        wire(contactor.fn("main")["2"], field.inner, label=f"W{1000 + counter + 2}")
-        wire(rail.outer, stop.fn("nc_1")["11"], label=f"W{1000 + counter + 3}")
-        wire(stop.fn("nc_1")["12"], contactor.fn("coil")["A1"], label=f"W{1000 + counter + 4}")
-        wire(contactor.fn("coil")["A2"], zero.inner, label=f"W{1000 + counter + 5}")
+        wire(inlet.inner, breaker.fn("element")[1], label=f"W{1000 + counter}")
+        wire(breaker.fn("element")[2], contactor.fn("main")[1], label=f"W{1000 + counter + 1}")
+        wire(contactor.fn("main")[2], field.inner, label=f"W{1000 + counter + 2}")
+        wire(rail.outer, stop.fn("nc_1")[11], label=f"W{1000 + counter + 3}")
+        wire(stop.fn("nc_1")[12], contactor.fn("coil").A1, label=f"W{1000 + counter + 4}")
+        wire(contactor.fn("coil").A2, zero.inner, label=f"W{1000 + counter + 5}")
         return inlet, breaker, contactor, field, stop, zero
 
     _, _, k1, _, _, zero1 = pump(1, p1, 3)
@@ -90,19 +90,19 @@ def _reauthor(catalogue: Draft) -> Draft:
 
     # -- =ES: e-stop, two contacts in one chain, nc_2 straddles into =P1 --
     estop = d.item("EX-ESTOP-2NC", designation="S9", at=c1, group=es)
-    wire(rail.outer, estop.fn("nc_1")["11"])
-    wire(estop.fn("nc_1")["12"], estop.fn("nc_2")["21"])
-    wire(estop.fn("nc_2")["22"], k1.fn("aux")["13"])
-    wire(k1.fn("aux")["14"], k2.fn("aux")["13"])
+    wire(rail.outer, estop.fn("nc_1")[11])
+    wire(estop.fn("nc_1")[12], estop.fn("nc_2")[21])
+    wire(estop.fn("nc_2")[22], k1.fn("aux")[13])
+    wire(k1.fn("aux")[14], k2.fn("aux")[13])
 
     # -- extras: lamp, cable (2 cores), spare relay + declared net, board + child fuse --
     lamp = d.item("EX-LAMP-24V", designation="H1", at=c1, group=sup)
     cable = d.cable("EX-CABLE-2X0.75", designation="W1", at=c1, group=sup)
-    cable.core(1, rail.outer, lamp.fn("lamp")["1"])
-    cable.core(2, zero1.outer, lamp.fn("lamp")["2"])
+    cable.core(1, rail.outer, lamp.fn("lamp")[1])
+    cable.core(2, zero1.outer, lamp.fn("lamp")[2])
 
     spare = d.item("EX-RELAY-1NO", designation="K8", at=c1, group=sup, installed=False)
-    d.node("LATCH", spare.fn("coil")["A1"], spare.fn("no_1")["13"])
+    d.node("LATCH", spare.fn("coil").A1, spare.fn("no_1")[13])
 
     board = d.item("EX-BOARD-A", designation="A1", at=c1, group=sup)
     d.item("EX-FUSE-2A", designation="F10", parent=board, group=sup)

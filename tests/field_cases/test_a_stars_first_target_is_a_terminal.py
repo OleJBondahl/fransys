@@ -27,7 +27,7 @@ def _built() -> Model:
         k2, k3 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K2", "K3"))
     with d.group("T", "Feed"):
         lamp = d.device("H1", "DEMO-LAMP-24")
-    ends = [lamp.lamp[1], *(k1.main[pin] for pin in "135"), k2.coil["A2"], k3.coil["A2"], x1[1].inner]
+    ends = [lamp.lamp[1], *(getattr(k1.main, pin) for pin in "135"), k2.coil.A2, k3.coil.A2, x1[1].inner]
     # a lamp pin takes two conductors: the star runs through two bridged runs, one for the contacts and coils, one for the terminal
     for tag, members in (("X2", ends[1:6]), ("X3", ends[6:])):
         star = d.terminal_strip(tag, "DEMO-TB-2.5").run("P", len(members) + 1, bridged=True)
@@ -35,7 +35,7 @@ def _built() -> Model:
         for n, end in enumerate(members, 2):
             fr.series(star[n].inner, end, wire=(BU, 0.5))
     fr.series(lamp.lamp[2], x1[2].inner, wire=(BU, 0.5))
-    fr.series(k2.coil["A1"], k3.coil["A1"], wire=(BU, 0.5))
+    fr.series(k2.coil.A1, k3.coil.A1, wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cabinet)).model
 
 

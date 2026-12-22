@@ -24,8 +24,8 @@ def _built() -> fr.BuildResult:
         strip = d.terminal_strip("XD2", "DEMO-TB-2.5", 4)
         for terminal, (tag, channel) in enumerate(LANDS.items(), 1):
             contact = d.device(tag, "DEMO-BLOCK-1NO")
-            fr.series(strip[terminal].inner, contact.make["13"], wire=WIRE)
-            fr.series(contact.make["14"], getattr(card, f"di_{channel}")[str(channel)], wire=WIRE)
+            fr.series(strip[terminal].inner, contact.make[13], wire=WIRE)
+            fr.series(contact.make[14], getattr(card, f"di_{channel}")[channel], wire=WIRE)
     return fr.build(d, unit_document(cab))
 
 

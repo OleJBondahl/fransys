@@ -1,5 +1,5 @@
 """Field case GAP-FLIP-690 (KI-690): a sensor's supply pin on the unit's interface, open inside the unit, wired from the field by the carrier.
-The bug: the unit built alone gave FUNCTION_HALF_CONNECTED and FUNCTION_NOT_WIRED on the open pin, and d.unused in the unit
+The bug: the unit built alone gave FUNCTION_NOT_WIRED on the open pin, and d.unused in the unit
 then gave UNUSED_POINT_WIRED in the system build. Fixed by model-0426 (designer R1782)."""
 
 from typing import Any, NamedTuple
@@ -8,7 +8,7 @@ import fransys as fr
 from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 
-_CODES = {"FUNCTION_HALF_CONNECTED", "FUNCTION_NOT_WIRED"}
+_CODES = {"FUNCTION_NOT_WIRED"}
 
 
 class _Io(NamedTuple):
@@ -18,7 +18,7 @@ class _Io(NamedTuple):
 @fr.unit("open-pin", revision=1, interface_version=1, date="2026-11-06", text="x", by="AB")
 def _unit(u: Any) -> _Io:
     b7 = u.device("B7", "DEMO-PROX-PNP", interface=True)  # a 3-wire sensor on the Interface: supply pin 1 open, no d.unused
-    fr.series(b7.power["3"], b7.out["4"], wire=("BK", 0.75))
+    fr.series(b7.power[3], b7.out[4], wire=("BK", 0.75))
     return _Io(b7)
 
 
@@ -51,7 +51,7 @@ def test_the_system_build_with_the_carrier_wiring_it_is_clean() -> None:
 
 
 def test_the_system_build_without_the_carriers_wire_still_reports() -> None:
-    expect_codes(_built(wired=False), "FUNCTION_HALF_CONNECTED", "BOUNDARY_UNCONNECTED")
+    expect_codes(_built(wired=False), "BOUNDARY_UNCONNECTED")
 
 
 @fr.unit("idle-interface", revision=1, interface_version=1, date="2026-11-25", text="x", by="AB")

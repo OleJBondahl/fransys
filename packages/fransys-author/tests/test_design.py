@@ -92,8 +92,8 @@ def test_item_by_mpn_stamps_functions_and_ports(parts):
     names = {fn.name for fn in k1.functions}
     assert names == {"coil", "no_1", "co_2"}
     assert k1.fn("coil").kind is FunctionKind.COIL
-    assert isinstance(k1.fn("coil")["A1"], Terminal)
-    assert k1["A1"].name == "A1"
+    assert isinstance(k1.fn("coil").A1, Terminal)
+    assert k1.A1.name == "A1"
 
 
 def test_item_with_only_name_leaves_designation_unset_for_numbering(parts):
@@ -649,11 +649,11 @@ def test_the_full_worked_example_shape_freezes(parts):
     t2 = x1.terminal("TEST-TB", group=sup)
     k1 = d.item("TEST-RLY-2CO", name="run", at=c1, group=p1)
     wire = d.wiring(colour="BU", cross_section="0.75")
-    wire(t1.inner, k1.fn("coil")["A1"])
-    wire.run(k1.fn("coil")["A2"], t2.inner)
+    wire(t1.inner, k1.fn("coil").A1)
+    wire.run(k1.fn("coil").A2, t2.inner)
     d.node("P24", t1.outer, cls="power", potential="+24V")
     w1 = d.cable("TEST-CBL-2", designation="W1", length_mm=12000)
-    w1.core(1, t2.outer, k1["13"])
+    w1.core(1, t2.outer, k1[13])
     k1.fn("coil").plc("do", "PUMP1_RUN")
     model = freeze(merge(parts, d.draft()))
     assert model.digests["core"]

@@ -21,7 +21,7 @@ def built() -> fr.BuildResult:
     a1, a2 = d.device("A1", "DEMO-IO-2X"), d.device("A2", "DEMO-IO-2X")
     for n in (1, 2):
         cable = d.cable(f"W{n}", "DEMO-CBL-4G1.5")
-        cable.core(1, getattr(a1, f"x{n}")["1"], getattr(a2, f"x{n}")["1"])
+        cable.core(1, getattr(a1, f"x{n}")[1], getattr(a2, f"x{n}")[1])
     return fr.build(d, unit_document(cabinet))
 
 

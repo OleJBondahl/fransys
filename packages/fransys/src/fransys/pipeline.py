@@ -424,9 +424,10 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
     raw = list(result.findings)
     for board in _subjects.boards(model):
         raw.extend(kicad_check(model, board))
-    if _laid_out(result):
+    laid_out = _laid_out(result)
+    if laid_out:
         raw.extend(_overview(_Read(model, result.library))[1])
-    if _laid_out(result) and has_documents(model):
+    if laid_out and has_documents(model):
         sheets = diagram_sheets_of(result.diagrams)
         raw.extend(
             fransys_pdf.check(

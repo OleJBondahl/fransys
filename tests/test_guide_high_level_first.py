@@ -32,17 +32,17 @@ def _coils(*, series: bool, lamp_in_series: bool = False, chain_colour=BU):
     ks = [d.device(f"K{i}", "DEMO-RLY-2CO-24") for i in (1, 2, 3)]
     lamp = d.device("H1", "DEMO-LAMP-24")
     if not series:
-        fr.series(psu.output["+"], ks[0].coil["A1"], wire=(BU, 0.75))
-        fr.series(ks[0].coil["A2"], ks[1].coil["A1"], wire=(BU, 0.75))
-        fr.series(ks[1].coil["A2"], ks[2].coil["A1"], wire=(BU, 0.75))
-        fr.series(ks[2].coil["A2"], psu.output["-"], wire=(BU, 0.75))
+        fr.series(getattr(psu.output, "+"), ks[0].coil.A1, wire=(BU, 0.75))
+        fr.series(ks[0].coil.A2, ks[1].coil.A1, wire=(BU, 0.75))
+        fr.series(ks[1].coil.A2, ks[2].coil.A1, wire=(BU, 0.75))
+        fr.series(ks[2].coil.A2, getattr(psu.output, "-"), wire=(BU, 0.75))
     else:
         fr.series(dc.plus, *(k.coil for k in ks), dc.minus, wire=(chain_colour, 0.75))
     if lamp_in_series:
         fr.series(ks[0].coil, lamp.lamp, dc.minus, wire=(BU, 0.75))
     else:
-        fr.series(ks[0].coil["A2"], lamp.lamp["1"], wire=(BU, 0.75))
-        fr.series(lamp.lamp["2"], psu.output["-"], wire=(BU, 0.75))
+        fr.series(ks[0].coil.A2, lamp.lamp[1], wire=(BU, 0.75))
+        fr.series(lamp.lamp[2], getattr(psu.output, "-"), wire=(BU, 0.75))
     return d
 
 
@@ -85,16 +85,16 @@ def _growing_run(*, series: bool):
     psu = d.device("G1", "DEMO-PSU-24")
     feed = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", bridged=True)
     back = d.terminal_strip("X2", "DEMO-TB-2.5").run("0V", bridged=True)
-    fr.series(psu.output["+"], feed, wire=(BU, 0.75))
-    fr.series(back, psu.output["-"], wire=(BU, 0.75))
+    fr.series(getattr(psu.output, "+"), feed, wire=(BU, 0.75))
+    fr.series(back, getattr(psu.output, "-"), wire=(BU, 0.75))
     d.dc_supply("24VDC", plus=feed[1], minus=back[1], voltage=24)
     for tag in ("H1", "H2", "H3"):
         lamp = d.device(tag, "DEMO-LAMP-24").lamp
         if series:
             fr.series(feed, lamp, back, wire=(BU, 0.75))
         else:
-            fr.series(feed, lamp["1"], wire=(BU, 0.75))
-            fr.series(lamp["2"], back, wire=(BU, 0.75))
+            fr.series(feed, lamp[1], wire=(BU, 0.75))
+            fr.series(lamp[2], back, wire=(BU, 0.75))
     return d
 
 

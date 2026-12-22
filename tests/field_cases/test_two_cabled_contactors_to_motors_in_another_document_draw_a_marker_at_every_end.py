@@ -29,7 +29,7 @@ def _design() -> fr.BuildResult:
         k, m = d.device(f"K{n}", "DEMO-CTR-3P-NC"), d.device(f"M{n}", "DEMO-MOTOR-4KW", location=fld)
         cable = d.cable(f"W{n}", "DEMO-CBL-4G1.5")
         for p, q, colour in _PHASES:
-            cable.core(colour, k.main[p], m.motor[q])
+            cable.core(colour, k.main[p], getattr(m.motor, q))
         cable.core(GNYE, pe[n], m.motor.PE)
     return fr.build(d, unit_document(cab), unit_document(fld))
 

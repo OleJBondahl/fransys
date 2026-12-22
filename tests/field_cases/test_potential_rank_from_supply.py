@@ -25,12 +25,12 @@ def _plant(d, arm: tuple[Any, ...]) -> None:
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(_LOADS)]
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     names = None if live is None else (live, zero)
     d.dc_supply("CONTROL", psu, names=names)
     for rail, members in (
-        (psu.output["+"], [lamp["1"] for lamp in lamps]),
-        (psu.output["-"], [lamp["2"] for lamp in lamps]),
+        (getattr(psu.output, "+"), [lamp["1"] for lamp in lamps]),
+        (getattr(psu.output, "-"), [lamp["2"] for lamp in lamps]),
     ):
         fr.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
 

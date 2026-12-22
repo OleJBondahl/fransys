@@ -30,7 +30,7 @@ def test_page_plan_groups_list_the_groups_of_the_page_in_order() -> None:
     flow = FlowGraph(tuple(cols), (), (), (), ())
     prob = PlacementProblem(AREA, tuple(syms), (), facts=Facts(far_ends=()))
     result = cut_pages(
-        (BlockList("u", blocks),),
+        BlockList(blocks),
         flow,
         prob,
         core_options(
@@ -45,7 +45,7 @@ def test_the_cut_result_carries_the_flow_after_tall_splits() -> None:
     ids = [f"k{i:02d}" for i in range(12)]
     result = cut_of([elem(i, 40, 96) for i in ids], chain(ids))
     assert [c.id for c in result.flow.columns] == ["c:k00#a", "c:k00#b"]
-    assert result.blocks[0].blocks[0].columns == ("c:k00#a", "c:k00#b")
+    assert result.blocks.blocks[0].columns == ("c:k00#a", "c:k00#b")
     small = [elem(i, 40, 32) for i in ids]
     prob = PlacementProblem(AREA, tuple(small), tuple(chain(ids)), facts=Facts(far_ends=()))
     flow = flow_of(prob)

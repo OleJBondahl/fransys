@@ -16,18 +16,17 @@ from .errors import CoreError
 from .geometry import cell_anchor, cell_footprint, overlaps, pin_xy, union, view_of
 from .geometry import shift as moved
 from .marker_flags import pair_steps
-from .node_names import box_y_node, col_node
+from .node_names import box_y_node
 from .pack import box_edge, cell_node
 from .place_accept import accept
 from .place_align import page_aligns
 from .place_foreign import clear_foreign
-from .place_levels import Span, trunk_levels
-from .place_ring import ring_symbols
-from .place_room import Step, step_rooms
+from .place_levels import Span, _below, _reachable, trunk_levels
+from .place_ring import ring
+from .place_room import Step, origins, step_rooms
 from .place_trunk import (
     anchors_under,
-    box_at,
-    box_pin_x,
+    attach_x,
     fan_roles,
     fan_side,
     in_row,
@@ -43,7 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from collections.abc import Set as AbstractSet
 
-    from .flow_values import Attach, Cell, Fan
+    from .flow_values import Cell, Fan
     from .pack import PlacedColumn
     from .place_align import Align
     from .place_env import PageEnv
@@ -98,10 +97,10 @@ def stack_constraints(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[S
 def _keep_out(g: Graph, pc: PlacedColumn, env: PageEnv, y: Mapping[str, int], levels: Sequence[AbstractSet[str]]) -> None:
     """A cell whose footprint meets another lane's body or footprint stands over it or under it, never on it (R4006, R4009, R4628).
 
-    `y` is the order so far, solved: the upper keeps wire_min and box_gap between its footprint and the lower's.
-    `levels` are the node sets an alignment levels: two cells on one stand side by side, so the pair keeps no order.
+    The side is `g`'s order (the cell that reaches the other is above), else `y`, the stacks, rows and joins solved; the upper keeps wire_min
+    and box_gap below its footprint. `levels` are the node sets an alignment levels: two cells on one stand side by side, with no order.
     """
-    ats = []  # (lane index, node, cell, footprint, body), each moved to its solved place
+    ats, below = [], _below(g)  # (lane index, node, cell, footprint, body), each moved to its solved place
     for li, (lane, offset) in enumerate(zip(pc.lanes, pc.offsets, strict=True)):
         for i, cell in enumerate(lane):
             node, sym = cell_node(pc.id, li, i), env.syms[cell.sym]
@@ -112,10 +111,12 @@ def _keep_out(g: Graph, pc: PlacedColumn, env: PageEnv, y: Mapping[str, int], le
             continue
         if any(a_node in line and b_node in line for line in levels):
             continue
-        a_first = (a_body.y, a_node) <= (b_body.y, b_node)
+        ab, ba = (g.uf.find(q)[0] in _reachable(below, g.uf.find(p)[0]) for p, q in ((a_node, b_node), (b_node, a_node)))
+        a_first = ab if ab != ba else (a_body.y, a_node) <= (b_body.y, b_node)
         up_node, up_cell, down_node, down_cell = (a_node, a_cell, b_node, b_cell) if a_first else (b_node, b_cell, a_node, a_cell)
         u, d = _footprint(env, up_cell), _footprint(env, down_cell)
         g.after(up_node, down_node, grid_up(u.y + u.h + env.options.wire_min + env.options.box_gap - d.y, env.options.wiring_grid))
+        below[g.uf.find(up_node)[0]].add(g.uf.find(down_node)[0])
 
 
 def join_constraints(g: Graph, env: PageEnv) -> None:
@@ -223,36 +224,21 @@ def _y_graph(
     join_constraints(g, env)
     if (solved := g.solve()) is None:  # the stacks, rows and joins alone are cyclic: no order to keep out of
         raise YCycleError(_cycle_text(env, g))
+    refused = frozenset[str]().union(*(trunk_constraints(g, f, env, tangled) for f in _trunked(env)))  # before the keep-out, which reads their order
     levels = [{n for n, _ in line} for al in page_aligns(env) for line in al.lines]
     for pc in env.pcs.values():
         _keep_out(g, pc, env, solved, levels)
-    refused = frozenset[str]().union(*(trunk_constraints(g, f, env, tangled) for f in _trunked(env)))
     return g, refused, trunk_levels(g, spans, env.options)
 
 
-def _xs(env: PageEnv, x: Mapping[str, int], ends: tuple[Fan, Sequence[Attach]], r: int) -> tuple[int, ...]:
-    """The x of each attachment of a fan on its row-r trunk (`in_row`): a lane or a card's pin.
-
-    A box pin with no card has no x node yet; it is skipped, as before.
-    """
-    fan, atts = ends
-    out = []
-    for a in (a for a in atts if in_row(env, fan, a, r)):
-        if a.column is None:
-            if box_at(env, a.pin.sym) is not None:
-                out.append(box_pin_x(env, x, a.pin.sym, a.pin.pin))
-        else:
-            out.append(x[col_node(a.column)] + env.pcs[a.column].offsets[a.lane])
-    return tuple(out)
-
-
 def _spans(env: PageEnv, x: Mapping[str, int]) -> list[Span]:
-    """Each fan's x span per row, from its column attachments and its box pins."""
-    out = []
+    """Each fan's x span per row, from the x of its attachments on that row's trunk (`in_row`; a box pin with no card is skipped)."""
+    out: list[Span] = []
+    at = origins(env, x)
     for fan in _trunked(env):
         roles, side = fan_roles(env, fan), fan_side(env, fan)
         for r in range(len(env.plan.rows)):
-            drivers, legs = _xs(env, x, (fan, roles[0]), r), _xs(env, x, (fan, roles[1]), r)
+            drivers, legs = (tuple(v for a in role if in_row(env, fan, a, r) and (v := attach_x(env, x, at, a)) is not None) for role in roles)
             if drivers or legs:
                 xs = (*drivers, *legs)
                 left, right = end_widths(env.refs, env.plan, (fan,), r, env.options)
@@ -284,12 +270,12 @@ def _loosened(env: PageEnv, trunks: AbstractSet[str]) -> list[Finding]:
 
 
 def _cycle_text(env: PageEnv, base: Graph) -> str:
-    """Name the symbols of the ring (their problem keys), and the fix."""
-    keys = ", ".join(sorted(ring_symbols(env, base), key=natural_key)) or "none found"
+    """Name the symbols of the ring (their problem keys), its edge chain, and the fix."""
+    symbols, edges = ring(env, base)
+    keys = ", ".join(sorted(symbols, key=natural_key)) or "none found"
     return (
-        f"cyclic y constraints through symbols {keys}: a column feeds its "
-        "own head through a fan, or a card box ties fans into a ring (split it in stage 1), "
-        "or a stage 5 foreign clearance contradicts the hard order (a place_foreign defect: report it)"
+        f"cyclic y constraints through symbols {keys}: a column feeds its own head through a fan, "
+        f"or a card box ties fans into a ring (split it in stage 1); ring edges: {'; '.join(edges)}"
     )
 
 

@@ -39,7 +39,6 @@ def make_sym(
     return Sym(
         id=sym_id,
         group=None,
-        unit="u",
         labels={"": Size(0, 0)},
         pins=pins,
         nodes=(),

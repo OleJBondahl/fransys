@@ -89,11 +89,11 @@ def test_a_pe_terminal_under_earth_draws_its_symbol_beside_wired_devices(shape: 
         if shape == "wired-devices":
             g1 = u.device("G1", "DEMO-PSU-24-PE")
             h1 = u.device("H1", "DEMO-LAMP-24")
-            fr.series(g1.output["+"], h1.lamp, g1.output["-"], wire=(GNYE, 0.5))
-            fr.earth(pe[1], g1.input["PE"])
+            fr.series(getattr(g1.output, "+"), h1.lamp, getattr(g1.output, "-"), wire=(GNYE, 0.5))
+            fr.earth(pe[1], g1.input.PE)
         else:
             for name in ("M1", "M2"):
-                fr.earth(u.device(name, "DEMO-MOTOR-4KW").motor["PE"])
+                fr.earth(u.device(name, "DEMO-MOTOR-4KW").motor.PE)
             fr.earth(pe[1])
         return _Cab(x1)
 
@@ -118,4 +118,4 @@ def test_a_wired_or_earthed_pe_terminal_under_hide_pe_gets_no_finding(tmp_path: 
     fr.earth(pe[1], pe[3])
     result = fr.build(d, unit_document(cab), settings=fr.settings(toml))
     found = [f.message for f in result.findings if "M1" not in f.message and "W1" not in f.message]  # every code that can name PE
-    assert found == ["item -PE has no part: its functions are not checked", "1 spare terminals are in the terminal list, not drawn: strips PE"]
+    assert found == ["1 spare terminals are in the terminal list, not drawn: strips PE"]

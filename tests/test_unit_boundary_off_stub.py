@@ -38,8 +38,8 @@ def _build():
     fld, field = d.location("FLD", "Field"), d.group("NET", "Network")
     p2 = d.item("DEMO-CONN-2P", designation="P2", at=fld, group=field)
     cable = d.cable("DEMO-CBL-4G1.5", name="w3c", designation="W3", at=c1)
-    cable.core(1, x1["1"], p2["1"])
-    cable.core(2, x1["2"], p2["2"])
+    cable.core(1, x1[1], p2[1])
+    cable.core(2, x1[2], p2[2])
     return built_once(parts, d.draft(), layout_trigger_document(), cabinet_document(fld), cabinet_document(c1), unit_document(u))
 
 

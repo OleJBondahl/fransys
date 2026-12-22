@@ -12,7 +12,7 @@ from fransys_model.derive.facts.supply_sources import (
     supplies_by_potential,
     supply_differences,
 )
-from fransys_model.derive.facts.wired_ports import half_connected, wired_ports
+from fransys_model.derive.facts.wired_ports import wired_ports
 from fransys_model.elecdef import Current
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Rail, SupplySystem
@@ -49,16 +49,14 @@ def test_item_of_port_and_one_board() -> None:
     assert board_of_ports(model, ()) is None
 
 
-def test_wired_mated_and_half_connected() -> None:
+def test_wired_and_mated() -> None:
     plant = Plant()
     function = plant.function(plant.item("k1"), "f", kind=FunctionKind.COIL)
-    a1, a2 = plant.port(function, "A1"), plant.port(function, "A2")
+    a1, _a2 = plant.port(function, "A1"), plant.port(function, "A2")
     other = plant.pin("other", "f", "1")
     plant.wire(a1, other, key="w")
     model = plant.model()
     assert wired_ports(model) == {a1, other}
-    ((held, opened),) = half_connected(model)
-    assert (held.id, opened.id) == (function, a2)
 
 
 def test_supply_facts_group_by_name_and_potential() -> None:

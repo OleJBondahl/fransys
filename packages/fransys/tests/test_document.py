@@ -115,13 +115,15 @@ def test_missing_cover_names_the_path(tmp_path):
         fr.document(DocumentPreset.CABINET_SCHEMATIC, subject, cover=cover)
 
 
-def test_notes_file_present_is_read(tmp_path):
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize("text", [pytest.param("notes text", marks=pytest.mark.rule("NOTES-PAGE"), id="NOTES-PAGE")])
+def test_notes_file_present_is_read(tmp_path, text):
     cover = _cover(tmp_path)
-    (tmp_path / "cabinet.notes.md").write_text("notes text", encoding="utf-8")
+    (tmp_path / "cabinet.notes.md").write_text(text, encoding="utf-8")
     subject = Id(kind="aspect_node", value="demo")
     draft = fr.document(DocumentPreset.CABINET_SCHEMATIC, subject, cover=cover)
     record = _only_record(draft)
-    assert record.notes == "notes text"
+    assert record.notes == text
 
 
 def test_notes_file_and_logo_absent_are_none(tmp_path):

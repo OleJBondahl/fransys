@@ -35,8 +35,8 @@ def _supply(d: Any, feed: Any, zero: Any) -> Any:
     with d.group("G7", "Block G7"):
         f4 = d.device("F31", "DEMO-MCB-2P-C2")
         psu = d.device("G1", "DEMO-PSU-24")
-        fr.series(f4.main, (psu.input["L"], psu.input["N"]), wire=((BN, 2.5), (BU, 2.5)))
-        dc = d.dc_supply("24VDC", plus=psu.output["+"], minus=psu.output["-"], voltage=24, names=("24V", "GND"))
+        fr.series(f4.main, (psu.input.L, psu.input.N), wire=((BN, 2.5), (BU, 2.5)))
+        dc = d.dc_supply("24VDC", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24, names=("24V", "GND"))
         fr.series(dc.plus, feed[4], wire=(RD, 2.5))
         fr.series(dc.minus, zero[1], wire=(BK, 2.5))
     return f4
@@ -54,16 +54,16 @@ def _cab(d: Any) -> _Io:
     f4 = _supply(d, feed, zero)
     with d.group("G8", "Block G8"):
         f8 = d.device("F32", "DEMO-MCB-2P-C2")
-        fr.series((f4.main["1"], f4.main["3"]), f8.main, wire=((BN, 0.75), (BU, 0.75)))
+        fr.series((f4.main[1], f4.main[3]), f8.main, wire=((BN, 0.75), (BU, 0.75)))
     with d.group("G6", "Block G6"):
         rack = d.rack("R1")
     with d.group("G5", "Block G5"):
         card = d.device("A1", "DEMO-PLC-DI-16", parent=rack, position=2)
     with d.group("G8", "Block G8"):
         bus = d.terminal_strip("XC", "DEMO-TB-2.5", len(_RELAYS) + 1, bridged=True)
-        fr.series(f8.main["4"], bus[1], wire=_MAINS)
+        fr.series(f8.main[4], bus[1], wire=_MAINS)
         for n, tag in enumerate(_RELAYS, 2):
-            fr.series(bus[n], d.device(tag, "DEMO-RLY-2CO-24").co_1["11"], wire=_MAINS)
+            fr.series(bus[n], d.device(tag, "DEMO-RLY-2CO-24").co_1[11], wire=_MAINS)
     with d.group("G1", "Block G1"):
         k1, run, stop = d.device("K11", "DEMO-RLY-4CO-24"), d.device("S11", "DEMO-PB-NO"), d.device("S12", "DEMO-PB-NC")
     with d.group("G3", "Block G3"):
@@ -71,18 +71,18 @@ def _cab(d: Any) -> _Io:
     with d.group("G4", "Block G4"):
         sel2, lamp2 = d.device("S22", "DEMO-PB-NO"), d.device("H22", "DEMO-LAMP-24")
     with d.group("G1", "Block G1"):
-        fr.series(feed[7].outer, stop.sw, q1.coil["A1"], q2.coil["A1"], q3.coil["A1"], wire=_CTRL)
+        fr.series(feed[7].outer, stop.sw, q1.coil.A1, q2.coil.A1, q3.coil.A1, wire=_CTRL)
         fr.series(feed[4].outer, run.sw, k1.coil, wire=_CTRL)
         fr.series(k1.coil, zero[4], wire=_ZERO)
-        fr.series(k1.coil["A1"], card.di_7, wire=_CTRL)
-        fr.series(q1.coil, k1.co_1["12"], sel1.sw, wire=_CTRL)
+        fr.series(k1.coil.A1, card.di_7, wire=_CTRL)
+        fr.series(q1.coil, k1.co_1[12], sel1.sw, wire=_CTRL)
     with d.group("G3", "Block G3"):
         fr.series(sel1.sw, zero[5], wire=_ZERO)
         fr.series(feed[8].outer, q1.aux, lamp1.lamp, wire=_CTRL)
         fr.series(lamp1.lamp, zero[16], wire=_ZERO)
         fr.series(feed[20].outer, q1.aux_nc, card.di_1, wire=_CTRL)
     with d.group("G1", "Block G1"):
-        fr.series(q2.coil, k1.co_2["22"], sel2.sw, wire=_CTRL)
+        fr.series(q2.coil, k1.co_2[22], sel2.sw, wire=_CTRL)
     with d.group("G4", "Block G4"):
         fr.series(sel2.sw, zero[15], wire=_ZERO)
         fr.series(feed[18].outer, q2.aux, lamp2.lamp, wire=_CTRL)

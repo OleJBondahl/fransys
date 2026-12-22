@@ -6,11 +6,14 @@ import pytest
 
 from fransys_layout.core.band import (
     arrow_hang,
+    lane_line,
     lane_offset,
     lane_rows,
+    lane_span,
     level_offset,
     trunk_room,
 )
+from fransys_layout.core.outputs import Trunk
 
 
 @pytest.mark.parametrize("step", [4, 8])
@@ -36,3 +39,12 @@ def test_a_lane_end_arrow_keeps_its_room_under_the_last_lane(lanes: int) -> None
     assert arrow_hang(lanes, 8, 16) == 8
     assert arrow_hang(lanes, 8, 4) == 0
     assert trunk_room(lanes, 8, arrow_hang(lanes, 8, 16)) == (8, lanes * 8 + 8)
+
+
+def test_a_trunk_stands_its_lanes_by_its_own_lane_count() -> None:
+    one = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    two = Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (80, 300)))
+    assert lane_line(one, 0, 8) == (40, 500, 100, (True, True))
+    assert lane_line(two, 1, 8) == (80, 300, 100 + lane_offset(lane_rows(two.lane_ends)[1], 8), (True, True))
+    assert lane_span(one, 0, 8, right=True) == 0
+    assert lane_span(two, 1, 8, right=True) == 0

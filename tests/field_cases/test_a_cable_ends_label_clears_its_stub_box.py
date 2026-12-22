@@ -24,8 +24,8 @@ def _built() -> fr.BuildResult:
     for n in range(1, 5):
         relay = d.device(f"K{n}", "DEMO-RLY-2CO-24")
         lamp = d.device(f"M{n}", "DEMO-LAMP-24", location=fld)
-        cable.core(n, relay.coil["A1"], lamp["1"])
-        fr.series(relay.coil["A2"], lamp["2"], wire=(BU, 0.5))
+        cable.core(n, relay.coil.A1, lamp["1"])
+        fr.series(relay.coil.A2, lamp["2"], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab), unit_document(fld))
 
 

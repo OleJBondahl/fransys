@@ -3,15 +3,13 @@
 from typing import TYPE_CHECKING, Final
 
 from fransys_model.derive.facts.closure import board_of_ports, net_of, physical_nets
-from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_crossings import net_crossings
 from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.potentials import physical_potentials
-from fransys_model.derive.facts.wired_ports import half_connected
 from fransys_model.kernel import Finding, natural_join
 from fransys_model.vocab.codes import finding
 from fransys_model.vocab.finding_ref import ref
-from fransys_model.vocab.tables import conductors, items, nodes
+from fransys_model.vocab.tables import nodes
 lazy from fransys_model.kernel import findings_sorted
 
 if TYPE_CHECKING:
@@ -20,8 +18,6 @@ if TYPE_CHECKING:
 
 NODE_UNREALISED: Final[str] = "NODE_UNREALISED"
 NODE_SHORTED: Final[str] = "NODE_SHORTED"
-FUNCTION_HALF_CONNECTED: Final[str] = "FUNCTION_HALF_CONNECTED"
-CONDUCTOR_ON_UNINSTALLED: Final[str] = "CONDUCTOR_ON_UNINSTALLED"
 NODE_POTENTIAL_CONFLICT: Final[str] = "NODE_POTENTIAL_CONFLICT"
 
 
@@ -79,29 +75,6 @@ def _per_physical_net(model: Model) -> list[Finding]:
     return found
 
 
-def _conductor_findings(model: Model) -> list[Finding]:
-    found = []
-    for conductor in conductors(model).values():
-        pulled = {item.id: item for item in (items(model)[item_of_port(model, end)] for end in (conductor.a, conductor.b)) if not item.installed}
-        if pulled:
-            names = natural_join(ref(item) for item in pulled.values())
-            message = f"conductor {ref(conductor)} lands on an item that is not installed: {names}"
-            subjects = (conductor.id, *pulled)
-            found.append(finding(CONDUCTOR_ON_UNINSTALLED, subjects, message))
-    return found
-
-
-def _half_connected(model: Model) -> list[Finding]:
-    return [
-        finding(
-            FUNCTION_HALF_CONNECTED,
-            (opened.id,),
-            f"{ref(function)} is connected at one port and open at {ref(opened)}",
-        )
-        for function, opened in half_connected(model)
-    ]
-
-
 def check_connectivity(model: Model) -> tuple[Finding, ...]:
     """Compare every declared `Node` against the physical closure; connectivity.md lists findings.
 
@@ -111,7 +84,5 @@ def check_connectivity(model: Model) -> tuple[Finding, ...]:
         [
             *_unrealised(model),
             *_per_physical_net(model),
-            *_conductor_findings(model),
-            *_half_connected(model),
         ]
     )

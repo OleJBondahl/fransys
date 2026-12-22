@@ -26,7 +26,6 @@ def elem(
     return Sym(
         sym_id,
         None,
-        "",
         {"": Size(0, 0)},
         pins,
         (("n",), ("s",)),
@@ -43,7 +42,6 @@ def card(sym_id: str, pin_count: int, pitch: int = 16, north: int = 0) -> Sym:
     return Sym(
         sym_id,
         None,
-        "",
         {"": Size(0, 0)},
         pins,
         tuple((p.id,) for p in pins),
@@ -73,7 +71,6 @@ def card_block(box: str, columns: tuple[str, ...], edges: tuple[tuple[str, str],
     return Block(
         block_id or f"b:{box}",
         "box",
-        "u",
         columns,
         box,
         None,
@@ -90,7 +87,6 @@ def free_block(block_id: str, columns: tuple[str, ...]) -> Block:
     return Block(
         block_id,
         "column",
-        "u",
         columns,
         None,
         None,

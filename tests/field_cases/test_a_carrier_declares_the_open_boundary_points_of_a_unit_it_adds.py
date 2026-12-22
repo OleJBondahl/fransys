@@ -91,16 +91,6 @@ def _chain(declare: Any = None) -> fr.BuildResult:
     return fr.build(d)
 
 
-def test_a_port_declared_unused_is_no_half_connected_function() -> None:
-    control = _chain()  # both minus ports are open
-    expect_codes(control, "FUNCTION_HALF_CONNECTED")
-    assert _checked(control).count("FUNCTION_HALF_CONNECTED") == 2
-    one = _chain(lambda d, m1, _m2: d.unused(m1.minus))
-    expect_codes(one, "FUNCTION_HALF_CONNECTED")
-    assert _checked(one).count("FUNCTION_HALF_CONNECTED") == 1
-    assert "FUNCTION_HALF_CONNECTED" not in _checked(_chain(lambda d, m1, m2: d.unused(m1.minus, m2.minus)))
-
-
 def test_a_wired_port_listed_unused_is_refused() -> None:
     result = _chain(lambda d, m1, m2: d.unused(m1.plus, m1.minus, m2.minus))  # m2.minus declared: the one refusal is the wired port
     expect_codes(result, "UNUSED_POINT_WIRED")

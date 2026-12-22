@@ -37,6 +37,7 @@ class ListKey(Enum):
     WIRE_LABEL = "wire_label"
     DESIGNATION = "designation"
     CABLE = "cable"
+    CORE = "core"
     BOM = "bom"
 
 
@@ -59,5 +60,6 @@ PAGE_FORMS: dict[PageKind, tuple[PageForm, ListKey | None, bool]] = {
     _K.WIRE_LABEL_LIST: (_F.LIST, _L.WIRE_LABEL, False),
     _K.DESIGNATION_LIST: (_F.LIST, _L.DESIGNATION, False),
     _K.CABLE_LIST: (_F.CABLE_LIST, _L.CABLE, False),
+    _K.CORE_LIST: (_F.LIST, _L.CORE, False),
     _K.PARTS_LIST: (_F.LIST, _L.BOM, False),
 }

@@ -5,14 +5,17 @@ path, and goes through `fransys_el.build` and `solve`. `w09` is the second build
 """
 
 import importlib.util
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from _factory import built as built_once
 from _factory import folded
-from conventions_fixtures import drawn_options, house
+from conventions_fixtures import house
 from fransys_el import build, symbol_kit
+from fransys_el.lay_out_core import set_problems
+from fransys_el.scopes import cut_lines
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import solve
@@ -20,7 +23,7 @@ from fransys_layout.core import solve
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from fransys_layout.core import CoreLayout, Options, PlacementProblem
+    from fransys_layout.core import CoreLayout, PlacementProblem
     from fransys_model.kernel import Model
 
 __all__ = ["DESIGNS", "built", "counts", "field_case", "p02", "solve_problem", "solved", "w03", "w09"]
@@ -88,19 +91,23 @@ def built(name: str) -> tuple[Model, PlacementProblem]:
     return model, problem
 
 
-def solve_problem(model: Model, problem: PlacementProblem, **plant: Any) -> CoreLayout:
-    """`problem` on the core; `plant` replaces fields of the house options."""
-    chosen: Options = drawn_options(model, symbol_kit(model, LIBRARY), problem, house())
-    return solve(problem, replace(chosen, **plant))
+def solve_problem(model: Model, problem: PlacementProblem, **plant: Any) -> tuple[CoreLayout, ...]:
+    """`problem` on the core, one solve per drawing set as `lay_out_drawn` does (R6173); `plant` replaces fields of the house options."""
+    kit = symbol_kit(model, LIBRARY)
+    sets = set_problems(model, kit, problem, (house(), LIBRARY), cut_lines(model, kit))
+    return tuple(solve(cuts.problem, replace(chosen, **plant)) for _, cuts, chosen in sets)
 
 
-def solved(name: str, **plant: Any) -> CoreLayout:
+def solved(name: str, **plant: Any) -> tuple[CoreLayout, ...]:
     """The design `name` on the core; `plant` replaces fields of the house options."""
     return solve_problem(*built(name), **plant)
 
 
-def counts(layout: CoreLayout) -> dict[str, int]:
-    """The scorer's counts of a layout: crossings `X` and each placement term by name."""
-    score = layout.score
-    assert score is not None
-    return {"X": score.X, **dict(score.P)}
+def counts(layouts: tuple[CoreLayout, ...]) -> dict[str, int]:
+    """The scorer's counts of the drawing sets' layouts, summed: crossings `X` and each placement term by name."""
+    found: Counter[str] = Counter()
+    for layout in layouts:
+        score = layout.score
+        assert score is not None
+        found.update({"X": score.X, **dict(score.P)})
+    return dict(found)

@@ -42,8 +42,8 @@ def _a_boundary_of_two_unrelated_units(tmp_path) -> fr.BuildResult:
     for n, (unit, end) in enumerate(((cab_a, header), (cab_b, far)), start=1):
         loose = unit.item("DEMO-CONN-2P", designation=f"X{n}1", at=c1, group=grp)
         cable = d.cable("DEMO-CBL-4G1.5", designation=f"W{n}", at=c1)
-        cable.core(1, end.fn("x1")["1"], loose.fn("x1")["1"])
-        cable.core(2, end.fn("x1")["2"], loose.fn("x1")["2"])
+        cable.core(1, end.fn("x1")[1], loose.fn("x1")[1])
+        cable.core(2, end.fn("x1")[2], loose.fn("x1")[2])
     cab_a.boundary(header)
     cab_b.boundary(header)
     cover = tmp_path / "cabinet.md"

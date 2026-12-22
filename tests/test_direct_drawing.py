@@ -44,7 +44,7 @@ def _both(build_it):
 
 
 def _feeder() -> object:
-    # This 8-starter build is MARKER_UNPLACED 2 (KI-466).
+    # This 8-starter build is REFERENCE_UNPLACED 2 (KI-466).
     return fr.build(*motor_feeder_case_drafts(8))
 
 

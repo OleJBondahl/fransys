@@ -1,6 +1,9 @@
 """`change_sections` orders the diff's sections, drops `unit` and groups rows by subject."""
 
+import dataclasses
+
 from fransys_model.derive.baseline import Change, ListingDiff, change_sections
+from fransys_model.derive.baseline_diff_rows import sort_changes
 from fransys_model.derive.rows_baseline import BaselineUnit
 
 _UNIT = BaselineUnit(name="u", version=1, revision=1, interface="1")
@@ -42,3 +45,9 @@ def test_consecutive_rows_of_one_subject_are_one_group():
     rows = (_row("items", "a", "x"), _row("items", "a", "y"), _row("items", "b", "x"))
     (part,) = change_sections(_diff(*rows))
     assert [[row.field for row in group] for group in part.groups] == [["x", "y"], ["x"]]
+
+
+def test_rows_tied_on_subject_and_field_sort_the_same_from_any_input_order():
+    """Two keyed wires printing the same ends: their rows tie on subject and field (R6262)."""
+    rows = [_row("conductors", "-K1:1 -X1:1", "colour"), dataclasses.replace(_row("conductors", "-K1:1 -X1:1", "colour"), after="c")]
+    assert sort_changes(list(rows)) == sort_changes(rows[::-1])

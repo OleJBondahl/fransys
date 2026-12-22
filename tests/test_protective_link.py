@@ -18,15 +18,15 @@ def _model():
     fuse = d.item("DEMO-MCB-C6", name="f1")
     strip = d.strip("X1")
     terminal = strip.terminal("DEMO-TB-2.5", "1")
-    d.node("+24V", fuse["1"], cls="power", potential="+24V")
-    d.wiring(colour="BK", cross_section="1.5")(fuse["2"], terminal.inner)
+    d.node("+24V", fuse[1], cls="power", potential="+24V")
+    d.wiring(colour="BK", cross_section="1.5")(fuse[2], terminal.inner)
     return freeze(merge(fransys_parts.load("demo_parts"), d.draft())), fuse, terminal
 
 
 def test_the_strip_side_is_in_the_rail_closure_but_not_on_the_rails_physical_net() -> None:
     model, fuse, terminal = _model()
-    rail_net = net_of(model, fuse["1"].id)
+    rail_net = net_of(model, fuse[1].id)
     assert rail_net is not None
-    assert fuse["2"].id not in rail_net.ports
+    assert fuse[2].id not in rail_net.ports
     assert terminal.inner.id not in rail_net.ports
     assert sorted(port_rails(model, terminal.inner.id)) == ["+24V"]

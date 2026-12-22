@@ -21,10 +21,10 @@ def _region_model() -> fr.Model:
         h1 = d.device("H1", "DEMO-LAMP-24", location=l0).lamp
         pairs = (("1", "2"), ("1", "3"), ("2", "4"), ("2", "5"), ("4", "3"), ("3", "6"))
         for a, b in pairs:
-            fr.series(s[a]["B"], s[b]["A"], wire=(BU, 0.5))
-        fr.series(s["1"]["A"], h1["2"], wire=(BU, 0.5))
+            fr.series(s[a].B, s[b].A, wire=(BU, 0.5))
+        fr.series(s["1"].A, h1[2], wire=(BU, 0.5))
         for a in ("5", "6"):
-            fr.series(s[a]["B"], h1["1"], wire=(BU, 0.5))
+            fr.series(s[a].B, h1[1], wire=(BU, 0.5))
     return built_once(d).model
 
 
@@ -54,14 +54,14 @@ def _control_build() -> fr.BuildResult:
     with d.group("G", "Group"):
         s = {n: d.device(f"S{n}", "DEMO-PB-NO", location=l0).sw for n in "1234"}
         h1 = d.device("H1", "DEMO-LAMP-24", location=l0).lamp
-        pairs = ((s["1"]["B"], s["2"]["A"]), (s["1"]["B"], s["3"]["A"]), (s["3"]["B"], s["4"]["A"]))
-        for a, b in (*pairs, (s["2"]["B"], h1["1"]), (s["4"]["B"], h1["1"])):
+        pairs = ((s["1"].B, s["2"].A), (s["1"].B, s["3"].A), (s["3"].B, s["4"].A))
+        for a, b in (*pairs, (s["2"].B, h1[1]), (s["4"].B, h1[1])):
             fr.series(a, b, wire=(BU, 0.5))
     plus, minus = d.terminal_strip("X24", "DEMO-TB-2.5", 1), d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
     d.dc_supply("S", plus=plus[1], minus=minus[1], voltage=24)
     with d.group("P", "Supply"):
-        fr.series(plus[1].outer, s["1"]["A"], wire=(BU, 0.5))
-        fr.series(h1["2"], minus[1].outer, wire=(BU, 0.5))
+        fr.series(plus[1].outer, s["1"].A, wire=(BU, 0.5))
+        fr.series(h1[2], minus[1].outer, wire=(BU, 0.5))
     return built_once(d)
 
 
@@ -69,7 +69,6 @@ def _control_build() -> fr.BuildResult:
 def test_a_nested_control_circuit_stands_as_one_column_source_first() -> None:
     """Acceptance 2: S1, S2 and H1 in one lane, S3 and S4 in the lane beside S2, H1 below both."""
     built = _control_build()
-    assert [f for f in built.findings if f.code == "FUNCTION_HALF_CONNECTED"] == []  # a valid fixture: no open end (KI-657)
     model = built.model
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(model, LIBRARY)

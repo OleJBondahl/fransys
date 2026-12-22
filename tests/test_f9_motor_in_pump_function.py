@@ -58,7 +58,7 @@ def _build():
         u.boundary(terminal)
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=ext, group=p1)
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=15000)
-    cable.core(1, terminals[0].outer, motor["U"])
+    cable.core(1, terminals[0].outer, motor.U)
     u.unused(terminals[1])  # the spare terminal: declared, so no BOUNDARY_UNCONNECTED
     return _laid_out(parts, d.draft(), unit_document(u), cabinet_document(ext))  # all sets printed
 
@@ -157,8 +157,8 @@ def _build_nested_board():
     j1 = board.item("DEMO-CONN-2P", designation="X3", parent=pcb)
     k1 = board.item("DEMO-RLY-2CO-24", name="k1", parent=pcb)
     wire = board.wiring(colour="BU", cross_section="0.5")
-    wire(j1["1"], k1.fn("coil")["A1"])
-    wire(j1["2"], k1.fn("coil")["A2"])
+    wire(j1[1], k1.fn("coil").A1)
+    wire(j1[2], k1.fn("coil").A2)
     board.boundary(j1)
     board.unused(j1)  # nothing crosses the board's boundary: declared, so no BOUNDARY_UNCONNECTED
     return _laid_out(parts, d.draft(), unit_document(cab))  # the nested board prints with its cabinet

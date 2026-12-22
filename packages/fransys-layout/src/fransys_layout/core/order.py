@@ -36,12 +36,10 @@ SWEEP_PASSES = 24
 MIN_SPAN = 2  # a span of one column costs nothing
 
 
-def order_blocks(
-    blocks: tuple[BlockList, ...], flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]
-) -> tuple[BlockList, ...]:
+def order_blocks(blocks: BlockList, flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
     """Every block with its columns ordered, then each block with no host of its own seated (layout-0288)."""
-    ordered = [replace(bl, blocks=tuple(order_columns(b, flow, options) for b in bl.blocks)) for bl in blocks]
-    return tuple(seat_bare_cards(bl, flow, symbols, host_keys) for bl in ordered)
+    ordered = replace(blocks, blocks=tuple(order_columns(b, flow, options) for b in blocks.blocks))
+    return seat_bare_cards(ordered, flow, symbols, host_keys)
 
 
 def order_columns(block: Block, flow: FlowGraph, options: Options) -> Block:

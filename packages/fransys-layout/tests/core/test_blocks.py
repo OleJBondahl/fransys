@@ -18,6 +18,7 @@ from fransys_layout.core.rowspec import one_row
 from fransys_layout.core.values import Box, Hints, MarkerBoxes, Options, Orientation, PinRef
 
 from .blocks_fixtures import (
+    AREA,
     box_case,
     box_sym,
     build,
@@ -95,14 +96,12 @@ def test_blocks_come_in_group_order_then_natural_key() -> None:
     assert ids(build(syms, cols)) == [f"c{i}" for i in range(1, 11)]  # c2 before c10
 
 
-def test_each_unit_gets_its_own_list_and_the_empty_flow_one_empty_list() -> None:
-    syms = [sym("s1", "A", "u2"), sym("s2", "A", "u1")]
+def test_a_problem_gets_one_list_and_the_empty_flow_an_empty_one() -> None:
+    """R6173: a problem is one drawing set, so its blocks are one list in group order."""
+    syms = [sym("s1", "A"), sym("s2", "A")]
     lists = build(syms, [column("c1", "s1"), column("c2", "s2")])
-    assert [(bl.unit, [b.columns for b in bl.blocks]) for bl in lists] == [
-        ("u1", [("c2",)]),
-        ("u2", [("c1",)]),
-    ]
-    assert build([], []) == (BlockList("", ()),)
+    assert [b.columns for b in lists.blocks] == [("c1",), ("c2",)]
+    assert build([], []) == BlockList(())
 
 
 def test_a_card_keeps_its_columns_in_pin_order_and_its_edges() -> None:
@@ -111,7 +110,7 @@ def test_a_card_keeps_its_columns_in_pin_order_and_its_edges() -> None:
     card = flat(lists)[0]
     assert card.columns == tuple(f"c{i}" for i in range(1, 17))
     assert dict(card.pin_edges) == {f"p{i}": "N" if i <= 8 else "S" for i in range(1, 17)}
-    assert lists[0].findings == ()
+    assert lists.findings == ()
 
 
 def test_card_overfull_spilled_columns_become_free_blocks_with_a_finding() -> None:
@@ -124,7 +123,7 @@ def test_card_overfull_spilled_columns_become_free_blocks_with_a_finding() -> No
     for c in spilled:
         free = blocks[c]
         assert (free.kind, free.columns, free.anchor, free.group) == ("column", (c,), None, "CH")
-    assert [(f.code, f.subject) for f in lists[0].findings] == [("CARD_OVERFULL", "A1")]
+    assert [(f.code, f.subject) for f in lists.findings] == [("CARD_OVERFULL", "A1")]
 
 
 def test_a_blocks_width_is_the_row_width_of_its_current_columns() -> None:
@@ -164,5 +163,33 @@ def test_a_card_whose_pins_hang_no_marker_forecasts_no_stack(n: int) -> None:
     assert stack_extra(syms[0], options, set()) > 0  # the table alone stacks: the defect's input
     assert stack_extra(syms[0], options, pins) == 0
     flow, problem = FlowGraph(tuple(cols), (), (), (), ()), problem_of(syms)
-    heights = [next(b for b in assign_blocks(flow, problem, o)[0].blocks if b.holds_box).height_est for o in (options, core_options())]
+    heights = [next(b for b in assign_blocks(flow, problem, o).blocks if b.holds_box).height_est for o in (options, core_options())]
     assert heights[0] == heights[1]
+
+
+@pytest.mark.parametrize("low", ["k10", "k9"])
+def test_free_blocks_stand_by_symbol_rank_not_id_text(low: str) -> None:
+    """RANK-INVARIANCE R0: the column of the lower-ranked symbol comes first, whatever its id text."""
+    syms = [replace(sym(k, "A"), rank=0 if k == low else 1) for k in ("k10", "k9")]
+    cols = [column("c:k10", "k10"), column("c:k9", "k9")]
+    assert ids(build(syms, cols))[0] == f"c:{low}"
+
+
+def test_a_card_and_a_free_column_share_one_rank_order() -> None:
+    syms = [replace(box_sym("A1", "G", 1), rank=1), replace(sym("k1", "G"), rank=1), replace(sym("k2", "G"), rank=0)]
+    cols = [column("c:k1", "k1", pin=("A1", "p1")), column("c:k2", "k2")]
+    assert [b.anchor or b.columns[0] for b in flat(build(syms, cols))] == ["c:k2", "A1"]
+
+
+def test_equal_ranks_tie_by_natural_key() -> None:
+    syms = [replace(sym(k, "A"), rank=0) for k in ("k10", "k9")]
+    cols = [column("c:k10", "k10"), column("c:k9", "k9")]
+    assert ids(build(syms, cols)) == ["c:k9", "c:k10"]
+
+
+@pytest.mark.parametrize("low", ["A10", "A9"])
+def test_cards_with_no_column_stand_by_box_rank_not_id_text(low: str) -> None:
+    syms = [replace(box_sym(k, "PLC", 1), rank=0 if k == low else 1) for k in ("A10", "A9")]
+    flow = FlowGraph((), (), (), (), ("A10", "A9"))
+    unit = assign_blocks(flow, problem_of(syms, None, AREA), core_options())
+    assert next(b.anchor for b in unit.blocks) == low

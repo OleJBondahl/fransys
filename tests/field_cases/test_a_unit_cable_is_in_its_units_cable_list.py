@@ -41,3 +41,12 @@ def test_cable_list_rows_of_gives_the_listed_row_in_its_own_unit() -> None:
     listed = model_derive.cable_list_rows(model, unit=unit)
     assert cable_list_rows_of(model, {row.cable for row in listed}) == listed
     assert cable_list_rows_of(model, set()) == ()
+
+
+def test_core_list_rows_of_reads_a_unit_cable_in_its_unit() -> None:
+    """`core_list_rows_of(model, {W1})` equals the unit's core list, which has W1's cores."""
+    model = relay_cab_with_cable_list().model
+    (unit,) = units_table(model)
+    listed = model_derive.core_list_rows(model, unit=unit)
+    assert listed
+    assert model_derive.core_list_rows_of(model, {row.cable for row in model_derive.cable_list_rows(model, unit=unit)}) == listed

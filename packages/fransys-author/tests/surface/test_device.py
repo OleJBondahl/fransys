@@ -17,6 +17,10 @@ class Relay(TypedDevice):
     mpn: ClassVar[str] = "TEST-RLY-2CO"
 
 
+class KeyedRelay(TypedDevice):
+    key: ClassVar[tuple[str, str]] = ("TestCo", "TEST-RLY-2CO")
+
+
 def _records(d, cls):
     return [r for r in d.draft().records() if isinstance(r, cls)]
 
@@ -33,12 +37,14 @@ def test_a_device_is_a_device_and_writes_an_item_with_its_tag(parts: Draft) -> N
     assert item.tag.text == "K1"
 
 
-def test_a_part_class_gives_that_class_and_its_mpn(parts: Draft) -> None:
+@pytest.mark.rule("G11-NAMES")
+@pytest.mark.parametrize("part", [pytest.param(Relay, marks=pytest.mark.rule("AUTHOR-DEVICE-PART"), id="AUTHOR-DEVICE-PART"), KeyedRelay])
+def test_a_part_class_gives_that_class_and_its_mpn(parts: Draft, part: type[TypedDevice]) -> None:
     d = design(parts)
-    k1 = d.device("K1", Relay)
-    assert isinstance(k1, Relay)
+    k1 = d.device("K1", part)
+    assert isinstance(k1, part)
     typed: Any = k1  # a generated class declares its pins for ty; this test class does not
-    assert typed.coil["A1"].name == "A1"
+    assert typed.coil.A1.name == "A1"
 
 
 def test_a_part_without_mpn_or_not_a_device_class_raises(parts: Draft) -> None:
@@ -130,8 +136,8 @@ def test_interface_outside_a_unit_raises_the_engines_error(parts: Draft) -> None
 def test_a_function_by_attribute_and_a_pin_by_attribute_name_or_integer(parts: Draft) -> None:
     _, k1 = _relay(parts)
     assert isinstance(k1.coil, Fn)
-    assert k1.coil.A1 is k1.coil["A1"] or k1.coil["A1"] == k1.coil.A1
-    assert k1.no_1[13] == k1.no_1["13"] == k1["13"] == k1[13]
+    assert k1.coil.A1 is k1.coil.A1 or k1.coil.A1 == k1.coil.A1
+    assert k1.no_1[13] == k1.no_1[13] == k1[13] == k1[13]
     assert k1["A2"] == k1.A2  # a pin name, unique on the device
 
 
@@ -152,7 +158,7 @@ def test_a_miss_is_an_attribute_error_so_hasattr_and_a_default_read_it_as_absent
     with pytest.raises(AuthorError, match=r"co_2, coil, no_1"):
         _ = k1.nope
     with pytest.raises(AuthorError):
-        _ = k1.coil["A3"]  # `[ ]` keeps the plain error
+        _ = k1.coil.A3  # `[ ]` keeps the plain error
 
 
 def test_an_unknown_pin_raises_and_lists_the_pins(parts: Draft) -> None:
@@ -160,7 +166,7 @@ def test_an_unknown_pin_raises_and_lists_the_pins(parts: Draft) -> None:
     with pytest.raises(AuthorError, match=r"K1 has no pin '9'; pins: 13, 14, 21, 22, 24, A1, A2"):
         _ = k1[9]
     with pytest.raises(AuthorError, match=r"K1\.coil has no pin 'A3'; pins: A1, A2"):
-        _ = k1.coil["A3"]
+        _ = k1.coil.A3
     with pytest.raises(AuthorError, match=r"K1\.coil has no pin 'A3'; pins: A1, A2"):
         _ = k1.coil.A3
 

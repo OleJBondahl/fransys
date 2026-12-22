@@ -28,6 +28,6 @@ def presence_changes[K, R](
 
 
 def sort_changes(changes: list[Change]) -> list[Change]:
-    """`changes` by subject in natural order, then field."""
+    """`changes` in `change_key` order."""
     changes.sort(key=change_key)
     return changes

@@ -10,6 +10,7 @@ from .arrow_reserve import leg_pins
 from .band import lane_offset, lane_rows
 from .clearance import Own, fan_own, pin_points, room
 from .errors import CoreError
+from .flow_values import is_bundle
 from .outputs import Wire
 from .route_env import Drawn, Rise, hard_keeps, pin_point
 from .values import Box
@@ -52,7 +53,7 @@ class TrunkError(CoreError):
 def _check_poles(fan: Fan) -> None:
     """Every attachment of a bundle names a lane index with a lane line and a net; else raise."""
     room = min(fan.lanes, len(fan.nets))
-    for a in (*fan.drivers, *fan.legs):
+    for a in fan.attached:
         if fan.bundled and a.pole >= room:
             msg = (
                 f"bundle {fan.id}: {a.pin.sym} {a.pin.pin} is on pole {a.pole}, but the bundle "
@@ -77,7 +78,7 @@ def plain_drop(line: Line, a: Attach, xy: XY, lane: int) -> tuple[Wire, ...]:
 
 def _foreign_body(env: RouteEnv, fan: Fan, xy: XY, y: int) -> bool:
     """The drop from pin xy to y passes a foreign footprint or any body but at its own pin."""
-    cols = {a.column for a in (*fan.drivers, *fan.legs) if a.column}
+    cols = {a.column for a in fan.attached if a.column}
     own = fan_own(
         fan,
         ([c.sym for ln in col.lanes for c in ln.cells] for col in env.columns if col.id in cols),
@@ -100,7 +101,7 @@ def _placed_attachments(env: RouteEnv, line: Line, row: tuple[int, int]) -> list
     are skipped by design, never a finding.
     """
     out = []
-    for a in (*line.fan.drivers, *line.fan.legs):
+    for a in line.fan.attached:
         xy = pin_point(env, a.pin.sym, a.pin.pin)
         if xy is not None and line.trunk.x0 <= xy[0] <= line.trunk.x1 and row[0] <= xy[1] <= row[1]:
             out.append((a, xy))
@@ -171,7 +172,7 @@ def _leg_wires(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) 
 
 def _lone_lanes(trunk: Trunk, placed: Sequence[Held]) -> frozenset[int]:
     """Lanes with one tap on this row and no length while another lane is drawn: its drop joins nothing (BUNDLE-LANE-END)."""
-    if len(trunk.lane_ends) <= 1 or not any(e and e[0] != e[1] for e in trunk.lane_ends):
+    if not is_bundle(trunk.lanes) or not any(e and e[0] != e[1] for e in trunk.lane_ends):
         return frozenset()  # one tap on the page: a TRUNK_END copy stands where its drop ends
     taps = Counter(a.pole for a, _ in placed)
     return frozenset(j for j, e in enumerate(trunk.lane_ends) if taps[j] == 1 and e is not None and e[0] == e[1])

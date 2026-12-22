@@ -34,18 +34,20 @@ def test_spare_by_colour_number_and_all_the_rest(lib: Draft) -> None:
     d = design(lib)
     m1 = d.device("M1", "TEST-MOTOR-3P")
     w1 = d.cable("W1", FOUR)
-    w1.core(BN, m1.load["U"], m1.load["V"])
+    w1.core(BN, m1.load.U, m1.load.V)
     w1.spare(BU, 3)
     w1.spare()
     assert open_core_at(d) == {2: None, 3: None, 4: None}
 
 
-def test_spare_at_parks_one_core_on_a_pin(lib: Draft) -> None:
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize(("colour", "number"), [pytest.param(BK, 3, marks=pytest.mark.rule("AUTHOR-CABLE-CORES"), id="AUTHOR-CABLE-CORES"), (BN, 1)])
+def test_spare_at_parks_one_core_on_a_pin(lib: Draft, colour: str, number: int) -> None:
     d = design(lib)
     x1 = d.terminal_strip("X1", "TEST-TERM")
     w1 = d.cable("W1", THREE)
-    w1.spare(BK, at=x1[7])
-    assert open_core_at(d) == {3: x1[7].outer.id}
+    w1.spare(colour, at=x1[7])
+    assert open_core_at(d) == {number: x1[7].outer.id}
 
 
 def test_spare_at_takes_exactly_one_core(lib: Draft) -> None:
@@ -79,7 +81,7 @@ def test_wired_then_spare_and_marked_twice_raise(lib: Draft) -> None:
     d = design(lib)
     m1 = d.device("M1", "TEST-MOTOR-3P")
     w1 = d.cable("W1", THREE)
-    w1.core(BN, m1.load["U"], m1.load["V"])
+    w1.core(BN, m1.load.U, m1.load.V)
     with pytest.raises(AuthorError, match=r"core 1 is already wired or marked spare; free cores: .*core\(<number>"):
         w1.spare(BN)
     w1.spare(BU)
@@ -94,11 +96,8 @@ def test_series_marks_an_unlanded_gnye_core_spare(lib: Draft) -> None:
     assert 4 in open_core_at(d)
 
 
-def test_a_screen_core_lands_on_a_pe_port_and_a_conductor_core_does_not(lib: Draft) -> None:
-    # MUTATION: `core_on_pe_not_gnye` drops the `SH` exemption
+def test_a_screen_core_lands_on_a_pe_port(lib: Draft) -> None:
     d = design(lib)
     m1 = d.device("M1", "TEST-MOTOR-3P")
     w9 = _screened(d)
-    w9.core(SH, m1.load["U"], m1.load["PE"])
-    with pytest.raises(AuthorError, match="core 1 is BN: the PE core is GNYE"):
-        w9.core(BN, m1.load["V"], m1.load["PE"])
+    w9.core(SH, m1.load.U, m1.load.PE)

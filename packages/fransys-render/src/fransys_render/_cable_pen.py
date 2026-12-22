@@ -102,17 +102,13 @@ class Pen:
         value: str,
         *,
         middle: bool = False,
-        end: bool = False,
     ) -> str:
-        """One `<text>` of class `label` and `css` at `at` (x, top); centred on x if `middle`.
-
-        With `end` the text ends at x, so it reads leftward from a point.
-        """
+        """One `<text>` of class `label` and `css` at `at` (x, top); centred on x if `middle`."""
         return text_tag(
             value,
             Point(self.at(at[0]), self.at(at[1])),
             float(self.font_mm),
-            anchor="middle" if middle else "end" if end else "start",
+            anchor="middle" if middle else "start",
             font_family=font_family(self.library),
             at="top",
             font=self.library.font,

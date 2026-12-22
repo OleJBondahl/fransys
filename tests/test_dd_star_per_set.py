@@ -54,13 +54,13 @@ def _build_fresh(spec: tuple[tuple[str, int], ...], *, fill: int):
         for k in range(fill):
             tag += 1
             relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
-            blue(relay.fn("coil")["A1"], relay.fn("coil")["A2"])
+            blue(relay.fn("coil").A1, relay.fn("coil").A2)
             # layout-0112: an unwired contact is not drawn, and the relays must fill the page.
             if fill > 1:
-                blue(relay.fn("co_1")["11"], relay.fn("co_1")["14"])
-                blue(relay.fn("co_2")["21"], relay.fn("co_2")["24"])
+                blue(relay.fn("co_1")[11], relay.fn("co_1")[14])
+                blue(relay.fn("co_2")[21], relay.fn("co_2")[24])
             if k == 0:
-                blue(terminal.outer, relay.fn("coil")["A1"])
+                blue(terminal.outer, relay.fn("coil").A1)
     result = built(parts, d.draft(), layout_trigger_document(), unit_document(cab), fresh=True)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     seen: dict[str, int] = {}
@@ -187,7 +187,7 @@ def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:
     with d.group("PLC", "Controller"):
         k1, k2 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K1", "K2"))
         co, coil = k1.co_1, k1.coil
-        for a, b in ((co["11"], co["12"]), (co["12"], co["14"]), (co["14"], k2.coil["A1"]), (coil["A1"], coil["A2"]), (k2.coil["A2"], coil["A2"])):
+        for a, b in ((co[11], co[12]), (co[12], co[14]), (co[14], k2.coil.A1), (coil.A1, coil.A2), (k2.coil.A2, coil.A2)):
             fr.series(a, b, wire=(BU, 0.5))
     codes = [f.code for f in fr.build(d, unit_document(cab)).findings]
     assert {"CONNECTION_NOT_DRAWN", "INK_WITHOUT_CONDUCTOR", "OVERLAP"}.isdisjoint(codes)

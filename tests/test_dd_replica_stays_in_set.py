@@ -37,10 +37,10 @@ def _build(*, under_box: bool):
     terminal = scope.strip("X1", at=field).terminal("DEMO-TB-2.5", group=d.group("GA", "Group A"))
     k = scope.item("DEMO-CONN-2P", name="k", at=cab, group=d.group("GB", "Group B"))
     wire = d.wiring(colour="BU", cross_section="0.5")
-    wire(k.fn("x1")["1"], terminal.inner)
+    wire(k.fn("x1")[1], terminal.inner)
     frame = d.location("FRAME", "Frame")
     dev = d.item("DEMO-CONN-2P", name="dev", at=frame).fn("x1")
-    d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000, at=frame).core(1, dev["1"], terminal.function["external"])
+    d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000, at=frame).core(1, dev[1], terminal.function.external)
     return built(parts, d.draft(), layout_trigger_document(), cabinet_document(field), cabinet_document(cab), cabinet_document(frame))
 
 
@@ -77,4 +77,4 @@ def test_the_same_wire_across_top_level_locations_is_a_pair_of_off_stubs() -> No
     ends = _ends_of_the_wire(result.model)
     assert len(ends) == 2
     assert ends[0][0] != ends[1][0]  # one stub in each set
-    assert {marker.key for _, marker in ends} == {"marker-arrow-turned"}  # the stub kind, each naming the far pin
+    assert {marker.key for _, marker in ends} == {"reference-arrow-turned"}  # the stub kind, each naming the far pin

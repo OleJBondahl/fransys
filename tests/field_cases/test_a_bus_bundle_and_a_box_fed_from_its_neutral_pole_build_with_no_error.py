@@ -25,10 +25,10 @@ def _design() -> tuple[fr.Design, fr.Draft]:
         bus = d.ac_supply(
             "BUS",
             230,
-            load["2"],
-            load["4"],
-            load["6"],
-            n=load["8"],
+            load[2],
+            load[4],
+            load[6],
+            n=load[8],
             names=("1L1", "1L2", "1L3", "1N"),
         )
     with d.group("CTL", "Control supply"):

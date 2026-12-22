@@ -16,9 +16,9 @@ def _built(*, bridged: bool) -> fr.BuildResult:
     ends = (x[2], x[3], x[4]) if bridged else (x[1].outer, x[1].outer, x[1].inner)
     for far, pin in zip(ends, (h1[1], h2[1], h3[1]), strict=True):
         fr.series(far, pin, wire=(RD, 1.5))
-    fr.series(psu.output["P"], x[1].inner, wire=(RD, 1.5))
+    fr.series(psu.output.P, x[1].inner, wire=(RD, 1.5))
     for lamp in (h1, h2, h3):
-        fr.series(lamp[2], psu.output["M"], wire=(RD, 1.5))
+        fr.series(lamp[2], psu.output.M, wire=(RD, 1.5))
     return fr.build(d)
 
 

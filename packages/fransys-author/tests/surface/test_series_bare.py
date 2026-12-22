@@ -54,7 +54,7 @@ def _wires(d) -> set[frozenset[Any]]:
 
 
 def _pairs(a, b, names: list[tuple[str, str]]) -> set[frozenset[Any]]:
-    return {frozenset((a[x].id, b[y].id)) for x, y in names}
+    return {frozenset((getattr(a, x).id, getattr(b, y).id)) for x, y in names}
 
 
 def test_two_four_pin_connectors_pair_one_to_one_in_pin_order(lib: Draft) -> None:

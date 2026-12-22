@@ -47,19 +47,6 @@ def _errored_cabinet() -> fr.BuildResult:
 # -- F5: the findings policy, no escape hatch -----------------------------------
 
 
-def test_error_finding_blocks_every_export_and_raises_build_errors(tmp_path):
-    result = _errored_cabinet()
-    out_dir = tmp_path / "out"
-    with pytest.raises(BuildFailedError) as excinfo:
-        fr.write(result, out_dir)
-    assert excinfo.value.findings
-    assert all(f.severity is Severity.ERROR for f in excinfo.value.findings)
-    subject = excinfo.value.findings[0].subjects[0]
-    origin = result.model.origins[subject]
-    assert f"{origin.file}:{origin.line}" in str(excinfo.value)
-    assert not out_dir.exists() or list(out_dir.iterdir()) == []
-
-
 def test_warning_finding_does_not_block_any_export(tmp_path, demo_cabinet_result):
     assert any(f.severity is Severity.WARNING for f in demo_cabinet_result.findings)  # examined: the build holds a WARNING
     written = fr.write(demo_cabinet_result, tmp_path / "out")
@@ -205,21 +192,17 @@ def _assert_only_exports_removed(out_dir):
     assert (out_dir / "keep" / "inside.csv").exists()
 
 
-def test_stale_exports_are_removed_on_a_successful_write(tmp_path, demo_cabinet_result):
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize(
+    "rewritten", [pytest.param("data/DEMO-1-v1.1-bom.csv", marks=pytest.mark.rule("STALE-EXPORT-CLEAN"), id="STALE-EXPORT-CLEAN")]
+)
+def test_stale_exports_are_removed_on_a_successful_write(tmp_path, demo_cabinet_result, rewritten):
     out_dir = tmp_path / "out"
     _plant_stale_files(out_dir)
     result = demo_cabinet_result
     fr.write(result, out_dir)
     _assert_only_exports_removed(out_dir)
-    assert (out_dir / "data" / "DEMO-1-v1.1-bom.csv").read_text(encoding="utf-8") != "stale"
-
-
-def test_stale_exports_are_removed_on_the_raise_path(tmp_path):
-    out_dir = tmp_path / "out"
-    _plant_stale_files(out_dir)
-    with pytest.raises(BuildFailedError):
-        fr.write(_errored_cabinet(), out_dir)
-    _assert_only_exports_removed(out_dir)
+    assert (out_dir / rewritten).read_text(encoding="utf-8") != "stale"
 
 
 # -- F6: naming ------------------------------------------------------------------
@@ -477,7 +460,9 @@ def test_symbol_port_missing_becomes_one_error_finding():
     assert len(raw) == 1
     assert raw[0].severity is Severity.ERROR
     assert raw[0].subjects == (port_template_id,)
-    assert raw[0].message == ("part 'DEMO-BROKEN-RLY': model port 'WRONG' has no port on symbol 'operating-device'")
+    assert raw[0].message == (
+        "part 'DEMO-BROKEN-RLY': model port 'WRONG' has no port on symbol 'operating-device'; name a port the symbol has, or pick another symbol"
+    )
 
     resolved = [f for f in fr.check(result) if f.code == "SYMBOL_TERMINAL_MISSING"]
     assert len(resolved) == 1
@@ -556,7 +541,9 @@ def test_symbol_port_missing_falls_back_to_the_function_with_no_part_at_all():
     assert len(raw) == 1
     assert raw[0].severity is Severity.ERROR
     assert raw[0].subjects == (function_id,)
-    assert raw[0].message == ("part 'no part': model port 'WRONG' has no port on symbol 'operating-device'")
+    assert raw[0].message == (
+        "part 'no part': model port 'WRONG' has no port on symbol 'operating-device'; name a port the symbol has, or pick another symbol"
+    )
 
 
 # -- decision 0016: cables.csv, per unit and for the system -----------

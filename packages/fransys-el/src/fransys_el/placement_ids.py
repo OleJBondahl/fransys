@@ -7,7 +7,7 @@ A core id is the function's order text, then its Id text. A pin is a
 from collections import defaultdict
 from typing import TYPE_CHECKING, cast
 
-from electrical_symbols import GENERIC_BOX_KEY
+from electrical_symbols import is_generic_box
 from fransys_layout.core import PinRef
 from fransys_model.derive import (
     junction_at,
@@ -72,7 +72,7 @@ def symbol_of(kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[PickK
 
 def _check(model: Model, lead: PickKey, pick: Pick, text: str) -> None:
     """Every port of the lead and its members is named, and nothing else is."""
-    held = box_ports if pick.key == GENERIC_BOX_KEY else held_ports
+    held = box_ports if is_generic_box(pick.key) else held_ports
     own = {p for f in (lead, *pick.members) for p in held(model, f)}
     missing = own - set(pick.ports)
     if missing:

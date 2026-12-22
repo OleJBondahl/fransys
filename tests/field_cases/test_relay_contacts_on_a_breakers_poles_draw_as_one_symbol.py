@@ -34,7 +34,7 @@ def gang_design(*, apart: bool = False):
     fr.series(a, qa.element, wire=2.5)
     for k, co in enumerate((k1.co_1, k1.co_2, k1.co_3), 1):
         fr.series(qa.element.pole(k), co.make, m1.motor.pole(k), wire=2.5)
-    fr.earth(m1.motor["PE"], xa.run("PE", 1)[1])
+    fr.earth(m1.motor.PE, xa.run("PE", 1)[1])
     xb = d.terminal_strip("XB", "DEMO-TB-2.5")
     fr.series(xb[1], k1.co_4.make, d.device("H1", "DEMO-LAMP-24"), xb[2], wire=0.75)
     return d, cabinet
@@ -73,13 +73,11 @@ def test_the_three_contacts_are_one_three_pole_gang() -> None:
     assert len(gang.members) == _TOP - 1
 
 
-@pytest.mark.rule("ACTUATOR-PLACEMENT")
 def test_the_gang_draws_as_one_symbol_with_every_pole_marked() -> None:
     wanted = {f"{pole}{end}" for pole in range(1, _TOP) for end in "14"}
     assert sum(wanted <= marks for marks in _marked(_built().model)) == 1
 
 
-@pytest.mark.rule("ACTUATOR-PLACEMENT")
 def test_the_fourth_contact_draws_as_its_own_symbol_apart_from_the_gang() -> None:
     marks = _marked(_built().model)
     assert sum({"41", "44"} <= m for m in marks) == 1
@@ -90,7 +88,6 @@ def test_the_three_pole_build_shows_no_wire_meets_net() -> None:
     assert "WIRE_MEETS_NODE" not in {f.code for f in _built().findings}
 
 
-@pytest.mark.rule("ACTUATOR-PLACEMENT")
 def test_contacts_in_two_circuits_stay_two_symbols() -> None:
     """R2447 A1: no neighbour's poles join them, so they draw apart with references."""
     built = _built(apart=True)
@@ -98,3 +95,15 @@ def test_contacts_in_two_circuits_stay_two_symbols() -> None:
     marks = _marked(built.model)
     assert sum({"14", "24"} & m != set() for m in marks) == 2
     assert not any({"14", "24"} <= m for m in marks)
+
+
+def _gang_beside_circuit_and_apart() -> None:
+    test_the_gang_draws_as_one_symbol_with_every_pole_marked()
+    test_contacts_in_two_circuits_stay_two_symbols()
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize("case", [pytest.param(_gang_beside_circuit_and_apart, id="M1/actuator-placement")])
+def test_symbol_law(case) -> None:
+    """Class test of M1: contacts moved together draw as one symbol in one block, and apart as their own."""
+    case()

@@ -23,8 +23,8 @@ def _built() -> fr.BuildResult:
     with d.group("G", "Group"):
         k = d.device("K1", "DEMO-RLY-2CO-24")
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
-        fr.series(x1[1].inner, k.coil["A1"], wire=("WH", 0.75))
-        fr.series(x1[2].inner, k.coil["A2"], wire=("WH", 0.75))
+        fr.series(x1[1].inner, k.coil.A1, wire=("WH", 0.75))
+        fr.series(x1[2].inner, k.coil.A2, wire=("WH", 0.75))
     return fr.build(d, unit_document(cab))
 
 

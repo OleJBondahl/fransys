@@ -31,8 +31,8 @@ class _Supply(NamedTuple):
 def _supply_cab(u: Any) -> _Supply:
     t1 = u.device("T1", "DEMO-PSU-24", interface=("output",))
     lamp = u.device("H2", "DEMO-LAMP-24")
-    fr.series(lamp["1"], t1.output["+"], wire=("WH", 0.5))
-    fr.series(lamp["2"], t1.output["-"], wire=("WH", 0.5))
+    fr.series(lamp["1"], getattr(t1.output, "+"), wire=("WH", 0.5))
+    fr.series(lamp["2"], getattr(t1.output, "-"), wire=("WH", 0.5))
     return _Supply(t1)
 
 
@@ -41,8 +41,8 @@ def _design() -> fr.Design:
     def container(c: Any) -> _Open:
         io = c.add(_supply_cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
-        fr.series(lamp["1"], io.T1.output["+"], wire=("WH", 0.5))
-        fr.series(lamp["2"], io.T1.output["-"], wire=("WH", 0.5))
+        fr.series(lamp["1"], getattr(io.T1.output, "+"), wire=("WH", 0.5))
+        fr.series(lamp["2"], getattr(io.T1.output, "-"), wire=("WH", 0.5))
         return _Open()
 
     d = fr.design("demo_parts")
@@ -89,7 +89,7 @@ def test_a_boundary_port_wired_inside_and_out_draws_its_own_wires_as_alone_and_a
     codes = [f.code for f in fr.build(_design()).findings]
     assert "CONNECTION_NOT_DRAWN" not in codes
     assert codes.count("OVERLAP") <= 1  # looks class: KI-596
-    assert codes.count("WIRE_OVER_MARKER") <= 1  # looks class: KI-597
+    assert codes.count("WIRE_OVER_REFERENCE") <= 1  # looks class: KI-597
     assert not [f for f in fr.build(_design()).findings if f.severity.name == "ERROR"]
     pages = _svgs(_design(), "demo-container")
     (container,) = (p for p in pages if "-U1-T1:+" in p)

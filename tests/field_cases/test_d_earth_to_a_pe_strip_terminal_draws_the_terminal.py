@@ -28,8 +28,8 @@ def _cab(*, flagged: bool, run_name: str = "PE", wired: bool = True) -> Any:
         pe = x1.run(run_name, 2 if flagged else 1, bridged=flagged, rail=fr.PE if flagged else None)
         m1 = u.device("M1", "DEMO-MOTOR-4KW")
         if wired:
-            fr.series(m1.motor["PE"], pe[1].inner, wire=(GNYE, 2.5))
-        fr.earth(m1.motor["PE"])
+            fr.series(m1.motor.PE, pe[1].inner, wire=(GNYE, 2.5))
+        fr.earth(m1.motor.PE)
         return _Io(x1)
 
     return cab

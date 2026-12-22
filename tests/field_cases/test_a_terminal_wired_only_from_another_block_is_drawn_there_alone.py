@@ -28,7 +28,7 @@ def _unit(u: Any) -> _Io:
     with u.group("JB", "Junction box") as jb:
         x2 = u.terminal_strip("X2", None, 4, external=True, interface=True)
         for n in range(1, 5):
-            fr.series(x2[n].outer, a1.clamps[str(n)], wire=(BU, 0.5))
+            fr.series(x2[n].outer, a1.clamps[n], wire=(BU, 0.5))
     fr.layout.order(jb, string)
     return _Io(x2)
 

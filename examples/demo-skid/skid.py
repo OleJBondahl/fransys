@@ -38,7 +38,7 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
         q0 = d.device("Q1", "DEMO-MCB-3P")
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 3 * STARTERS)
         for pole in (1, 2, 3):
-            fr.series(x1[pole], q0.element[str(2 * pole - 1)], wire=POWER)
+            fr.series(x1[pole], q0.element[2 * pole - 1], wire=POWER)
     made = []
     breakers = [n for n in range(3, 4 + STARTERS) if n != VALVE_BREAKER][:STARTERS]
     first_overload = max(13, breakers[-1] + 1)  # the overloads follow the breakers at any size
@@ -56,8 +56,8 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
                 for pole in (1, 2, 3):  # the row jumpers: each terminal feeds the next row's
                     fr.series(x3[3 * s + pole - 3].inner, x3[3 * s + pole].inner, wire=POWER)
                     # a series from a strip leaves inner; the fuse is fed from the outer side
-                    fr.series(x3[3 * s + pole].outer, f.element[str(2 * pole - 1)], wire=POWER)
-            fr.earth(mo.motor["PE"])
+                    fr.series(x3[3 * s + pole].outer, f.element[2 * pole - 1], wire=POWER)
+            fr.earth(mo.motor.PE)
             fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
             fr.series(q.coil, rail, wire=CONTROL)
             made.append((q, ol))

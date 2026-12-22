@@ -4,7 +4,7 @@ from fransys_model.kernel import CodeInfo, Severity
 
 FINDING_CODES: tuple[CodeInfo, ...] = (
     CodeInfo(
-        code="MARKER_STOOD_BLOCKED",
+        code="REFERENCE_STOOD_BLOCKED",
         severity=Severity.INFO,
         stage="render",
         who="Fransys",

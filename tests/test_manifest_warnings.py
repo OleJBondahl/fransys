@@ -26,7 +26,7 @@ def _sibling(design, name, *, cable):
     relay = u.item("DEMO-RLY-2CO-24", name="k1", parent=board)
     if cable:
         u.cable("DEMO-CBL-4G1.5", name="w1c", parent=board)
-    u.link(relay.fn("coil")["A1"], relay.fn("coil")["A2"], kind="mount")  # the unit draws a page
+    u.link(relay.fn("coil").A1, relay.fn("coil").A2, kind="mount")  # the unit draws a page
     return u, relay
 
 
@@ -37,7 +37,7 @@ def system(tmp_path_factory):
     design = Design(parts)
     scope_a, relay_a = _sibling(design, "mw-a", cable=False)
     scope_b, _relay_b = _sibling(design, "mw-b", cable=True)
-    design.node("mw-net", relay_a.fn("coil")["A1"], potential="+99V")
+    design.node("mw-net", relay_a.fn("coil").A1, potential="+99V")
     covers = tmp_path_factory.mktemp("covers")
     docs = []
     for name, scope in (("a", scope_a), ("b", scope_b)):

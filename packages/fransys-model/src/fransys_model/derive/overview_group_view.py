@@ -15,6 +15,7 @@ lazy from fransys_model.vocab.core import Item, Unit
 
 from .designation import location_node_designation, printed_designation
 from .order import natural_key
+from .overview import far_item
 from .overview_conns import Conn, Through, split_through, unit_connections
 from .overview_groups import box_order_key, fold_box, fold_key
 from .overview_levels import level_box
@@ -171,7 +172,7 @@ class _Walk:
             if self.own or near not in self.terminals:
                 self._far_stub(key, ends[1 - at], conn, inside_a=at == 0)
             return
-        far = conn.b if at == 0 else conn.a
+        far = far_item(conn, (conn.a, conn.b)[at])
         inside_a = pair.a != far
         home = self.mine.get(self._box_of(pair.a if inside_a else pair.b))
         if home is None:

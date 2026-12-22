@@ -56,33 +56,33 @@ def test_unknown_marking_on_a_function_lists_its_markings(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match=r"A9.*A1.*A2"):
-        _ = k1.fn("coil")["A9"]
+        _ = k1.fn("coil").A9
 
 
 def test_a_known_marking_on_a_function_is_not_an_error(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
-    assert k1.fn("coil")["A1"].name == "A1"
+    assert k1.fn("coil").A1.name == "A1"
 
 
 def test_unknown_marking_on_an_item_lists_its_markings(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
     with pytest.raises(AuthorError, match="marked 'ZZ'"):
-        _ = k1["ZZ"]
+        _ = k1.ZZ
 
 
 def test_a_known_marking_on_an_item_is_not_an_error(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
-    assert k1["A1"].name == "A1"
+    assert k1.A1.name == "A1"
 
 
 def test_ambiguous_marking_on_an_item_names_the_fn_workaround(parts):
     d = Design(parts)
     a1 = d.item("TEST-CLASH", designation="A1")
-    with pytest.raises(AuthorError, match=r"item\.fn\(\"<function name>\"\)\['13'\]"):
-        _ = a1["13"]
+    with pytest.raises(AuthorError, match=r"item\.fn\(\"<function name>\"\)\[13\]"):
+        _ = a1[13]
 
 
 def test_unknown_function_name_lists_the_item_s_functions(parts):

@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from .drawn_netlist import PagePart
     from .drawn_references import References
 
-__all__ = ["Lanes", "join_lanes", "on_flag_edge"]
+__all__ = ["Lanes", "join_lanes", "on_flag_edge", "sole"]
 
 XY = tuple[int, int]
 type _Node = tuple[Id[Page], XY]
@@ -67,10 +67,15 @@ def _read(held: Mapping[object, set[str]], union: UnionFind[_Node], page: Id[Pag
     return [(end, held.get(union.find((page, end)), set())) for end in feet]
 
 
+def sole[T](values: Iterable[T]) -> T | None:
+    """The one value `values` all agree on; None for none or several."""
+    found = set(values)
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def _net(ports: set[str], nets: Mapping[str, str]) -> str | None:
     """The one net of `ports`: None for none (a bare foot) or two (a short, already found)."""
-    found = {nets[p] for p in ports}
-    return next(iter(found)) if len(found) == 1 else None
+    return sole(nets[p] for p in ports)
 
 
 def _order(page: Id[Page], feet: list[tuple[XY, set[str]]], nets: Mapping[str, str], through: Mapping[_Node, str]) -> dict[str, XY]:
@@ -117,12 +122,6 @@ def _chains(links: Mapping[object, set[object]]) -> dict[object, object]:
                 out[piece] = start
                 todo.extend(links[piece])
     return out
-
-
-def _one_net(read: list[str | None]) -> str | None:
-    """The one net a chain's drawn lanes read; None for none, a missing lane or two nets."""
-    found = set(read)
-    return next(iter(found)) if len(found) == 1 else None
 
 
 @dataclass(frozen=True)
@@ -176,7 +175,7 @@ class _Reader:
         for foot, (arrow, lanes) in found.items():
             arrows[chain[piece[foot]]].add(arrow)
             read[chain[piece[foot]]] += [None if k is None else _net(k[1], nets) for k in lanes if k is None or k[0] not in piece]
-        return {foot: net for foot in found if len(arrows[c := chain[piece[foot]]]) > 1 and (net := _one_net(read[c])) is not None}
+        return {foot: net for foot in found if len(arrows[c := chain[piece[foot]]]) > 1 and (net := sole(read[c])) is not None}
 
 
 def join_lanes(union: UnionFind[_Node], pages: Mapping[Id[Page], PagePart], refs: References, nets: Mapping[str, str]) -> Lanes:

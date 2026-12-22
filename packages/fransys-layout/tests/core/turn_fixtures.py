@@ -42,6 +42,7 @@ def turned(  # noqa: PLR0913, PLR0917 -- the R0 symbol's parts and the orient, a
     pins: Iterable[Pin],
     row_footprint: Box | None,
     orient: Orientation,
+    ink: Box | None = None,
 ) -> Turned:
     """One R0 view turned to orient."""
     return Turned(
@@ -50,7 +51,7 @@ def turned(  # noqa: PLR0913, PLR0917 -- the R0 symbol's parts and the orient, a
         turn_box(footprint, orient),
         tuple(turn_pin(p, orient) for p in pins),
         None if row_footprint is None else turn_box(row_footprint, orient),
-        turn_box(keepout, orient),
+        turn_box(ink or keepout, orient),
     )
 
 
@@ -61,10 +62,11 @@ def views_of(  # noqa: PLR0913, PLR0917 -- the R0 symbol's parts, as Sym holds t
     pins: Iterable[Pin] = (),
     orients: Iterable[Orientation] = ("R0",),
     row_footprint: Box | None = None,
+    ink: Box | None = None,
 ) -> Mapping[Orientation, Turned]:
-    """The views of a symbol given at R0, one per orientation in orients."""
+    """The views of a symbol given at R0, one per orientation in orients; `ink` is the keep-out without the designation (the keep-out when None)."""
     held = tuple(pins)
-    return frozendict({o: turned(body, keepout, footprint, held, row_footprint, o) for o in orients})
+    return frozendict({o: turned(body, keepout, footprint, held, row_footprint, o, ink) for o in orients})
 
 
 def marker_views(box: Box, orients: Iterable[Orientation] = ALL_EIGHT) -> Mapping[Orientation, Box]:
@@ -83,9 +85,9 @@ def plain_boxes(
 def refit(sym: Sym, **changes: Any) -> Sym:
     """`replace` with the views rebuilt from the R0 geometry, at the same orientations.
 
-    `body`, `keepout`, `footprint` and `row_footprint` are the R0 view's parts, not Sym fields.
+    `body`, `keepout`, `footprint`, `row_footprint` and `ink` are the R0 view's parts, not Sym fields.
     """
-    flat = {k: changes.pop(k) for k in ("body", "keepout", "footprint", "row_footprint") if k in changes}
+    flat = {k: changes.pop(k) for k in ("body", "keepout", "footprint", "row_footprint", "ink") if k in changes}
     new = replace(sym, **changes)
     views = views_of(
         flat.get("body", sym.body),
@@ -94,5 +96,6 @@ def refit(sym: Sym, **changes: Any) -> Sym:
         new.pins,
         tuple(sym.views),
         flat.get("row_footprint", sym.row_footprint),
+        flat.get("ink"),
     )
     return replace(new, views=views)

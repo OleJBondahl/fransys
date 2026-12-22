@@ -137,7 +137,7 @@ def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
     trunked, piece = {t.fan for t in env.trunks}, joined(env.ink)
     out = []
     for fan in env.fans.values():
-        net, ends = fan.nets[0], (*fan.drivers, *fan.legs)
+        net, ends = fan.nets[0], fan.attached
         pts = [pin_point(env, a.pin.sym, a.pin.pin) for a in ends]
         stubbed = net in env.referenced and len({piece.find(key(a.pin)) for a in ends}) == len(ends)  # no two ends joined by ink (layout-0634)
         if fan.bundled or fan.id in trunked or stubbed or net in linked:
@@ -161,7 +161,7 @@ def _links_here(env: RouteEnv) -> list[CrossLink]:
     ink = ink_parts(env)
     todo = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
     trunked = {t.fan for t in env.trunks}
-    drawn = [a for f in env.fans.values() if f.id in trunked for a in (*f.drivers, *f.legs) if a.pin.sym in env.placed]
+    drawn = [a for f in env.fans.values() if f.id in trunked for a in f.attached if a.pin.sym in env.placed]
     for link in (ln for ln in env.cross_links if not ln.tagged):
         parts: dict[str, list[Attach]] = {}
         for a in (a for a in link.ends if a.pin.sym in env.placed):

@@ -5,7 +5,6 @@ Fixed by API-WIRE (API-022 W2), a pin stands anywhere in a series; a hop across 
 from typing import Any, NamedTuple
 
 import fransys as fr
-from _expected_codes import expect_codes
 from fransys.colours import BK
 from fransys_reports import wires_csv
 
@@ -34,8 +33,8 @@ def test_a_pin_in_the_middle_builds_with_every_connection_drawn() -> None:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     f1, h1 = d.device("F1", "DEMO-MCB-C6"), d.device("H1", "DEMO-LAMP-24")
-    fr.series(x1[1].outer, f1.element["1"], h1["1"], wire=(BK, 1.5))
-    fr.series(f1.element["2"], h1["2"], wire=(BK, 1.5))
+    fr.series(x1[1].outer, f1.element[1], h1[1], wire=(BK, 1.5))
+    fr.series(f1.element[2], h1[2], wire=(BK, 1.5))
     fr.series(x1[2].outer, h1["2"], wire=(BK, 1.5))
     result = fr.build(d)
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
@@ -48,7 +47,6 @@ def test_a_series_across_two_child_units_builds_with_every_connection_drawn() ->
     fr.series(a.strip[1].outer, b.strip[1].outer, wire=(BK, 0.75))
     fr.series(a.strip[2].outer, b.strip[2].outer, wire=(BK, 0.75))
     result = fr.build(d)
-    expect_codes(result, "ITEM_WITHOUT_PART")
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
     outer = {(unit, n) for e in _ends(result) for k in e for unit, n in [(k[0], k[3])] if k[-1] == "external"}
     assert outer == {("U1", "1"), ("U2", "1"), ("U1", "2"), ("U2", "2")}

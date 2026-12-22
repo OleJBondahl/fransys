@@ -1,12 +1,12 @@
 """Field case: a unit strip wired inside to buttons and outside to a field strip, drawn by the core.
 The bug: today's engine drew the unit's terminals off their column and put a reference marker at every crossing.
-Closed: the stubs draw as marker-arrow-turned and the test asserts them (OC-REMEASURE, R1431)."""
+Closed: the stubs draw as reference-arrow-turned and the test asserts them (OC-REMEASURE, R1431)."""
 
 import fransys as fr
 from _drawn_pages import drawn_pages, markers_in
 from _unit_outline_case import TERMINALS, unit_outline_case_drafts
 
-_MARKER = "marker-arrow-turned"  # the library symbol a stub draws as (ELECTRICAL-MARKERS)
+_MARKER = "reference-arrow-turned"  # the library symbol a stub draws as (ELECTRICAL-MARKERS)
 
 
 def _terminals_off_column(result: fr.BuildResult) -> int:

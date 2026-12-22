@@ -80,7 +80,6 @@ def test_a_sizeless_run_grows_with_each_series_and_bridges_the_last_two() -> Non
         fr.series(breaker["2"], lamp["1"], wire=(BU, 0.5))
         fr.series(lamp["2"], zero_volt, wire=(BU, 0.5))
     built = fr.build(d)
-    assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
     assert _jumpers(built.model) == [("1", "2")]
     assert _groups(built.model) == {1: 1, 2: 1}
 
@@ -119,7 +118,6 @@ def test_a_run_as_a_wire_end_takes_the_next_terminal_each_time_and_a_core_the_ou
     fr.series(feed, spare["1"], wire=(BU, 0.5))  # no side holds two conductors
     d.unused(spare["2"])
     built = fr.build(d)
-    assert "FUNCTION_HALF_CONNECTED" not in {f.code for f in built.findings}
     model = built.model
     assert _landed(model, ConductorKind.WIRE) == [("1", "external"), ("1", "internal"), ("2", "internal")]
     assert _landed(model, ConductorKind.CORE) == [("2", "external")]
@@ -133,7 +131,7 @@ def test_every_bridged_terminal_of_a_rail_group_shows_its_bridge_in_the_terminal
     rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 4, bridged=True, rail=fr.L_PLUS)
     psu = d.device("T1", "DEMO-PSU-24")
     d.dc_supply("S", psu)
-    fr.series(psu.output["+"], rail[1].outer, wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "+"), rail[1].outer, wire=(BU, 0.5))
     model = fr.build(d).model
     bridged = {tables.terminals(model)[end].key[3] for c in tables.conductors(model).values() if c.kind is ConductorKind.BRIDGE for end in (c.a, c.b)}
     assert bridged == {"1", "2", "3", "4"}
@@ -145,7 +143,7 @@ def test_a_terminal_side_only_a_bridge_reaches_names_no_stub_far_end() -> None:
     """RAIL-FLAG (R885): a bridge is no wire, so its side takes no stub of the wire on the terminal's other side."""
     d, _strip, run = _io_run(bridged=True)
     psu = d.device("T1", "DEMO-PSU-24")
-    fr.series(psu.output["+"], run[1].outer, wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "+"), run[1].outer, wire=(BU, 0.5))
     model = fr.build(d).model
     sides = [
         end

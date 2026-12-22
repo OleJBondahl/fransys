@@ -5,7 +5,7 @@ line: it places these images, and stretches the lane `line` on y only, so its pe
 """
 
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from symdef import Weight, sheet_svg
 
@@ -30,10 +30,5 @@ def _piece(library: Library, name: BridgePiece) -> BridgePieceRow:
 
 
 def bridge_pieces(library: Library) -> frozendict[str, BridgePieceRow]:
-    """Each Bridge mark piece by `derive.BRIDGE_PIECE_KEYS`: the `line` and the `tick`. Pure."""
-    return frozendict(
-        {
-            BRIDGE_PIECE_KEYS["line"]: _piece(library, "line"),
-            BRIDGE_PIECE_KEYS["tick"]: _piece(library, "tick"),
-        }
-    )
+    """Each Bridge mark piece by `derive.BRIDGE_PIECE_KEYS`: `derive.BRIDGE_PIECES`, the one home of the names. Pure."""
+    return frozendict({key: _piece(library, cast("BridgePiece", piece)) for piece, key in BRIDGE_PIECE_KEYS.items()})

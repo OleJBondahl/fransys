@@ -76,10 +76,10 @@ def _dealt(path: tuple[Node, ...], elems: Mapping[str, Elem], hubs: Mapping[PinR
 
 
 def _reach(dealt: Sequence[set[str]], elems: Mapping[str, Elem], syms: Mapping[str, Sym]) -> list[tuple[int, int]]:
-    """Per lane, the body extent of the hubs it alone is dealt: a symbol two lanes are dealt (a pole box) stands once."""
+    """Per lane, the keep-out extent of the hubs it alone is dealt: a symbol two lanes are dealt (a pole box) stands once."""
     held = Counter(sym for lane in dealt for sym in {elems[e].sym for e in lane})
     return [
-        lane_extent(syms, tuple(Cell(elems[e].sym, "R0", elems[e].n_pin, elems[e].s_pin) for e in lane if held[elems[e].sym] == 1), body=True)
+        lane_extent(syms, tuple(Cell(elems[e].sym, "R0", elems[e].n_pin, elems[e].s_pin) for e in lane if held[elems[e].sym] == 1), keepout=True)
         for lane in dealt
     ]
 
@@ -147,24 +147,24 @@ def _clear(
     order: Sequence[int],
     clear: tuple[Sequence[tuple[int, int]], int, int],
 ) -> list[int]:
-    """Push lanes (`order` is by offset) right, by whole `grid` cells, until their own cells beside one hub clear, body to body, a `gap` apart (0469).
+    """Push lanes (`order` is by offset) right, by whole `grid` cells, until their own cells beside one hub clear, keep-out to keep-out (0469).
 
     A block (one pole box's lanes) moves as one, by the push its first lane's cells need: the symbol stands where that lane puts it.
-    Then until the hub a fan deals to a lane's end (`hub`, its body reach) clears the next lane's, in every lane's offset order (R1208).
+    Then a lane whose hub (a fan's end, its keep-out reach) overlaps the one before moves a `gap` from it; touching hubs stay (R1208, R5559).
     """
     at, (hub, gap, grid) = list(offsets), clear
     hubs, blocks = _kinds(_held(lanes, syms))
     for run in _runs(lanes, order, hubs).values():
         edge: int | None = None
         for moved, k, cells in _units(run, blocks):
-            left, right = lane_extent(syms, cells, body=True)
+            left, right = lane_extent(syms, cells, keepout=True)
             push = 0 if edge is None else grid_up(max(0, edge + gap - left - at[k]), grid)
             for m in moved:
                 at[m] += push
             edge = at[k] + right if edge is None else max(edge, at[k] + right)
     edge = None
     for k in (k for k in order if any(hub[k])):
-        at[k] += 0 if edge is None else grid_up(max(0, edge - hub[k][0] - at[k]), grid)
+        at[k] += 0 if edge is None or at[k] + hub[k][0] >= edge else grid_up(edge + gap - hub[k][0] - at[k], grid)
         edge = at[k] + hub[k][1] if edge is None else max(edge, at[k] + hub[k][1])
     return at
 

@@ -92,7 +92,7 @@ elecdef = "Fuse"
 
 [[term]]
 term = "Motor overload relay"
-elecdef = "Overload"
+elecdef = "OverloadRelay"
 
 [[term]]
 term = "Power supply"

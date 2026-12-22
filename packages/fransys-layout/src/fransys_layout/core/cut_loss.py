@@ -76,6 +76,16 @@ def _spent(
     }
 
 
+def _joined(grown: Iterable[tuple[Refused, bool]]) -> tuple[Refused, ...]:
+    """The groups with those of one net that share a pin made one, standing where the first stood: one reference joins a pin, not two."""
+    out: list[Refused] = []
+    for g, link in grown:
+        near = [o for o in out if o.net == g.net and not set(o.ends).isdisjoint(g.ends) and (link or set(o.ends) != set(g.ends))]
+        merged = replace(g, ends=tuple(dict.fromkeys(p for r in (*near, g) for p in r.ends)))
+        out = [merged if o is near[0] else o for o in out if o is near[0] or o not in near] if near else [*out, g]
+    return tuple(out)
+
+
 def whole(
     lost: Iterable[Refused],
     far_ends: Iterable[Pair],
@@ -99,7 +109,7 @@ def whole(
     fan_of = fan_pins(*fans)
     spent: dict[PinRef, str] = {}
     while True:  # a spent pin is no live partner: its lost pin's riders are named too, which can spend more; the set only grows
-        groups = tuple(_grown(r, held, ink, down | spent.keys()) for r in named)
+        groups = _joined((_grown(r, held, ink, down | spent.keys()), len(r.ends) > 1) for r in named)
         more = _spent(groups, withheld, (fan_of, ink), (far_ends, pairs))
         if more.keys() <= spent.keys():
             return groups, withheld | spent
@@ -135,7 +145,7 @@ def _end(
 
 def _poles(fan: Fan) -> dict[PinRef, int]:
     """The lane each pin of `fan` stands in (one lane when the fan is not a bundle)."""
-    return {a.pin: a.pole if fan.bundled else 0 for a in (*fan.drivers, *fan.legs)}
+    return {a.pin: a.pole if fan.bundled else 0 for a in fan.attached}
 
 
 def _dead(fan: Fan, arrows: Sequence[Ref], piece_of: Mapping[str, tuple[int, int]], down: AbstractSet[PinRef]) -> set[tuple[int, int]]:
@@ -145,7 +155,7 @@ def _dead(fan: Fan, arrows: Sequence[Ref], piece_of: Mapping[str, tuple[int, int
     """
     pole = _poles(fan)
     standing: Counter[tuple[tuple[int, int | None], int]] = Counter(
-        (piece_of[_key(a)], pole[a.pin]) for a in (*fan.drivers, *fan.legs) if a.pin not in down and _key(a) in piece_of
+        (piece_of[_key(a)], pole[a.pin]) for a in fan.attached if a.pin not in down and _key(a) in piece_of
     )
     ends = [(i, (e.page, e.row)) for i, r in enumerate(arrows) for e in r.ends[:2]]
     alive = {(i, pole.get(p, 0)) for i, r in enumerate(arrows) for e in r.ends[:2] for p in (e.pin, *e.also)}
@@ -175,11 +185,11 @@ def arrowed(plan: Iterable[Ref], fans: Iterable[Fan], pages: Sequence[PagePlan],
     out = list(plan)
     for f in fans:
         idx = [i for i, r in enumerate(out) if r.kind is RefKind.ARROW and r.net == f.id]
-        if not idx or not any(a.pin in down for a in (*f.drivers, *f.legs)):
+        if not idx or not any(a.pin in down for a in f.attached):
             continue
         pole = _poles(f)
         dead = _dead(f, [out[i] for i in idx], piece_of, down)
-        live = {(piece_of[_key(a)], pole[a.pin]): a.pin for a in (*f.drivers, *f.legs) if a.pin not in down and _key(a) in piece_of}
+        live = {(piece_of[_key(a)], pole[a.pin]): a.pin for a in f.attached if a.pin not in down and _key(a) in piece_of}
         for n, i in enumerate(idx):
             ends = [
                 replace(e, pin=keep[0], also=tuple(keep[1:]))

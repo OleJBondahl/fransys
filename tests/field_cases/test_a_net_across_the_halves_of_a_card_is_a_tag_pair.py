@@ -24,17 +24,17 @@ def _built(*, halves: bool) -> fr.BuildResult:
     with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
-        fr.series(box["P1" if halves else "P3"], k1.coil["A1"], wire=(BU, 0.5))
+        fr.series(box["P1" if halves else "P3"], k1.coil.A1, wire=(BU, 0.5))
         if not halves:  # two lone coils fill the N half
             coils = []
             for pin, tag in (("P1", "K3"), ("P2", "K4")):
                 coil = d.device(tag, "DEMO-RLY-2CO-24").coil
-                fr.series(box[pin], coil["A1"], wire=(BU, 0.5))
+                fr.series(box[pin], coil.A1, wire=(BU, 0.5))
                 coils.append(coil)
-            fr.series(coils[0]["A2"], coils[1]["A2"], wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
-            fr.series(coils[1]["A2"], k1.coil["A2"], wire=(BU, 0.5))
-        fr.series(box["P4"], k2.coil["A1"], wire=(BU, 0.5))
-        fr.series(k1.coil["A2"], k2.coil["A2"], wire=(BU, 0.5))
+            fr.series(coils[0].A2, coils[1].A2, wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
+            fr.series(coils[1].A2, k1.coil.A2, wire=(BU, 0.5))
+        fr.series(box["P4"], k2.coil.A1, wire=(BU, 0.5))
+        fr.series(k1.coil.A2, k2.coil.A2, wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -43,7 +43,7 @@ def _wires(result: fr.BuildResult) -> list[Any]:
 
 
 def _markers(result: fr.BuildResult) -> list[Any]:
-    return [s for drawing in result.drawings.values() for s in drawing.symbols if s.key.startswith("marker")]
+    return [s for drawing in result.drawings.values() for s in drawing.symbols if s.key.startswith(("reference-arrow", "reference-box"))]
 
 
 @pytest.mark.rule("REFERENCE-PAIR")
@@ -84,7 +84,7 @@ def test_a_net_with_a_terminal_across_the_halves_is_never_a_tag_pair() -> None:
     """TERMINAL-COPIES: a terminal copies per page, never a reference."""
     result = _with_terminal()
     assert _wires(result)
-    assert not [s for s in _markers(result) if s.key.startswith("marker")]
+    assert not [s for s in _markers(result) if s.key.startswith(("reference-arrow", "reference-box"))]
     assert not [f for f in result.findings if f.code == "TAG_ACROSS_BODY"]
 
 
@@ -99,10 +99,10 @@ def _overfull_and_crossed() -> fr.BuildResult:
     with d.group("B", "Relays"):
         coils = [d.device(f"K{i}", "DEMO-RLY-2CO-24").coil for i in range(1, 41)]
         for pin, coil in zip(pins, coils, strict=True):
-            fr.series(box[pin], coil["A1"], wire=(BU, 0.5))
-        fr.series(coils[0]["A2"], coils[-1]["A2"], wire=(BU, 0.5))
+            fr.series(box[pin], coil.A1, wire=(BU, 0.5))
+        fr.series(coils[0].A2, coils[-1].A2, wire=(BU, 0.5))
         for left, right in pairwise(coils[1:-1]):
-            fr.series(left["A2"], right["A2"], wire=(BU, 0.5))
+            fr.series(left.A2, right.A2, wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -115,7 +115,7 @@ def test_a_box_both_overfull_and_crossed_gets_both_findings() -> None:
 
 def test_a_box_both_overfull_and_crossed_leaves_no_marker_unplaced() -> None:
     """The lost link's tag pair is planned by the cut, so the first row has room for the tags above its pins (layout-0508)."""
-    assert not [f for f in _overfull_and_crossed().findings if f.code == "MARKER_UNPLACED"]
+    assert not [f for f in _overfull_and_crossed().findings if f.code == "REFERENCE_UNPLACED"]
 
 
 def test_a_net_across_a_full_width_card_is_drawn_whole() -> None:

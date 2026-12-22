@@ -36,8 +36,8 @@ def _unit(u: fr.Design) -> _Io:
     feed = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2, interface=True)
     with u.group("R", "Relay"):
         coil = u.device("K1", "DEMO-RLY-2CO-24").coil
-        fr.series(feed[1].inner, coil["A1"], wire=("WH", 0.75))
-        fr.series(feed[2].inner, coil["A2"], wire=("BU", 0.75))
+        fr.series(feed[1].inner, coil.A1, wire=("WH", 0.75))
+        fr.series(feed[2].inner, coil.A2, wire=("BU", 0.75))
     return _Io(feed)
 
 
@@ -202,7 +202,7 @@ def test_a_boundary_terminal_wired_in_and_out_leaves_no_conductor_unaccounted() 
     fld, grp = d.location("FLD", "Field"), d.group("FLD", "Field wiring")
     wire_field_to_motor(d, field, fld=fld, grp=grp, motor_tag="M1")
     switch = d.item("DEMO-SWITCH-2P", designation="K1", at=fld, group=grp)
-    wire_field_to_switch(d, field[1], switch.fn("x1")["1"], cable_tag="WM1S")
+    wire_field_to_switch(d, field[1], switch.fn("x1")[1], cable_tag="WM1S")
     result = fr.build(parts, d.draft(), system_document(), unit_document(cabinet))
     assert _accounted(result)
 

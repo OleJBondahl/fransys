@@ -22,8 +22,8 @@ def _box(u: fr.Design) -> _Io:
     lamp = u.device("P1", "DEMO-LAMP-24")
     strip = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True)
     sig, back = strip.run("SIG", 1), strip.run("BACK", 1)
-    fr.series(sig[1].inner, lamp.lamp["1"], wire=("WH", 0.75))
-    fr.series(back[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(sig[1].inner, lamp.lamp[1], wire=("WH", 0.75))
+    fr.series(back[1].inner, lamp.lamp[2], wire=("BK", 0.75))
     return _Io(sig[1], back[1])
 
 
@@ -33,8 +33,8 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     s1 = d.location("S1", "Sub", within="R")
     io = d.add(_box, "U1", location=s1)
     lamp = d.device("H1", "DEMO-LAMP-24", location=s1)
-    fr.series(io.out.outer, lamp.lamp["1"], wire=("WH", 0.75))
-    fr.series(io.back.outer, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(io.out.outer, lamp.lamp[1], wire=("WH", 0.75))
+    fr.series(io.back.outer, lamp.lamp[2], wire=("BK", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     return fr.build(d, fr.document(preset, room, cover=tmp_path / "r.md"), fr.document(preset, "demo-sub-box", cover=tmp_path / "r.md"))

@@ -19,7 +19,7 @@ from electrical_symbols import power_symbol_key
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED_DEFECTS = tomllib.loads((ROOT / "tests/ratchets.toml").read_text())["corpus_seed_defects"]
-DOT_MARKER_KEYS = {"junction-dot", "reference-marker", "marker-arrow-turned"}
+DOT_MARKER_KEYS = {"junction-dot", "reference-marker", "reference-arrow-turned"}
 POWER_KEYS = {power_symbol_key(kind) for kind in ("supply", "ground", "pe")}
 
 # Per case: the drawn symbols no core symbol or anchor stands behind. Only falls; the test asserts
@@ -50,11 +50,11 @@ POWER_KEYS = {power_symbol_key(kind) for kind in ("supply", "ground", "pe")}
 # a T that gets a dot: skid 18 -> 21, distribution_board 29 -> 44, mcc 131 -> 160 (dots only; the
 # reference markers moved, none added).
 # XF-UNIT-SCOPE (R514): machine_panel 246 -> 309, panel_di16p 244 -> 307, remote_io 82 -> 118, mcc
-# 160 -> 170. The rise comes from UNIT-SCOPE's stub marker-arrows, a hanging kind (H1); a stub per
+# 160 -> 170. The rise comes from UNIT-SCOPE's stub reference-arrows, a hanging kind (H1); a stub per
 # line (R467). Covered by: PIN-HANGINGS - layout anchors (R496 bar, R514).
 # MF-WO2: a pin drawn to its far end carries no stub: machine_panel 309 -> 222, panel_di16p
 # 307 -> 219, remote_io 118 -> 85, mcc 170 -> 140.
-# PE-COPY-INLINE (R793): mcc 136 -> 144, the eight PE copies' home stubs (marker-arrow, reference-marker, dot). Covered by: PIN-HANGINGS (R514), R793.
+# PE-COPY-INLINE (R793): mcc 136 -> 144, the eight PE copies' stubs (reference-arrow, reference-marker, dot). Covered by: PIN-HANGINGS (R514), R793.
 # KI-178 (R706): machine_panel 183 -> 188, panel_di16p 180 -> 190 after the P4C union (R720, R721); Covered by: PIN-HANGINGS
 # R825/R829: machine_panel 188 -> 193, panel_di16p 190 -> 195: one drawn reference-marker per mixed-pin stub (R804),
 # gone since RAIL-FLAG (R885): a bridge draws no stub; tests/test_rule_marker_free_side.py pins the count at 0 (precedent P4C e69d8b583).

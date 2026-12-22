@@ -36,7 +36,7 @@ def stand_pins(
     A one-sided pin has none (None): its marker stands on a leg (ONE-SIDED-PIN).
     """
     pairs, fans, stubbed = wired
-    fan_pins = {a.pin for f in fans for a in (*f.drivers, *f.legs)}
+    fan_pins = {a.pin for f in fans for a in f.attached}
     paired = {a for a, _ in pairs}
     used = paired | fan_pins
     mixed = (paired & {a for a, b in far_ends if (a, b) not in pairs}) | (fan_pins & set(stubbed))
@@ -80,6 +80,6 @@ def column_joins(flow: FlowGraph) -> list[frozenset[PinRef]]:
 
 def cut_splits(stands: Mapping[PinRef, Mapping[Orientation, PinRef | None]], cut: CutResult) -> dict[PinRef, bool]:
     """Each mixed pin with no free side, off every fan: true where its wire turns one grid out (it is in a join) (REF-AT-SPLIT)."""
-    fanned = {a.pin for f in cut.flow.fans for a in (*f.drivers, *f.legs)}
+    fanned = {a.pin for f in cut.flow.fans for a in f.attached}
     turned = set().union(*column_joins(cut.flow))
     return {pin: pin in turned for pin, at in stands.items() if pin not in fanned and not any(at.values())}

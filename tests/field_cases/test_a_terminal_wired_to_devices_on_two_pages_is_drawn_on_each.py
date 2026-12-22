@@ -26,7 +26,7 @@ def _star_end(feed: Any, i: int, relays: list[Any]) -> Any:
         return feed[1]
     if i >= len(relays) - 2:
         return feed[1].outer
-    return feed[3] if i == 2 else relays[i - 1].coil["A1"]  # K3 takes X1:3; the rest chain A1 to A1 (device pins have no limit)
+    return feed[3] if i == 2 else relays[i - 1].coil.A1  # K3 takes X1:3; the rest chain A1 to A1 (device pins have no limit)
 
 
 def _bank(*, chained: bool, count: int = _COUNT):
@@ -38,19 +38,19 @@ def _bank(*, chained: bool, count: int = _COUNT):
         ends = {}  # chained: a terminal point takes one conductor (R1266), so each terminal's relays chain coil to coil
         for i, relay in enumerate(relays):
             terminal = ends.get(i % 4, feed[1 + i % 4].inner) if chained else _star_end(feed, i, relays)
-            fr.series(terminal, relay.coil["A1"], wire=("WH", 0.75))
-            ends[i % 4] = relay.coil["A1"]
+            fr.series(terminal, relay.coil.A1, wire=("WH", 0.75))
+            ends[i % 4] = relay.coil.A1
         if not chained:  # the last inner relay also chains A1 to A1, so it stands with the chained ones on the second page
-            fr.series(relays[-3].coil["A1"], relays[-2].coil["A1"], wire=("WH", 0.75))
-            fr.series(feed[2], relays[2].coil["A2"], wire=("WH", 0.75))
-            fr.series(feed[2].outer, relays[-1].coil["A2"], wire=("WH", 0.75))
+            fr.series(relays[-3].coil.A1, relays[-2].coil.A1, wire=("WH", 0.75))
+            fr.series(feed[2], relays[2].coil.A2, wire=("WH", 0.75))
+            fr.series(feed[2].outer, relays[-1].coil.A2, wire=("WH", 0.75))
             others = (*relays[:2], *relays[3:-1])
             zero = u.terminal_strip("X2", "DEMO-TB-2.5", len(others)).run("0V", len(others), bridged=True)
             for n, r in enumerate(others, 1):
-                fr.series(r.coil["A2"], zero[n].inner, wire=("BU", 0.75))
+                fr.series(r.coil.A2, zero[n].inner, wire=("BU", 0.75))
         if chained:
             for a, b in itertools.pairwise(relays):
-                fr.series(a.coil["A2"], b.coil["A2"], wire=("BU", 0.75))
+                fr.series(a.coil.A2, b.coil.A2, wire=("BU", 0.75))
         return _Io(feed)
 
     return bank
@@ -87,7 +87,7 @@ def test_an_arrow_pair_with_an_end_that_stands_nowhere_leaves_no_lane_dangling(s
     d = fr.design("demo_parts")
     d.add(_bank(chained=False), "U1")
     with salted(salt):
-        found = [f.code for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code in {"DANGLING_WIRE_END", "MARKER_UNPLACED"}]
+        found = [f.code for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code in {"DANGLING_WIRE_END", "REFERENCE_UNPLACED"}]
     assert found == []
 
 

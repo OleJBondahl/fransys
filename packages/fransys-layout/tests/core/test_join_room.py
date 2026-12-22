@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from options_fixtures import core_options
+from turn_fixtures import refit
 
 from fransys_layout.core import Facts, PlacementProblem
 from fransys_layout.core.pack import cell_node
@@ -11,7 +14,7 @@ from fransys_layout.core.place_room import _join_wires, step_rooms
 from fransys_layout.core.place_x import place_x
 
 from .conftest import MARKERS
-from .flow_builders import AREA, elem, net
+from .flow_builders import AREA, elem, net, poles
 from .test_place_x import env_of
 
 G = 8
@@ -57,3 +60,16 @@ def test_a_join_whose_step_holds_jogs_keeps_its_wires_whatever_its_row() -> None
     env, _, pc, y = _fold(2 * G)
     assert list(_join_wires(env, pc, y, set())) == []
     assert list(_join_wires(env, pc, y, {(pc.id, 0, 0)})) != []
+
+
+def test_a_lane_beside_a_jog_gets_its_room_over_a_wide_cell() -> None:
+    """R5559: lane 1 jogs A.s0 to B.n0 over lane 0's B, whose top pin stands 8 below its top edge; B's step takes the jog's room plus that rise."""
+    low = poles("B", 2)
+    low = refit(low, pins=tuple(replace(p, dy=p.dy + 8 * (p.id == "n0")) for p in low.pins))
+    syms = (poles("A", 2), low, elem("W", 88))
+    env = env_of(PlacementProblem(AREA, syms, (net("a", "A.s0", "B.n0"), net("b", "A.s1", "W.n")), facts=Facts(far_ends=())), OPTIONS)
+    x, _ = place_x(env)
+    pc = env.pcs[env.flow.columns[0].id]
+    env = replace(env, pcs={**env.pcs, pc.id: replace(pc, offsets=(pc.offsets[0], pc.offsets[1] - 16))})
+    rooms = step_rooms(env, x)
+    assert rooms[pc.id, 0, 0] == rooms[pc.id, 1, 0] + 8

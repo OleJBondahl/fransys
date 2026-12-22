@@ -228,6 +228,16 @@ def test_a_met_straight_wire_with_no_way_hands_its_pins_to_the_reference_loop() 
     assert out.lost == (Refused("n", (PinRef("A", "p"), PinRef("C", "p"))),)
 
 
+def test_a_stuck_wire_meeting_only_a_handed_wire_is_not_warned() -> None:
+    """ROUTE-LOOP-FINAL: the handed wire leaves the page, so the wire that met only it stays as drawn with no WIRE_MEETS_NODE."""
+    env, grid, _ = _trunk_of_three(wall=True)
+    handed, other = Wire("n", 1, ((200, 100), (400, 100)), "straight"), Wire("m", 1, ((260, 100), (300, 100)), "straight")
+    out = guard(env, grid, Drawn(wires=(handed, other)))
+    assert out.wires == (other,)
+    assert out.lost == (Refused("n", (PinRef("A", "p"), PinRef("C", "p"))),)
+    assert out.findings == ()
+
+
 def test_two_lanes_of_one_fan_that_overlap_are_not_let_through() -> None:
     """KI-919: the guard sees a meeting between two nets of one lane fan; both stood as drawn while the fan's nets were skipped."""
     from fransys_layout.core.flow_values import Attach, Fan

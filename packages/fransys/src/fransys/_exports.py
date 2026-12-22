@@ -153,8 +153,8 @@ def _compile_pdf(drawn: _Drawn, document_id: Id[Any], settings: Settings) -> byt
 def _resolve_unit(model: Model, unit: object) -> tuple[Id[ModelUnit] | None, bool]:
     """`unit=` (`None` or a release name) as `(unit id or None, design)`: the one home of the design rule.
 
-    `design` is true for the release name of a unit placed several times: its set is the unit alone
-    (`unit_placed_once`). `unit_design_of` is the one home of name matching; its message is used verbatim.
+    `design` is true for the release name of a unit placed several times: its set is the unit alone (`unit_placed_once`).
+    `unit_design_of` is the one home of name matching, its message used verbatim; any other `unit` raises `FransysError`.
     """
     unit = engine_subject(unit)
     if unit is None:

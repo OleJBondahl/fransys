@@ -40,10 +40,10 @@ def _fan_out() -> fr.BuildResult:
     cabinet = d.location("CAB", "Cabinet")
     with d.group("G", "Group"):
         relays = [d.device(f"K{n}", "DEMO-RLY-2CO-24") for n in range(1, 40)]
-    coils = [relay.coil["A2"] for relay in relays]
+    coils = [relay.coil.A2 for relay in relays]
     returns = d.terminal_strip("X1", "DEMO-TB-2.5", 39)
     for n, relay in enumerate(relays, start=1):  # each A1 on its own return terminal
-        fr.series(relay.coil["A1"], returns[n].outer, wire=(BU, 0.5))
+        fr.series(relay.coil.A1, returns[n].outer, wire=(BU, 0.5))
     for a, b in pairwise(coils):  # a parallel chain, pin to pin: each A2 takes at most two conductors (R4280)
         fr.series(a, b, wire=(BU, 0.5))
     return fr.build(d, cabinet_document(cabinet))

@@ -22,15 +22,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="CONDUCTOR_ON_UNINSTALLED",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause="A conductor lands on an item that is not marked installed.",
-        fix=('Mark the item installed, or remove the conductor that lands on it. Write: d.device("Q9", "DEMO-MCB-3P")'),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="PE_CORE_WITHOUT_SERIES",
         severity=Severity.ERROR,
         stage="validators",
@@ -39,8 +30,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         fix=(
             "Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, "
             "and run the cable's series to the device so the core lands on its PE pin. "
-            'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); '
-            'fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)'
+            'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor.PE, pe[1]); '
+            "fr.earth(m1.motor.PE, pe[1]); fr.series(x1[1:4], w1, m1.motor)"
         ),
         page="findings-validators",
     ),
@@ -130,15 +121,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "or two devices of one controller carry signal names that are one CDP name; CDP keeps letters, digits and underscores."
         ),
         fix='Rename one so the names differ in letters or digits. Write: K1.coil.plc(fr.DO, "pump-run")',
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="FUNCTION_HALF_CONNECTED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("A two-port coil, load, contact, switch, protection or actuator is connected at one port and open at the other."),
-        fix="Wire both ports of the function. Write: fr.series(a, b)",
         page="findings-validators",
     ),
     CodeInfo(

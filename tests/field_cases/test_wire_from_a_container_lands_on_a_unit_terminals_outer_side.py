@@ -5,6 +5,7 @@ Fixed by the amendment of author-0023: an explicit boundary terminal of a nested
 from typing import Any, NamedTuple
 
 import fransys as fr
+import pytest
 from fransys.colours import BK
 
 _TB, _PE = "DEMO-TB-2.5", "DEMO-TB-PE-2.5"
@@ -43,13 +44,15 @@ def _unit_alone() -> fr.BuildResult:
     return fr.build(d)
 
 
-def test_wire_from_a_container_lands_on_the_outer_side() -> None:
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize("number", [pytest.param(1, marks=pytest.mark.rule("AUTHOR-PIN-SIDE"), id="AUTHOR-PIN-SIDE"), 3])
+def test_wire_from_a_container_lands_on_the_outer_side(number: int) -> None:
     d = fr.design("demo_parts", location="C1")
-    s = d.add(_make_unit(unused=(2, 3), pe_unused=True), "U1")
-    fr.series(s.x1[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    s = d.add(_make_unit(unused=tuple({1, 2, 3} - {number}), pe_unused=True), "U1")
+    fr.series(s.x1[number].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
     result = fr.build(d)
-    assert _sides(result, "1") == ["external"]
-    assert _sides(_unit_alone(), "1") == []
+    assert _sides(result, str(number)) == ["external"]
+    assert _sides(_unit_alone(), str(number)) == []
 
 
 def test_a_later_series_skips_the_terminal_wired_from_the_container() -> None:

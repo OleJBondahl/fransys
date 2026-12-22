@@ -46,14 +46,14 @@ def _station(*, second_strip=False):
     k1 = d.item("DEMO-SWITCH-2P", designation="K1", group=field, external=True, at=ext)
     d.cable("DEMO-CBL-4G1.5", designation="W1").core(1, t1.outer, t0.outer)
     w11 = d.cable("DEMO-CBL-4G1.5", designation="W11")
-    w11.core(1, t11.outer, m1["U"])
+    w11.core(1, t11.outer, m1.U)
     if second_strip:
         t12 = x1.terminal("DEMO-TB-2.5", group=grp)
         u.boundary(t12)
-        w11.core(2, t12.outer, m1["V"])
-    d.cable("DEMO-CBL-4G1.5", designation="W21").core(1, t21.outer, m2["U"])
+        w11.core(2, t12.outer, m1.V)
+    d.cable("DEMO-CBL-4G1.5", designation="W21").core(1, t21.outer, m2.U)
     w3 = d.cable("DEMO-CBL-4G1.5", designation="W3")
-    w3.core(1, k1.fn("x1")["1"], c1["1"])
+    w3.core(1, k1.fn("x1")[1], c1[1])
     subjects = ("demo-pump-cabinet", ext) if second_strip else ()
     documents = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, subject, cover=_COVER) for subject in subjects]
     return fr.build(parts, *printed(d.draft()), *documents).model

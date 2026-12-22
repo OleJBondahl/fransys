@@ -190,7 +190,7 @@ def draw_set(w: Written) -> dict[Id[Page], Drawing]:
     texts = _in_place_order(_labels(w, keys))
     rows = _rows(w, keys)
     frames: dict[Id[Page], tuple[DrawnOutline, ...]] = {}
-    for page, outline in drawn_outlines(layout, pages, frame_titles(model, kit), w.library):
+    for page, outline in drawn_outlines(layout, pages, frame_titles(model, kit)):
         frames[page] = (*frames.get(page, ()), outline)
     drawn = _in_place_order((*_wires(wires, model, pages, w.owner.number), *power_leads(model, powers, layout.annotations.anchored)))
     return {

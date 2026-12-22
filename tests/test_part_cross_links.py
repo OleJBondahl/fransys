@@ -100,9 +100,9 @@ def test_a_cross_link_joins_the_two_functions_ports_into_one_net(tmp_path):
     d = Design(library)
     item = d.item("X-1", name="d1")
     model = freeze(merge(library, d.draft()))
-    net = net_of(model, item["2"].id)
+    net = net_of(model, item[2].id)
     assert net is not None
-    assert {item["2"].id, item["3.1"].id} <= set(net.ports)
-    assert item["4"].id not in net.ports
+    assert {item[2].id, getattr(item, "3.1").id} <= set(net.ports)
+    assert item[4].id not in net.ports
     (link,) = (r for r in model.tables["internal_link"].values() if isinstance(r, InternalLink))
     assert link_role(model, link.id).joins_net

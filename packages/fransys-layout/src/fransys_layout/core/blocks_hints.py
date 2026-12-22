@@ -36,12 +36,13 @@ def apply_hints(blocks: Sequence[Block], hints: Hints, env: Env) -> list[Block]:
 
 
 def together_sets(problem: PlacementProblem, options: Options) -> tuple[tuple[str, frozenset[str]], ...]:
-    """The symbol sets the cut keeps in one row: each `keep_together` group, then the unit frames (LAYOUT-KEEP-TOGETHER, K1-BOX-SPLIT-ROW).
+    """The symbol sets the cut keeps in one row: the unit frames (K1-BOX-SPLIT-ROW)."""
+    return problem.hints.frames if options.outline else ()
 
-    A symbol in a kept group takes the group, so a frame the group sits in is not kept across it.
-    """
-    groups = tuple((g, frozenset(s.id for s in problem.symbols if s.group == g)) for g in problem.hints.keep_together)
-    return (*groups, *(problem.hints.frames if options.outline else ()))
+
+def kept_groups(problem: PlacementProblem) -> tuple[tuple[str, frozenset[str]], ...]:
+    """The symbol sets the cut keeps on one page: each `keep_together` group (KEEP-TOGETHER-PAGE)."""
+    return tuple((g, frozenset(s.id for s in problem.symbols if s.group == g)) for g in problem.hints.keep_together)
 
 
 def order_pairs(blocks: Sequence[Block], pairs: Sequence[Pair], names: Names) -> list[Block]:

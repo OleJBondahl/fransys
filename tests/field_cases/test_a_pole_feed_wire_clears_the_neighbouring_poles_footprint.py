@@ -19,13 +19,13 @@ def _build() -> fr.BuildResult:
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3, pe="DEMO-TB-PE-2.5")
         f, q = d.device("F21", "DEMO-MCB-2P"), d.device("Q21", "DEMO-CTR-3P-NC")
         pairs = [
-            (x0[1].inner, f.main["1"]),
+            (x0[1].inner, f.main[1]),
             (x0[2].inner, xa[1].inner),
-            (xa[1].inner, f.main["3"]),
-            (f.main["2"], q.main["1"]),
-            (f.main["4"], q.main["3"]),
-            (x0[3].inner, q.main["5"]),
-            *((q.main[str(2 * n)], x1[n].inner) for n in (1, 2, 3)),
+            (xa[1].inner, f.main[3]),
+            (f.main[2], q.main[1]),
+            (f.main[4], q.main[3]),
+            (x0[3].inner, q.main[5]),
+            *((q.main[2 * n], x1[n].inner) for n in (1, 2, 3)),
         ]
         for a, b in pairs:
             fr.series(a, b, wire=_BK)

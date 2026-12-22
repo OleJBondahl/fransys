@@ -93,7 +93,6 @@ def sym(sym_id: str, *, keepout: Box | None = None) -> Sym:
     return Sym(
         id=sym_id,
         group=None,
-        unit="",
         labels={"": Size(16, 8)},
         pins=(),
         nodes=(),

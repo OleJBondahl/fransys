@@ -1,5 +1,5 @@
 # kit's project facts for this repo (kit 0.3.1, KP5: the pin is exact; the ci setup installs this version).
-kit = "0.7.1"
+kit = "0.7.2"
 state_dir = ".fransys"
 gate = "just ci-cloud-log {log}"
 

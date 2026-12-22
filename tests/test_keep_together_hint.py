@@ -14,8 +14,8 @@ from fransys.colours import BU
 def _circuit(d: Any, n: int) -> None:
     """A supply, a contact and a lamp, wired in the group open at the call."""
     k, h, g = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"G{n}", "DEMO-PSU-24")
-    fr.series(g.output["+"], k.co_1["11"], h.lamp[1], wire=(BU, 0.5))
-    fr.series(h.lamp[2], g.output["-"], wire=(BU, 0.5))
+    fr.series(getattr(g.output, "+"), k.co_1[11], h.lamp[1], wire=(BU, 0.5))
+    fr.series(h.lamp[2], getattr(g.output, "-"), wire=(BU, 0.5))
 
 
 def _inputs(sizes: tuple[int, ...], keep: tuple[int, ...]) -> tuple[Any, Any]:
@@ -54,19 +54,23 @@ def kept() -> fr.BuildResult:
 @pytest.mark.rule("G13-LISTS-AND-VIEWS")
 @pytest.mark.parametrize("member", [pytest.param(1, marks=pytest.mark.rule("KEEP-TOGETHER-HINT"), id="KEEP-TOGETHER-HINT")])
 def test_the_kept_group_stands_on_one_page(plain: fr.BuildResult, kept: fr.BuildResult, member: int) -> None:
-    """The kept group's circuits are drawn on one page, and the hint reached the cut: the pages differ from the plain build."""
+    """The kept group's circuits are drawn on one page, and keeping it costs no page the plain build did not need."""
     assert len(_pages_of(kept, 10 + member, 22)) == 1
     assert [len(_pages_of(r, 23, 32)) for r in (plain, kept)] == [1, 1]
-    assert _pages_of(kept, 23, 32) != _pages_of(kept, 11, 22)
-    assert len(kept.drawings) > len(plain.drawings)
+    assert _pages_of(kept, 23, 32) == _pages_of(plain, 23, 32)
+    assert len(kept.drawings) == len(plain.drawings)
     assert [f.code for f in kept.findings if f.severity is fr.Severity.ERROR] == []
 
 
+@pytest.fixture(scope="module")
+def oversize() -> fr.BuildResult:
+    return built(*_inputs((1, 24), (1,)))
+
+
 @pytest.mark.rule("KEEP-TOGETHER-HINT")
-def test_a_group_no_page_holds_is_one_warning_naming_the_fix() -> None:
-    """A group of twenty-four circuits is taller than a page: one KEEP_TOGETHER_SPLIT WARNING, with the registry's fix."""
-    result = built(*_inputs((1, 24), (1,)))
-    (found,) = [f for f in result.findings if f.code == "KEEP_TOGETHER_SPLIT"]
+def test_a_group_no_page_holds_is_one_warning_naming_the_fix(oversize: fr.BuildResult) -> None:
+    """A group of twenty-four circuits does not fit a page: one KEEP_TOGETHER_SPLIT WARNING, with the registry's fix."""
+    (found,) = [f for f in oversize.findings if f.code == "KEEP_TOGETHER_SPLIT"]
     assert found.severity is fr.Severity.WARNING
     assert "P2" in found.message
     assert "paper A2" in found.fix

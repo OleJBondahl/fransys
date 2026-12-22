@@ -104,7 +104,8 @@ def unit_hulls(placement: Placements, problem: PlacementProblem, options: Option
             for run, boxes in enumerate(runs):
                 box = _framed(boxes, room, unit)
                 if inside(box, problem.area, edge="closed") and not any(overlaps(box, f) for f in foreign):
-                    out.append(Outline(unit, page.page, box, run))
+                    lab = room.label_of(unit)
+                    out.append(Outline(unit, page.page, box, run, Box(box.x + lab.x, box.y + lab.y, lab.w, lab.h)))
                 else:
                     found.append(Finding("OUTLINE_NO_ROOM", f"unit {unit}: no room for its frame", page.page, unit))
     return tuple(out), tuple(found)
@@ -116,11 +117,10 @@ def outline_keeps(outlines: Sequence[Outline], room: OutlineRoom | None, page: i
     for o in outlines:
         if o.page != page or room is None:
             continue
-        b, lab = o.box, room.label_of(o.key)
+        b = o.box
         wide, high = b.w + 2, b.h + 2
         edges = (Box(b.x - 1, b.y - 1, wide, 2), Box(b.x - 1, b.y + b.h - 1, wide, 2))
         sides = (Box(b.x - 1, b.y - 1, 2, high), Box(b.x + b.w - 1, b.y - 1, 2, high))
-        label = Box(b.x + lab.x, b.y + lab.y, lab.w, lab.h)
         keeps += [Keep("", e, KeepKind.OUTLINE, o.key) for e in (*edges, *sides)]
-        keeps.append(Keep("", label, KeepKind.OUTLINE, f"title of {o.key}"))
+        keeps.append(Keep("", o.label, KeepKind.OUTLINE, f"title of {o.key}"))
     return tuple(keeps)

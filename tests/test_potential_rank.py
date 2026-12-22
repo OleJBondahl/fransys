@@ -113,8 +113,8 @@ def _changeover(first: str, second: str) -> tuple[Model, dict[Any, Any]]:
     d.supply("SOURCE-A", current="ac", rails={"A1": ("230", 0)})
     d.supply("SOURCE-B", current="ac", rails={"B1": ("230", 120)})
     contact = d.item("DEMO-RLY-2CO-24", name="k1").fn("co_1")
-    d.node("FIRST", contact["12"], cls="power", potential=first)
-    d.node("SECOND", contact["14"], cls="power", potential=second)
+    d.node("FIRST", contact[12], cls="power", potential=first)
+    d.node("SECOND", contact[14], cls="power", potential=second)
     return _freeze(d), {"contact": contact}
 
 
@@ -123,11 +123,11 @@ def test_a_changeover_common_fed_from_two_sources_takes_the_lower_rank() -> None
         model, found = _changeover(first, second)
         contact = found["contact"]
         low, high = (
-            port_potential_rank(model, contact["12"].id),
-            port_potential_rank(model, contact["14"].id),
+            port_potential_rank(model, contact[12].id),
+            port_potential_rank(model, contact[14].id),
         )
         assert {low, high} == {0, 1}
-        assert port_potential_rank(model, contact["11"].id) == 0  # the common reaches both
+        assert port_potential_rank(model, contact[11].id) == 0  # the common reaches both
 
 
 def test_a_port_not_in_the_model_has_no_rank() -> None:
@@ -144,10 +144,10 @@ def test_a_pin_behind_a_fuse_ranks_as_the_rail_its_protective_link_crosses() -> 
     ends = _on_nets(d, {"P24": "P24"})
     fuse = d.item("DEMO-FUSE-ABAT", name="f1")
     wire = d.wiring(colour="BU", cross_section="0.5")
-    wire(ends["P24"], fuse["1"])
+    wire(ends["P24"], fuse[1])
     behind = d.strip("X2", at=d.location("C2", "Cabinet")).terminal("DEMO-TB-2.5", "V").inner
-    wire(fuse["2"], behind)
+    wire(fuse[2], behind)
     model = _freeze(d)
     assert port_potential_rank(model, ends["P24"].id) == 0
-    assert port_potential_rank(model, fuse["2"].id) == 0
+    assert port_potential_rank(model, fuse[2].id) == 0
     assert port_potential_rank(model, behind.id) == 0

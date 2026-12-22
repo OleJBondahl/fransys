@@ -64,20 +64,20 @@ def _build() -> fr.BuildResult:
         psu2 = d.device("T2", "DEMO-PSU-24")
         lone = d.device("P8", "DEMO-LAMP-24")
     d.dc_supply("24VDC", psu, names=("P24", "P0"))
-    for src, lamp in zip((psu.output["+"], *(x[1] for x in lamps)), lamps, strict=False):  # a pin takes two conductors: loop pin to pin
+    for src, lamp in zip((getattr(psu.output, "+"), *(x[1] for x in lamps)), lamps, strict=False):  # a pin takes two conductors: loop pin to pin
         fr.series(src, lamp[1], wire=_WIRE)
     every = (*lamps, *signal)
-    for src, lamp in zip((psu.output["-"], *(x[2] for x in every)), every, strict=False):
+    for src, lamp in zip((getattr(psu.output, "-"), *(x[2] for x in every)), every, strict=False):
         fr.series(src, lamp[2], wire=_WIRE)
-    fr.series(earthed[0].motor["PE"], earthed[1].motor["PE"], wire=(GNYE, 0.75))
-    fr.series(earthed[1].motor["PE"], earthed[2].motor["PE"], wire=(GNYE, 0.75))
-    fr.earth(*(m.motor["PE"] for m in earthed))
-    fr.series(pair[0].motor["PE"], pair[1].motor["PE"], wire=(GNYE, 0.75))
-    fr.earth(*(m.motor["PE"] for m in pair))
+    fr.series(earthed[0].motor.PE, earthed[1].motor.PE, wire=(GNYE, 0.75))
+    fr.series(earthed[1].motor.PE, earthed[2].motor.PE, wire=(GNYE, 0.75))
+    fr.earth(*(m.motor.PE for m in earthed))
+    fr.series(pair[0].motor.PE, pair[1].motor.PE, wire=(GNYE, 0.75))
+    fr.earth(*(m.motor.PE for m in pair))
     fr.series(signal[0][1], signal[1][1], wire=_WIRE)
     d.dc_supply("SOLO", psu2, names=("SOLO_24", "SOLO_0"))
-    fr.series(psu2.output["+"], lone[1], wire=_WIRE)
-    fr.series(psu2.output["-"], lone[2], wire=_WIRE)
+    fr.series(getattr(psu2.output, "+"), lone[1], wire=_WIRE)
+    fr.series(getattr(psu2.output, "-"), lone[2], wire=_WIRE)
     return built_once(d)
 
 
@@ -124,7 +124,7 @@ def test_a_pin_that_stands_a_symbol_is_connected_by_its_stand() -> None:
     with d.group("F", "Group"):
         pe = d.terminal_strip("PE", "DEMO-TB-2.5", 2).run("L", 2, bridged=True, rail=fr.PE)
         motor = d.device("M1", "DEMO-MOTOR-4KW")
-        fr.earth(motor.motor["PE"], pe[1].outer, pe[2].outer)
+        fr.earth(motor.motor.PE, pe[1].outer, pe[2].outer)
     model = built_once(d).model
     assert stands(model)
     assert set(stands(model)) <= connected_ports(model)
@@ -137,8 +137,8 @@ def _rail_design() -> fr.Design:
         live = d.terminal_strip("X1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True, rail=fr.L_PLUS)
         zero = d.terminal_strip("A1", "DEMO-TB-2.5", 3).run("L", 3, bridged=True)
         lamp = d.device("P1", "DEMO-LAMP-24")
-        fr.series(lamp.lamp["1"], live[2].outer, wire=_WIRE)
-        fr.series(lamp.lamp["2"], zero[2].outer, wire=_WIRE)
+        fr.series(lamp.lamp[1], live[2].outer, wire=_WIRE)
+        fr.series(lamp.lamp[2], zero[2].outer, wire=_WIRE)
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
     return d
 
@@ -185,11 +185,11 @@ def _rail_box(u: fr.Design) -> _Rail:
     psu, lamp = u.device("T1", "DEMO-PSU-24"), u.device("P1", "DEMO-LAMP-24")
     x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
     plus, minus = x1.run("24V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
-    dc = u.dc_supply("24V", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
+    dc = u.dc_supply("24V", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24)
     fr.series(dc.plus.pin, plus[1].inner, wire=("RD", 0.75))
     fr.series(dc.minus.pin, minus[1].inner, wire=("BK", 0.75))
-    fr.series(plus[1].inner, lamp.lamp["1"], wire=("RD", 0.75))
-    fr.series(minus[1].inner, lamp.lamp["2"], wire=("BK", 0.75))
+    fr.series(plus[1].inner, lamp.lamp[1], wire=("RD", 0.75))
+    fr.series(minus[1].inner, lamp.lamp[2], wire=("BK", 0.75))
     u.unused(plus[1])
     u.unused(minus[1])
     return _Rail(plus[2], minus[2])
@@ -202,8 +202,8 @@ def test_a_port_that_ends_a_boundary_rail_wire_maps_to_the_inside_pins_that_stan
     box = d.add(_rail_box, "U1")
     terminal = box.rail
     h1 = d.device("H1", "DEMO-LAMP-24")
-    fr.series(terminal.outer, h1.lamp["1"], wire=("RD", 0.75))
-    fr.series(h1.lamp["2"], box.ground.outer, wire=("BK", 0.75))
+    fr.series(terminal.outer, h1.lamp[1], wire=("RD", 0.75))
+    fr.series(h1.lamp[2], box.ground.outer, wire=("BK", 0.75))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     preset = fr.DocumentPreset.CABINET_SCHEMATIC
     model = built_once(d, fr.document(preset, "demo-rail-box", cover=tmp_path / "c.md"), fr.document(preset, cabinet, cover=tmp_path / "c.md")).model
@@ -221,9 +221,9 @@ def _pe_cabinet(tmp_path: Path, *, hide: bool = False, rail: bool = True) -> fr.
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     zero = d.terminal_strip("A1", "DEMO-TB-2.5", 4).run("L", 4)
     for k, pin in enumerate("UVW", 1):
-        fr.series(motor.motor[pin], zero[k].outer, wire=_WIRE)
-    fr.series(motor.motor["PE"], bar[1].inner, wire=(GNYE, 2.5))
-    fr.earth(motor.motor["PE"], bar[1])
+        fr.series(getattr(motor.motor, pin), zero[k].outer, wire=_WIRE)
+    fr.series(motor.motor.PE, bar[1].inner, wire=(GNYE, 2.5))
+    fr.earth(motor.motor.PE, bar[1])
     other = d.terminal_strip("A2", "DEMO-TB-2.5", 1)
     fr.series(zero[4].inner, other[1].inner, wire=_WIRE)
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -299,12 +299,12 @@ def _lamps_fed(d: fr.Design, feed: Any, *taps: Any) -> None:
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"H{k}", "DEMO-LAMP-24") for k in range(1, len(taps) + 1)]
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("S", psu)
-    fr.series(psu.output["+"], feed, wire=_WIRE)
+    fr.series(getattr(psu.output, "+"), feed, wire=_WIRE)
     for tap, lamp in zip(taps, lamps, strict=True):
         fr.series(tap, lamp.lamp[1], wire=_WIRE)
-        fr.series(psu.output["-"], lamp.lamp[2], wire=_WIRE)
+        fr.series(getattr(psu.output, "-"), lamp.lamp[2], wire=_WIRE)
 
 
 def _bridged_model(d: fr.Design, cab: Location) -> Model:
@@ -349,8 +349,8 @@ def _earthed_motors(*, flagged: bool) -> dict[str, PowerKind]:
     bar = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 3, bridged=True, rail=fr.PE if flagged else None)
     m1, m2 = d.device("M1", "DEMO-MOTOR-4KW"), d.device("M2", "DEMO-MOTOR-4KW")
     for k, motor in enumerate((m1, m2), 1):
-        fr.series(motor.motor["PE"], bar[k].inner, wire=(GNYE, 2.5))
-        fr.earth(motor.motor["PE"], bar[k])
+        fr.series(motor.motor.PE, bar[k].inner, wire=(GNYE, 2.5))
+        fr.earth(motor.motor.PE, bar[k])
     return _stand_kinds(_bridged_model(d, cab))
 
 

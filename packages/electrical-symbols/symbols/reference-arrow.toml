@@ -4,7 +4,7 @@ kind = "element"
 status = "unverified"
 # our own reference marker: an arrow flag, its tip on the origin and pointing east, the reference text
 # centred in the whole flag; the flag grows along x with the text (fitted_symbol)
-reference = { standard = "IEC 60617", number = "marker-arrow" }
+reference = { standard = "IEC 60617", number = "reference-arrow" }
 
 elements = [
   { polyline = [[0, 0], [0.375, -0.75], [2.25, -0.75], [2.25, 0.75], [0.375, 0.75]], closed = true, fill = "tint" },

@@ -3,33 +3,37 @@
   "body_box": [
     [
       0,
-      0
+      -0.75
     ],
     [
       2.25,
-      1.5
+      0.75
     ]
   ],
   "elements": [
     {
       "closed": true,
-      "fill": "none",
+      "fill": "tint",
       "polyline": [
         [
           0,
           0
         ],
         [
-          2.25,
-          0
+          0.375,
+          -0.75
         ],
         [
           2.25,
-          1.5
+          -0.75
         ],
         [
-          0,
-          1.5
+          2.25,
+          0.75
+        ],
+        [
+          0.375,
+          0.75
         ]
       ],
       "style": "solid",
@@ -39,26 +43,26 @@
   "keepout_box": [
     [
       0,
-      0
+      -0.75
     ],
     [
       2.25,
-      1.5
+      0.75
     ]
   ],
   "kind": "element",
   "lint_allow": [
     {
-      "reason": "the text box is centred in the box and its size is the text's: it lies inside the outline",
+      "reason": "the text box is centred in the flag and its width is the text's: it lies inside the outline",
       "rule": "slot-overlap-body"
     }
   ],
-  "name": "Marker box (shared reference marker)",
+  "name": "Marker arrow (reference marker, horizontal text)",
   "nodes": [],
   "paths": [],
   "ports": [],
   "reference": {
-    "number": "marker-box",
+    "number": "reference-arrow",
     "standard": "IEC 60617"
   },
   "schema": 1,
@@ -66,7 +70,7 @@
     "ref": {
       "at": [
         1.125,
-        0.75
+        0
       ],
       "box": [
         1.75,
@@ -80,10 +84,6 @@
     {
       "at": 1.125,
       "axis": "x"
-    },
-    {
-      "at": 0.75,
-      "axis": "y"
     }
   ]
 }

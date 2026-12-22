@@ -36,8 +36,8 @@ def _pilot() -> Model:
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     with d.group("PILOT", "Pilot beside its coil"):
         fr.series(supply[1], k1.coil, supply[2], wire=(BU, 0.75))
-        fr.series(supply[1], k2.coil, k1.co_1["11"], wire=(BU, 0.75))
-        fr.series(k1.co_1["14"], supply[2], wire=(BU, 0.75))
+        fr.series(supply[1], k2.coil, k1.co_1[11], wire=(BU, 0.75))
+        fr.series(k1.co_1[14], supply[2], wire=(BU, 0.75))
     return built(d).model
 
 

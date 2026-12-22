@@ -20,7 +20,7 @@ def _pin_views(u: Any) -> _Io:
     m = u.device("M1", "DEMO-RELAY-MOD-2")
     pe = u.terminal_strip("PE", "DEMO-TB-PE-2.5", 4)
     fr.series(m.j1[1], pe[1], wire=(GNYE, 1.5))
-    fr.series(m.k1["A1"], pe[2], wire=(GNYE, 1.5))
+    fr.series(m.k1.A1, pe[2], wire=(GNYE, 1.5))
     fr.earth(pe[1])
     return _Io(pe)
 

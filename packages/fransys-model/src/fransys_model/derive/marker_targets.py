@@ -14,6 +14,7 @@ from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.frame_labels import cell_labels
 from fransys_model.derive.frame_position import position_text, row_letter
 from fransys_model.derive.kinds import item_role
+from fransys_model.derive.order import terminal_first
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.derive.page_reference_text import front_pages
 lazy from fransys_model.kernel import Model
@@ -48,8 +49,7 @@ def target_order(model: Model, marker: LinkMarker, ends: Sequence[LinkMarker]) -
     others = [one for one in ends if one.id != marker.id]
     if len(others) <= FULL_TARGETS:
         return others
-    terminals = [one for one in others if item_role(model, item_of_port(model, one.port)).terminal]
-    return [*terminals[:1], *(one for one in others if one not in terminals[:1])]
+    return terminal_first(others, [one for one in others if item_role(model, item_of_port(model, one.port)).terminal])
 
 
 def _wide_page(model: Model, count: int, digit: str) -> int:

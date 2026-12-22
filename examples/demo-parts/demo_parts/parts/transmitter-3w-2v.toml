@@ -1,0 +1,26 @@
+schema = 2
+
+# Two +24 V terminals on one housing: one binds to the symbol, the other is its own function, joined by `links`.
+links = [{ a = "power.1", b = "feed.2", kind = "conductive" }]
+
+[part]
+mpn = "DEMO-TX-3W-2V"
+manufacturer = "Demo"
+description = "Transmitter, 3-wire, two +24 V terminals"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "power"
+kind = "sensor"
+symbol = "transmitter-3-wire"
+ports = [
+    { name = "1", role = "generic", symbol_port = "supply_plus" },
+    { name = "3", role = "generic", symbol_port = "zero_volt" },
+    { name = "4", role = "generic", symbol_port = "signal" },
+]
+
+[[function]]
+name = "feed"
+kind = "load"
+ports = [{ name = "2", role = "generic" }]

@@ -32,6 +32,7 @@ from fransys_model.derive.memo import Memo
 from fransys_model.derive.unit_nodes import chain_up, common_node
 from fransys_model.kernel import DIGEST_CACHE_SIZE, SchemaError, digest_cached
 from fransys_model.refdef import Aspect
+from fransys_model.vocab.markings import marking_or_name
 from fransys_model.vocab.tables import (
     HasTables,
     aspect_nodes,
@@ -164,10 +165,6 @@ def connector_designation(model: Model, function: Id[Function], *, unit: Id[Unit
     return printed_designation(model, item, unit=unit) + segment
 
 
-def _drawn(record: Terminal) -> str:
-    return record.name if record.marking is None else record.marking
-
-
 def _list_key(model: Model, record: Terminal) -> tuple[Id[Function], str, bool]:
     """The connector function `record` prints under, its pin text there, and whether it is a header's own pin.
 
@@ -176,9 +173,9 @@ def _list_key(model: Model, record: Terminal) -> tuple[Id[Function], str, bool]:
     """
     function, pin = port_connector(model, record.id)
     if pin is None:
-        return function, _drawn(record), True
+        return function, marking_or_name(record), True
     header = pin_port(model, function, pin)
-    return function, pin if header is None else _drawn(terminals(model)[header]), header is None
+    return function, pin if header is None else marking_or_name(terminals(model)[header]), header is None
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -204,7 +201,7 @@ def port_marking(model: HasTables, port: Id[Terminal], *, list_end: bool = False
     """
     record = terminals(model)[port]
     if not list_end:
-        return _drawn(record)
+        return marking_or_name(record)
     function, text, _ = _list_key(cast("Model", model), record)
     prefix = connector_designation(cast("Model", model), function)
     named = port_connector(cast("Model", model), port)[1]

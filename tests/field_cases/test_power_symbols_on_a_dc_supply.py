@@ -85,33 +85,33 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
             motors = [d.device(f"M{i}", "DEMO-MOTOR-4KW") for i in range(3)]
             other = d.device("T2", "DEMO-PSU-24") if gnd else None
             strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 10, bridged=((2, 7), (8, 10))) if ac else None
-        members, zeros, gnds = [psu.output["+"]], [psu.output["-"]], [] if other is None else [other.output["-"]]
+        members, zeros, gnds = [getattr(psu.output, "+")], [getattr(psu.output, "-")], [] if other is None else [getattr(other.output, "-")]
         for i, (di, lamp) in enumerate(loads_):
-            members += [di.di_1["1"], lamp[load_pins[0]]]
+            members += [di.di_1[1], lamp[load_pins[0]]]
             if other is not None and i % 2:
                 gnds.append(lamp[load_pins[1]])
             else:
                 zeros.append(lamp[load_pins[1]])
         if motor_on_24:
-            members.append(motors[0].motor["U"])
+            members.append(motors[0].motor.U)
         if strip is not None:
-            d.ac_supply("S", 230, psu.input["L"], strip[2], strip[8], n=psu.input["N"])
+            d.ac_supply("S", 230, psu.input.L, strip[2], strip[8], n=psu.input.N)
             plus, zero = [strip[n].inner for n in range(2, 8)], [strip[n].inner for n in range(8, 11)]
         else:
-            d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+            d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
             plus, zero = _rail(d, "X2", "24V", len(members), fr.L_PLUS), _rail(d, "X3", "0V", len(zeros), fr.M)
             d.dc_supply("S", plus=plus[0], minus=zero[0], voltage=24)
         _hub(d, plus, members)
         _hub(d, zero, zeros)
         if other is not None:
             gnd_rail = _rail(d, "X4", "GND", len(gnds), fr.M)
-            d.dc_supply("S2", plus=other.output["+"], minus=gnd_rail[0], voltage=24, names=("24V2", "GND"))
+            d.dc_supply("S2", plus=getattr(other.output, "+"), minus=gnd_rail[0], voltage=24, names=("24V2", "GND"))
             _hub(d, gnd_rail, gnds)
         if earth:
             rail = d.terminal_strip("XP", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", len(motors), bridged=True, rail=fr.PE)
             for n, motor in enumerate(motors, 1):
-                fr.series(rail[n].inner, motor.motor["PE"], wire=(GNYE, 0.5))
-            fr.earth(*(m.motor["PE"] for m in motors))
+                fr.series(rail[n].inner, motor.motor.PE, wire=(GNYE, 0.5))
+            fr.earth(*(m.motor.PE for m in motors))
 
     return plant
 
@@ -343,7 +343,7 @@ def _negative_plant(d) -> None:
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3 * _LOADS)]  # cut across pages
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
     # the PSU's `+` is the 0 V mid, its `-` the -15 V rail; the strip pin is the unused +15 V
-    negative, mid = [psu.output["-"], *(lamp["1"] for lamp in lamps)], [psu.output["+"], *(lamp["2"] for lamp in lamps)]
+    negative, mid = [getattr(psu.output, "-"), *(lamp["1"] for lamp in lamps)], [getattr(psu.output, "+"), *(lamp["2"] for lamp in lamps)]
     neg_rail, mid_rail = _rail(d, "X2", "-15V", len(negative), fr.L_MINUS), _rail(d, "X3", "0V", len(mid), fr.M)
     d.dc_supply("S", plus=strip[1], mid=mid_rail[0], minus=neg_rail[0], voltage=15)
     _hub(d, neg_rail, negative)
@@ -413,10 +413,10 @@ def _adjacent_pins_plant(d) -> None:
     with d.group("B", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         plc = d.device("K1", "DEMO-PLC-DI-16")
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-    pins = [psu.output["+"], *(plc[str(i)] for i in range(1, 5))]
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
+    pins = [getattr(psu.output, "+"), *(plc[str(i)] for i in range(1, 5))]
     live = _rail(d, "X2", "24V", len(pins), fr.L_PLUS)
-    d.dc_supply("S", plus=live[0], minus=psu.output["-"], voltage=24)
+    d.dc_supply("S", plus=live[0], minus=getattr(psu.output, "-"), voltage=24)
     _hub(d, live, pins)
 
 

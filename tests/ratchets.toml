@@ -84,7 +84,7 @@ UP037 = 0
 distribution_board = 0
 machine_panel = 0  # INK-PATH (R2219, layout-0595): slot ink is the string, not its room, so the WHERE text no longer touches the neighbour slot; was 1; KI-761 (looks, designer R1905): the WHERE text of a terminal touches a neighbour's slot text; ONE-PAGE (R1830): the wider reserved marker lets the cards clear; measured 0 again with OVERLAP-CHECK (R1828) on the merged tree; was 3 (R1771, KI-688), before that 4 (R1730)
 mcc = 0  # LEVEL-JOIN merged tree (R2316 P1): falls 20 -> 0; R1828 OVERLAP-CHECK (looks class, checker-only, owner 10-29 rule): edge runs and diagonals now count, one per member, mcc pages byte-identical to main; was 0, before that 3 (R1730)
-# R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
+# R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_REFERENCE +1)
 panel_di16p = 0  # ONE-PAGE (R1830): as machine_panel; was 3. R1771 (looks class, KI-688): the N5c below-branch card reserve; was 1
 remote_io = 0  # B3 merged tree: falls from 1 (R2090); TRUNK-Y-SHARE (R2090): trunks of one row keep apart, 7 -> 1; ONE-PAGE (R1830, looks class): the widest reference text now names the far document; was 6, before R1822 0; R1822 (looks class, KI-711): the leg stands past a footprint edge on its lane, its tag meets a reference marker; was 0
 skid = 0
@@ -99,7 +99,7 @@ remote_io = 0
 skid = 0
 
 # MARKER-FREE-SIDE (spec 4.4, note 6): the wire and dot members that meet a reference marker's box,
-# split out of drawing_overlap in MF-WO1 and counted as WIRE_OVER_MARKER members. The sum exceeds
+# split out of drawing_overlap in MF-WO1 and counted as WIRE_OVER_REFERENCE members. The sum exceeds
 # the old OVERLAP stock because through_bodies skipped a wire with an end inside a box (the hole of
 # spec 2). Each falls to 0 and the code becomes an ERROR in the commit that brings every stock to 0.
 # RL-W1 (R486, BUNDLE): a trunk is one line per pole, so each lane meets an arrow's box:
@@ -118,8 +118,8 @@ skid = 0
 distribution_board = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire over it, was 12; before: BLOCK-RESTACK: the merged tree measures 12 (main 6, CFH6 alone 11; R2633 CHAIN-FROM-HEAD, looks); R2714 LANE-TO-ARROW (looks class, R1081): +1 where a bundled lane now runs on to its arrow; was 5; R1957 falls, KI-636: was 6 (R1715: was 7)
 machine_panel = 9  # R5147 FAR-END-PIN (looks, R1081): per-core stubs name their far port; one straight B2 wire at y=104 crosses all nine longer boxes (KI-457)
 mcc = 0  # R3568 CUT-CONT-D1X: a lane ending on the arrow's flat edge is no wire over it, was 10; before: BLOCK-RESTACK: the merged tree measures 10 (main 9); R2633 CHAIN-FROM-HEAD (looks): was 8; R2408 shared pole turn, KI-1003: two wires over markers, was 6; R2071 OVERLOAD-SERIES: a copy of a bundle stands on its own pole lane, falls from 9; R1957 falls, KI-636: was 10; R1730 (looks class): the cut flags the handed link it plans a tag for; was 16
-# R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_MARKER +1)
-panel_di16p = 1  # R5803 MOW-1 (looks, R5749): one finding per fault, the own-net wire through its marker box (R2101 exemption hole) is WIRE_OVER_MARKER not OVERLAP; was 0 (KI-1456); R1693 and R1715 (KI-636): was 1
+# R1165: R1138 looks trade (OVERLAP -1, WIRE_OVER_REFERENCE +1)
+panel_di16p = 1  # R5803 MOW-1 (looks, R5749): one finding per fault, the own-net wire through its marker box (R2101 exemption hole) is WIRE_OVER_REFERENCE not OVERLAP; was 0 (KI-1456); R1693 and R1715 (KI-636): was 1
 remote_io = 0  # R2101 REF-OFF-OWN-WIRE-A (KI-900): the checker counts the pin's own wire through its marker box, was 2; ONE-PAGE (R1830, looks class): the wider reserved marker meets two wires; was 0
 skid = 0
 
@@ -222,7 +222,7 @@ skid = 0
 
 [drawing_terminal_off_page]
 # TERMINAL_BLOCK_OFF_PAGE (TPC C0, R2747, KI-647): a terminal conductor end whose far pin is drawn on a page of the terminal's set with no point of the terminal. looks class; target 0 with TPC P1-P6.
-distribution_board = 1  # EARTH-NEVER-SPARE (R5044): 24 earth-joined PE terminals now draw their symbols, one N6 far end falls on a page with no point; BLOCK-SPAN-ROW (R4515): the block-span cut puts the far pin on a page with a point of the terminal; was 1 (R4288, R4289); KI-647 keeps the root
+distribution_board = 0
 machine_panel = 0
 mcc = 0
 panel_di16p = 4  # PAGE-FILL on the 1125o tip: fill-first paging draws no off-page terminal ends for the door_inputs input of P2C (R4312 had raised it 4 -> 6); KI-647 keeps the root
@@ -255,5 +255,5 @@ TEXT_HIDES_TEXT = 2  # HARNESS-DELETE re-merge (R5233 admits 1 -> 2; piece TEXT-
 
 [law-members]
 # LAW-MEMBERS RF2a (R4960): members of docs/rules.toml with no `pytest.param(..., marks=pytest.mark.rule("ID"), id="ID")` case in their parent's class test, and parents (G02 G03 G04 G05 G07) with no marker of their own id. It only falls; a deleted member case shows as a rise.
-members-uncased = 96
+members-uncased = 92
 parents-unmarked = 4

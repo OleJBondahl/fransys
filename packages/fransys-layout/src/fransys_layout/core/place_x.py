@@ -36,7 +36,9 @@ def row_specs(env: PageEnv) -> tuple[RowSpec, ...]:
 def _wider(env: PageEnv, index: int, overflow: int) -> Finding:
     first = env.plan.rows[index].blocks[0]
     text = f"{g_text(overflow)} G wider than the page"
-    return Finding("WIDER_THAN_PAGE", text, env.plan.page, first, env.plan.unit or None, index, row_devices(env.plan, index, env.blocks, env.columns))
+    return Finding(
+        "WIDER_THAN_PAGE", text, env.plan.page, first, env.problem.unit or None, index, row_devices(env.plan, index, env.blocks, env.columns)
+    )
 
 
 def place_x(env: PageEnv) -> tuple[dict[str, int], tuple[Finding, ...]]:

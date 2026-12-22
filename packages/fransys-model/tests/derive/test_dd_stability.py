@@ -15,7 +15,7 @@ from _drawn_pages import drawn_pages, markers_in
 from fransys_model.kernel import Model
 from fransys_model.layout import Page, layout_of
 
-_PATH = Path(__file__).with_name("dd_stability_fixture.py")
+_PATH = Path(__file__).resolve().parents[4] / "tests" / "dd_stability_fixture.py"
 # Root tests run under `--import-mode=importlib`: load the sibling helper by path, once.
 _FIXTURE = sys.modules.get("dd_stability_fixture")
 if _FIXTURE is None:

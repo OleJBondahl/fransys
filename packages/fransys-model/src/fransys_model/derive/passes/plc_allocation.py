@@ -12,6 +12,7 @@ from fransys_model.derive.lookups import unit_chain
 from fransys_model.derive.order import (
     ChannelTie,
     ModuleKey,
+    functions_by_authoring_key,
     natural_key,
     plc_channel_tie,
     plc_module_key,
@@ -103,11 +104,8 @@ def _unservable(function: Function, request: PlcRequestFacet, *, declared: bool)
 
 def _requests(model: Model) -> list[PlcRequestFacet]:
     """Every request in serving order: by the requesting Function.key, which is unique."""
-    all_functions = functions(model)
-    return sorted(
-        plc_requests(model).values(),
-        key=lambda request: all_functions[request.subject].key,
-    )
+    requests = plc_requests(model)
+    return [requests[function] for function in functions_by_authoring_key(model, requests)]
 
 
 def _bound_subjects(model: Model) -> set[Id[Function]]:

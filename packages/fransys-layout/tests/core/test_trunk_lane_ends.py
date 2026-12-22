@@ -122,7 +122,7 @@ def test_an_arrowed_end_does_not_walk_past_a_foreign_column_that_ends_on_its_lin
 
 
 def test_a_placed_symbol_without_the_attached_pin_raises() -> None:
-    env: Any = SimpleNamespace(pcs={"c": SimpleNamespace(row=0)})
+    env: Any = SimpleNamespace(pcs={"c": SimpleNamespace(row=0, lanes=())})
     fan = replace(fan_of(1), drivers=(tap(0, 6)[0],))
     box = Box(0, 0, 4, 4)
     placed = {"S": Placed("S", 1, 0, 0, "R0", box, box, (PinXY("p0_6", 6, 3),))}

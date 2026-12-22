@@ -6,8 +6,7 @@ from fransys_model.derive import (
     SheetKey,
     diagram_sheet_key,
     diagram_sheets,
-    document_scope,
-    document_unit,
+    document_reading,
     kind_sheet,
     page_reference_text,
 )
@@ -57,9 +56,8 @@ def diagram_no_drawings_messages(
     found: tuple[DiagramSheet, ...],
 ) -> list[str]:
     """Why a kept BLOCK_DIAGRAM page lacks its drawing; none when it is drawn or has no line."""
-    unit = document_unit(model, record.id)  # None for the SYSTEM document: it has no subject
-    reading = document_scope(model, record.id).top_level or unit is not None
-    lines = diagram_lines(model, unit) if reading else ()
+    reading = document_reading(model, record.id)
+    lines = diagram_lines(model, reading[0]) if reading else ()
     if not lines:
         return []
     if not found:

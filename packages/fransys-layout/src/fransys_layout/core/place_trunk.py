@@ -48,6 +48,14 @@ def box_at(env: PageEnv, sym: str) -> tuple[str, int] | None:
     return None
 
 
+def attach_x(env: PageEnv, x: Mapping[str, int], origin: Mapping[str, int], a: Attach) -> int | None:
+    """A fan attachment's x: its pin's own x (`origin` plus the pin, R5649) or its card's pin; None for a box pin with no card."""
+    if a.column is not None:
+        cell = next(c for c in env.pcs[a.column].lanes[a.lane] if c.sym == a.pin.sym)
+        return origin[a.pin.sym] + pin_xy(env.syms[a.pin.sym], cell, a.pin.pin)[0]
+    return box_pin_x(env, x, a.pin.sym, a.pin.pin) if box_at(env, a.pin.sym) is not None else None
+
+
 def in_row(env: PageEnv, fan: Fan, a: Attach, row: int) -> bool:
     """The attachment stands on the fan's trunk in `row`: levelled and drawn by this one test.
 
@@ -61,7 +69,7 @@ def in_row(env: PageEnv, fan: Fan, a: Attach, row: int) -> bool:
         return True
     here = at[1] if at is not None else row
     cut = any((here <= r0 and r1 <= row) or (row <= r0 and r1 <= here) for r0, r1 in env.wraps.get(ref_name(fan), ()))
-    return not cut and any(b.column is not None and in_row(env, fan, b, row) for b in (*fan.drivers, *fan.legs))
+    return not cut and any(b.column is not None and in_row(env, fan, b, row) for b in fan.attached)
 
 
 def _cell_of(pc: PlacedColumn, a: Attach) -> tuple[Cell, int]:
@@ -165,7 +173,7 @@ def fan_roles(env: PageEnv, fan: Fan) -> tuple[tuple[Attach, ...], tuple[Attach,
     A flip reverses the stacks, not the fan: stage 1 put drivers above legs in the natural
     order, so a fan whose every attachment is in a flipped column swaps its two sides.
     """
-    ends = [a for a in (*fan.drivers, *fan.legs) if a.column is not None]
+    ends = [a for a in fan.attached if a.column is not None]
     pcs = [env.pcs.get(a.column or "") for a in ends]
     boxed = len(ends) < len(fan.drivers) + len(fan.legs)
     if boxed or not pcs or not all(pc is not None and pc.flipped for pc in pcs):
@@ -205,8 +213,8 @@ def trunk_constraints(
     drivers, legs = fan_roles(env, fan)
     for a in drivers:
         _driver(g, fan, a, env)
-    rows = {env.pcs[a.column].row for a in (*fan.drivers, *fan.legs) if a.column is not None and a.column in env.pcs} | {
-        at[1] for a in (*fan.drivers, *fan.legs) if (at := box_at(env, a.pin.sym)) is not None
+    rows = {env.pcs[a.column].row for a in fan.attached if a.column is not None and a.column in env.pcs} | {
+        at[1] for a in fan.attached if (at := box_at(env, a.pin.sym)) is not None
     }
     hang = _Hang(fan, tangled, {row: arrow_room(env.refs, env.plan, [fan], [fan], (row, opts)) for row in rows})
     refused = {t for a in legs if (t := _leg(g, hang, a, env)) is not None}
@@ -235,6 +243,6 @@ def loose_columns(env: PageEnv, tangled: AbstractSet[str]) -> frozenset[str]:
     return frozenset(
         a.column
         for fan in env.flow.fans
-        for a in (*fan.drivers, *fan.legs)
+        for a in fan.attached
         if a.column is not None and a.column in env.pcs and trunk_node(fan.id, env.pcs[a.column].row) in tangled
     )

@@ -245,13 +245,17 @@ def test_title_block_strings_print_the_shorter_form_when_only_it_fits():
     assert got.unfit == ()
 
 
-def test_title_block_strings_cut_with_an_ellipsis_and_report_unfit():
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    ("scope", "room"), [pytest.param("Scope that is far too long", 6.0, marks=pytest.mark.rule("TITLE-TEXT-CUT"), id="TITLE-TEXT-CUT")]
+)
+def test_title_block_strings_cut_with_an_ellipsis_and_report_unfit(scope, room):
     """No form fits: the printed text is cut with `…` and the field is named with its base."""
-    fields = _fields(scope="Scope that is far too long", page_title_shorter=("x",))
-    rooms = _ROOMS | {"scope": 6.0}
+    fields = _fields(scope=scope, page_title_shorter=("x",))
+    rooms = _ROOMS | {"scope": room}
     got = title_block_strings(fields, rooms, _SIZES, _TEXT, notice=(30, 2))
     assert got.printed["scope"].endswith("…")
-    assert [(u.field, u.shown) for u in got.unfit] == [("scope", "Scope that is far too long")]
+    assert [(u.field, u.shown) for u in got.unfit] == [("scope", scope)]
 
 
 def test_title_block_strings_cap_the_notice_to_the_capacity():

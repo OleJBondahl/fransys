@@ -3,7 +3,6 @@
 The unit and location branches live here once; the pdf lists and drawings read the fields.
 """
 
-from fransys_model.vocab.enums import DocumentPreset
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.layout import DrawingSet
@@ -13,6 +12,7 @@ lazy from fransys_model.vocab.document import Document
 from .bom import bom_lines
 from .cable_drawing import drawn_blocks
 from .connectors import connector_items, unit_connector_items
+from .document_reading import document_reading
 from .document_sets import set_printers
 from .document_undrawn import undrawn_items
 from .document_unit import record_unit
@@ -27,13 +27,9 @@ lazy from .rows import BomLine, HarnessCable
 __all__ = ["document_bom_lines", "document_scope"]
 
 
-def _cables(model: Model, document: Document, unit: Id[Unit] | None) -> tuple[HarnessCable, ...]:
+def _cables(model: Model, reading: tuple[Id[Unit] | None, ...]) -> tuple[HarnessCable, ...]:
     """The drawings' cables: the system's top-level, a unit's own, else none."""
-    if unit is None and document.preset is DocumentPreset.SYSTEM:
-        return reading_cables(model, None)
-    if unit is not None:
-        return reading_cables(model, unit)
-    return ()
+    return reading_cables(model, reading[0]) if reading else ()
 
 
 def _harnesses(model: Model, unit: Id[Unit] | None) -> tuple[Id[Item], ...]:
@@ -76,7 +72,8 @@ def _drawing_sets(model: Model, document: Document) -> tuple[Id[DrawingSet], ...
 def _document_scope(model: Model, document: Document) -> DocumentScope:
     """What `document` selects from `model`: its unit, cables, harnesses, BOM scope and lists."""
     unit = record_unit(model, document)
-    cables = _cables(model, document, unit)
+    reading = document_reading(model, document.id)
+    cables = _cables(model, reading)
     harnesses = _harnesses(model, unit)
     undrawn = undrawn_items(model, document, unit, harnesses)
     return DocumentScope(
@@ -85,7 +82,7 @@ def _document_scope(model: Model, document: Document) -> DocumentScope:
         harnesses=harnesses,
         bom_location=document.location,
         bom_without=undrawn,
-        top_level=unit is None and document.preset is DocumentPreset.SYSTEM,
+        top_level=reading == (None,),
         strips=_strips(model, document, unit),
         connector_items=_connector_items(model, document, unit, undrawn),
         drawing_sets=_drawing_sets(model, document),

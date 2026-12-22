@@ -49,11 +49,11 @@ def _neutrals_on_an_rcd_group() -> fr.BuildResult:
         n_bar = d.terminal_strip("X2", _TB, 4).run("N", 4, bridged=True, rail=fr.N)
         out = d.terminal_strip("X3", _TB, 6).run("OUT", 6)
         for n, (line, load) in enumerate((("1", "2"), ("3", "4"), ("5", "6")), start=1):
-            fr.series(feed[n].inner, rcd[line], wire=(BU, 1.5))
-            fr.series(rcd[load], out[n].inner, wire=(BU, 1.5))
+            fr.series(feed[n].inner, getattr(rcd, line), wire=(BU, 1.5))
+            fr.series(getattr(rcd, load), out[n].inner, wire=(BU, 1.5))
             fr.series(n_bar[n + 1].inner, out[n + 3].inner, wire=(BU, 1.5))
-        fr.series(feed[4].inner, rcd["N1"], wire=(BU, 1.5))
-        fr.series(rcd["N2"], n_bar[1].inner, wire=(BU, 1.5))
+        fr.series(feed[4].inner, rcd.N1, wire=(BU, 1.5))
+        fr.series(rcd.N2, n_bar[1].inner, wire=(BU, 1.5))
     return built_once(d, cabinet_document(cab))
 
 
@@ -97,7 +97,7 @@ def _m_rail_bonded_to_pe(settings: fr.Settings | None = None) -> fr.BuildResult:
         fr.earth(pe[1])
         fr.series(zero[1].inner, pe[2].inner, wire=(GNYE, 1.5))
         psu = d.device("T1", "DEMO-PSU-24-PE")
-        fr.series(psu.input["PE"], pe[1].inner, wire=(GNYE, 1.5))
+        fr.series(psu.input.PE, pe[1].inner, wire=(GNYE, 1.5))
         for n in (2, 3):
             lamp = d.device(f"P{n}", "DEMO-LAMP-24").lamp
             fr.series(plus[n].inner, lamp, zero[n].inner, wire=(BU, 0.5))

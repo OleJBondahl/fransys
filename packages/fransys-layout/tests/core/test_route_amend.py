@@ -17,7 +17,7 @@ from fransys_layout.core.route import _grid, route_page, route_pages
 from fransys_layout.core.route_astar import Leg, astar
 from fransys_layout.core.route_counts import collinear, demand
 from fransys_layout.core.route_env import route_envs
-from fransys_layout.core.route_tree import _meet, end_anchors, rise_wire, tree
+from fransys_layout.core.route_tree import _meet, _meets, end_anchors, rise_wire, tree
 from fransys_layout.core.route_trunk import trunk_wires
 
 from .pipeline_fixtures import cut_of, placed_from
@@ -325,3 +325,9 @@ def test_a_further_end_is_wired_when_a_drop_only_touches_its_run_start() -> None
     wires = tree(env, _grid(env, ()), link, anchors, drops)
     assert wires is not None
     assert any((96, 40) in w.points and (96, 32) in w.points for w in wires)
+
+
+def test_a_segment_ending_at_the_run_start_is_no_meet() -> None:
+    """R6197: the drop ((480,104),(480,96)) ends at the run's start (480,96) and crosses no further."""
+    assert _meets((480, 96), ((480, 104), (480, 96)), 0, -1, 56) == []
+    assert _meets((480, 96), ((424, 90), (424, 100)), 0, -1, 56) == [56]

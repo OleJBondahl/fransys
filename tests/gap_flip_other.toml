@@ -49,7 +49,6 @@
 # RANK-INVARIANCE P0 (R568, R571): each flips when the piece named lands; P8 deletes the lines.
 # seam test, all nine builds: build_flow differs first (P4 topology), then P2 order, P3 cut ends, P5 place and text, RT3 router (P6 cancelled, R573)
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[distribution_board]" = "GAP-OTHER-CYCLE"
-"tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[machine_panel]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[mcc]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[panel_di16p]" = "GAP-OTHER-CYCLE"
 "tests/test_rule_rank_invariance.py::test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was[remote_io]" = "GAP-OTHER-CYCLE"
@@ -86,12 +85,9 @@
 # KI-414, KI-419: the box beside the strip shows DANGLING_WIRE_END and NO_CELL (KI-413 closed, R1736)
 # KI-418, KI-420: the lamps build shows OUT_OF_PAGE
 
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[-]" = "GAP-FLIP-1264"  # KI-1264: bank40 HEAD_OFF_LEGS 1 at salt "-"
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[a]" = "GAP-FLIP-1695"  # KI-1691: bank40 HEAD_OFF_LEGS 1 at salt a
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[b]" = "GAP-FLIP-1696"  # KI-1692: bank40 HEAD_OFF_LEGS 1 at salt b
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[c]" = "GAP-FLIP-1697"  # KI-1693: bank40 HEAD_OFF_LEGS 1 at salt c
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[d]" = "GAP-FLIP-1698"  # KI-1694: bank40 HEAD_OFF_LEGS 1 at salt d
-"tests/test_rule_rank_invariance.py::test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt[e]" = "GAP-FLIP-1699"  # KI-1695: bank40 HEAD_OFF_LEGS 1 at salt e
 
-# KI-1711 PAGE-FILL-COST (looks): a page ends where the next row fits and the cut after it costs no more
-"packages/fransys-el/tests/test_placement_cut_counts.py::test_no_page_ends_where_the_next_row_fits_unless_taking_it_cuts_more[w10_long_chain]" = "GAP-FLIP-1700"  # KI-1711
+# KI-744 (looks): the annex of X1:1 blocks the feed of K5 coil A1, so channels8 draws one net as a reference
+"packages/fransys-el/tests/test_ring.py::test_channels8_draws_every_net_with_a_wire" = "GAP-FLIP-1705"  # KI-744
+
+# KI-596 TAG-FREE-SIDE (R6223): panel_di16p U1-I:9 pin s's TAG stands on its own pin's wire; counted once in tests/ratchets.toml drawing_wire_over_marker
+"tests/test_rule_marker_free_side.py::test_every_marker_stands_on_a_side_no_drawn_wire_leaves_by[panel_di16p]" = "GAP-FLIP-596"

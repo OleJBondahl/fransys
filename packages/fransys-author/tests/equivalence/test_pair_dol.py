@@ -39,31 +39,31 @@ def engine(lib: Draft) -> Draft:
         "24VDC",
         current="dc",
         rails={"24V": ("24", None), "0V": ("0", None)},
-        pins=[out["+"], out["-"]],
+        pins=[getattr(out, "+"), getattr(out, "-")],
     )
-    e.node("24V", out["+"], cls="power", potential="24V")
-    e.node("0V", out["-"], cls="power", potential="0V")
+    e.node("24V", getattr(out, "+"), cls="power", potential="24V")
+    e.node("0V", getattr(out, "-"), cls="power", potential="0V")
     power = e.wiring(colour="BK", cross_section="2.5")
-    for a, b in zip(t, [i["Q2"].fn("main")[p] for p in "135"], strict=True):
+    for a, b in zip(t, [getattr(i["Q2"].fn("main"), p) for p in "135"], strict=True):
         power(a.inner, b)
     for source, load in (("Q2", "Q1"), ("Q1", "F1")):
         for a, b in zip("246", "135", strict=True):
-            power(i[source].fn("main")[a], i[load].fn("main")[b])
+            power(getattr(i[source].fn("main"), a), getattr(i[load].fn("main"), b))
     x1t = [x1.terminal("TEST-TERM", index=n) for n in (1, 2, 3)]
     for a, b in zip("246", x1t, strict=True):
-        power(i["F1"].fn("main")[a], b.inner)
+        power(getattr(i["F1"].fn("main"), a), b.inner)
     for n, (term, pin) in enumerate(zip(x1t, "UVW", strict=True), start=1):
-        w1.core(n, term.outer, m1.fn("load")[pin])
-    w1.core(4, x1.terminal("DEMO-TB-PE-2.5", index=4).outer, m1.fn("load")["PE"])
+        w1.core(n, term.outer, getattr(m1.fn("load"), pin))
+    w1.core(4, x1.terminal("DEMO-TB-PE-2.5", index=4).outer, m1.fn("load").PE)
     control = e.wiring(colour="BU", cross_section="0.75")
     s1, s2, k1, f1 = (i[tag] for tag in ("S1", "S2", "Q1", "F1"))
-    control(out["+"], s1.fn("contact")["21"])
-    control(s1.fn("contact")["22"], s2.fn("contact")["13"])
-    control(s2.fn("contact")["13"], k1.fn("aux")["13"])
-    control(s2.fn("contact")["14"], k1.fn("aux")["14"])
-    control(k1.fn("aux")["14"], f1.fn("aux")["95"])
-    control(f1.fn("aux")["96"], k1.fn("coil")["A1"])
-    control(k1.fn("coil")["A2"], out["-"])
+    control(getattr(out, "+"), s1.fn("contact")[21])
+    control(s1.fn("contact")[22], s2.fn("contact")[13])
+    control(s2.fn("contact")[13], k1.fn("aux")[13])
+    control(s2.fn("contact")[14], k1.fn("aux")[14])
+    control(k1.fn("aux")[14], f1.fn("aux")[95])
+    control(f1.fn("aux")[96], k1.fn("coil").A1)
+    control(k1.fn("coil").A2, getattr(out, "-"))
     return e.draft()
 
 

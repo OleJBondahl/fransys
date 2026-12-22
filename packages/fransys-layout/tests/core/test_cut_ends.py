@@ -5,12 +5,15 @@ from __future__ import annotations
 import itertools
 from dataclasses import replace
 
+import pytest
+
 from fransys_layout.core import PinRef
 from fransys_layout.core.cut import plan_unit
 from fransys_layout.core.cut_costs import positions
 from fransys_layout.core.cut_dp import RowState
-from fransys_layout.core.cut_ends import Lanes, end_at, link_over_empty_rows, ref_pins
+from fransys_layout.core.cut_ends import Lanes, end_at, link_over_empty_rows, ref_pins, rows_of
 from fransys_layout.core.cut_refs import references
+from fransys_layout.core.order import sym_ranks
 from fransys_layout.core.values import PlacementProblem, Ref, RefEnd, RefKind
 
 from .cut_fixtures import cut_of, elem, free, net, refs_of, side
@@ -20,24 +23,28 @@ from .test_fallbacks import OPTIONS
 
 PAGE = {0: 1, 1: 1, 2: 1, 3: 2}
 ROW = {0: 0, 1: 0, 2: 1, 3: 0}
+MAPS = (PAGE, ROW, {"A": 0, "B": 1})
 
 
 PLACED = ((0, PinRef("A", "p")), (3, PinRef("B", "p")), (3, PinRef("B", "q")))
 
 
 def test_an_end_names_the_pin_of_its_page_nearest_its_position() -> None:
-    end = end_at(2, "c2", PLACED, PAGE, ROW)
+    end = end_at(2, "c2", PLACED, MAPS)
     assert end == RefEnd(1, "c2", PinRef("A", "p"), 1)
 
 
 def test_an_end_on_a_page_with_no_pin_of_the_reference_names_none() -> None:
     placed = ((3, PinRef("B", "p")),)
-    assert end_at(1, "c1", placed, PAGE, ROW).pin is None
+    assert end_at(1, "c1", placed, MAPS).pin is None
 
 
-def test_equal_distances_break_by_natural_key() -> None:
+def test_equal_distances_break_by_symbol_rank_then_by_pin_name() -> None:
     placed = ((1, PinRef("A", "p10")), (1, PinRef("A", "p9")))
-    assert end_at(1, "c1", placed, PAGE, ROW).pin == PinRef("A", "p9")
+    assert end_at(1, "c1", placed, MAPS).pin == PinRef("A", "p9")
+    ranked = ((0, PinRef("A", "p")), (2, PinRef("B", "p")))
+    assert end_at(1, "c1", ranked, (PAGE, ROW, {"A": 1, "B": 0})).pin == PinRef("B", "p")  # RANK-INVARIANCE: not id text
+    assert end_at(1, "c1", ranked, MAPS).pin == PinRef("A", "p")
 
 
 def test_a_two_pin_net_cut_by_a_page_gives_each_end_its_own_pin_and_row() -> None:
@@ -77,17 +84,27 @@ def test_an_arrow_left_with_an_end_in_a_row_without_a_trunk_is_dropped() -> None
     assert link_over_empty_rows([_arrow(0, 1)], {"f:x": frozenset({(1, 0), (1, 1)})}) == [_arrow(0, 1)]
 
 
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(
+    "case",
+    [pytest.param(test_two_arrows_meeting_in_a_row_without_a_trunk_become_one, marks=pytest.mark.rule("CUT-STAND"), id="CUT-STAND")],
+)
+def test_cut_stand(case) -> None:
+    """Class test of CUT-STAND: an arrow end stands only in a row where its fan has a trunk."""
+    case()
+
+
 def _one_page_per_position(problem: PlacementProblem) -> tuple[dict[str, Lanes], list[Ref], list[int]]:
     """The lanes, the references, and the positions the net n3's own links stand at (not read from ref_pins)."""
     flow = flow_of(problem, OPTIONS)
-    (unit,) = ordered_of(problem, OPTIONS)
+    unit = ordered_of(problem, OPTIONS)
     cut, _ = plan_unit(unit, (flow, problem, OPTIONS))
     n = len(cut.seq)
     plan = [(i, i, RowState(0, 0, 0, i, None)) for i in range(n)]
     pos = positions(cut.seq, cut.by_id)
     pins = ref_pins(flow, pos)
-    truth = [pos[a.column or a.pin.sym] for ln in flow.cross_links if ln.net == "n3" for a in ln.ends]
-    return pins, references(cut, plan, {i: i + 1 for i in range(n)}, frozenset(), pins), truth
+    truth = [pos[a.node] for ln in flow.cross_links if ln.net == "n3" for a in ln.ends]
+    return pins, references(cut, plan, ({i: i + 1 for i in range(n)}, rows_of(plan), sym_ranks(problem)), frozenset(), pins), truth
 
 
 def test_a_net_with_two_lost_links_gets_one_tag_lane_and_a_pin_on_every_end() -> None:

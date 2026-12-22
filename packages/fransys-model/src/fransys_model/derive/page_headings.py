@@ -31,6 +31,7 @@ _PAGE_WORDS: dict[PageKind, str] = {
     PageKind.WIRE_LABEL_LIST: "wire_label_list",
     PageKind.DESIGNATION_LIST: "designation_list",
     PageKind.CABLE_LIST: "cable_list",
+    PageKind.CORE_LIST: "core_list",
     PageKind.PARTS_LIST: "parts_list",
 }
 _PRESET_WORDS: dict[DocumentPreset, str] = {

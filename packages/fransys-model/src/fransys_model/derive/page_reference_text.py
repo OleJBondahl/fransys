@@ -6,13 +6,14 @@ A page's number is its place in its PDF, counted from 1 on the cover (pdf-0054, 
 lazy from collections.abc import Collection
 
 from fransys_model.layout import Page, sheet_format_of
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.document import Document
 
 from .memo import Memo
 lazy from .document_pages import drawn_pages, ordered_pages
+lazy from .document_reading import document_reading
 lazy from .document_sets import set_printers
 lazy from .document_subject import scope_path, unit_label
 lazy from .document_unit import document_unit
@@ -73,8 +74,7 @@ def _diagram_document(model: Model, sheet: DiagramSheet) -> Id[Document] | None:
     for record in documents(model).values():
         if PageKind.BLOCK_DIAGRAM not in document_page_kinds(model, record.id):
             continue
-        own = record.preset is DocumentPreset.SYSTEM if unit is None else document_unit(model, record.id) == unit
-        if own:
+        if (unit,) == document_reading(model, record.id):
             return record.id
     return None
 

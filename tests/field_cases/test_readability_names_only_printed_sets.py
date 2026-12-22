@@ -31,11 +31,11 @@ def _cab(c: Any) -> _Io:
     h1 = c.device("H1", "DEMO-LAMP-24")
     psu = c.device("G1", "DEMO-PSU-24")
     for a, b in (
-        (psu.output["+"], k1.coil["A1"]),
-        (k1.coil["A2"], psu.output["-"]),
-        (psu.output["+"], k1.co_1["11"]),
-        (k1.co_1["14"], h1.lamp["1"]),
-        (h1.lamp["2"], psu.output["-"]),
+        (getattr(psu.output, "+"), k1.coil.A1),
+        (k1.coil.A2, getattr(psu.output, "-")),
+        (getattr(psu.output, "+"), k1.co_1[11]),
+        (k1.co_1[14], h1.lamp[1]),
+        (h1.lamp[2], getattr(psu.output, "-")),
     ):
         fr.series(a, b, wire=("RD", 50))
     return _Io(K1=k1)

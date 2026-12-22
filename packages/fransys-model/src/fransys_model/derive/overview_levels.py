@@ -28,7 +28,7 @@ from .kinds import item_kind
 from .lookups import effective_placement, strip_set
 from .memo import Memo
 from .order import natural_key
-from .overview import links_of, unit_links
+from .overview import far_item, links_of, unit_links
 from .overview_names import display_unit
 from .rows import (
     ItemKind,
@@ -309,7 +309,7 @@ def _terminal_lines(model: Model, unit: Id[Unit], terminal: Id[Item], strip: Box
     """The lines of one terminal to the other boxes of the level."""
     found = []
     for link in links_of(model, terminal):
-        other = level_box(model, link.b if link.a == terminal else link.a, unit)
+        other = level_box(model, far_item(link, terminal), unit)
         if other is not None and other != strip:
             found.append(
                 OverviewLine(

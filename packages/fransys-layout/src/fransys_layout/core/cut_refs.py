@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING
 from .cut_costs import is_pair, ref_name
 from .cut_ends import (
     Lanes,
+    Maps,
     lane_ends,
     link_over_empty_rows,
     link_over_pinless,
     row_starts,
-    rows_of,
 )
 from .errors import CoreError
 from .fan_head import fan_head, head_short
@@ -54,7 +54,7 @@ def cut_sets(plan: Plan) -> tuple[set[int], set[int]]:
 def references(
     cut: Cut,
     plan: Plan,
-    page_of: Mapping[int, int],
+    maps: Maps,
     copyable: frozenset[str],
     pins: Mapping[str, Lanes],
 ) -> list[Ref]:
@@ -63,7 +63,7 @@ def references(
     A page cut through a trunk with a free-sided hub plans no arrow: the hub is copied instead.
     Each end carries its row and the pin of the reference nearest it on its page (cut_ends).
     """
-    row_of = rows_of(plan)
+    page_of, row_of, _ = maps
     page_cuts, row_only = cut_sets(plan)
     out: list[Ref] = []
     for b in sorted(row_only | page_cuts):
@@ -73,7 +73,7 @@ def references(
                     continue  # rows.toml:98 one page one wire: a row cut keeps its wire, no tag
                 at = tuple((q, cut.seq[q].column) for q in (b, b + 1))
                 lanes = tuple(tuple(x for x in ln if page_of[x[0]] == page_of[b]) for ln in pins[name]) if name in copyable else pins[name]
-                if ends := lane_ends(name, lanes, at, page_of, row_of):
+                if ends := lane_ends(name, lanes, at, maps):
                     out.append(Ref(name, kind, ends, 0))
     rows = {n: frozenset((page_of[i], row_of[i]) for p in lanes for i, _ in p) for n, lanes in pins.items()}
     return link_over_pinless(link_over_empty_rows(out, rows))
@@ -144,7 +144,7 @@ def _column_pin(column: Column, net: Net, keys: Mapping[PinRef, tuple[int, int]]
 
 
 def spilled(
-    blocks: Sequence[BlockList],
+    blocks: BlockList,
     flow: FlowGraph,
     where: Mapping[str, int],
     problem: PlacementProblem,
@@ -157,11 +157,10 @@ def spilled(
     nets = {n.id: n for n in problem.nets}
     out: list[Ref] = []
     keys = pin_keys(problem)
-    for unit in blocks:
-        for col in (c for b in unit.blocks if b.kind == "column" for c in b.columns):
-            for b in columns[col].box_pins:
-                pin = _column_pin(columns[col], nets[b.net], keys)
-                out.append(Ref(b.net, RefKind.TAG, (RefEnd(where[col], col, pin), RefEnd(where[b.pin.sym], None, b.pin)), 0))
+    for col in (c for b in blocks.blocks if b.kind == "column" for c in b.columns):
+        for b in columns[col].box_pins:
+            pin = _column_pin(columns[col], nets[b.net], keys)
+            out.append(Ref(b.net, RefKind.TAG, (RefEnd(where[col], col, pin), RefEnd(where[b.pin.sym], None, b.pin)), 0))
     return out
 
 
@@ -207,9 +206,9 @@ def head_off_legs(flow: FlowGraph, where: Mapping[str, int]) -> tuple[Finding, .
     out: list[Finding] = []
     for fan in flow.fans:
         head = fan_head(fan)
-        if head is None or (page := where.get(head.column or head.pin.sym)) is None:
+        if head is None or (page := where.get(head.node)) is None:
             continue
-        legs = [where[n] for a in fan.legs if (n := a.column or a.pin.sym) in where]
+        legs = [where[n] for a in fan.legs if (n := a.node) in where]
         if (short := head_short({page}, legs)) is not None:
             text = f"{fan.id}: the head's page holds {short[0]} of its legs, "
             text += f"another page holds {short[2]}"

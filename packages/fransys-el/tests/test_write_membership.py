@@ -1,6 +1,6 @@
 """`write_layout` writes one `Membership` per function, port, conductor end and item per page (F7).
 
-The planted model of `test_write` solves once; rows are read back from the written model.
+The planted model of `test_write` solves once, its U1 set (the one with markers) once more; rows are read back from the written model.
 """
 
 from collections import Counter
@@ -19,16 +19,21 @@ from fransys_model.layout import LinkMarker, Membership, Page, Shown, layout_of,
 
 
 class Written(_Written):
-    """The planted model of `test_write`, its solved layout, the written model and its rows."""
+    """A drawing set of the planted model of `test_write`, its solved layout, the written model and its rows."""
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, number: int = 1) -> None:
+        super().__init__(number)
         self.rows = list(layout_of(self.out, Membership).values())
 
 
 @pytest.fixture(scope="module")
 def written() -> Written:
     return Written()
+
+
+@pytest.fixture(scope="module")
+def marked() -> Written:
+    return Written(2)
 
 
 def _fields(rows: list[Membership]) -> set[str]:
@@ -49,11 +54,11 @@ def test_every_subject_kind_has_rows_and_each_placed_function_one(written: Writt
     assert _placed_functions(written).keys() <= {r.function for r in written.rows}  # each placed function has a row
 
 
-def test_shown_is_set_on_port_and_conductor_rows_only(written: Written) -> None:
-    for row in written.rows:
+def test_shown_is_set_on_port_and_conductor_rows_only(marked: Written) -> None:
+    for row in marked.rows:
         applies = row.port is not None or row.conductor is not None
         assert (row.shown is not None) == applies
-    ports = [r for r in written.rows if r.port is not None]
+    ports = [r for r in marked.rows if r.port is not None]
     assert {r.shown for r in ports} <= {Shown.DRAWN, Shown.REFERENCE}
     assert any(r.shown is Shown.DRAWN for r in ports)
     assert any(r.shown is Shown.REFERENCE for r in ports)
@@ -84,10 +89,10 @@ def test_the_cell_is_the_frame_position_of_the_place(written: Written) -> None:
             assert (r.cell.column, r.cell.row) == cell(LIBRARY, sheet_format_of(written.out, page.sheet_format), x, y)
 
 
-def test_each_marker_has_exactly_one_reference_row_by_its_id(written: Written) -> None:
+def test_each_marker_has_exactly_one_reference_row_by_its_id(marked: Written) -> None:
     """R899: a marker's id is the suffix of its row key, so (page, id) maps to one row."""
-    markers = list(layout_of(written.out, LinkMarker).values())
-    rows = Counter((r.page, r.key[-3]) for r in written.rows if r.shown is Shown.REFERENCE and r.port is not None)
+    markers = list(layout_of(marked.out, LinkMarker).values())
+    rows = Counter((r.page, r.key[-3]) for r in marked.rows if r.shown is Shown.REFERENCE and r.port is not None)
     assert markers
     assert all(rows[m.page, render_id(m.id)] == 1 for m in markers)
     assert sum(rows.values()) == len(markers)

@@ -63,9 +63,9 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
         cab.boundary(terminal)
     for tag, n in enumerate(3 * sorted({n for _, n in spec}), start=1):
         relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
-        blue(relay.fn("coil")["A1"], relay.fn("coil")["A2"])
+        blue(relay.fn("coil").A1, relay.fn("coil").A2)
         for contact, pins in (("co_1", ("11", "14")), ("co_2", ("21", "24"))):  # layout-0112
-            blue(relay.fn(contact)[pins[0]], relay.fn(contact)[pins[1]])
+            blue(getattr(relay.fn(contact), pins[0]), getattr(relay.fn(contact), pins[1]))
     result = built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside))
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     return result, [f"-{name}:{n}" for name, n in (("X1", 1), ("X3", 1), ("X3", 2))]
@@ -80,9 +80,9 @@ def _build(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
 
 @pytest.mark.parametrize(("spec", "pair"), [pytest.param(_PUMPS, False, id="pumps"), pytest.param(_PAIR, True, id="pair")])
 def test_every_branch_marker_the_loop_makes_has_room(spec: tuple[tuple[str, int], ...], *, pair: bool) -> None:
-    """The strap's tag pair is planned by the cut and reserved by the placement: no MARKER_UNPLACED (layout-0508)."""
+    """The strap's tag pair is planned by the cut and reserved by the placement: no REFERENCE_UNPLACED (layout-0508)."""
     codes = [f.code for f in _built(spec, pair=pair)[0].findings]
-    assert "MARKER_UNPLACED" not in codes
+    assert "REFERENCE_UNPLACED" not in codes
     assert codes.count("CONNECTION_NOT_DRAWN") == 0
 
 

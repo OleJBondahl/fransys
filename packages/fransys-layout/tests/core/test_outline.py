@@ -106,14 +106,17 @@ def _frames(
 
 def test_a_unit_frame_is_the_hull_of_its_members_rooms():
     frames, found = _frames(_placed("a", 100, 100), _placed("b", 150, 110, 10, 10), _placed("z", 300, 100))
-    assert (frames, found) == ((Outline("u", 1, Box(100, 100, 64, 48), 0),), ())
+    assert (frames, found) == ((Outline("u", 1, Box(100, 100, 64, 48), 0, Box(102, 102, 48, 8)),), ())
 
 
 @pytest.mark.rule("UNIT-OUTLINE")
 def test_a_non_member_between_two_members_gives_two_frames_and_neither_holds_it():
     """UNIT-OUTLINES (R1106): one frame per run of members, each with the unit label slot; no frame holds a non-member."""
     frames, found = _frames(_placed("a", 100, 100), _placed("z", 200, 100, 10, 10), _placed("b", 300, 100))
-    assert (frames, found) == ((Outline("u", 1, Box(100, 100, 64, 48), 0), Outline("u", 1, Box(300, 100, 64, 48), 1)), ())
+    assert (frames, found) == (
+        (Outline("u", 1, Box(100, 100, 64, 48), 0, Box(102, 102, 48, 8)), Outline("u", 1, Box(300, 100, 64, 48), 1, Box(302, 102, 48, 8))),
+        (),
+    )
     assert not any(f.x < o.box.x + o.box.w and o.box.x < f.x + f.w for o in frames for f in [Box(200, 100, 10, 10)])
 
 
@@ -137,12 +140,12 @@ def test_a_frame_that_leaves_the_content_box_is_named_and_no_frame_is_drawn():
 
 
 def test_the_keeps_of_a_frame_are_its_line_and_label_never_its_inside():
-    keeps = outline_keeps([Outline("u", 1, Box(100, 100, 80, 60), 0)], _ROOM, 1)
+    keeps = outline_keeps([Outline("u", 1, Box(100, 100, 80, 60), 0, Box(102, 102, 48, 8))], _ROOM, 1)
     assert [k.kind for k in keeps] == [KeepKind.OUTLINE] * 5
     assert room(Box(179, 120, 2, 2), keeps) != ()
     assert room(Box(130, 120, 4, 4), keeps) == ()
     assert room(Box(104, 104, 4, 4), keeps) != ()
-    assert outline_keeps([Outline("u", 2, Box(100, 100, 80, 60), 0)], _ROOM, 1) == ()
+    assert outline_keeps([Outline("u", 2, Box(100, 100, 80, 60), 0, Box(102, 102, 48, 8))], _ROOM, 1) == ()
 
 
 def test_a_small_unit_frame_grows_to_the_natural_size_of_its_symbol():
@@ -152,7 +155,7 @@ def test_a_small_unit_frame_grows_to_the_natural_size_of_its_symbol():
 
 def _sym(sid: str) -> Sym:
     box = Box(-8, 0, 16, 32)
-    return Sym(sid, None, "", {"": Size(16, 8)}, (), (), {"R0": Turned(box, box, box, (), row_footprint=box)}, rank=0)
+    return Sym(sid, None, {"": Size(16, 8)}, (), (), {"R0": Turned(box, box, box, (), row_footprint=box)}, rank=0)
 
 
 def test_a_member_symbol_holds_the_margin_and_the_label_room_grown_to_whole_cells():
@@ -182,15 +185,13 @@ def test_a_framed_member_keeps_its_neighbour_outside_the_margin_and_label_room()
 
 
 def test_a_titled_frames_label_keep_and_frame_are_as_wide_as_its_title():
-    titled = replace(_ROOM, titles=(("u", 90),))
-    frame = Outline("u", 1, Box(100, 100, 120, 60), 0)
-    label = outline_keeps([frame], titled, 1)[-1].box
-    assert (label.x, label.w) == (102, 90)
-    assert outline_keeps([frame], _ROOM, 1)[-1].box.w == 48
     wide, _ = _frames(_placed("a", 100, 100, 10, 10), members=("a",), outline=replace(_ROOM, titles=(("u", 90),)))
     assert wide[0].box.w == 92
+    assert (wide[0].label.x - wide[0].box.x, wide[0].label.w) == (2, 90)
+    title = outline_keeps(wide, _ROOM, 1)[-1]
+    assert (title.kind, title.box) == (KeepKind.OUTLINE, wide[0].label)
 
 
 def test_the_title_keep_is_owned_by_the_title_so_a_member_of_the_frame_is_kept_off_it():
-    keeps = outline_keeps([Outline("u", 1, Box(100, 100, 120, 60), 0)], _ROOM, 1)
+    keeps = outline_keeps([Outline("u", 1, Box(100, 100, 120, 60), 0, Box(102, 102, 48, 8))], _ROOM, 1)
     assert [k.owner for k in keeps] == ["u"] * 4 + ["title of u"]

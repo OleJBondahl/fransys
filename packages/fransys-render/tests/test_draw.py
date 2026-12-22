@@ -287,14 +287,16 @@ def test_a_pole_lead_on_a_single_pole_symbol_is_refused_naming_symbol_and_port()
         svg(drawing([sym(key="make-contact", leads=("1.in",))]), LIBRARY, STYLE)
 
 
-def test_sheet_mm_draws_the_whole_sheet_with_the_drawing_at_the_content_box():
+@pytest.mark.rule("G09-PAGE")
+@pytest.mark.parametrize(("w", "h", "dx", "dy"), [pytest.param(420, 297, 5, 7, marks=pytest.mark.rule("DRAWING-SVG-TEXT"), id="DRAWING-SVG-TEXT")])
+def test_sheet_mm_draws_the_whole_sheet_with_the_drawing_at_the_content_box(w, h, dx, dy):
     """render-0027: the content box offset is a translate, the viewBox the sheet."""
     page = drawing(wires=[DrawnWire("w", ((0, 0), (80, 0)), "wire")])
     plain = svg(page, LIBRARY, STYLE)
-    sheet = svg(page, LIBRARY, STYLE, sheet_mm=(420, 297, 5, 7))
+    sheet = svg(page, LIBRARY, STYLE, sheet_mm=(w, h, dx, dy))
     body = plain.split(">", 1)[1].removesuffix("</svg>")
-    assert 'viewBox="0 0 420 297"' in sheet
-    assert f'<g transform="translate(5 7)">{body}</g></svg>' in sheet
+    assert f'viewBox="0 0 {w} {h}"' in sheet
+    assert f'<g transform="translate({dx} {dy})">{body}</g></svg>' in sheet
 
 
 def test_draw_error_is_on_the_surface_with_its_docstring():

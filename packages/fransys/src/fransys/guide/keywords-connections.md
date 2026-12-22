@@ -9,7 +9,7 @@ Needs: the handles of a design ([d calls](keywords-design.md)).
 
 ## `fr.earth`
 
-`fr.earth(*pins)` takes the pins to join to protective earth, one `PE` net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: `fr.earth(x1[3], q1["PE"])`.
+`fr.earth(*pins)` takes the pins to join to protective earth, one `PE` net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: `fr.earth(x1[3], q1.PE)`.
 
 ## `fr.mate`
 

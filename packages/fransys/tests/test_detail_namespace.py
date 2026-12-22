@@ -11,7 +11,7 @@ from fransys.colours import BK
 # motor and relay coil draw, model-0232). At the batch merge of each of the last two, the merged
 # tree with that change's part files set back gave the digest from before it (API-BATCH), and
 # COIL-FAN-PINS's `plc-do-16ch.toml` (layout-0208 R1), checked the same way.
-# ELECDEF-PIN-0-11 (R5376): elecdef 0.11.0 adds Connection.clamping_units; SCHEMA_VERSION 42 to 43 re-pinned it.
+# ELECDEF-PIN-0-11 (R5376): elecdef 0.11.0 adds TerminationPoint.clamping_units; SCHEMA_VERSION 42 to 43 re-pinned it.
 # SCHEMA_VERSION 19 to 20 (model-0256) moved it too. LEGACY-SHORTS (2026-10-15) adds the demo
 # parts `actuator-4p-2sw.toml` and `cable-8g0_75.toml`; with those two files removed the digest is
 # the pin before it (2e734886c..., checked at base 121e32099 and at HEAD minus the two files).
@@ -122,7 +122,9 @@ from fransys.colours import BK
 # STYLE-GAPS-CABLE (R5876) adds `cable_end_row` and `cable_box_least` to the `[profile]` house record: it moves again (7916489b993a... before).
 # STYLE-GAPS-OVERVIEW (R5876) adds `overview_row_gap`, `overview_track_pitch` to `[profile]`: it moves again (1924fb5b29c6... before).
 # STYLE-GAPS-PAGE-PAD (R5876) adds `page_pad` to the `[profile]` house record: it moves again (ab829194bce8... before).
-_DIGEST_BEFORE_THE_MOVE = "0d8e3a66210fbb5fd3a4ff9c8b837c01c7f651ce7feaa98c41a33d7faf9dca4d"
+# CORE-LIST (R6196) adds the `[words]` default `core_list` and `[lists.cores] pdf_columns`: it moves again (0d8e3a66210f... before).
+# SYMBOLS-FIRE-GAS-DOC (R6094): 3 demo parts more (9df67dcfc53f... before), the pin measured on the merged tree.
+_DIGEST_BEFORE_THE_MOVE = "8b1ba1f2a839cce8c2e819b97b0548c2182c24ab18ea760c933904445b6ae1dd"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():
@@ -132,7 +134,7 @@ def test_each_moved_call_builds_the_model_it_built_on_d():
     k1 = d.device("K1", "DEMO-CTR-3P-24")
     t = [strip[i] for i in range(1, 7)]
     fr.series(t[0], t[1], wire=fr.BUSBAR)
-    fr.series(k1.main["1"], t[0].outer, wire=(BK, 1.5))
+    fr.series(k1.main[1], t[0].outer, wire=(BK, 1.5))
     assert built(d).model.digest == _DIGEST_BEFORE_THE_MOVE
 
 

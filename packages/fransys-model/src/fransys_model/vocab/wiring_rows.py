@@ -54,8 +54,3 @@ def control_of(row: WiringRow) -> WiringRow:
     if row in {WiringRow.PE, WiringRow.OTHER}:
         return row
     return WiringRow.AC_CONTROL if row in _AC_ROWS else WiringRow.DC_CONTROL
-
-
-def is_control(row: WiringRow) -> bool:
-    """True for DC_CONTROL and AC_CONTROL, the rows of no rail's potential."""
-    return row in {WiringRow.DC_CONTROL, WiringRow.AC_CONTROL}

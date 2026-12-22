@@ -424,7 +424,7 @@ def _ledger_labels(case, annex: Annex, *, frame: Box | None = None, keepout: Box
     page = case.placement.pages[0]
     if keepout is not None:
         page = replace(page, placed=tuple(replace(p, keepout=keepout) for p in page.placed))
-    outlines = [Outline("U", 1, frame, 0)] if frame else []
+    outlines = [Outline("U", 1, frame, 0, Box(frame.x + 2, frame.y + 2, 48, 8))] if frame else []
     keeps = page_keeps(page, Stood(outlines=outlines), case.problem, opts, HELD)
     return place_labels([annex], {p.sym: p for p in page.placed}, keeps, (1, case.problem.area, 0, 2))
 

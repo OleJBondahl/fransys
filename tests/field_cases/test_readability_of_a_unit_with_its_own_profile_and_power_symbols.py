@@ -25,16 +25,16 @@ def _control(d: Any) -> _Psu:
         psu = d.device("T1", "DEMO-PSU-24")
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(5)]
         inputs = [d.device(f"D{i}", "DEMO-PLC-DI-2") for i in range(5)]
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("S", psu)
     # a PSU pin takes two conductors: each output fans out through one bridged run (5 lamps, 5 inputs, 3 contacts on +; 5 lamps, 3 pump lamps on -)
     plus = d.terminal_strip("X1", "DEMO-TB-2.5").run("P24", 14, bridged=True)
     minus = d.terminal_strip("X2", "DEMO-TB-2.5").run("P0", 9, bridged=True)
-    fr.series(psu.output["+"], plus[1].outer, wire=WIRE)
-    fr.series(psu.output["-"], minus[1].outer, wire=WIRE)
+    fr.series(getattr(psu.output, "+"), plus[1].outer, wire=WIRE)
+    fr.series(getattr(psu.output, "-"), minus[1].outer, wire=WIRE)
     for i, (lamp, di) in enumerate(zip(lamps, inputs, strict=True)):
         fr.series(plus[2 + i].inner, lamp["1"], wire=WIRE)
-        fr.series(plus[7 + i].inner, di.di_1["1"], wire=WIRE)
+        fr.series(plus[7 + i].inner, di.di_1[1], wire=WIRE)
         fr.series(minus[2 + i].inner, lamp["2"], wire=WIRE)
     with d.group("PLC", "Outputs"):
         card = d.device("KE1", None, terminals=("13", "14", "23", "24", "43", "44"), external=True)
@@ -44,10 +44,10 @@ def _control(d: Any) -> _Psu:
         with d.group(f"Q{pole}", f"Pump {pole}"):
             lamp = d.device(f"H{pole}", "DEMO-LAMP-24")
             contact = getattr(relay, f"co_{pole}")
-            fr.series(plus[11 + pole].inner, contact[f"{pole}1"], wire=WIRE)
-            fr.series(contact[f"{pole}2"], lamp.lamp["1"], wire=WIRE)
-            fr.series(minus[6 + pole].inner, lamp.lamp["2"], wire=WIRE)
-            fr.series(contact[f"{pole}4"], card[pin], wire=WIRE)
+            fr.series(plus[11 + pole].inner, getattr(contact, f"{pole}1"), wire=WIRE)
+            fr.series(getattr(contact, f"{pole}2"), lamp.lamp[1], wire=WIRE)
+            fr.series(minus[6 + pole].inner, lamp.lamp[2], wire=WIRE)
+            fr.series(getattr(contact, f"{pole}4"), card[pin], wire=WIRE)
     return _Psu(psu)
 
 

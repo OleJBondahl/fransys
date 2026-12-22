@@ -33,23 +33,23 @@ def _built(relays: int = 12) -> fr.BuildResult:
     with d.group("A", "Control"):
         psu = d.device("G1", "DEMO-PSU-24")
         k1 = d.device("K1", "DEMO-RLY-4CO-24")
-        fr.series(psu.output["+"], plus[1].outer, wire=_WIRE)
-        fr.series(psu.output["-"], minus[1].outer, wire=_WIRE)
-        fr.series(next(plus_loads), k1.coil["A1"], wire=_WIRE)
-        fr.series(k1.coil["A2"], next(minus_loads), wire=_WIRE)
+        fr.series(getattr(psu.output, "+"), plus[1].outer, wire=_WIRE)
+        fr.series(getattr(psu.output, "-"), minus[1].outer, wire=_WIRE)
+        fr.series(next(plus_loads), k1.coil.A1, wire=_WIRE)
+        fr.series(k1.coil.A2, next(minus_loads), wire=_WIRE)
         for i in range(relays):  # enough relays to fill page 1, so the poles stand on page 2
             relay = d.device(f"R{i}", "DEMO-RLY-2CO-24")
-            fr.series(next(plus_loads), relay.coil["A1"], wire=_WIRE)
-            fr.series(relay.coil["A2"], next(minus_loads), wire=_WIRE)
+            fr.series(next(plus_loads), relay.coil.A1, wire=_WIRE)
+            fr.series(relay.coil.A2, next(minus_loads), wire=_WIRE)
     with d.group("B", "Load"):
         k2 = d.device("K2", "DEMO-RLY-4CO-24")
-        fr.series(next(plus_loads), k2.coil["A1"], wire=_WIRE)
-        fr.series(k2.coil["A2"], next(minus_loads), wire=_WIRE)
+        fr.series(next(plus_loads), k2.coil.A1, wire=_WIRE)
+        fr.series(k2.coil.A2, next(minus_loads), wire=_WIRE)
         lamps = [d.device(f"H{i}", "DEMO-LAMP-24") for i in range(3)]
         for i, (pole, next_pole) in enumerate(zip((k1.co_1, k1.co_2, k1.co_3), (k2.co_1, k2.co_2, k2.co_3), strict=True)):
-            fr.series(x1[i + 1], pole[f"{i + 1}1"], wire=_WIRE)
-            fr.series(pole[f"{i + 1}4"], next_pole[f"{i + 1}1"], wire=_WIRE)
-            fr.series(next_pole[f"{i + 1}4"], lamps[i].lamp[1], wire=_WIRE)
+            fr.series(x1[i + 1], getattr(pole, f"{i + 1}1"), wire=_WIRE)
+            fr.series(getattr(pole, f"{i + 1}4"), getattr(next_pole, f"{i + 1}1"), wire=_WIRE)
+            fr.series(getattr(next_pole, f"{i + 1}4"), lamps[i].lamp[1], wire=_WIRE)
             fr.series(lamps[i].lamp[2], next(minus_loads), wire=_WIRE)
     return fr.build(d, cabinet_document(cabinet))
 
@@ -80,8 +80,8 @@ def test_three_poles_in_one_row_print_one_back_reference() -> None:
 
 @pytest.mark.parametrize("relays", [1, 3, 8])
 def test_a_fold_of_one_row_draws_every_connection(relays: int) -> None:
-    """KI-362 (closed), KI-364: a fold of one row draws every connection; the G1:- legs reach the trunk."""
-    assert not {"CONNECTION_NOT_DRAWN", "WIDER_THAN_PAGE", "MARKER_UNPLACED"} & {
+    """KI-362, KI-368 (closed), KI-364: a fold of one row draws every connection; the G1:- legs reach the trunk."""
+    assert not {"CONNECTION_NOT_DRAWN", "WIDER_THAN_PAGE", "REFERENCE_UNPLACED", "LABEL_NO_ROOM"} & {
         f.code for f in _built(relays).findings
     }  # the placed need keeps the arrow reserves (R2012)
 

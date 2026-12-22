@@ -53,7 +53,7 @@ A library written in schema 1 (0.21) is refused with `PART_SCHEMA_OLD`. Rewrite 
 The part library generates this module and ships it, and the projects that use the library import it
 rather than generate their own. A pin whose marking is not a Python name gets an attribute by the
 one name rule (authoring.md): the pin `1/L1` is `k.main.P_1_L1` and `24V1` is `psu.P_24V1`, each checked by ty.
-The pin is also `k.main["1/L1"]`. Pass `interface=` a tuple of the part's function names and a
+The pin is also `k.main.P_1_L1`. Pass `interface=` a tuple of the part's function names and a
 misspelt name is a ty error.
 
 The `part` argument of `d.device` is a string or a generated class. A string is checked when you

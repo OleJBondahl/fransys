@@ -251,6 +251,7 @@ def test_words_toml_holds_todays_values() -> None:
         "wire_label_list": "Wire label list",
         "designation_list": "Designation list",
         "cable_list": "Cable list",
+        "core_list": "Core list",
         "parts_list": "Parts list",
         "cabinet_schematic": "Cabinet schematic",
         "system": "System",
@@ -392,6 +393,7 @@ def test_lists_toml_holds_the_ruled_lists_and_pdf_columns() -> None:
             "to_label",
         ],
         "connectors": ["marking", "net", "ends"],
+        "cores": ["core", "colour", "pair", "end_a", "end_b", "note"],
     }
 
 

@@ -49,13 +49,12 @@ def _key(drawn: list[tuple[frozenset[str], str]], *pins: str) -> list[str]:
 def test_a_selector_heads_blocks_draw_the_selector_once(drawn: list[Any]) -> None:
     """Each block draws its own selector."""
     assert (_key(drawn, "13", "14"), _key(drawn, "11", "12")) == (
-        ["position-switch-make", "selector-make"],
+        ["selector-make", "position-switch-make"],
         ["selector-break"],
     )
     assert [key for _, key in drawn].count("selector-break") == 1
 
 
-@pytest.mark.rule("SWITCH-SYMBOLS")
 def test_a_limit_switch_draws_the_position_switch_once(drawn: list[Any]) -> None:
     """Each contact draws its own position switch."""
     assert [key for _, key in drawn].count("position-switch-make") == 1
@@ -64,3 +63,10 @@ def test_a_limit_switch_draws_the_position_switch_once(drawn: list[Any]) -> None
 
 def test_the_demo_push_button_draws_the_push_button_break(drawn: list[Any]) -> None:
     assert _key(drawn, "A", "B") == ["push-button-break"]
+
+
+@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.parametrize("case", [pytest.param(test_a_limit_switch_draws_the_position_switch_once, id="M1/switch-symbols")])
+def test_symbol_law(drawn: list[Any], case) -> None:
+    """Class test of M1: a limit switch draws the position switch once."""
+    case(drawn)

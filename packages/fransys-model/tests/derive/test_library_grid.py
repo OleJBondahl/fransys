@@ -54,9 +54,8 @@ def test_the_record_round_trips_through_the_kernel_text_form() -> None:
 
 
 def test_the_pitches_font_and_descender_are_read_from_the_record() -> None:
-    from fransys_model.derive.library_grid import descent_ratio, font_family, wire_pitch
+    from fransys_model.derive.library_grid import descent_ratio, font_family
 
-    assert (wire_pitch(EIGHT), wire_pitch(EIGHT, fine=True)) == (8, 4)
     assert font_family(EIGHT) == "DejaVu Sans"
     assert descent_ratio(EIGHT) == Decimal(426) / Decimal(2048)
 

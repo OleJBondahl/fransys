@@ -43,7 +43,10 @@ def room(facts: BlockFacts) -> int:
 
 
 def links_of(facts: BlockFacts, ends: tuple[PlacedEnd, ...]) -> tuple[Link, ...]:
-    """The block's links in core-key order whose pins stand in `ends`."""
+    """The block's links in core-key order whose pins stand in `ends`.
+
+    The guard filters: place.py passes `lift` the top row's ends only, so a bottom-row link is skipped there (R6273).
+    """
     where = landing_map(ends)
     found = []
     for core in (c for c in facts.cores if c.link):

@@ -19,12 +19,15 @@ A script that needs an order reads the rows in the order a row gives them, so it
 |---|---|
 | `NaturalKey` | a printed text, digit runs by value |
 | `bom_sort_key` | one item within a BOM line's designations |
+| `box_lead` | a generic box group's lead: the candidate of the lowest key |
 | `change_key` | a baseline diff row: subject, then field |
 | `cores_in_lane_order` | a line's conductors: core index, then the ladder |
+| `deepest_node` | the deepest of some nodes, the larger node on a tie |
 | `designation_key` | an item by its printed designation (L1) |
 | `drawn_on_page` | a page's records: top-down, left to right, then designation |
 | `finding_order_key` | one finding within its code |
 | `findings_in_order` | findings: key, then message |
+| `first_seen` | values without repeats, each where it first appears |
 | `function_order_text` | a function: its item's designation, name and key |
 | `functions_by_authoring_key` | functions by authoring key, before numbering |
 | `functions_in_order` | functions or a pin view's ports |
@@ -47,6 +50,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `reading_ranks` | keys by their `(y, x)` place |
 | `series_part_key` | a part of a parallel by its first symbol key |
 | `stub_far_order` | a stub's far ends |
+| `terminal_first` | a wire's ends with its first terminal end moved to the front |
 | `throw_key` | a throw at its common, by marking |
 | `unit_designation_key` | a unit by its instance designation |
 | `units_in_order` | units as their drawing sets follow |

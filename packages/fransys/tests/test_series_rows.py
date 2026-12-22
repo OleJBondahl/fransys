@@ -41,7 +41,7 @@ def test_a_series_that_reaches_no_supply_takes_the_other_row_and_no_error() -> N
     d = fr.design("demo_parts")
     k3, k4 = d.device("K3", "DEMO-CTR-3P-24"), d.device("K4", "DEMO-CTR-3P-24")
     fr.series(k3.aux, k4.aux, wire=0.5)
-    fr.series(k4.aux["14"], k3.aux["13"], wire=(BK, 0.5))
+    fr.series(k4.aux[14], k3.aux[13], wire=(BK, 0.5))
     result = built(d)
     assert "WIRE_ROW_UNRESOLVED" not in {f.code for f in result.findings}  # WM1: OTHER is the residue
     assert {(r.colour, float(r.cross_section_mm2)) for r in fr.derive.wire_rows(result.model)} == {(WH, 0.5), (BK, 0.5)}
@@ -215,24 +215,24 @@ def _dc_with_k1_k2(wiring=_HOUSE):
 def test_a_detail_wire_by_size_takes_the_row_an_earlier_series_gave_its_ports() -> None:
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
     fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
-    fr.series(k1.coil["A2"], k2.coil["A1"], wire=0.5)
-    fr.series(k2.coil["A2"], dc.minus.pin, wire=0.75)
+    fr.series(k1.coil.A2, k2.coil.A1, wire=0.5)
+    fr.series(k2.coil.A2, dc.minus.pin, wire=0.75)
     assert _wire(_rows(d), "-K1:A2", "-K2:A1") == (BK, 0.5)
 
 
 def test_a_detail_wire_with_a_row_table_takes_that_rows_colour_and_size() -> None:
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
     fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
-    fr.series(k1.coil["A2"], k2.coil["A1"], wire={fr.DC_GROUND: (BN, 1.0)})
-    fr.series(k2.coil["A2"], dc.minus.pin, wire=0.75)
+    fr.series(k1.coil.A2, k2.coil.A1, wire={fr.DC_GROUND: (BN, 1.0)})
+    fr.series(k2.coil.A2, dc.minus.pin, wire=0.75)
     assert _wire(_rows(d), "-K1:A2", "-K2:A1") == (BN, 1.0)
 
 
 def test_a_detail_wire_by_size_with_no_row_on_either_end_takes_the_other_row() -> None:
     d = fr.design("demo_parts", wiring=_HOUSE)
     k1, k2 = d.device("K1", "DEMO-CTR-3P-24"), d.device("K2", "DEMO-CTR-3P-24")
-    fr.series(k1.coil["A1"], k2.coil["A1"], wire=0.75)
-    fr.series(k2.coil["A2"], k1.coil["A2"], wire=(BK, 0.75))
+    fr.series(k1.coil.A1, k2.coil.A1, wire=0.75)
+    fr.series(k2.coil.A2, k1.coil.A2, wire=(BK, 0.75))
     result = built(d)
     assert "WIRE_ROW_UNRESOLVED" not in {f.code for f in result.findings}
     assert _wire(_rows(d), "-K1:A1", "-K2:A1") == (WH, 0.75)  # WM1: OTHER is WH
@@ -245,12 +245,12 @@ def test_a_supplied_series_through_a_cable_gives_cable_rows_and_no_wire_row_on_t
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5")
     pe = x1.run("PE", 2, bridged=True)
     m1, w1 = d.device("M1", "DEMO-MOTOR-4KW"), d.cable("W1", "DEMO-CBL-4G1.5")
-    w1.core(GNYE, m1.motor["PE"], pe[1])
-    fr.earth(m1.motor["PE"], pe[1])
+    w1.core(GNYE, m1.motor.PE, pe[1])
+    fr.earth(m1.motor.PE, pe[1])
     fr.series(ac, x1, w1, m1.motor, wire=2.5)
     result = built(d)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
-    assert not {"FUNCTION_HALF_CONNECTED", "PE_CORE_WITHOUT_SERIES"} & {f.code for f in result.findings}
+    assert "PE_CORE_WITHOUT_SERIES" not in {f.code for f in result.findings}
     (cable,) = fr.derive.cable_items(result.model)
     cores = [(c.colour, c.end_a_designation, c.end_b_designation) for c in fr.derive.cable_rows(result.model, cable)]
     assert cores == [("BN", "-M1:U", "-X1:1"), ("BK", "-M1:V", "-X1:2"), ("GY", "-M1:W", "-X1:3"), ("GNYE", "-M1:PE", "-X1:PE:1")]
@@ -271,13 +271,13 @@ def test_a_series_starting_on_a_net_a_detail_wire_touched_takes_that_rows_contro
     d, dc, s1, k1, k2 = _dc_with_k1_k2()
     k3 = d.device("K3", "DEMO-CTR-3P-24")
     fr.series(dc.plus, s1.make, k1.coil, dc.minus, wire=0.75)
-    fr.series(k1.coil["A2"], k2.coil["A1"], wire=0.5)
+    fr.series(k1.coil.A2, k2.coil.A1, wire=0.5)
     fr.series(k2.coil, k3.aux, dc.minus, wire=0.5)  # starts on K2 A1, which the detail wire gave DC_GROUND
     assert _wire(_rows(d), "-K2:A2", "-K3:13") == (WH, 0.5)  # the control row of DC_GROUND
 
 
 def test_a_detail_wire_to_a_rail_pin_with_no_given_row_takes_the_rails_row_at_build_end() -> None:
     d, dc, _s1, k1, _k2 = _dc_with_k1_k2()
-    fr.series(k1.coil["A2"], dc.minus.pin, wire=0.75)
-    fr.series(k1.coil["A1"], dc.plus.pin, wire=0.75)
+    fr.series(k1.coil.A2, dc.minus.pin, wire=0.75)
+    fr.series(k1.coil.A1, dc.plus.pin, wire=0.75)
     assert _wire(_rows(d), "-K1:A2", "-G1:-") == (BK, 0.75)

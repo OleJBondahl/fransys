@@ -1,5 +1,5 @@
 """Field case: a unit whose 24 V rail enters through an interface strip and a fuse, fanned to twenty relay groups, with a source unit beside it.
-The bug (KI-757, consumer set 8): a coil return gets CONNECTION_NOT_DRAWN, MARKER_UNPLACED and DANGLING_WIRE_END, with no PAGE_OVERFLOW.
+The bug (KI-757, consumer set 8): a coil return gets CONNECTION_NOT_DRAWN, REFERENCE_UNPLACED and DANGLING_WIRE_END, with no PAGE_OVERFLOW.
 Fixed at the root: a single-lane copy at a trunk end is a cut end, so the cut and the placement reserve the same room (R1950)."""
 # Shape (pin capacity, R4279): the fused 24 V feeds a bridged plus terminal strip, and each relay pin takes its own rail terminal, not one fuse pin.
 
@@ -25,7 +25,7 @@ class _Io(NamedTuple):
 def _source(u: Any) -> _Io:
     xd = u.terminal_strip("XD", "DEMO-TB-2.5", 2, interface=True)
     psu = u.device("T1", "DEMO-PSU-24")
-    u.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    u.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     dc = u.dc_supply("S", psu)
     fr.series(dc.plus, xd[1].inner, wire=_W)
     fr.series(dc.minus, xd[2].inner, wire=_W)
@@ -53,8 +53,8 @@ def _load_unit(key: str, groups_n: int) -> Any:
                 for j in range(_PER):
                     relay = u.device(f"R{gi}{j}", "DEMO-RLY-2CO-24")
                     lamp = u.device(f"H{gi}{j}", "DEMO-LAMP-24")
-                    fr.series(rail[n + 1].inner, relay.coil["A1"], wire=_W)
-                    fr.series(relay.coil["A2"], xg[n].inner, wire=_W)
+                    fr.series(rail[n + 1].inner, relay.coil.A1, wire=_W)
+                    fr.series(relay.coil.A2, xg[n].inner, wire=_W)
                     fr.series(rail[n + 1].outer, relay.co_1[11], wire=_W)
                     fr.series(relay.co_1[14], lamp["1"], wire=_W)
                     fr.series(lamp["2"], xg[n].outer, wire=_W)
@@ -85,11 +85,11 @@ def _build(salt: str, relays: int) -> fr.BuildResult:
 @pytest.mark.parametrize("relays", [20, 16])
 @pytest.mark.parametrize("salt", SALTS)
 def test_every_connection_and_marker_is_drawn(salt: str, relays: int) -> None:
-    """Two unit documents, at 20 relays or 16: no MARKER_UNPLACED, DANGLING_WIRE_END, RAIL_IDENTITY_SHARED or DRAWING_SHORTS_NODES.
+    """Two unit documents, at 20 relays or 16: no REFERENCE_UNPLACED, DANGLING_WIRE_END, RAIL_IDENTITY_SHARED or DRAWING_SHORTS_NODES.
 
     R3699: no drawing set draws both ends of the wire between the two units' unflagged strips, so it is wired and every end is drawn.
     """
     result = _build(salt, relays)
     codes = {f.code for f in drawn_findings(result)}
-    assert codes & {"MARKER_UNPLACED", "DANGLING_WIRE_END", "RAIL_IDENTITY_SHARED", "DRAWING_SHORTS_NODES"} == set()
+    assert codes & {"REFERENCE_UNPLACED", "DANGLING_WIRE_END", "RAIL_IDENTITY_SHARED", "DRAWING_SHORTS_NODES"} == set()
     assert sum(f.code == "CONNECTION_NOT_DRAWN" for f in result.findings) == 0

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from .overview_view_plain import Tabs
     from .rows_overview import FoldLevel
 
-__all__ = ["overview_units", "overview_view_rows"]
+__all__ = ["diagram_readings", "overview_units", "overview_view_rows"]
 
 _GROUPS = OverviewMode.GROUPS
 _SEE_THROUGH = OverviewMode.SEE_THROUGH
@@ -38,6 +38,11 @@ _LEVELS = {OverviewRefKind.GROUP, OverviewRefKind.STRIPS}
 def overview_units(model: Model) -> tuple[Id[Unit] | None, ...]:
     """`None` for the system, then every unit instance by the natural order of its designation."""
     return (None, *units_in_order(model, units(model)))
+
+
+def diagram_readings(model: Model) -> tuple[Id[Unit] | None, ...]:
+    """The readings that get a block diagram: the system, then every unit instance."""
+    return overview_units(model)
 
 
 def _view(

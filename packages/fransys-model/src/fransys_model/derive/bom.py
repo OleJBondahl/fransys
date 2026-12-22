@@ -214,18 +214,18 @@ def _contact_lines(model: Model, covered: frozenset[Id[Item]] | None, unit: Id[U
 
 
 def _scope_of(
-    model: Model, idx: Indexes, scope: Id[Item] | Id[AspectNode] | Id[Unit] | TopLevelScope | None, without: Collection[Id[Item]]
+    model: Model, idx: Indexes, scope: Id[Item] | Id[AspectNode] | Id[Unit] | TopLevelScope | None, without: Collection[Id[Item] | Id[Unit]]
 ) -> tuple[frozenset[Id[Item]] | None, tuple[Unit, ...], Id[Unit] | None]:
     """The covered items, the nested units that get a line, and the unit whose own BOM it is."""
     if isinstance(scope, TopLevelScope):
         covered, unit_children = _unit_scope(model, None)
-        return covered, unit_children, None
+        return covered - frozenset(without), tuple(u for u in unit_children if u.id not in without), None
     if scope is not None and subject_kind(scope) is SubjectKind.UNIT:
         target = cast("Id[Unit]", scope)
         require(units_table(model).get(target), "unit", target)  # A unit's own BOM names its items as its own drawing does
         covered, unit_children = _unit_scope(model, target)
         return covered, unit_children, target
-    return _in_scope(model, idx, cast("Id[Item] | Id[AspectNode] | None", scope), frozenset(without)), (), None
+    return _in_scope(model, idx, cast("Id[Item] | Id[AspectNode] | None", scope), frozenset(cast("Collection[Id[Item]]", without))), (), None
 
 
 def _part_lines(model: Model, idx: Indexes, covered: frozenset[Id[Item]] | None, own_unit: Id[Unit] | None) -> list[tuple[ReleaseOrder, BomLine]]:
@@ -258,7 +258,7 @@ def bom_lines(
     model: Model,
     scope: Id[Item] | Id[AspectNode] | Id[Unit] | TopLevelScope | None = None,
     *,
-    without: Collection[Id[Item]] = (),
+    without: Collection[Id[Item] | Id[Unit]] = (),
 ) -> tuple[BomLine, ...]:
     """One `BomLine` per `Part` of an installed, not external item, by `(mpn, revision, part)`.
 
@@ -269,7 +269,7 @@ def bom_lines(
     - `Id[Item]`: that item and its descendants; `Id[AspectNode]`: the items at or below it.
     - `Id[Unit]`: its own items and a `part=None` line per nested unit; its sole root prints none.
     - `TOP_LEVEL`: items with no unit, plus one line per top-level unit, the same way.
-    - `without`: items the `None`, item and node scopes leave out (a document's undrawn harness).
+    - `without`: items the `None`, item, node and `TOP_LEVEL` scopes leave out, and units `TOP_LEVEL` leaves out.
 
     Raises:
         SchemaError: `scope` is none of the above kinds, names a unit the model does not hold,

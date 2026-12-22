@@ -32,13 +32,13 @@ class CutEnd(NamedTuple):
 
 def pole_of(fan: Fan, pin: PinRef | None) -> int:
     """The pole of the attachment at `pin`: `Attach.pole`, the one source; a plain fan's one lane is pole 0."""
-    return next((a.pole for a in (*fan.drivers, *fan.legs) if a.pin == pin), 0) if fan.bundled else 0
+    return next((a.pole for a in fan.attached if a.pin == pin), 0) if fan.bundled else 0
 
 
 def _first_row(fan: Fan, plan: PagePlan) -> int | None:
     """The first row of the page that holds a column or card the fan attaches to: where its cross-document stub stands (CL2b)."""
-    cols = {a.column for a in (*fan.drivers, *fan.legs)}
-    cards = {block_id("box", a.pin.sym) for a in (*fan.drivers, *fan.legs) if a.column is None}
+    cols = {a.column for a in fan.attached}
+    cards = {block_id("box", a.pin.sym) for a in fan.attached if a.column is None}
     return next((k for k, row in enumerate(plan.rows) if cols.intersection(row.columns) or cards.intersection(row.blocks)), None)
 
 
@@ -118,7 +118,7 @@ def arrow_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], tag_fan
     """
     refs = tuple(refs)
     r, options = at
-    pins = {a.pin for f in tag_fans for a in (*f.drivers, *f.legs)}
+    pins = {a.pin for f in tag_fans for a in f.attached}
     arrow = next(
         (
             arrow_box(options, options.arrow_sides[0], 0, 0, (c.key[0], c.key[1])).h // 2 + options.wiring_grid

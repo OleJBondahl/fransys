@@ -1,6 +1,6 @@
 """The words that say what `write` removes and where `help KEY` is named (AGENT-HELP H3, H4).
 
-The behaviour itself is `test_acceptance.py::test_stale_exports_are_removed_on_the_raise_path`:
+`test_write_stage_contract.py::test_an_error_finding_blocks_every_export_names_its_origin_and_removes_the_stale_exports`:
 an ERROR raises `BuildFailedError` and the stale exports of `out_dir` are gone.
 """
 

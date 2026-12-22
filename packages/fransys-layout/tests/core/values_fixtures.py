@@ -85,7 +85,6 @@ def problem() -> PlacementProblem:
     box_sym = Sym(
         id="K1",
         group="G1",
-        unit="U1",
         labels={"": Size(24, 8)},
         pins=pins,
         nodes=(("1",), ("2",)),
@@ -114,6 +113,7 @@ def problem() -> PlacementProblem:
     )
     return PlacementProblem(
         area=Size(800, 600),
+        unit="U1",
         symbols=(box_sym, plain),
         nets=(
             Net(
@@ -161,7 +161,7 @@ def problem() -> PlacementProblem:
 
 
 def layout() -> CoreLayout:
-    plan = PagePlan(1, "U1", (RowPlan(("C1",), ("b1",)),), groups=("G1",))
+    plan = PagePlan(1, (RowPlan(("C1",), ("b1",)),), groups=("G1",))
     ends = (RefEnd(1, "C1", PinRef("K1", "1"), 0, values.StandClass.LEG, (PinRef("K1", "2"),), (PinRef("K2", "1"),)), RefEnd(2, None, None))
     return CoreLayout(
         area=Size(800, 600),
@@ -196,7 +196,7 @@ def layout() -> CoreLayout:
                 ),
             ),
             (Finding("PAGE_OVERFLOW", "too tall", 1, "K1", "u1", 0, ("K1", "K2"), 2),),
-            (Outline("u", 1, BOX, 0),),
+            (Outline("u", 1, BOX, 0, Box(2, 2, 48, 8)),),
         ),
         routes=Routes(
             (
@@ -235,7 +235,7 @@ def layout() -> CoreLayout:
                 ),
             ),
             (Anchored("K1", "1", 1, 24, 8, "R90", BOX, (24, 8), ((16, 8), (24, 8))),),
-            (Outline("u", 1, BOX, 0),),
+            (Outline("u", 1, BOX, 0, Box(2, 2, 48, 8)),),
         ),
         references=(Ref("N1", RefKind.ARROW, ends, 1),),
         score=Score((("P1", 0),), (("R1", 1),), 1, 2, 3, 1, (0.5,), 4.5),
@@ -257,7 +257,6 @@ def flow_values() -> tuple[object, ...]:
     block = Block(
         "b1",
         "box",
-        "U1",
         ("C1",),
         "K1",
         "F1",
@@ -282,9 +281,9 @@ def flow_values() -> tuple[object, ...]:
             (finding,),
             frozenset({frozenset({"K1", "K2"})}),
         ),
-        BlockList("U1", (block,), (finding,)),
+        BlockList((block,), (finding,)),
         PageSpec(
-            (PagePlan(1, "U1", (RowPlan(("C1",), ("b1",)),), groups=("G1",)),),
+            (PagePlan(1, (RowPlan(("C1",), ("b1",)),), groups=("G1",)),),
             (Ref("N1", RefKind.TAG, (RefEnd(1, "C1", None),), 0),),
             (finding,),
             drawn=frozenset({(PinRef("K1", "1"), PinRef("K2", "1"))}),
@@ -292,7 +291,7 @@ def flow_values() -> tuple[object, ...]:
             leads=frozenset({PinRef("K1", "1")}),
             unjoined=(("N1", (PinRef("K1", "1"), PinRef("K2", "1"))),),
         ),
-        CutResult(PageSpec((), (), drawn=frozenset()), FlowGraph((), (), (), (), ()), (BlockList("U1", ()),), frozenset({"f:1"})),
+        CutResult(PageSpec((), (), drawn=frozenset()), FlowGraph((), (), (), (), ()), BlockList(()), frozenset({"f:1"})),
     )
 
 

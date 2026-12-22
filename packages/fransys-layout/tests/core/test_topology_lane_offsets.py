@@ -7,6 +7,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from turn_fixtures import refit
+
+from fransys_layout.core.topology_lanes import _clear
+from fransys_layout.core.values import Box
 
 from .flow_builders import OPTIONS, elem, flow_of, free, hub_pins, net, poles
 
@@ -111,3 +115,21 @@ def test_two_interleaved_pole_blocks_beside_one_hub_move_as_one_and_stand_a_gap_
     assert [y - x for x, y in itertools.pairwise(a)] == [48, 48]
     assert [y - x for x, y in itertools.pairwise(b)] == [48, 48]
     assert abs(b[0] - a[0]) >= 72 + OPTIONS.column_gap_min
+
+
+@pytest.mark.rule("KEEP-OUT")
+@pytest.mark.parametrize(("ink", "width"), [(None, 40), (Box(-8, -16, 16, 32), 16)])
+def test_lanes_beside_a_shared_symbol_stand_a_text_free_keepout_and_a_gap_apart(ink: Box | None, width: int) -> None:
+    """KI-571, R5559: two bodies with 40 wide keep-outs, poles 24 apart; the lanes stand the ink (else the keep-out) and a gap apart."""
+    wide = {"keepout": Box(-20, -16, 40, 32), "footprint": Box(-20, -16, 40, 32), "ink": ink}
+    syms = [poles("a", 2), refit(elem("t0"), **wide), refit(elem("t1"), **wide), elem("u0"), elem("u1")]
+    nets = [net("n0", "u0.s", "a.n0"), net("n1", "u1.s", "a.n1"), net("m0", "a.s0", "t0.n"), net("m1", "a.s1", "t1.n")]
+    (o0,), (o1,) = offsets(flow_of(syms, nets), "t0"), offsets(flow_of(syms, nets), "t1")
+    assert abs(o1 - o0) == max(width + OPTIONS.column_gap_min, 24)
+
+
+@pytest.mark.rule("LANE-CLEAR")
+@pytest.mark.parametrize(("at", "pushed"), [(16, 16), (12, 24)])
+def test_a_hub_is_pushed_only_where_its_keepout_overlaps_the_one_before(at: int, pushed: int) -> None:
+    """R5559: hubs 16 wide on poles 16 apart only touch and stay; at 12 apart they overlap and move a gap (8) from the one before."""
+    assert _clear(((), ()), [0, at], {}, [0, 1], ([(-8, 8), (-8, 8)], 8, 4)) == [0, pushed]

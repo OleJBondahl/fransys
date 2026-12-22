@@ -56,7 +56,7 @@ def _row_of(env: PageEnv, block: Block) -> int:
 def _fan_columns(env: PageEnv) -> dict[str, set[str]]:
     by_col: dict[str, set[str]] = {}
     for fan in env.flow.fans:
-        for a in (*fan.drivers, *fan.legs):
+        for a in fan.attached:
             if a.column:
                 by_col.setdefault(a.column, set()).add(fan.id)
     return by_col
@@ -74,7 +74,7 @@ def _block_rows(env: PageEnv, block: Block) -> set[int]:
 
 def _held(env: PageEnv, block: Block, rel: Sequence[tuple[Trunk, Span]]) -> list[Span]:
     """The trunks of the block's row that join a pin of its anchor, to the line the solve keeps."""
-    fans = {f.id for f in env.flow.fans if any(a.pin.sym == block.anchor for a in (*f.drivers, *f.legs))}
+    fans = {f.id for f in env.flow.fans if any(a.pin.sym == block.anchor for a in f.attached)}
     row = _row_of(env, block)
     return [band for t, band in rel if block.anchor and t.row == row and t.fan in fans]
 

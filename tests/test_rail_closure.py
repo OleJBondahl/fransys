@@ -57,12 +57,12 @@ def _line_motor(*, named: bool = False, potential: str | None = None) -> tuple[M
     m1 = d.item("DEMO-MOTOR-4KW", name="m1")
     main = q1.fn("main")
     for rail, pole in (("L1", "1"), ("L2", "3"), ("L3", "5")):
-        d.node(rail, main[pole], cls="power", potential=rail)
+        d.node(rail, getattr(main, pole), cls="power", potential=rail)
     for out, fuse, motor_pole in (("2", fuses[0], "U"), ("4", fuses[1], "V"), ("6", fuses[2], "W")):
-        wire(main[out], fuse["1"])
-        wire(fuse["2"], m1[motor_pole])
+        wire(getattr(main, out), fuse[1])
+        wire(fuse[2], getattr(m1, motor_pole))
         if named:
-            d.node(f"M1-{motor_pole}", fuse["2"], m1[motor_pole], cls="power", potential=potential)
+            d.node(f"M1-{motor_pole}", fuse[2], getattr(m1, motor_pole), cls="power", potential=potential)
     return _freeze(d), {"q1": q1, "f": fuses, "m1": m1}
 
 
@@ -71,8 +71,8 @@ def _changeover() -> tuple[Model, dict[Any, Any]]:
     d, _ = _design()
     k1 = d.item("DEMO-RLY-2CO-24", name="k1")
     contact = k1.fn("co_1")
-    d.node("L1", contact["12"], cls="power", potential="L1")
-    d.node("L2", contact["14"], cls="power", potential="L2")
+    d.node("L1", contact[12], cls="power", potential="L1")
+    d.node("L2", contact[14], cls="power", potential="L2")
     return _freeze(d), {"contact": contact}
 
 
@@ -90,16 +90,16 @@ def _reversing_starter(*, reverse: bool = False) -> tuple[Model, dict[Any, Any]]
     k1, k2 = items["k1"].fn("main"), items["k2"].fn("main")
     m1, h1 = items["m1"], items["h1"]
     steps: list[Callable[[], None]] = [
-        lambda: d.node("L1", k1["1"], k2["1"], h1["1"], cls="power", potential="L1"),
-        lambda: d.node("L2", k1["3"], k2["3"], cls="power", potential="L2"),
-        lambda: d.node("L3", k1["5"], k2["5"], cls="power", potential="L3"),
-        lambda: d.node("N", h1["2"], cls="power", potential="N"),
-        lambda: wire(k1["2"], m1["U"]),
-        lambda: wire(k1["4"], m1["V"]),
-        lambda: wire(k1["6"], m1["W"]),
-        lambda: wire(k2["2"], m1["W"]),
-        lambda: wire(k2["4"], m1["V"]),
-        lambda: wire(k2["6"], m1["U"]),
+        lambda: d.node("L1", k1[1], k2[1], h1[1], cls="power", potential="L1"),
+        lambda: d.node("L2", k1[3], k2[3], cls="power", potential="L2"),
+        lambda: d.node("L3", k1[5], k2[5], cls="power", potential="L3"),
+        lambda: d.node("N", h1[2], cls="power", potential="N"),
+        lambda: wire(k1[2], m1.U),
+        lambda: wire(k1[4], m1.V),
+        lambda: wire(k1[6], m1.W),
+        lambda: wire(k2[2], m1.W),
+        lambda: wire(k2[4], m1.V),
+        lambda: wire(k2[6], m1.U),
     ]
     for step in reversed(steps) if reverse else steps:
         step()
@@ -109,10 +109,10 @@ def _reversing_starter(*, reverse: bool = False) -> tuple[Model, dict[Any, Any]]
 def test_a_motor_after_a_contactor_and_mcbs_carries_the_rails_through_the_switched_links() -> None:
     model, p = _line_motor()
     main, m1 = p["q1"].fn("main"), p["m1"]
-    assert [_rails(model, main[pole]) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, main[pole]) for pole in "246"] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, m1[pole]) for pole in ("U", "V", "W")] == [["L1"], ["L2"], ["L3"]]
-    assert _rails(model, m1["PE"]) == []
+    assert [_rails(model, getattr(main, pole)) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(main, pole)) for pole in "246"] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(m1, pole)) for pole in ("U", "V", "W")] == [["L1"], ["L2"], ["L3"]]
+    assert _rails(model, m1.PE) == []
 
 
 def test_removing_the_switched_links_leaves_the_motor_without_a_rail() -> None:
@@ -122,55 +122,55 @@ def test_removing_the_switched_links_leaves_the_motor_without_a_rail() -> None:
     assert switched
     stripped = evolve(model, remove=switched)
     m1 = p["m1"]
-    assert [_rails(stripped, m1[pole]) for pole in ("U", "V", "W", "PE")] == [[], [], [], []]
-    assert _rails(stripped, p["q1"].fn("main")["1"]) == ["L1"]
-    assert _rails(stripped, p["q1"].fn("main")["2"]) == []
+    assert [_rails(stripped, getattr(m1, pole)) for pole in ("U", "V", "W", "PE")] == [[], [], [], []]
+    assert _rails(stripped, p["q1"].fn("main")[1]) == ["L1"]
+    assert _rails(stripped, p["q1"].fn("main")[2]) == []
 
 
 def test_a_changeovers_common_keeps_both_rails_and_its_throws_only_their_own() -> None:
     model, p = _changeover()
     contact = p["contact"]
-    assert _rails(model, contact["11"]) == ["L1", "L2"]
-    assert _rails(model, contact["12"]) == ["L1"]
-    assert _rails(model, contact["14"]) == ["L2"]
+    assert _rails(model, contact[11]) == ["L1", "L2"]
+    assert _rails(model, contact[12]) == ["L1"]
+    assert _rails(model, contact[14]) == ["L2"]
 
 
 def test_a_part_that_declares_no_link_carries_no_rail_through_it() -> None:
     d, wire = _design()
     lamp = d.item("DEMO-LAMP-24", name="h1")
     motor = d.item("DEMO-MOTOR-4KW", name="m1")
-    d.node("L1", lamp["1"], cls="power", potential="L1")
-    wire(lamp["2"], motor["U"])
+    d.node("L1", lamp[1], cls="power", potential="L1")
+    wire(lamp[2], motor.U)
     model = _freeze(d)
-    assert _rails(model, lamp["1"]) == ["L1"]
-    assert _rails(model, lamp["2"]) == []
-    assert [_rails(model, motor[pole]) for pole in ("U", "V", "W", "PE")] == [[], [], [], []]
+    assert _rails(model, lamp[1]) == ["L1"]
+    assert _rails(model, lamp[2]) == []
+    assert [_rails(model, getattr(motor, pole)) for pole in ("U", "V", "W", "PE")] == [[], [], [], []]
 
 
 def test_a_potential_in_no_declared_supply_is_not_a_rail() -> None:
     d, wire = _design()
     lamp = d.item("DEMO-LAMP-24", name="h1")
     fuse = d.item("DEMO-MCB-C6", name="f1")
-    d.node("X", lamp["1"], cls="power", potential="X9")
-    d.node("L1", lamp["2"], cls="power", potential="L1")
-    wire(lamp["1"], fuse["1"])
+    d.node("X", lamp[1], cls="power", potential="X9")
+    d.node("L1", lamp[2], cls="power", potential="L1")
+    wire(lamp[1], fuse[1])
     model = _freeze(d)
-    assert [_rails(model, port) for port in (lamp["1"], fuse["1"], fuse["2"])] == [[], [], []]
-    assert _rails(model, lamp["2"]) == ["L1"]
+    assert [_rails(model, port) for port in (lamp[1], fuse[1], fuse[2])] == [[], [], []]
+    assert _rails(model, lamp[2]) == ["L1"]
 
 
 def test_a_rail_never_enters_another_declared_net_in_a_reversing_starter() -> None:
     model, p = _reversing_starter()
     k1, k2, m1, h1 = p["k1"], p["k2"], p["m1"], p["h1"]
-    assert [_rails(model, k1[pole]) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, k2[pole]) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, h1[pole]) for pole in "12"] == [["L1"], ["N"]]
-    assert [_rails(model, m1[pole]) for pole in ("U", "V", "W")] == [
+    assert [_rails(model, getattr(k1, pole)) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(k2, pole)) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(h1, pole)) for pole in "12"] == [["L1"], ["N"]]
+    assert [_rails(model, getattr(m1, pole)) for pole in ("U", "V", "W")] == [
         ["L1", "L3"],
         ["L2"],
         ["L1", "L3"],
     ]
-    assert _rails(model, k1["2"]) == ["L1", "L3"]
+    assert _rails(model, k1[2]) == ["L1", "L3"]
 
 
 def _shuffled(model: Model, seed: int) -> Model:
@@ -211,25 +211,25 @@ def test_physical_nets_join_a_conductive_link_and_never_a_switched_or_protective
     q1 = d.item("DEMO-CTR-3P-24", name="q1")
     f1 = d.item("DEMO-MCB-C6", name="f1")
     x1 = d.strip("X1").terminal("DEMO-TB-2.5")
-    d.node("L1", q1.fn("main")["1"], cls="power", potential="L1")
-    wire(q1.fn("main")["2"], x1.inner)
-    wire(x1.outer, f1["1"])
+    d.node("L1", q1.fn("main")[1], cls="power", potential="L1")
+    wire(q1.fn("main")[2], x1.inner)
+    wire(x1.outer, f1[1])
     model = _freeze(d)
     assert _all_rails(model)
     closure._closure.cache_clear()
-    joined = {q1.fn("main")["2"].id, x1.inner.id, x1.outer.id, f1["1"].id}
+    joined = {q1.fn("main")[2].id, x1.inner.id, x1.outer.id, f1[1].id}
     expected = {frozenset(joined)} | {frozenset({port}) for port in terminals(model) if port not in joined}
     assert {frozenset(net.ports) for net in physical_nets(model)} == expected
     assert len(expected) == len(terminals(model)) - 3
-    assert net_of(model, q1.fn("main")["1"].id) == PhysicalNet(ports=(q1.fn("main")["1"].id,))
-    assert net_of(model, f1["2"].id) == PhysicalNet(ports=(f1["2"].id,))
+    assert net_of(model, q1.fn("main")[1].id) == PhysicalNet(ports=(q1.fn("main")[1].id,))
+    assert net_of(model, f1[2].id) == PhysicalNet(ports=(f1[2].id,))
 
 
 def test_a_port_in_two_rail_nets_carries_both_and_neither_enters_the_others_ports() -> None:
     d, _ = _design()
     h1 = d.item("DEMO-LAMP-24", name="h1")
     h2 = d.item("DEMO-LAMP-24", name="h2")
-    shared, on_l1, on_l2 = h1["1"], h2["1"], h2["2"]
+    shared, on_l1, on_l2 = h1[1], h2[1], h2[2]
     d.node("L1", shared, on_l1, cls="power", potential="L1")
     d.node("L2", shared, on_l2, cls="power", potential="L2")
     model = _freeze(d)
@@ -243,11 +243,11 @@ def test_a_wire_between_two_rail_nets_gives_every_port_on_it_both_rails() -> Non
     d, wire = _design()
     h1 = d.item("DEMO-LAMP-24", name="h1")
     h2 = d.item("DEMO-LAMP-24", name="h2")
-    d.node("L1", h1["1"], cls="power", potential="L1")
-    d.node("L2", h2["1"], cls="power", potential="L2")
-    wire(h1["1"], h2["1"])
+    d.node("L1", h1[1], cls="power", potential="L1")
+    d.node("L2", h2[1], cls="power", potential="L2")
+    wire(h1[1], h2[1])
     model = _freeze(d)
-    assert _rails(model, h1["1"]) == _rails(model, h2["1"]) == ["L1", "L2"]
+    assert _rails(model, h1[1]) == _rails(model, h2[1]) == ["L1", "L2"]
 
 
 def test_a_changeover_wired_to_two_supplies_keeps_each_throw_on_its_own_rail() -> None:
@@ -263,14 +263,14 @@ def test_a_changeover_wired_to_two_supplies_keeps_each_throw_on_its_own_rail() -
         d.item("DEMO-LAMP-24", name="h2"),
     )
     contact = k1.fn("co_1")
-    d.node("L1", h1["1"], cls="power", potential="L1")
-    d.node("L2", h2["1"], cls="power", potential="L2")
-    wire(contact["12"], h1["1"])
-    wire(contact["14"], h2["1"])
+    d.node("L1", h1[1], cls="power", potential="L1")
+    d.node("L2", h2[1], cls="power", potential="L2")
+    wire(contact[12], h1[1])
+    wire(contact[14], h2[1])
     model = _freeze(d)
-    assert _rails(model, contact["12"]) == ["L1"]
-    assert _rails(model, contact["14"]) == ["L2"]
-    assert _rails(model, contact["11"]) == ["L1", "L2"]
+    assert _rails(model, contact[12]) == ["L1"]
+    assert _rails(model, contact[14]) == ["L2"]
+    assert _rails(model, contact[11]) == ["L1", "L2"]
 
 
 @pytest.mark.parametrize("potential", [None, "X9"], ids=["no-potential", "no-supply"])
@@ -278,9 +278,9 @@ def test_a_net_that_carries_no_supplied_rail_is_transparent(potential: str | Non
     """Rule B (ruling 2026-09-25): only a net of another supplied rail blocks."""
     model, p = _line_motor(named=True, potential=potential)
     q1, fuses, m1 = p["q1"].fn("main"), p["f"], p["m1"]
-    assert [_rails(model, m1[pole]) for pole in ("U", "V", "W")] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, fuse["2"]) for fuse in fuses] == [["L1"], ["L2"], ["L3"]]
-    assert [_rails(model, q1[pole]) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(m1, pole)) for pole in ("U", "V", "W")] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, fuse[2]) for fuse in fuses] == [["L1"], ["L2"], ["L3"]]
+    assert [_rails(model, getattr(q1, pole)) for pole in "135"] == [["L1"], ["L2"], ["L3"]]
 
 
 def test_a_port_not_in_the_model_carries_nothing() -> None:

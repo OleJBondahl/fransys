@@ -36,7 +36,7 @@ def _subject_ids(subject: object) -> tuple[Id[Any] | None, Id[Any] | None, str |
     """`(location, unit, unit_name)`, at most one set, from a subject value.
 
     `Document.__post_init__` checks exactly one of the three (system: none); not re-checked here.
-    `None` is the system's. A `str` stays authored text; `derive.document_unit` resolves it.
+    `None` is the system's. A `str` stays authored text; `derive.document_unit` resolves it. Any other raises `FransysError`.
     """
     if subject is None:
         return None, None, None

@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 import fransys_parts
-from _expected_codes import expect_codes
 
 from fransys_model.derive import net_of, port_designation, port_is_unused
 from fransys_model.kernel import Id, Model, merge
@@ -19,7 +18,6 @@ if TYPE_CHECKING:
 
     from fransys_model.vocab import Terminal
 
-_HALF_CONNECTED = "FUNCTION_HALF_CONNECTED"
 _ONE_HEADER = """schema = 2
 
 [part]
@@ -79,28 +77,6 @@ def test_a_header_pin_not_mated_still_joins_the_relay_port() -> None:
     model = result.model
     assert _net_designations(model, "-M1-J1:P01") == {"-M1-J1:P01", "-M1:A1"}
     assert _net_designations(model, "-M1-J2:P02") == {"-M1-J2:P02", "-M1:M"}
-
-
-def _half_open(result: fr.BuildResult, model: Model) -> set[str]:
-    return {port_designation(model, f.subjects[0]) for f in result.findings if f.code == _HALF_CONNECTED}
-
-
-def test_a_joined_relay_port_is_connected_and_an_unjoined_one_is_not() -> None:
-    """The join counts as a connection for FUNCTION_HALF_CONNECTED; a plain relay coil reports."""
-    d = fr.design("demo_parts", location="C1")
-    d.location("C1", "Cabinet")
-    m1 = d.device("M1", "DEMO-RELAY-MOD-2")
-    k1 = d.device("K1", "DEMO-RLY-2CO-24")
-    k2 = d.device("K2", "DEMO-RLY-2CO-24")
-    fr.series(k1.coil["A1"], k2.coil["A1"], wire=("BK", 1.0))
-    fr.series(m1.k1["A1"], k1.coil["A1"], wire=("BK", 1.0))  # M1:A2 is open but joined to J1:2
-    result = fr.build(d)
-    expect_codes(result, _HALF_CONNECTED)
-    model = result.model
-    half_open = _half_open(result, model)
-    # MUTATION: connectivity `_half_connected` ignores joins (-M1:A1 then reports)
-    assert not {p for p in half_open if p.startswith("-M1")}
-    assert half_open == {"-K1:A2", "-K2:A2"}
 
 
 def test_a_joined_relay_port_is_in_use_and_an_unjoined_one_is_unused() -> None:

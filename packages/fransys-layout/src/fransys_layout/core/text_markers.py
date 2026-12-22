@@ -149,7 +149,7 @@ def _lead_hit(m: Marker, st: Stand, keeps: Sequence[Keep], mine: frozenset[str])
 
 
 class Standing(NamedTuple):
-    """Where a marker stands (None: nowhere), the room it asks for (None: none) and whether it stands blocked (MARKER_STOOD_BLOCKED)."""
+    """Where a marker stands (None: nowhere), the room it asks for (None: none) and whether it stands blocked (REFERENCE_STOOD_BLOCKED)."""
 
     marker: Marker | None
     ask: Demand | None
@@ -285,10 +285,10 @@ def _all_keeps(env: MarkEnv, placement: Placements, problem: PlacementProblem, o
 def placed_marks(
     cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options, fixed: Mapping[int, Fixed]
 ) -> tuple[tuple[Marker, ...], tuple[Finding, ...], tuple[Demand, ...], tuple[PinRef, ...]]:
-    """The markers inside the page, MARKER_UNPLACED for each other and the room Demand of each (layout-0559).
+    """The markers inside the page, REFERENCE_UNPLACED for each other and the room Demand of each (layout-0559).
 
-    A kept marker that stands blocked gets one MARKER_STOOD_BLOCKED. A slot on a fixed wire is refused as on another net's pin (R872).
-    A pair (not a stub or copy) keeps all its ends or none and raises one MARKER_UNPLACED: an arrow, a tag or a star (R1488, R1566).
+    A kept marker that stands blocked gets one REFERENCE_STOOD_BLOCKED. A slot on a fixed wire is refused as on another net's pin (R872).
+    A pair (not a stub or copy) keeps all its ends or none and raises one REFERENCE_UNPLACED: an arrow, a tag or a star (R1488, R1566).
     """
     env = mark_env(cut, placement, problem, options)
     keeps = _all_keeps(env, placement, problem, options, fixed)
@@ -310,7 +310,7 @@ def placed_marks(
 
 
 def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing]) -> list[Finding]:
-    """MARKER_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
+    """REFERENCE_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
     lone = [_unplaced(m, k.ask) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
     return lone if kind_of(ref) in LONE_KINDS else lone[:1]
 
@@ -318,7 +318,7 @@ def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing
 def _stood(m: Marker) -> Finding:
     """The finding of a marker that stands where it is for want of a clear slot: it names the marker and its page."""
     text = f"{_named(m)}: no free slot is left on its side of its page; it stands at its preferred place, where it meets other ink"
-    return Finding("MARKER_STOOD_BLOCKED", text, m.page, f"{m.end.sym},{m.net}")
+    return Finding("REFERENCE_STOOD_BLOCKED", text, m.page, f"{m.end.sym},{m.net}")
 
 
 def _named(m: Marker) -> str:
@@ -330,4 +330,4 @@ def _named(m: Marker) -> str:
 def _unplaced(m: Marker, ask: Demand) -> Finding:
     """The finding names the conductor and the room demand that no pass could grant (R1566)."""
     text = f"{_named(m)}: no place on its page; its room demand of {g_text(ask.room)} G on side {ask.side} of {ask.owner} stays unmet"
-    return Finding("MARKER_UNPLACED", text, m.page, f"{m.end.sym},{m.net}")
+    return Finding("REFERENCE_UNPLACED", text, m.page, f"{m.end.sym},{m.net}")

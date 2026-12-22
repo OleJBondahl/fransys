@@ -3,6 +3,7 @@
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import effective_placement
+from fransys_model.derive.order import first_seen
 from fransys_model.derive.placement_reads import function_item
 from fransys_model.derive.structure import schematic_functions
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
@@ -77,4 +78,4 @@ def group_draws(model: Model, group: Id[AspectNode]) -> bool:
 
 def group_members_drawn_in(model: Model, group: Id[AspectNode]) -> tuple[Id[AspectNode], ...]:
     """The other groups the functions placed in `group` are drawn in (by the block their wires were authored in), first seen first."""
-    return tuple(dict.fromkeys(drawn for placed, drawn in _drawn(model) if placed == group and drawn not in (None, group)))
+    return first_seen(drawn for placed, drawn in _drawn(model) if placed == group and drawn not in (None, group))

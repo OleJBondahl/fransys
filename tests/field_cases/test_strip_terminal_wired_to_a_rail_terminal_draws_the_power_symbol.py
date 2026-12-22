@@ -18,13 +18,13 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     psu = d.device("T1", "DEMO-PSU-24")
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("24V", psu)
     rail = d.terminal_strip("X1", "DEMO-TB-2.5").run("24V", 2, bridged=True, rail=fr.L_PLUS)
     plain = d.terminal_strip("X2", "DEMO-TB-2.5", 2)
-    fr.series(psu.output["+"], rail[1].inner, wire=("RD", 0.75))
+    fr.series(getattr(psu.output, "+"), rail[1].inner, wire=("RD", 0.75))
     fr.series(rail[2].inner, plain[1].inner, wire=("RD", 0.75))
-    fr.series(psu.output["-"], plain[2].inner, wire=("BK", 0.75))
+    fr.series(getattr(psu.output, "-"), plain[2].inner, wire=("BK", 0.75))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md"))
 
@@ -53,8 +53,8 @@ def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_
     cab = d.location("CAB", "Cabinet")
     bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=fr.PE)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
-    fr.series(motor.motor["PE"], bar[1].inner, wire=("GNYE", 2.5))
-    fr.earth(motor.motor["PE"], bar[1])
+    fr.series(motor.motor.PE, bar[1].inner, wire=("GNYE", 2.5))
+    fr.earth(motor.motor.PE, bar[1])
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md")
     model = fr.build(d, doc).model
@@ -67,8 +67,8 @@ def _motor_earth(tmp_path: Path, *, wired: bool) -> fr.BuildResult:
     bar = d.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5").run("PE", 2, bridged=True, rail=fr.PE)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
     if wired:
-        fr.series(motor.motor["PE"], bar[1].inner, wire=("GNYE", 2.5))
-    fr.earth(motor.motor["PE"], bar[1])
+        fr.series(motor.motor.PE, bar[1].inner, wire=("GNYE", 2.5))
+    fr.earth(motor.motor.PE, bar[1])
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md"))
 

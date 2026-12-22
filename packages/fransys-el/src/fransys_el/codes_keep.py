@@ -9,7 +9,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="consumer",
         cause=(
-            "A group given `fr.layout.keep_together` stands on more than one page: it is kept in one row only when one row holds it, "
+            "A group given `fr.layout.keep_together` stands on more than one page: no page holds it whole, "
             "or the group spans units. The message names the pages."
         ),
         fix=(

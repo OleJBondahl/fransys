@@ -192,7 +192,7 @@ def _wire_field_terminal(d, u, c1, grp, n=1):
     u.boundary(terminal)
     fld, fld_grp = d.location(f"FLD{sfx}", "Field"), d.group(f"FLD{sfx}", "Field wiring")
     motor = d.item("DEMO-MOTOR-4KW", designation=f"M{n}", at=fld, group=fld_grp)
-    d.cable("DEMO-CBL-4G1.5", designation=f"WM{n}", length_mm=15000).core(1, terminal.outer, motor["U"])
+    d.cable("DEMO-CBL-4G1.5", designation=f"WM{n}", length_mm=15000).core(1, terminal.outer, motor.U)
     return fld
 
 
@@ -758,29 +758,27 @@ def _two_lamps(names):
 
 def test_two_nets_or_two_named_items_of_one_scope_that_differ_only_in_case_are_refused():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.node("VCC", first["1"], cls="power")
-    d.node("vcc", second["1"], cls="power")
-    expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE", "FUNCTION_HALF_CONNECTED")
+    d.node("VCC", first[1], cls="power")
+    d.node("vcc", second[1], cls="power")
+    expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")
     parts, d, _lamps = _two_lamps(("relay-a", "Relay-A"))
     expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")
 
 
 def test_distinct_names_in_one_scope_are_not_refused():
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.node("VCC", first["1"], cls="power")
-    d.node("GND", second["1"], cls="power")
+    d.node("VCC", first[1], cls="power")
+    d.node("GND", second[1], cls="power")
     built = built_once(parts, d.draft())
-    expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
 
 
 def test_a_net_keeps_its_polarity_signs_and_an_item_name_folds_them():
     """R4090: a net's key folds what its exports drop, not `+` and `-`; an item name folds every designation sign."""
     parts, d, (first, second) = _two_lamps(("h1", "h2"))
-    d.node("LOOP+", first["1"], cls="power")
-    d.node("LOOP-", second["1"], cls="power")
+    d.node("LOOP+", first[1], cls="power")
+    d.node("LOOP-", second[1], cls="power")
     built = built_once(parts, d.draft())
-    expect_codes(built, "FUNCTION_HALF_CONNECTED")
     assert "NAME_KEY_TWICE" not in {found.code for found in built.findings}
     parts, d, _lamps = _two_lamps(("relay+a", "relay-a"))
     expect_codes(built_once(parts, d.draft()), "NAME_KEY_TWICE")

@@ -76,9 +76,9 @@ class Stand:
     band: tuple[int, int] | None = None  # the row band a pin's marker box stays in (R1333)
     span: int = 0  # the G from the arrow's lane to the last lane below it at its end: the flag stretches over it (BUNDLE-ARROW)
     blocked: bool = (
-        False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is MARKER_STOOD_BLOCKED
+        False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is REFERENCE_STOOD_BLOCKED
     )
-    stood: bool = True  # False: the lane end found no stand at placement (Trunk.stood); the marker is MARKER_UNPLACED (layout-0507)
+    stood: bool = True  # False: the lane end found no stand at placement (Trunk.stood); the marker is REFERENCE_UNPLACED (layout-0507)
 
 
 def mark_env(cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options) -> MarkEnv:
@@ -145,8 +145,8 @@ def pin_keeps(env: MarkEnv) -> dict[int, list[Keep]]:
 
 def bundle_nets(env: MarkEnv, net: str) -> frozenset[str]:
     """The nets a marker of `net` may stand beside: itself, its fan's lanes and those of every fan that meets a symbol its fan meets (R1007)."""
-    syms = {a.pin.sym for f in env.fans.values() if net == f.id or net in f.nets for a in (*f.drivers, *f.legs)}
-    return frozenset({net, *(n for f in env.fans.values() if syms & {a.pin.sym for a in (*f.drivers, *f.legs)} for n in f.nets)})
+    syms = {a.pin.sym for f in env.fans.values() if net == f.id or net in f.nets for a in f.attached}
+    return frozenset({net, *(n for f in env.fans.values() if syms & {a.pin.sym for a in f.attached} for n in f.nets)})
 
 
 def who(ref: Ref) -> str:
@@ -228,10 +228,10 @@ def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> 
     """The stand at the end of the lane of the pin's pole: an arrow's, or a bundle's cross-document stub (R1338)."""
     side = env.options.arrow_sides[int(index != 0)]
     fan = env.fans.get(t.fan)
-    pole, lanes = (pole_of(fan, key[0]), fan.lanes) if fan is not None else (0, 1)
-    x0, x1, y, stood = lane_line(t, pole, lanes, env.options.wiring_grid)
+    pole = pole_of(fan, key[0]) if fan is not None else 0
+    x0, x1, y, stood = lane_line(t, pole, env.options.wiring_grid)
     x0, x1 = _reach_x(t, key[0], pole, 0, x0), _reach_x(t, key[0], pole, 1, x1)
-    span = lane_span(t, pole, lanes, env.options.wiring_grid, right=side == "E")
+    span = lane_span(t, pole, env.options.wiring_grid, right=side == "E")
     blocked = t.blocked[pole][side == "E"] if t.blocked else False
     return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], blocked=blocked, span=max(span, 0))
 

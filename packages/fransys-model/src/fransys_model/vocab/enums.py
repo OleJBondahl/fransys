@@ -213,6 +213,7 @@ class PageKind(Enum):
     WIRE_LABEL_LIST = "wire_label_list"
     DESIGNATION_LIST = "designation_list"
     CABLE_LIST = "cable_list"
+    CORE_LIST = "core_list"
     PARTS_LIST = "parts_list"
 
 
@@ -227,11 +228,3 @@ class OperatedBy(Enum):
     MUSHROOM = "mushroom"
     TURN = "turn"
     POSITION = "position"
-
-
-@register_enum
-class RatingFrom(Enum):
-    """Which record states a function's rating: its template (`FUNCTION`) or its part (`PART`)."""
-
-    FUNCTION = "function"
-    PART = "part"

@@ -38,8 +38,8 @@ def _supply_model() -> fr.Model:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         lamp = d.device("H1", "DEMO-LAMP-24")
-        fr.series(psu.output["+"], lamp.lamp["1"], wire=(BU, 0.5))
-        fr.series(psu.output["-"], lamp.lamp["2"], wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "+"), lamp.lamp[1], wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "-"), lamp.lamp[2], wire=(BU, 0.5))
     return built(d).model
 
 
@@ -50,8 +50,8 @@ def _heater_model() -> fr.Model:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         heater = d.device("H1", "DEMO-HEATER-24")
-        fr.series(psu.output["+"], heater["+"], wire=(BU, 0.5))
-        fr.series(psu.output["-"], heater["-"], wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "+"), getattr(heater, "+"), wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "-"), getattr(heater, "-"), wire=(BU, 0.5))
     return built(d).model
 
 

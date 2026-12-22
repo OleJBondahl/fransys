@@ -19,8 +19,8 @@ JUDGES = ("CONNECTION_NOT_DRAWN", "DRAWING_SHORTS_NODES", "CONNECTION_DRAWN_TWIC
 def _lamp_circuit(d: Any, n: str) -> Any:
     """A supply, a contact and a lamp, wired in the group open at the call; returns the supply."""
     k, h, g = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"G{n}", "DEMO-PSU-24")
-    fr.series(g.output["+"], k.co_1["11"], h.lamp[1], wire=(BU, 0.5))
-    fr.series(h.lamp[2], g.output["-"], wire=(BU, 0.5))
+    fr.series(getattr(g.output, "+"), k.co_1[11], h.lamp[1], wire=(BU, 0.5))
+    fr.series(h.lamp[2], getattr(g.output, "-"), wire=(BU, 0.5))
     return g
 
 
@@ -35,7 +35,7 @@ def _inputs(*, hinted: bool, common: bool = False) -> tuple[Any, Any]:
     with d.group("P2", "Pump 2") as p2:
         g2 = _lamp_circuit(d, "2")
     if common:
-        fr.series(g1.output["-"], g2.output["-"], wire=(BU, 0.5))  # one 0 V net: it crosses the break
+        fr.series(getattr(g1.output, "-"), getattr(g2.output, "-"), wire=(BU, 0.5))  # one 0 V net: it crosses the break
     fr.layout.order(p1, p2)
     if hinted:
         fr.layout.break_before(p2)

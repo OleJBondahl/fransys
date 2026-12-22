@@ -22,9 +22,9 @@ def _ext(u: Any) -> _Open:
     k2 = u.device("K2", "DEMO-RLY-2CO-24")
     x90 = u.terminal_strip("X90", None, 3, external=True)
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=2)
-    cable.core(1, x90[2].outer, k1.coil["A2"])
-    cable.core(2, x90[3].outer, k2.coil["A1"])
-    fr.series(k1.coil["A1"], k2.coil["A2"], wire=(BU, 0.5))
+    cable.core(1, x90[2].outer, k1.coil.A2)
+    cable.core(2, x90[3].outer, k2.coil.A1)
+    fr.series(k1.coil.A1, k2.coil.A2, wire=(BU, 0.5))
     return _Open()
 
 

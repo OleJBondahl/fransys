@@ -142,8 +142,8 @@ def _skid(u: Any) -> _NoIo:
         with u.group(f"V{i}", f"Valve {i}"):
             valve = u.device(f"V{i}", "DEMO-ACT-4P-2SW")
             cable = u.cable(f"W{i}", "DEMO-CBL-8G0.75", length_m=5)
-            cable.core(1, cab.X1[1].outer, valve.power["1"])
-            cable.core(2, cab.X1[2].outer, valve.power["2"])
+            cable.core(1, cab.X1[1].outer, valve.power[1])
+            cable.core(2, cab.X1[2].outer, valve.power[2])
     return _NoIo()
 
 

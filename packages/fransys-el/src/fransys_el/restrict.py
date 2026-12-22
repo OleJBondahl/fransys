@@ -124,11 +124,10 @@ def _carried(facts: Facts, scope: DrawingScope, other: Collection[str], unit: Ma
     return replace(facts, far_ends=far, groups=groups)
 
 
-def _carried_facts(problem: PlacementProblem, scope: DrawingScope, home: str) -> tuple[Facts, set[PinRef]]:
+def _carried_facts(problem: PlacementProblem, scope: DrawingScope, home: str, units: Mapping[str, str]) -> tuple[Facts, set[PinRef]]:
     """The scope's `_carried` facts, and the pins left with no far end: their conductors stay off this page, so a cut has none to name."""
-    unit = {s.id: s.unit for s in problem.symbols}
-    other = {i for i, u in unit.items() if u != home} - scope.symbols
-    carried = _carried(problem.facts, scope, other, unit)
+    other = {s.id for s in problem.symbols if units[s.id] != home} - scope.symbols
+    carried = _carried(problem.facts, scope, other, units)
     return carried, {a for a, _ in problem.facts.far_ends} - {a for a, _ in carried.far_ends}
 
 
@@ -195,15 +194,16 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
     *,
     options: Options,
     tags: Mapping[str, Mapping[str, Size]],
+    units: Mapping[str, str],
     pieces: Mapping[PinRef, str] | None = None,
 ) -> Restriction:
-    """The problem of one scope with its cut nets; the whole problem unchanged when it holds all.
+    """The problem of one scope, in the scope's unit (R6173), with its cut nets; the whole problem unchanged when it holds all.
 
-    `scopes` are every set: a net they share a terminal of is whole where its ends stand (R652). Labels are the scope's own (`Sym.labels`).
+    `scopes` are every set: a net they share a terminal of is whole where its ends stand (R652). `units` (`scopes.sym_units`) is each symbol's own.
     `bare` pins never end a cut; `lines` names one's line; `pieces` (`scopes.piece_names`) names each pin's piece: a cut net is one `Net` per piece.
     """
     home = "" if scope.of_unit is None else scope.of_unit.value  # a copy is paged with its set: its unit
-    inside = tuple(replace(s, unit=home) if s.id in scope.away else s for s in problem.symbols if s.id in scope.symbols)
+    inside = tuple(s for s in problem.symbols if s.id in scope.symbols)
     if len(inside) == len(problem.symbols):
         return Restriction(
             replace(
@@ -212,10 +212,11 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
                 annexes=label_annexes(inside, options, home, tags),
                 wider=wider_annexes(inside, options, home, tags),
                 hints=replace(problem.hints, frames=scope.frames),
+                unit=home,
             ),
             frozenset(),
         )
-    carried, unnamed = _carried_facts(problem, scope, home)
+    carried, unnamed = _carried_facts(problem, scope, home, units)
     nets, dropped = _scoped(problem, scope, {*bare, *unnamed}, lines, scopes, pieces or {})
     anchors = tuple(a for a in problem.anchors if a.pin.sym in scope.symbols)
     touched = {p.sym for n in nets for p in n.pins} | {a.pin.sym for a in anchors}
@@ -233,5 +234,6 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
         anchors,
         annexes,
         wider_annexes(syms, options, home, tags),
+        home,
     )
     return Restriction(part, dropped)

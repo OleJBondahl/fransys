@@ -20,8 +20,7 @@ def test_a_gnye_core_with_no_series_is_an_error_with_the_exact_fix() -> None:
     (found,) = [f for f in result.findings if f.code == CODE]
     assert found.severity.name == "ERROR"
     assert found.fix.endswith(
-        'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor["PE"], pe[1]); '
-        'fr.earth(m1.motor["PE"], pe[1]); fr.series(x1[1:4], w1, m1.motor)'
+        'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor.PE, pe[1]); fr.earth(m1.motor.PE, pe[1]); fr.series(x1[1:4], w1, m1.motor)'
     )
 
 
@@ -31,8 +30,8 @@ def test_the_form_the_fix_text_spells_is_clean_and_the_core_lands_on_the_pe_pin(
     pe = x1.run("PE", 2, bridged=True)
     m1 = d.device("M1", "DEMO-MOTOR-4KW")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    w1.core(GNYE, m1.motor["PE"], pe[1])
-    fr.earth(m1.motor["PE"], pe[1])
+    w1.core(GNYE, m1.motor.PE, pe[1])
+    fr.earth(m1.motor.PE, pe[1])
     fr.series(x1[1:4], w1, m1.motor)
     result = fr.build(d)
     assert [f for f in result.findings if f.code == CODE] == []
@@ -42,7 +41,7 @@ def test_the_form_the_fix_text_spells_is_clean_and_the_core_lands_on_the_pe_pin(
 def test_an_earthed_motor_pe_pin_with_the_gnye_core_never_named_is_an_error() -> None:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
-    fr.earth(d.device("M1", "DEMO-MOTOR-4KW").motor["PE"])
+    fr.earth(d.device("M1", "DEMO-MOTOR-4KW").motor.PE)
     fr.series(x1[1:4], d.cable("W1", "DEMO-CBL-4G1.5"), d.device("K1", "DEMO-CTR-3P-24").main)
     expect_codes(fr.build(d), CODE)
 

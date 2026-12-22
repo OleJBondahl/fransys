@@ -158,19 +158,16 @@ def through_interior(a: tuple[int, int], b: tuple[int, int], box: Box) -> bool:
     return _meets(a, b, replace(box, x=x, y=y, w=w, h=h))
 
 
-def reach(pin_y: int, keeps: Iterable[Keep], side: str, gap: int, kind: KeepKind | None = None) -> int:
-    """Distance from a pin to the far edge of the farthest keep on `side`, plus gap; 0 for none.
-
-    `kind` limits the keeps read to those of that kind (R510 reads the anchors only).
-    """
+def reach(pin_y: int, keeps: Iterable[Keep], side: str, gap: int) -> int:
+    """Distance from a pin to the far edge of the farthest keep on `side`, plus gap; 0 for none."""
     below = side == "below"
-    far = [max(0, k.box.y + k.box.h - pin_y) if below else max(0, pin_y - k.box.y) for k in keeps if kind in (None, k.kind)]
+    far = [max(0, k.box.y + k.box.h - pin_y) if below else max(0, pin_y - k.box.y) for k in keeps]
     return max(far) + gap if far else 0
 
 
 def fan_own(fan: Fan, columns: Iterable[Iterable[str]] = ()) -> frozenset[str]:
     """The symbols a fan attaches to (R515), plus the cells of any `columns` given."""
-    return frozenset(a.pin.sym for a in (*fan.drivers, *fan.legs)).union(*map(frozenset, columns))
+    return frozenset(a.pin.sym for a in fan.attached).union(*map(frozenset, columns))
 
 
 def footprint_keeps(cells: Iterable[tuple[str, str]], box: Box) -> Iterator[Keep]:

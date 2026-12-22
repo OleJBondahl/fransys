@@ -71,20 +71,20 @@ def _supply_fan(u: Any, *, motors_inside: bool, flagged: bool = False) -> _FanIo
         u.ac_supply("mains", 230, l1[1], l2[1], l3[1])
         q1 = u.device("Q1", "DEMO-MCB-3P")
         for run, pin, colour in ((l1, "1", BN), (l2, "3", BK), (l3, "5", GY)):
-            fr.series(run[1].inner, q1.element[pin], wire=(colour, 2.5))
+            fr.series(run[1].inner, getattr(q1.element, pin), wire=(colour, 2.5))
         x4 = u.terminal_strip("X4", "DEMO-TB-2.5-TWIN")
         rails = [x4.run(k, _PUMPS, bridged=True) for k in ("L1", "L2", "L3")]
         for rail, pin, colour in zip(rails, ("2", "4", "6"), _PH, strict=True):
-            fr.series(q1.element[pin], rail[1].inner, wire=(colour, 2.5))
+            fr.series(getattr(q1.element, pin), rail[1].inner, wire=(colour, 2.5))
     x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=not motors_inside)
     mu, mv, mw, mpe = (x3.run(k, _PUMPS) for k in ("U", "V", "W", "PE"))
     for n in range(1, _PUMPS + 1):
         with u.group(f"P{n}", f"Pump {n}"):
             ct, ov = u.device(f"Q{n}1", "DEMO-CTR-3P-24"), u.device(f"B{n}2", "DEMO-OVERLOAD-3P")
             for i in range(3):
-                fr.series(rails[i][n].inner, ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
-                fr.series(ct.main[str(2 * i + 2)], ov.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
-                fr.series(ov.main[str(2 * i + 2)], (mu, mv, mw)[i][n].inner, wire=(_PH[i], 1.5))
+                fr.series(rails[i][n].inner, ct.main[2 * i + 1], wire=(_PH[i], 1.5))
+                fr.series(ct.main[2 * i + 2], ov.main[2 * i + 1], wire=(_PH[i], 1.5))
+                fr.series(ov.main[2 * i + 2], (mu, mv, mw)[i][n].inner, wire=(_PH[i], 1.5))
             fr.series(pe[n].inner, mpe[n].inner, wire=(GNYE, 1.5))
     fr.earth(pe_in[1], pe[1], *(mpe[n] for n in range(1, _PUMPS + 1)))
     if motors_inside:
@@ -98,7 +98,7 @@ def _motors(u: Any, runs: tuple[fr.Run, ...]) -> None:
         with u.group(f"P{n}", f"Pump {n}"):
             m, cable = u.device(f"M{n}", "DEMO-MOTOR-4KW"), u.cable(f"W{n}1", "DEMO-CBL-4G1.5", length_m=15)
             for core, (run, pin) in enumerate(zip(runs, ("U", "V", "W", "PE"), strict=True), start=1):
-                cable.core(core, run[n], m.motor[pin])
+                cable.core(core, run[n], getattr(m.motor, pin))
 
 
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB", title="Cabinet")

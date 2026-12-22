@@ -47,7 +47,7 @@ def test_every_drawn_symbol_is_held_and_the_trunk_wired_box_is_a_card_holding_th
     """A terminal is held by its cell's block; the box K, in no cell, by a card of its own holding the plumb first leg (C2)."""
     prob = hub_shape()
     flow = flow_of(prob)
-    blocks = [b for bl in blocks_of(prob) for b in bl.blocks]
+    blocks = list(blocks_of(prob).blocks)
     held = {b.anchor for b in blocks if b.anchor}
     for b in blocks:
         for col_id in b.columns:

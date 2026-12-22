@@ -82,7 +82,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
     notes = replace(annotate(placement, markers, problem, options), annexes=routes.labels)
     found = (
         *flow.findings,
-        *(f for bl in lists for f in bl.findings),
+        *lists.findings,
         *cut.spec.findings,
         *placement.findings,
         *routes.findings,

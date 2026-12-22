@@ -16,15 +16,20 @@ from fransys_model.kernel import Severity, render_id
 from fransys_model.vocab import functions, terminals
 
 
-def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error() -> None:
+@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.parametrize(
+    ("unsymbolled", "lone"),
+    [pytest.param(FUNCTION_WITHOUT_SYMBOL, NODE_UNDER_TWO_DRAWN_PINS, marks=pytest.mark.rule("SKIPPED-REASONS"), id="SKIPPED-REASONS")],
+)
+def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error(unsymbolled, lone) -> None:
     model = planted_model()
     function = next(iter(functions(model)))
     port = next(iter(terminals(model)))
     found = skipped_findings(
         model,
         [
-            Skipped("function", render_id(function), FUNCTION_WITHOUT_SYMBOL),
-            Skipped("net", net_text(model, port), NODE_UNDER_TWO_DRAWN_PINS),
+            Skipped("function", render_id(function), unsymbolled),
+            Skipped("net", net_text(model, port), lone),
         ],
     )
     assert [(f.code, f.severity) for f in found] == [
@@ -32,8 +37,8 @@ def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error
         ("NODE_NOT_DRAWN", Severity.ERROR),
     ]
     assert [f.subjects for f in found] == [(function,), (port,)]
-    assert FUNCTION_WITHOUT_SYMBOL in found[0].message
-    assert NODE_UNDER_TWO_DRAWN_PINS in found[1].message
+    assert unsymbolled in found[0].message
+    assert lone in found[1].message
     assert port_designation(model, port) in found[1].message
     assert "second drawn pin" in found[1].fix
 

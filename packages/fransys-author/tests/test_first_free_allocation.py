@@ -56,7 +56,7 @@ def test_a_gnye_core_in_the_middle_is_skipped_by_the_series() -> None:
     x1 = d.terminal_strip("X1", "TEST-TERM", pe="TEST-TERM-PE")
     fr.series(q1.main, x1, d.cable("W1", "TEST-CBL-5"), m1, wire=WIRE)
     cores = core_ends(d)
-    pe = m1.load["PE"].id
+    pe = m1.load.PE.id
     assert sorted(cores) == [1, 2, 3, 4]
     assert [i for i, ends in cores.items() if pe in ends] == [2]
     assert [x1[n].outer.id in cores[i] for i, n in ((1, 1), (3, 2), (4, 3))] == [True] * 3
@@ -66,7 +66,7 @@ def test_a_gnye_core_wired_before_the_series_is_counted_once() -> None:
     d = design(series_library(), location="C1")
     q1, m1, m2 = d.device("Q1", "TEST-MCB-3P"), d.device("M1", "TEST-MOTOR-3P"), d.device("M2", "TEST-MOTOR-3P")
     w1 = d.cable("W1", "TEST-CBL-4")
-    w1.core(GNYE, m1.load["PE"], m2.load["PE"])
+    w1.core(GNYE, m1.load.PE, m2.load.PE)
     fr.series(q1.main, w1, d.terminal_strip("X1", "TEST-TERM"), wire=WIRE)
     assert sorted(core_ends(d)) == [1, 2, 3, 4]
 

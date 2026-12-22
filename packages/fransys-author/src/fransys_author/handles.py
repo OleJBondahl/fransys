@@ -17,6 +17,7 @@ from fransys_model.vocab import (
     ScalingFacet,
     TerminalBoundary,
     TerminalFacet,
+    identifier,
 )
 from fransys_model.vocab import Function as ModelFunction
 from fransys_model.vocab import (
@@ -36,7 +37,7 @@ from ._keys import scoped
 from ._origin import caller_origin
 from ._partless import terminal_records
 from ._plc_call import refuse_plc, refuse_scale
-from .errors import AuthorError
+from .errors import AuthorAttributeError, AuthorError
 from .instantiate import instantiate as instantiate_
 
 if TYPE_CHECKING:
@@ -110,6 +111,22 @@ class Terminal:
     )  # the terminal whose `inner` or `outer` this is; a series reads the side from it
 
 
+def _pin_attribute(self: Fn | Item, name: str) -> Terminal:
+    """The `__getattr__` of `Fn` and `Item`: the port named `name`, by its marking or its identifier (`A1`, `P_1_L1`)."""
+    if name.startswith("__"):  # copy and pickle probe
+        raise AuthorAttributeError(name)
+    owner, functions = ("item", self.functions) if isinstance(self, Item) else ("function", (self,))
+    return _port_named([port for function in functions for port in function.ports], name, owner=owner)
+
+
+def _pin_item(self: Fn | Item, marking: int) -> Terminal:
+    """The `__getitem__` of `Fn` and `Item`: the port marked `marking`, an integer (`fn[2]`); a string is refused."""
+    if isinstance(marking, str):
+        msg = f"a pin is not looked up by a string, {marking!r}: write {typed_spelling(marking)}"
+        raise AuthorError(msg)
+    return _pin_attribute(self, str(marking))
+
+
 @dataclass(frozen=True, slots=True)
 class Fn:
     """One function of one item."""
@@ -122,12 +139,8 @@ class Fn:
     ports: tuple[Terminal, ...]
     _recorder: _Recorder = field(compare=False, repr=False)
 
-    def __getitem__(self, marking: str) -> Terminal:
-        """The port marked `marking` on this function.
-
-        Raises `AuthorError` when no port of this function carries `marking`.
-        """
-        return _port_by_marking(self.ports, marking, owner="function")
+    __getattr__ = _pin_attribute
+    __getitem__ = _pin_item
 
     def plc(
         self,
@@ -194,6 +207,9 @@ class Item:
     key: AuthoringKey
     functions: tuple[Fn, ...]
 
+    __getattr__ = _pin_attribute
+    __getitem__ = _pin_item
+
     def fn(self, name: str) -> Fn:
         """The function of this item named `name`.
 
@@ -212,15 +228,6 @@ class Item:
         names = natural_join(f.name for f in self.functions) or "none"
         msg = f"this item has no function named {name!r}; it has: {names}"
         raise AuthorError(msg)
-
-    def __getitem__(self, marking: str) -> Terminal:
-        """The port marked `marking` on any function of this item.
-
-        Raises `AuthorError` when no port carries `marking`, or two functions do: then
-        write `item.fn("<name>")[marking]`.
-        """
-        ports = [port for function in self.functions for port in function.ports]
-        return _port_by_marking(ports, marking, owner="item")
 
     def as_function(self) -> Fn:
         """This item's one function, for a call that expects a function.
@@ -385,15 +392,34 @@ def _item_from_stamped(key: AuthoringKey, stamped: tuple[Record, ...], recorder:
     return Item(id=make_id(ModelItem, key), key=key, functions=functions)
 
 
-def _port_by_marking(ports: Sequence[Terminal], marking: str, *, owner: str) -> Terminal:
-    matches = [port for port in ports if port.name == marking]
+def attribute_pin(name: str, found: Sequence[tuple[str, Terminal]]) -> str:
+    """The pin name that attribute `name` stands for: `P_1_L1` for the pin `1/L1`.
+
+    Does not guess: a name that matches no pin, or several, stays as written for `pick` to report.
+    """
+    if any(pin.name == name for _, pin in found):
+        return name
+    named = {pin.name for _, pin in found if identifier(pin.name) == name}
+    return named.pop() if len(named) == 1 else name
+
+
+def typed_spelling(marking: str) -> str:
+    """How a pin marked `marking` is written: `[13]` for a number, `.A1` for a name, `getattr(fn, '+')` for `+`."""
+    name = identifier(marking)
+    return f"[{marking}]" if marking.isdigit() else f"getattr(fn, {marking!r})" if name[0] == "_" else f".{name}"
+
+
+def _port_named(ports: Sequence[Terminal], name: str, *, owner: str) -> Terminal:
+    """The one port whose marking, or its Python identifier, is `name`; none or two raise `AuthorAttributeError`."""
+    name = attribute_pin(name, [(owner, port) for port in ports])
+    matches = [port for port in ports if port.name == name]
     if not matches:
         markings = natural_join({port.name for port in ports}) or "none"
-        msg = f"this {owner} has no port marked {marking!r}; it has: {markings}"
-        raise AuthorError(msg)
+        msg = f"this {owner} has no port marked {name!r}; it has: {markings}"
+        raise AuthorAttributeError(msg)
     if len(matches) > 1:
-        msg = f'port {marking!r} is ambiguous on this {owner}: two functions carry it; write item.fn("<function name>")[{marking!r}] instead'
-        raise AuthorError(msg)
+        msg = f'port {name!r} is ambiguous on this {owner}: two functions carry it; write item.fn("<function name>"){typed_spelling(name)} instead'
+        raise AuthorAttributeError(msg)
     return matches[0]
 
 

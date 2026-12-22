@@ -64,8 +64,12 @@ def row_group_aligns(env: PageEnv) -> tuple[Align, ...]:
     A column of one cell stands at the head only: at the foot too it would level a taller column's head with its foot.
     """
     found = _ends(env)
+    first: dict[str, int] = {}
+    for s in env.syms.values():
+        if s.row_group:
+            first[s.row_group] = min(s.rank, first.get(s.row_group, s.rank))
     out = []
-    for g, row in sorted({(g, r) for g, r, _ in found}, key=lambda k: (natural_key(k[0]), k[1])):
+    for g, row in sorted({(g, r) for g, r, _ in found}, key=lambda k: (first[k[0]], k[1])):
         head = found.get((g, row, "head"), [])
         foot = [m for m in found.get((g, row, "foot"), []) if m not in head]
         lines = tuple(tuple((n, 0) for n, _ in line) for line in (head, foot) if len(line) > 1)

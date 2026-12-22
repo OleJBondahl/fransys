@@ -6,7 +6,7 @@ lazy from fransys_model.vocab.core import Item, Unit
 from .cable_cores import cable_rows
 from .core_pairs import core_pair_word, drawn_pairs
 from .facts.house_settings import word
-from .harness import cable_list_rows
+from .harness import _cable_units, cable_list_rows, cable_list_rows_of
 from .open_cores import open_core_rows
 from .rows_cores import CoreListRow
 
@@ -42,6 +42,12 @@ def _cable_core_rows(model: Model, cable: Id[Item], unit: Id[Unit] | None) -> li
     return sorted(rows, key=lambda row: row.core)
 
 
+def core_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CoreListRow, ...]:
+    """The `CoreListRow`s of exactly `cables`, each read in its own unit, in cable-list order."""
+    units = _cable_units(model)
+    return tuple(row for listed in cable_list_rows_of(model, cables) for row in _cable_core_rows(model, listed.cable, units[listed.cable]))
+
+
 def core_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[CoreListRow, ...]:
     """One `CoreListRow` per core of every cable `cable_list_rows` lists, in its order.
 
@@ -54,4 +60,4 @@ def core_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[CoreL
     Raises:
         SchemaError: `unit` is no unit, or an item has no designation.
     """
-    return tuple(row for listed in cable_list_rows(model, unit=unit) for row in _cable_core_rows(model, listed.cable, unit))
+    return core_list_rows_of(model, {listed.cable for listed in cable_list_rows(model, unit=unit)})

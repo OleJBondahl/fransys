@@ -32,8 +32,8 @@ def _design(*, extra=None, cable_tag="W1"):
     terminals = [strip.terminal("DEMO-TB-2.5", group=grp) for _ in range(4)]
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=loc, group=grp)
     cable = d.cable("DEMO-CBL-4G1.5", designation=cable_tag, length_mm=5000)
-    cable.core(1, terminals[0].outer, motor["U"])
-    cable.core(2, terminals[1].outer, motor["V"])
+    cable.core(1, terminals[0].outer, motor.U)
+    cable.core(2, terminals[1].outer, motor.V)
     if extra == "loop":
         second = d.cable("DEMO-CBL-4G1.5", designation="W2", length_mm=500)
         second.core(1, terminals[2].outer, terminals[3].outer)
@@ -91,7 +91,7 @@ def test_write_embeds_the_cable_block_svg_in_the_typst_source(good_written):
     # The cable block, the SYSTEM block diagram sheet and the schematic page of the top-level set (R2368): one SVG each.
     assert sources[0].count("#image(bytes(") == 3
     assert "-W1, 5000 mm" in sources[0]  # the block's heading, inside the SVG literal
-    assert 'strong(text("Core"))' not in sources[0]  # the old core table's header cell
+    assert sources[0].count('strong(text("Core"))') == 1  # the core list page's one header cell, not the old core table in the block
 
 
 def test_write_draws_a_cable_of_row_links(tmp_path):

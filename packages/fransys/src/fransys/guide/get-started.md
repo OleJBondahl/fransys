@@ -82,7 +82,7 @@ s = d.add(starter, "U1")
 m1 = d.device("M1", "DEMO-MOTOR-4KW", location=field)
 w1 = d.cable("W1", "DEMO-CBL-4G1.5", location=field)
 fr.series(s.x1, w1, m1.motor, wire=(BK, 2.5))
-fr.earth(m1.motor["PE"], s.pe[1])
+fr.earth(m1.motor.PE, s.pe[1])
 cover = Path("cover.md")
 cover.write_text("# Motor starter\n", encoding="utf-8")
 cab = fr.DocumentPreset.CABINET_SCHEMATIC

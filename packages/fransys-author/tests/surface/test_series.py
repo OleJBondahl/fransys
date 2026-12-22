@@ -40,7 +40,7 @@ def lib() -> Draft:
 
 def _pins(d: Design, tag: str, mpn: str, function: str, names: list[str]) -> list[Any]:
     fn = d._engine.item(mpn, designation=tag, name=tag).fn(function)
-    return [fn[name] for name in names]
+    return [getattr(fn, name) for name in names]
 
 
 class _Source(SeriesElement):
@@ -82,9 +82,9 @@ def test_breaker_contactor_overload_motor_equal_the_engine_script(lib: Draft) ->
     f, m = (twin._engine.item(x, designation=t, name=t) for t, x in (("F1", "TEST-OL-3P"), ("M1", "TEST-MOTOR-3P")))
     for source, load in ((q.fn("main"), k.fn("main")), (k.fn("main"), f.fn("main"))):
         for a, b in zip("246", "135", strict=True):
-            wiring(source[a], load[b])
+            wiring(getattr(source, a), getattr(load, b))
     for a, b in zip("246", "UVW", strict=True):
-        wiring(f.fn("main")[a], m.fn("load")[b])
+        wiring(getattr(f.fn("main"), a), getattr(m.fn("load"), b))
     assert wire_records(d) == wire_records(twin)
     assert len(wire_records(d)) == 18
 
@@ -120,11 +120,11 @@ def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Dr
     wiring = twin._engine.wiring(colour="BK", cross_section="2.5")
     t0, t1 = (twin._engine.item(m, designation=t, name=t) for t, m in (("S5", "TEST-BTN-NC"), ("S1", "TEST-BTN-NO")))
     tk = twin._engine.item("TEST-KM-3P", designation="K1", name="K1")
-    out = t0.fn("contact")["22"]
-    wiring(out, t1.fn("contact")["13"])
-    wiring(t1.fn("contact")["13"], tk.fn("aux")["13"])
-    wiring(t1.fn("contact")["14"], tk.fn("aux")["14"])
-    wiring(tk.fn("aux")["14"], tk.fn("coil")["A1"])
+    out = t0.fn("contact")[22]
+    wiring(out, t1.fn("contact")[13])
+    wiring(t1.fn("contact")[13], tk.fn("aux")[13])
+    wiring(t1.fn("contact")[14], tk.fn("aux")[14])
+    wiring(tk.fn("aux")[14], tk.fn("coil").A1)
     assert wire_records(d) == wire_records(twin)
 
 
@@ -135,7 +135,7 @@ def test_a_one_port_function_ends_a_series(lib: Draft) -> None:
     twin = design(lib, location="C1")
     t1 = twin._engine.item("TEST-BTN-NO", designation="S1", name="S1")
     ta = twin._engine.item("TEST-PLC-CH", designation="A1", name="A1")
-    twin._engine.wiring(colour="BK", cross_section="2.5")(t1.fn("contact")["14"], ta.fn("channel")["CH"])
+    twin._engine.wiring(colour="BK", cross_section="2.5")(t1.fn("contact")[14], ta.fn("channel").CH)
     assert wire_records(d) == wire_records(twin)
 
 
@@ -219,7 +219,7 @@ def test_a_pin_in_the_middle_of_a_series_must_match_the_width(lib: Draft) -> Non
     d = design(lib, location="C1")
     q1, k1 = d.device("Q1", "TEST-MCB-3P"), d.device("K1", "TEST-KM-3P")
     with pytest.raises(AuthorError, match=r"leaves with 3 poles .* takes 1 pole"):
-        fr.series(q1.main, k1.main["1"], k1.main, wire=WIRE)
+        fr.series(q1.main, k1.main[1], k1.main, wire=WIRE)
     assert not wire_records(d)
 
 
@@ -262,11 +262,11 @@ def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_the_o
     twin = design(lib, location="C1")
     t0, t1, t2, t3, t4 = (twin._engine.item("TEST-BTN-NO", designation=t, name=t).fn("contact") for t in ("S5", "S1", "S2", "S3", "S4"))
     wiring = twin._engine.wiring(colour="BK", cross_section="2.5")
-    wiring(t0["14"], t1["13"])
-    wiring(t1["13"], t2["13"])
-    wiring(t1["14"], t2["14"])
-    wiring(t2["14"], t3["13"])
-    wiring(t3["13"], t4["13"])
+    wiring(t0[14], t1[13])
+    wiring(t1[13], t2[13])
+    wiring(t1[14], t2[14])
+    wiring(t2[14], t3[13])
+    wiring(t3[13], t4[13])
     ends = [{frozenset((r.a, r.b)) for r in wire_records(x) if isinstance(r, Conductor)} for x in (d, twin)]
     assert len(ends[0]) == 5
     assert ends[0] == ends[1]

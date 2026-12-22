@@ -36,7 +36,7 @@ def tied(symbols: Iterable[Sym]) -> list[tuple[PinRef, ...]]:
 def fan_pins(fans: Iterable[Fan], nodes: Iterable[Sequence[PinRef]]) -> dict[PinRef, set[PinRef]]:
     """The pins of the fan each fan pin stands on: a pin of the fan, or one tied to it in a node (`tied`)."""
     mates = {p: n for n in nodes for p in n}
-    return {a.pin: {m for b in (*f.drivers, *f.legs) for m in (b.pin, *mates.get(b.pin, ()))} for f in fans for a in (*f.drivers, *f.legs)}
+    return {a.pin: {m for b in f.attached for m in (b.pin, *mates.get(b.pin, ()))} for f in fans for a in f.attached}
 
 
 def key(pin: PinRef) -> str:
@@ -84,7 +84,7 @@ def _sides(attached: Iterable[Attach], where: Mapping[str, int]) -> list[list[Pi
     """The pins of `attached` per page: the ones a single wire of that page ties."""
     by_page: dict[int, list[PinRef]] = {}
     for a in attached:
-        if (page := where.get(a.column or a.pin.sym)) is not None:
+        if (page := where.get(a.node)) is not None:
             by_page.setdefault(page, []).append(a.pin)
     return list(by_page.values())
 
@@ -100,7 +100,7 @@ def trunked(flow: FlowGraph, where: Mapping[str, int], net_of: Mapping[PinRef, s
     A column's lane passes its net from cell to cell: through a cell whose two pins are on one net, and by the lane wire between
     consecutive cells (route_wires `_lane`).
     """
-    sides = [s for fan in flow.fans for net in _ties(fan) for s in _sides([a for a in (*fan.drivers, *fan.legs) if net in (None, a.net)], where)]
+    sides = [s for fan in flow.fans for net in _ties(fan) for s in _sides([a for a in fan.attached if net in (None, a.net)], where)]
     sides += [s for col in flow.columns if col.id in where for lane in col.lanes for s in _laned(lane.cells, net_of)]
     return {pair for side in sides for pair in permutations(side, 2)}
 

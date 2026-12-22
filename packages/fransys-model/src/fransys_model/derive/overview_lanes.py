@@ -14,7 +14,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Unit
 
-from .overview import links_of
+from .overview import far_item, links_of
 from .overview_groups import box_groups
 from .overview_levels import level_box, open_strips, overview_level, strip_view, stub_far_root
 from .overview_names import node_lines
@@ -72,7 +72,7 @@ def overview_strip_joins(model: Model, unit: Id[Unit]) -> dict[BoxKey, int]:
             for ln in terminal.lines:
                 place.setdefault(BoxKey(ref=ref_of(ln.ref.b)), n)
             for link in links_of(model, terminal.item):
-                far = link.b if link.a == terminal.item else link.a
+                far = far_item(link, terminal.item)
                 if level_box(model, far, unit) is None:
                     place.setdefault(BoxKey(ref=stub_far_root(model, far), at=host), n)
             n += 1

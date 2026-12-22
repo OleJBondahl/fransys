@@ -98,6 +98,11 @@ def home_unit(model: Model, function: PickKey) -> Id[Unit] | None:
     return item_unit(model, function_item(model, function_of(model, function)))
 
 
+def sym_units(model: Model, kit: SymbolKit) -> dict[str, str]:
+    """Each symbol id -> its home unit's value, "" for the root: `restriction` tells another unit's symbols by it (R6173)."""
+    return {symbol_key(model, f): "" if (u := home_unit(model, f)) is None else u.value for f in kit}
+
+
 def frame_titles(model: Model, kit: SymbolKit) -> dict[str, tuple[str, str]]:
     """Each frame key `DrawingScope.frames` holds -> its es symbol key and its title: a unit's, or the external root's own, empty by default."""
     roots = unit_index(model).external_root

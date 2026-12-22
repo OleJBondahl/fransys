@@ -102,11 +102,11 @@ prints `+HOLD+BATT`. Without `within=` a place sits at the root.
 
 A device has functions, and a function has pins. Both are plain attributes and brackets.
 
-`Q1.coil` is a function by name, `Q1["A1"]` a pin by marking, and `Q1[2]` a pin by number. A name or
+`Q1.coil` is a function by name, `Q1.coil.A1` a pin by name, and `Q1.coil[2]` a pin by number (a string in brackets is refused: write the attribute or the integer). A name or
 marking the part lacks raises and lists the choices. The vocabulary is the electrotechnical one: a
 make contact closes when its coil is on, a break contact opens, a line conductor is `L1`.
 
-A printed marking that is not a Python name has two spellings. `dev["XLA+"]` reaches any pin by its
+A printed marking that is not a Python name has two spellings. `dev["XLA+"]` reaches any device pin by its
 printed marking. `dev.XLA_plus` reaches a function or a pin named `XLA+`: `+` gives `_plus`, `-` gives `_minus`,
 any other non-word character `_`, and a leading digit gets `P_`, so `24V+` is `P_24V_plus` and the pin `1/L1`
 is `P_1_L1`. `getattr(dev, "24V+")` reaches the raw name.

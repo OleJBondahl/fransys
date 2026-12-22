@@ -6,7 +6,7 @@ from . import codes_account, codes_block, codes_keep, codes_marker, codes_netlis
 
 _CORE: tuple[CodeInfo, ...] = (
     CodeInfo(
-        code="MARKER_UNPLACED",
+        code="REFERENCE_UNPLACED",
         severity=Severity.ERROR,
         stage="render",
         who="Fransys",
@@ -44,7 +44,7 @@ _CORE: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
-        code="WIRE_OVER_MARKER",
+        code="WIRE_OVER_REFERENCE",
         severity=Severity.WARNING,
         stage="render",
         who="Fransys",

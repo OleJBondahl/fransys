@@ -11,7 +11,7 @@ import pytest
 from fransys_layout.core import Annex, Box, PlacementProblem, Placements, Size, Spot
 from fransys_layout.core.cut_measured import Measured
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.flow_values import FlowGraph
+from fransys_layout.core.flow_values import BlockList, FlowGraph
 from fransys_layout.core.geometry import marker_box
 from fransys_layout.core.hangings import hung_keeps
 from fransys_layout.core.occupancy import cells_between
@@ -93,10 +93,10 @@ def test_a_page_over_its_room_gets_page_overflow_naming_page_overflow_and_fix() 
     _, (cut2, after, _, found) = run(prob)
     assert [f.code for f in found] == ["PAGE_OVERFLOW"]
     assert found[0].page == 1
-    assert found[0].subject == cut2.blocks[0].blocks[0].id
+    assert found[0].subject == cut2.blocks.blocks[0].id
     assert "5 G wide" in found[0].text
     assert "the page is over by" in found[0].text
-    assert (found[0].unit, found[0].row) == (cut2.spec.pages[0].unit or None, 0)
+    assert (found[0].unit, found[0].row) == (prob.unit or None, 0)
     assert len(after.pages) == 1
 
 
@@ -162,7 +162,7 @@ def test_a_block_and_column_wrapped_over_pages_keep_their_tallest_span_not_the_l
     placement = placed_from(cut, prob, OPTS)
     routes = routed_from(cut, prob, OPTS)
     page = placement.pages[0]
-    keys = {b.id for lst in cut.blocks for b in lst.blocks} | {c.id for c in cut.flow.columns}
+    keys = {b.id for b in cut.blocks.blocks} | {c.id for c in cut.flow.columns}
     tall = replace(page, spans={k: (t, b + 40) if k in keys else (t, b) for k, (t, b) in page.spans.items()})
     wrapped = replace(placement, pages=(tall, page))  # the tallest page comes first, the last page is shorter
     two_cut = replace(cut, spec=replace(cut.spec, pages=(cut.spec.pages[0], cut.spec.pages[0])))
@@ -228,7 +228,7 @@ def test_the_recut_returns_the_least_excess_attempt_the_latest_among_equals(monk
     monkeypatch.setattr(widen_module, "_excess", lambda placed, *_: (excess[placed], 1))  # width over: the loop goes on
     monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
     monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)  # no lane to add: the repeat of cut3 ends the loop
-    assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
+    assert widen_module._recut(BlockList(()), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
 
 
 def _planted(monkeypatch, excess: tuple[int, int]) -> list[int]:
@@ -244,7 +244,7 @@ def _planted(monkeypatch, excess: tuple[int, int]) -> list[int]:
 def test_a_height_only_recut_that_never_converges_stops_at_the_cap(monkeypatch) -> None:
     """R4238: a re-cut whose every attempt is new and over by 50 in height makes `recut_limit` attempts, and the last of them stands."""
     made = _planted(monkeypatch, (50, 0))
-    got = widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured())
+    got = widen_module._recut(BlockList(()), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured())
     assert len(made) == OPTS.recut_limit == 10
     assert got == ("cut10", "placed10")
 
@@ -252,7 +252,7 @@ def test_a_height_only_recut_that_never_converges_stops_at_the_cap(monkeypatch) 
 def test_a_width_only_recut_that_lowers_no_width_ends_at_its_second_attempt(monkeypatch) -> None:
     """R4243: a re-cut that stays over by 552 in width alone ends at the first attempt that lowers nothing; the latest of the equals stands."""
     made = _planted(monkeypatch, (0, 552))
-    assert widen_module._recut((), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
+    assert widen_module._recut(BlockList(()), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
     assert len(made) == 2
 
 
@@ -408,7 +408,7 @@ def test_widen_runs_again_while_a_page_is_over_and_ends_when_the_next_pass_fits(
 @pytest.mark.timeout(30)
 @pytest.mark.parametrize("rounds", [1, 3])
 def test_a_marker_only_problem_on_an_overflowing_page_is_never_given_up_while_widening_can_grow(monkeypatch, rounds: int) -> None:
-    """R5049: a marker room that leaves the page over was a give-up (MARKER_UNPLACED, pair dropped); widen goes on while the room grows, and ends."""
+    """R5049: a marker room that leaves the page over was a give-up (REFERENCE_UNPLACED, pair dropped); widen goes on while it grows, and ends."""
     prob = three_columns()
     cut = cut_of(prob, OPTS)
     placement = placed_from(cut, prob, OPTS)

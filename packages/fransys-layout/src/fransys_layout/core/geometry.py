@@ -215,12 +215,17 @@ def stack_lane(syms: Mapping[str, Sym], cells: tuple[Cell, ...], options: Option
     return tuple(ys), bottom
 
 
-def lane_extent(syms: Mapping[str, Sym], cells: tuple[Cell, ...], *, body: bool = False) -> tuple[int, int]:
-    """Left and right reach of a lane's footprints (its bodies when `body`) against the lane's wire x."""
+def ink_box(view: Turned) -> Box:
+    """The view's keep-out without the designation text (KEEP-OUT); the stored keep-out where no ink is measured."""
+    return view.ink or view.keepout
+
+
+def lane_extent(syms: Mapping[str, Sym], cells: tuple[Cell, ...], *, keepout: bool = False) -> tuple[int, int]:
+    """Left and right reach of a lane's footprints (its text-free keep-outs when `keepout`) against the lane's wire x."""
     left, right = 0, 0
     for cell in cells:
         sym = syms[cell.sym]
-        fp = view_of(sym, cell.orient).body if body else cell_footprint(sym, cell)
+        fp = ink_box(view_of(sym, cell.orient)) if keepout else cell_footprint(sym, cell)
         ax, _ = cell_anchor(sym, cell)
         left = min(left, fp.x - ax)
         right = max(right, fp.x + fp.w - ax)

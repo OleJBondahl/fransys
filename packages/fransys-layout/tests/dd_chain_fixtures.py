@@ -63,20 +63,20 @@ def contactor_with_pole_one_wired(*, relays: bool) -> Any:
     top, bottom = d.strip("XA", at=c), d.strip("XB", at=c)
     wire = d.wiring(colour="BU", cross_section="0.75")
     k1 = d.item("DEMO-CTR-3P-24", designation="K1", at=c, group=g)
-    wire(top.terminal(TERMINAL, group=g).outer, k1.fn("main")["1"])
-    wire(k1.fn("main")["2"], bottom.terminal(TERMINAL, group=g).inner)
+    wire(top.terminal(TERMINAL, group=g).outer, k1.fn("main")[1])
+    wire(k1.fn("main")[2], bottom.terminal(TERMINAL, group=g).inner)
     # layout-0218: an unwired coil is drawn nowhere; one wire to K1's own aux keeps it drawn
-    wire(k1.fn("coil")["A1"], k1.fn("aux")["13"])
-    wire(k1.fn("coil")["A2"], k1.fn("aux")["14"])
+    wire(k1.fn("coil").A1, k1.fn("aux")[13])
+    wire(k1.fn("coil").A2, k1.fn("aux")[14])
     if relays:
         for tag in ("K2", "K3", "K4"):
             relay = d.item("DEMO-RLY-2CO-24", designation=tag, at=c, group=g)
-            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("coil")["A1"])
-            wire(relay.fn("coil")["A2"], bottom.terminal(TERMINAL, group=g).inner)
-            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("co_1")["11"])
-            wire(relay.fn("co_1")["14"], bottom.terminal(TERMINAL, group=g).inner)
-            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("co_2")["21"])  # layout-0112: an unwired contact is not drawn
-            wire(relay.fn("co_2")["24"], bottom.terminal(TERMINAL, group=g).inner)
+            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("coil").A1)
+            wire(relay.fn("coil").A2, bottom.terminal(TERMINAL, group=g).inner)
+            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("co_1")[11])
+            wire(relay.fn("co_1")[14], bottom.terminal(TERMINAL, group=g).inner)
+            wire(top.terminal(TERMINAL, group=g).inner, relay.fn("co_2")[21])  # layout-0112: an unwired contact is not drawn
+            wire(relay.fn("co_2")[24], bottom.terminal(TERMINAL, group=g).inner)
     return build(parts, d)
 
 

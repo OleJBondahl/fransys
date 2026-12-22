@@ -38,7 +38,7 @@ def wide_fan_cut(legs: int = 8, width: int = 100) -> CutResult:
 
 def test_a_keep_whole_fan_wider_than_the_room_wraps_with_one_arrow_pair() -> None:
     result = wide_fan_cut()
-    (block,) = (b for lst in result.blocks for b in lst.blocks)
+    (block,) = (b for b in result.blocks.blocks)
     assert (block.kind, block.keep_whole) == ("fan", True)
     (page,) = result.spec.pages
     assert len(page.rows) == 2
@@ -51,7 +51,6 @@ def _cut_of_kind(kind: BlockKind) -> Cut:
     block = Block(
         id="b",
         kind=kind,
-        unit="",
         columns=("c0", "c1", "c2"),
         anchor=None,
         fan="f" if kind == "fan" else None,

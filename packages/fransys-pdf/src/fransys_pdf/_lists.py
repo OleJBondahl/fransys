@@ -4,6 +4,7 @@ The column lists, the column headings and the cell text are `fransys_model.deriv
 same ones `fransys_reports.csv` prints from.
 """
 
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
@@ -12,6 +13,7 @@ from fransys_model.derive import (
     connector_item,
     connector_rows_of,
     continued_heading,
+    core_list_rows_of,
     cores_text,
     document_bom_lines,
     document_scope,
@@ -44,6 +46,7 @@ if TYPE_CHECKING:
         AspectNodeId,
         CableListRow,
         ConnectorRow,
+        CoreListRow,
         DocumentRow,
         ItemId,
         PlcChannelRow,
@@ -67,6 +70,7 @@ _WIDE = {  # per list, the free-text columns (`1fr`, pdf-0008): `auto` ones woul
     "designations": ("description",),
     "connectors": ("net", "ends"),
     "cables": ("description", "from_label", "to_label"),
+    "cores": ("end_a", "end_b"),
     "bom": ("description", "designations"),
 }
 
@@ -165,6 +169,20 @@ def cable_list_page(model: Model, record: DocumentRow) -> str:
         for row in document_cable_rows(model, record)
     ]
     return _table(model, "cables", columns, rows)
+
+
+def document_core_rows(model: Model, record: DocumentRow) -> tuple[CoreListRow, ...]:
+    return core_list_rows_of(model, {cable.cable for cable in document_scope(model, record.id).cables})
+
+
+def core_list_page(model: Model, record: DocumentRow) -> str:
+    columns = list_pdf_columns(model, "cores")
+    sections = []
+    for number, (cable, group) in enumerate(groupby(document_core_rows(model, record), key=lambda row: row.cable)):
+        cores = tuple(group)
+        split = (_carried(model, cable), f"cores{number}", tuple(core.core for core in cores))
+        sections.append(_list_heading(cable) + _table(model, "cores", columns, [tuple(getattr(c, n) for n in columns) for c in cores], split))
+    return "".join(sections)
 
 
 def bom_page(model: Model, record: DocumentRow) -> str:

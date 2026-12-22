@@ -29,8 +29,8 @@ def _io_board(s):
     x1 = u.item("DEMO-CONN-2P", designation="X1", group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", name="k1", group=grp)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     return x1
 
@@ -46,8 +46,8 @@ def pump_cabinet(s, *, name):
     board_x1 = _io_board(u.scope("io", at=c))
     p1 = u.item("DEMO-CONN-2P", designation="P1", at=c, group=grp)
     cable = u.cable("DEMO-CBL-4G1.5", name="w1c", at=c)
-    cable.core(1, field[0].outer, p1["1"])
-    cable.core(2, field[1].outer, p1["2"])
+    cable.core(1, field[0].outer, p1[1])
+    cable.core(2, field[1].outer, p1[2])
     u.unused(board_x1)
     for terminal in field:
         u.boundary(terminal)

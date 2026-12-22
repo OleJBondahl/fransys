@@ -34,7 +34,7 @@ def _assert_pe_net(net, ports):
 
 def test_earth_net_is_the_literal_pe_net(demo):
     d = design(demo, location="C1")
-    p = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"].id
+    p = d.device("M1", "DEMO-MOTOR-4KW").motor.PE.id
     key = ("scope", "net", "PE")
     expected = Node(
         id=make_id(Node, key),
@@ -49,8 +49,8 @@ def test_earth_net_is_the_literal_pe_net(demo):
 
 def test_d_earth_gives_a_pe_net(demo):
     d = design(demo, location="C1")
-    a = d.device("M1", "DEMO-MOTOR-4KW").motor["PE"]
-    b = d.device("M2", "DEMO-MOTOR-4KW").motor["PE"]
+    a = d.device("M1", "DEMO-MOTOR-4KW").motor.PE
+    b = d.device("M2", "DEMO-MOTOR-4KW").motor.PE
     fr.earth(a, b)
     nets = _pe_nets(d)
     earthed = [n for n in nets if a.id in n.ports]
@@ -59,7 +59,7 @@ def test_d_earth_gives_a_pe_net(demo):
 
 
 def _motor_pins(d, n):
-    return [d.device(f"M{i}", "DEMO-MOTOR-4KW").motor["PE"] for i in range(n)]
+    return [d.device(f"M{i}", "DEMO-MOTOR-4KW").motor.PE for i in range(n)]
 
 
 def test_a_net_named_twice_is_one_net_holding_every_port(demo):

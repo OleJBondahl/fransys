@@ -142,7 +142,7 @@ def test_a_marked_pin_is_reached_by_its_attribute_as_by_its_marking() -> None:
     d = fr.design("demo_parts", location="C1")
     k = d.device("K1", "DEMO-CTR-1P-MARKED")
     psu = d.device("G1", "DEMO-PSU-24-MARKED")
-    assert k.main.P_1_L1 is k.main["1/L1"]
+    assert k.main.P_1_L1 is getattr(k.main, "1/L1")
     assert psu.P_24V1 is psu["24V1"]
     assert k.main.P_1_L1 is k["1/L1"]
 

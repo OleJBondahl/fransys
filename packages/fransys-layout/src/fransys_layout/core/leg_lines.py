@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from .arrow_reserve import leg_box, leg_cut, leg_hull, leg_offsets, leg_pins, leg_unit
 from .band import arrow_box, lane_line, lane_offset, lane_rows
 from .clearance import Keep, KeepKind, Own, room
+from .flow_values import is_bundle
 from .geometry import inside
 from .values import Box
 
@@ -43,7 +44,7 @@ def _arrow_keeps(trunk: Trunk, lines: Sequence[Trunk], arrowed: ArrowEnds, optio
     out: list[Keep] = []
     for t in lines:
         for pole, key in () if t.fan == trunk.fan else arrowed.get((t.page, t.fan, t.row), ()):
-            x0, x1, y, stood = lane_line(t, pole, t.lanes, options.wiring_grid)
+            x0, x1, y, stood = lane_line(t, pole, options.wiring_grid)
             if stood[side == "E"]:
                 out.append(Keep("", arrow_box(options, side, x1 if side == "E" else x0, y, key), KeepKind.MARKER, t.fan))
     return out
@@ -51,7 +52,7 @@ def _arrow_keeps(trunk: Trunk, lines: Sequence[Trunk], arrowed: ArrowEnds, optio
 
 def _lane_y(trunk: Trunk, grid: int, pole: int | None = None) -> int:
     """The y of lane `pole` of a trunk's lane ends, the lowest lane with none; the trunk's own y when it has one lane."""
-    if len(trunk.lane_ends) <= 1:
+    if not is_bundle(trunk.lanes):
         return trunk.y
     rows = lane_rows(trunk.lane_ends)
     return trunk.y + lane_offset(max(rows) if pole is None else rows[pole], grid)
@@ -74,7 +75,7 @@ def leg_line(
     pole, pin = legs[leg]
     reach = (grid + span) * ((trunk.page, trunk.fan, trunk.row) in arrowed)
     cut = leg_cut(trunk, legs, reach, grid)
-    end, y = (trunk.lane_ends[pole] or (0, cut))[1] if len(trunk.lane_ends) > 1 else cut, _lane_y(trunk, grid, pole)
+    end, y = (trunk.lane_ends[pole] or (0, cut))[1] if is_bundle(trunk.lanes) else cut, _lane_y(trunk, grid, pole)
     x = cut + leg_offsets(legs, options)[leg]
     low = _lane_y(trunk, grid) + grid
     box = leg_box(pin, options)
@@ -97,7 +98,7 @@ def leg_line(
         None
         if x is None
         else (
-            (min(x, trunk.x1) if len(trunk.lane_ends) <= 1 else min(end, x), y),
+            (min(end, x) if is_bundle(trunk.lanes) else min(x, trunk.x1), y),
             (x, y),
             (x, low),
         )  # R1861, R4122: a one-lane leg starts at its stand

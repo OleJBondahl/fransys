@@ -35,8 +35,7 @@ def _window(
     syms = {s.id: s for s in problem.symbols}
     columns = {c.id: c for c in flow.columns}
     by_id = {b.id: b for b in blocks}
-    unit = blocks[0].unit if blocks else ""
-    plan = PagePlan(0, unit, (RowPlan(tuple(cols), tuple(by_id)),), groups=())
+    plan = PagePlan(0, (RowPlan(tuple(cols), tuple(by_id)),), groups=())
     here = tuple(columns[c] for c in cols)
     attach = attachments(here, by_id)
     pcs = placed_columns(plan, columns, attach, Faces(by_id, syms, options.card_edges[1], options.flip_turn))

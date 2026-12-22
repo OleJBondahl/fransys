@@ -103,6 +103,10 @@ def test_a_pin_is_drawn_on_the_edge_its_column_hangs_from_so_no_column_flips(nam
     assert crossings >= score.X, f"{name}: bank16 is 21 with every net drawn (R664); its old 11 had the X1:1 feed net missing"
 
 
+def test_channels8_draws_every_net_with_a_wire() -> None:
+    assert _flips_and_score(channels_model(8))[2] == []
+
+
 def test_the_demo_skid_solves_with_the_motor_bundle_pins_on_one_side() -> None:
     """BOX-SIDES B: the motor box keeps U, V and W together, so no bundle has a driver and a leg
     on one node (layout-0331) and the skid solves with no crossing.
@@ -123,14 +127,14 @@ def test_the_demo_skid_solves_with_the_motor_bundle_pins_on_one_side() -> None:
 def test_the_bank_of_40_draws_the_pair_k9_k25_with_no_unplaced_marker() -> None:
     """R1294, A3: the pair `-U1-K9.out` to `-U1-K25.out` that once had no path leaves no unplaced marker; a lost one would be a reference pair."""
     _, ((_, _, layout),) = caught_solves(lambda: bank_model(40))
-    assert not [f for f in layout.findings if f.code == "MARKER_UNPLACED"]
+    assert not [f for f in layout.findings if f.code == "REFERENCE_UNPLACED"]
     assert not [f for f in layout.findings if f.code == "WIRE_MEETS_NODE"]  # KI-521, R2722
 
 
 def test_the_bank_of_52_plans_rows_that_hold_the_arrow_room_so_no_marker_is_unplaced() -> None:
-    """R1692: the cut's row estimate adds the arrow room's dip, so the rows hold the solve's room: no MARKER_UNPLACED, no PAGE_OVERFLOW."""
+    """R1692: the cut's row estimate adds the arrow room's dip, so the rows hold the solve's room: no REFERENCE_UNPLACED, no PAGE_OVERFLOW."""
     _, ((_, _, layout),) = caught_solves(lambda: bank_model(52))
-    assert [f.code for f in layout.findings if f.code in ("MARKER_UNPLACED", "PAGE_OVERFLOW", "WIDER_THAN_PAGE")] == []
+    assert [f.code for f in layout.findings if f.code in ("REFERENCE_UNPLACED", "PAGE_OVERFLOW", "WIDER_THAN_PAGE")] == []
 
 
 def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_64(monkeypatch) -> None:

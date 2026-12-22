@@ -7,7 +7,6 @@ box on the lead, its ports named by `derive.box_port_text`.
 from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
-from _expected_codes import expect_codes
 from _factory import built
 from fransys_el import symbol_kit
 from placement_fixtures import leads
@@ -68,9 +67,8 @@ def _b1_pins(*, hide: bool) -> set[str]:
     if hide:
         d.layout.profile(hide_unused_pins=True)
     sensor = d.device("B1", "DEMO-PROX-PNP")
-    fr.series(sensor.power["1"], d.device("P1", "DEMO-LAMP-24")["1"])
+    fr.series(sensor.power[1], d.device("P1", "DEMO-LAMP-24")[1])
     result = built(d)
-    expect_codes(result, "FUNCTION_HALF_CONNECTED")
     tag = {f.id: getattr(items(result.model)[f.item].tag, "text", None) for f in functions(result.model).values()}
     picks = {tag[f]: p for f, p in leads(symbol_kit(result.model, LIBRARY)).items() if p.key == GENERIC_BOX_KEY}
     return {name.rsplit(".", 1)[-1] for name in picks["B1"].ports.values()}

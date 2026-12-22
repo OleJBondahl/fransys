@@ -67,7 +67,7 @@ installed, non-external part (by mpn, revision and part), or one line per nested
 `scope` is a unit. `scope` narrows what is counted. `None` is the whole model; an item id, that item's subtree; an aspect-node id, what is placed there. A unit id gives that unit's
 own items and its directly nested units. And `fransys.derive.TOP_LEVEL` for items with no
 unit plus one line per top-level unit. `without=` names items that an item, aspect-node or
-whole-model scope leaves out; a unit or `TOP_LEVEL` scope ignores it. A line's `designations` list a
+whole-model or `TOP_LEVEL` scope leaves out (`TOP_LEVEL` also units); a unit scope ignores it. A line's `designations` list a
 terminal strip once (`-X15`), and its `count` stays the number of terminals.
 
 `fransys.derive.cable_items(model)` returns every item whose part carries a `cable_product` facet

@@ -1,7 +1,7 @@
-"""Stage 4, the cut: `cut_pages` puts a unit's blocks on rows and pages (layout-0280).
+"""Stage 4, the cut: `cut_pages` puts the blocks on rows and pages (layout-0280).
 
 The DP is `cut_dp`'s, the references and findings `cut_refs`'s, the tall-column fold `cut_tall`'s;
-this module runs them per unit and writes the page plans.
+this module runs them and writes the page plans.
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .blocks_hints import together_sets
+from .blocks_hints import kept_groups, together_sets
 from .blocks_members import make_env
 from .cut_costs import boundaries, column_items, positions
 from .cut_dp import Cut, page_findings, pages
-from .cut_ends import ref_pins
+from .cut_ends import ref_pins, rows_of
 from .cut_guard import unplaced
 from .cut_ledger import account, copies
 from .cut_loss import arrowed
@@ -23,7 +23,7 @@ from .cut_refs import across, copyable_fans, head_off_legs, on_pages, references
 from .cut_tall import split_tall
 from .flow_values import CutResult
 from .geometry import page_room
-from .order import pin_keys
+from .order import pin_keys, sym_ranks
 from .ref_ids import allotted
 from .values import PagePlan, PageSpec, RowPlan
 
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class Done:
-    """What the units cut so far have produced; pages are numbered across units."""
+    """What the cut has produced: the page plans, references, tags, findings and the page of each column."""
 
     pages: list[PagePlan]
     refs: list[Ref]
@@ -50,21 +50,20 @@ class Done:
 
 
 def cut_pages(
-    blocks: tuple[BlockList, ...],
+    blocks: BlockList,
     flow: FlowGraph,
     problem: PlacementProblem,
     options: Options,
     measured: Measured | None = None,
 ) -> CutResult:
-    """The page plans of every unit, the planned references and the findings.
+    """The page plans, the planned references and the findings.
 
     measured (stage 7): reserves and block heights read off a placement, in place of estimates.
     """
     flow, blocks, folds = split_tall(flow, blocks, problem, options)
     copyable = copyable_fans(flow, problem)
     done = Done([], [], set(), [], {})
-    for unit in blocks:
-        _cut_unit(unit, (flow, problem, options), copyable, done, measured)
+    _cut_unit(blocks, (flow, problem, options), copyable, done, measured)
     for c in flow.columns:
         for cell in (cell for lane in c.lanes for cell in lane.cells):
             done.where.setdefault(cell.sym, done.where[c.id])
@@ -108,7 +107,7 @@ def plan_unit(
     room = page_room(problem.area, options)
     reserves = measured.reserves if measured else None
     together = together_sets(problem, options)
-    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), together)
+    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), (together, kept_groups(problem)))
     by_id = {b.id: b for b in unit.blocks}
     if measured:
         seq, by_id = measured_blocks(seq, by_id, measured)
@@ -122,7 +121,6 @@ def plan_unit(
         measured.arrows if measured else {},
         measured.rows if measured else {},
         block_widths(unit.blocks, flow, problem, options, measured.arrows if measured else {}),
-        frozenset(problem.hints.keep_together),
     )
     return cut, pages(cut) or []
 
@@ -138,11 +136,11 @@ def _cut_unit(
     done.widths.update(cut.widths)
     first = len(done.pages) + 1
     page_of = {q: first + p for p, (i, k, _) in enumerate(plan) for q in range(i, k + 1)}
-    done.pages.extend(_page_plans(unit, cut, plan, first, make_env(*env)))
+    done.pages.extend(_page_plans(cut, plan, first, make_env(*env)))
     pins = ref_pins(env[0], positions(cut.seq, cut.by_id))
-    done.refs.extend(references(cut, plan, page_of, copyable, pins))
+    done.refs.extend(references(cut, plan, (page_of, rows_of(plan), sym_ranks(env[1])), copyable, pins))
     done.tags |= row_tags(cut, plan, env[0])
-    done.findings.extend(page_findings(cut, plan, first, unit.unit))
+    done.findings.extend(page_findings(cut, plan, first, env[1].unit))
     done.where.update({n: page_of[i] for n, i in positions(cut.seq, cut.by_id).items()})
 
 
@@ -169,7 +167,7 @@ def _drawn_groups(items: Sequence[Item], cut: Cut, env: Env) -> tuple[str, ...]:
     return (*(g for g in env.rank if g in groups), *(g for g in groups if g and g not in env.rank))
 
 
-def _page_plans(unit: BlockList, cut: Cut, plan: Plan, first: int, env: Env) -> list[PagePlan]:
+def _page_plans(cut: Cut, plan: Plan, first: int, env: Env) -> list[PagePlan]:
     """A page's groups are those of every symbol drawn on it, in authored order (R1344, R1360, R1361)."""
     seq = cut.seq
-    return [PagePlan(first + p, unit.unit, _rows_of(seq, state, k), _drawn_groups(seq[i : k + 1], cut, env)) for p, (i, k, state) in enumerate(plan)]
+    return [PagePlan(first + p, _rows_of(seq, state, k), _drawn_groups(seq[i : k + 1], cut, env)) for p, (i, k, state) in enumerate(plan)]

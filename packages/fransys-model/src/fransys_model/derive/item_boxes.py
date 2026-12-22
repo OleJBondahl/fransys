@@ -3,6 +3,7 @@
 lazy from collections.abc import Sequence
 lazy from collections.abc import Set as AbstractSet
 
+from fransys_model.derive.order import box_lead
 from fransys_model.derive.order_box_ports import box_port_ranks
 from fransys_model.derive.rows_item_boxes import BoxCandidate, BoxPort, ItemBoxView
 from fransys_model.vocab.tables import functions as functions_table
@@ -94,8 +95,7 @@ def _view(model: Model, item: Id[Item], whole: list[BoxCandidate], wired: Abstra
     pair = len(group) == 1 and first.plc_channel and len(first.ports) > 1
     if (len(group) < _PAIR and not pair) or not (defaulted or named):
         return None
-    lowest = min(c.key for c in group)
-    lead = next(c for c in group if c.key == lowest)
+    lead = box_lead(group)
     return ItemBoxView(
         item=item,
         members=tuple(c.function for c in group),

@@ -42,14 +42,14 @@ def _build():
     wire = d.wiring(colour="BU", cross_section="0.5")
     relays = {tag: d.item(_RELAY, designation=tag, name=tag.lower(), at=cabinet, group=group) for tag in ("K1", "K2", "K5", "K6", "K7")}
     for relay in relays.values():  # layout-0112: an unwired contact is not drawn
-        wire(relay.fn("co_1")["11"], relay.fn("co_1")["14"])
-        wire(relay.fn("co_2")["21"], relay.fn("co_2")["24"])
-    coil = {tag: relay.fn("coil")["A1"] for tag, relay in relays.items()}
+        wire(relay.fn("co_1")[11], relay.fn("co_1")[14])
+        wire(relay.fn("co_2")[21], relay.fn("co_2")[24])
+    coil = {tag: relay.fn("coil").A1 for tag, relay in relays.items()}
     wire(coil["K5"], coil["K6"])
     wire(coil["K6"], coil["K7"])
     strip = d.strip("X1", at=cabinet)
     for relay in relays.values():
-        wire(relay.fn("coil")["A2"], strip.terminal("DEMO-TB-2.5", group=group).inner)
+        wire(relay.fn("coil").A2, strip.terminal("DEMO-TB-2.5", group=group).inner)
     bridge = strip.terminal("DEMO-TB-2.5-TWIN", group=group)
     wire(coil["K1"], bridge.inner)
     wire(coil["K2"], bridge.inner)

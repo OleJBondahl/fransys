@@ -20,10 +20,10 @@ def _texts() -> dict[str, list[str]]:
         k1 = d.device("K1", "DEMO-CTR-3P-24")
         k2, k3 = (d.device(tag, "DEMO-RLY-2CO-24") for tag in ("K2", "K3"))
         # layout-0218: unwired, K1's coil and aux draw nothing; one wire draws both
-        fr.series(k1.coil["A1"], k1.aux["13"], wire=(BU, 0.5))
-    fr.series(k1.aux["14"], k2.coil["A1"], wire=(BU, 0.5))
-    fr.series(k1.coil["A2"], k3.coil["A1"], wire=(BU, 0.5))
-    ends = [k1.main[pin] for pin in "135"] + [k2.coil["A2"], k3.coil["A2"]]
+        fr.series(k1.coil.A1, k1.aux[13], wire=(BU, 0.5))
+    fr.series(k1.aux[14], k2.coil.A1, wire=(BU, 0.5))
+    fr.series(k1.coil.A2, k3.coil.A1, wire=(BU, 0.5))
+    ends = [getattr(k1.main, pin) for pin in "135"] + [k2.coil.A2, k3.coil.A2]
     star = d.terminal_strip("X1", "DEMO-TB-2.5").run(
         "P", len(ends), bridged=True
     )  # a pole pin takes two conductors: the star runs through one bridged run

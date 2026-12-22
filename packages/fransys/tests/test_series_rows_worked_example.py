@@ -37,8 +37,8 @@ def _build() -> list[Any]:
     fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus)
     fr.series(dc.plus, k1.co_1.make, k2.coil, dc.minus)
     fr.series(k1.co_1.brk, s2.brk, wire={fr.DC_SUPPLY: (WH, 0.5)})
-    fr.series(s2.brk["62"], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
-    fr.series(h1["2"], k2.coil["A2"])  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
+    fr.series(s2.brk[62], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
+    fr.series(h1["2"], k2.coil.A2)  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
     return list(fr.derive.wire_rows(built(d).model))
 
 

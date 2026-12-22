@@ -102,6 +102,15 @@ def test_a_cut_chain_marks_both_sheets_naming_the_other():
     assert all(t.startswith("p1:") for t in second)
 
 
+def test_a_cut_marker_without_its_partner_is_a_draw_error():
+    model, diagrams = _laid(chain(20))
+    (diagram,) = diagrams.diagrams
+    first, second = diagram.sheets
+    cut = DiagramLayout(diagrams=(replace(diagram, sheets=(first, replace(second, markers=()))),), keys=diagrams.keys)
+    with pytest.raises(fransys_render.DrawError, match="no partner marker"):
+        fransys_render.diagram_sheets(model, LIBRARY, cut, ink="black")
+
+
 @pytest.mark.parametrize(
     ("ours", "theirs"),
     [

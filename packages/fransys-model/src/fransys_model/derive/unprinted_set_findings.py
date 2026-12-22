@@ -5,12 +5,13 @@ No document, no layout (owner 2026-09-26): a set no document covers is named, ne
 
 from fransys_model.layout import DrawingSet, Page, layout_of
 from fransys_model.vocab.codes import finding
+from fransys_model.vocab.tables import documents
 lazy from fransys_model.kernel import Finding, Model
 
 from .designation import printed_designation
 from .document_fed import feeders, printed_feeders
-from .document_sets import printed_by_release, printing_document, set_unit
-from .document_subject import unit_label
+from .document_sets import printed_by_release, printing_document, set_unit, subjects_claimed_twice
+from .document_subject import subject_label, unit_label
 from .function_scopes import function_scopes
 from .instance_tag import unit_system_designation
 from .lookups import item_location
@@ -22,6 +23,7 @@ __all__ = ["check_unprinted_sets"]
 
 UNPRINTED_SET = "UNPRINTED_SET"
 FED_DEVICE_NOT_PRINTED = "FED_DEVICE_NOT_PRINTED"
+DOCUMENT_SUBJECT_TWICE = "DOCUMENT_SUBJECT_TWICE"
 
 
 def _items_of(model: Model, drawing_set: DrawingSet) -> str:
@@ -57,8 +59,21 @@ def _fed_unprinted(model: Model) -> tuple[Finding, ...]:
     return tuple(found)
 
 
+def _claimed_twice(model: Model) -> tuple[Finding, ...]:
+    """One finding per subject two documents claim, naming their cover stems: the first prints its sets (R331, R6262)."""
+    found: list[Finding] = []
+    for claimed in subjects_claimed_twice(model):
+        stems = [documents(model)[one].key[1] for one in claimed]
+        text = (
+            f"documents {', '.join(stems)} have one subject, {subject_label(model, claimed[0]) or 'the design root'}; only {stems[0]} "
+            "prints its drawing sets. Give each its own location or unit, or keep one document per location or unit"
+        )
+        found.append(finding(DOCUMENT_SUBJECT_TWICE, claimed, text))
+    return tuple(found)
+
+
 def check_unprinted_sets(model: Model) -> tuple[Finding, ...]:
-    """One ERROR per drawing set with a page that no document prints, naming its items; then each device two documented units feed."""
+    """One ERROR per unprinted drawing set, naming its items; then each device two documented units feed and each subject two documents claim."""
     drawn = {page.drawing_set for page in layout_of(model, Page).values()}
     printed = {s.id for s in printed_drawing_sets(model)}
     sets = tuple(
@@ -71,4 +86,4 @@ def check_unprinted_sets(model: Model) -> tuple[Finding, ...]:
         for s in layout_of(model, DrawingSet).values()
         if s.id in drawn and s.id not in printed and not _printed_by_release(model, s)
     )
-    return (*sets, *_fed_unprinted(model))
+    return (*sets, *_fed_unprinted(model), *_claimed_twice(model))

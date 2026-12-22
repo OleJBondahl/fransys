@@ -27,22 +27,22 @@ def engine(lib: Draft) -> Draft:
         "24VDC",
         current="dc",
         rails={"24V": ("24", None), "0V": ("0", None)},
-        pins=[out["+"], out["-"]],
+        pins=[getattr(out, "+"), getattr(out, "-")],
     )
-    e.node("24V", out["+"], cls="power", potential="24V")
-    e.node("0V", out["-"], cls="power", potential="0V")
+    e.node("24V", getattr(out, "+"), cls="power", potential="24V")
+    e.node("0V", getattr(out, "-"), cls="power", potential="0V")
     valve = [x3.terminal("TEST-TERM", VALVE, index=n) for n in range(1, 9)]
     e.bridge(*valve)
     sensor = [x3.terminal("TEST-TERM", SENSOR, index=n) for n in range(1, 5)]
     wire = e.wiring(colour="BU", cross_section="0.75")
-    for terminal, load in ((valve[0], k1.fn("coil")["A1"]), (valve[1], k2.fn("coil")["A1"])):
-        wire(out["+"], terminal.inner)
+    for terminal, load in ((valve[0], k1.fn("coil").A1), (valve[1], k2.fn("coil").A1)):
+        wire(getattr(out, "+"), terminal.inner)
         wire(terminal.outer, load)
     for coil in (k1.fn("coil"), k2.fn("coil")):
-        wire(coil["A2"], out["-"])
-    wire(out["+"], sensor[0].inner)
-    wire(sensor[0].outer, s1.fn("contact")["13"])
-    wire(s1.fn("contact")["14"], out["-"])
+        wire(coil.A2, getattr(out, "-"))
+    wire(getattr(out, "+"), sensor[0].inner)
+    wire(sensor[0].outer, s1.fn("contact")[13])
+    wire(s1.fn("contact")[14], getattr(out, "-"))
     return e.draft()
 
 

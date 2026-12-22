@@ -20,8 +20,8 @@ def lamp_drawn() -> Any:
     d = fr.design("demo_parts")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     lamp = d.device("H1", "DEMO-LAMP-24")
-    fr.series(x1[1].inner, lamp.lamp["1"], wire=(BU, 0.5))
-    fr.series(x1[2].inner, lamp.lamp["2"], wire=(BU, 0.5))
+    fr.series(x1[1].inner, lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(x1[2].inner, lamp.lamp[2], wire=(BU, 0.5))
     model = built_once(d).model
     with pytest.MonkeyPatch.context() as patch:
         return built_of(model, symbol_kit(model, LIBRARY), patch)

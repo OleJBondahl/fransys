@@ -38,7 +38,7 @@ def _build():
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1")
     for core, function in enumerate(("clamps", "x1", "x2", "x4"), start=1):
         plug = d.item("DEMO-CONN-2P", designation=f"P{core}", at=cabinet, group=group)
-        cable.core(core, plug["1"], a1.fn(function)["1"])
+        cable.core(core, plug[1], a1.fn(function)[1])
     return fr.build(parts, d.draft())
 
 

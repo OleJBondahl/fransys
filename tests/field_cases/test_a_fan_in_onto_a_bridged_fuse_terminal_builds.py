@@ -39,8 +39,8 @@ def _cab(c):
     run = c.terminal_strip("X1", "DEMO-TB-FUSE-2.5-TWIN", interface=True).run("24V", 6, bridged=True)
     with c.group("V", "Supply"):
         psu = c.device("G1", "DEMO-PSU-24")
-        fr.series(psu.output["+"], run[2].inner, wire=(BU, 0.75))
-        c.dc_supply("24VDC", plus=psu.output["+"], minus=psu.output["-"], voltage=24)
+        fr.series(getattr(psu.output, "+"), run[2].inner, wire=(BU, 0.75))
+        c.dc_supply("24VDC", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24)
     with c.group("G", "Group"):
         for k in (1, 2):
             fr.series(x2[k].inner, run[6].outer, wire=(BU, 0.75))

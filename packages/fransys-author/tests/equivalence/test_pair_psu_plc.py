@@ -30,16 +30,16 @@ def engine(lib: Draft) -> Draft:
         "24VDC",
         current="dc",
         rails={"P24": ("24", None), "P0": ("0", None)},
-        pins=[out["+"], out["-"]],
+        pins=[getattr(out, "+"), getattr(out, "-")],
     )
-    e.node("P24", out["+"], cls="power", potential="P24")
-    e.node("P0", out["-"], cls="power", potential="P0")
+    e.node("P24", getattr(out, "+"), cls="power", potential="P24")
+    e.node("P0", getattr(out, "-"), cls="power", potential="P0")
     wire = e.wiring(colour="BU", cross_section="0.75")
     contact, coil = i["S1"].fn("contact"), i["K1"].fn("coil")
-    wire(out["+"], contact["13"])
-    wire(contact["14"], i["A1"].fn("channel")["CH"])
-    wire(out["+"], coil["A1"])
-    wire(coil["A2"], out["-"])
+    wire(getattr(out, "+"), contact[13])
+    wire(contact[14], i["A1"].fn("channel").CH)
+    wire(getattr(out, "+"), coil.A1)
+    wire(coil.A2, getattr(out, "-"))
     coil.plc("do", "PUMP_RUN")
     return e.draft()
 

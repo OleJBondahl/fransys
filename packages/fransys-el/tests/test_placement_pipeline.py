@@ -37,7 +37,7 @@ def strip_design(terminals: int) -> fr.Design:
         for n in range(1, terminals + 1):
             k = d.device(f"K{n}", "DEMO-RLY-2CO-24")
             fr.series(x1[n].outer, k.coil, back, wire=(BU, 0.75))
-            back = k.coil["A2"]  # the return chains coil pin to coil pin: a pin takes 2 conductors (R4280)
+            back = k.coil.A2  # the return chains coil pin to coil pin: a pin takes 2 conductors (R4280)
     return d
 
 
@@ -58,8 +58,8 @@ def wide() -> Placements:
 
 
 def test_a_strip_builds_with_no_short_and_no_error() -> None:
-    """R1745, R4163, KI-657: the wide strip is a valid design; its one INFO is the strip's missing part."""
-    assert {f.code for f in built(strip_design(3)).findings} == {"ITEM_WITHOUT_PART"}
+    """R1745, R4163, KI-657: the wide strip is a valid design."""
+    assert {f.code for f in built(strip_design(3)).findings} == set()
 
 
 def test_the_demo_model_places_without_a_wider_than_page_finding(demo: Placements) -> None:

@@ -1,21 +1,23 @@
 """`write_layout` (el-0003): the pages, drawn symbols and drawn wires of a solved core layout.
 
-The planted model solves once for the module; it holds a generic box (a sized box with movable
-pins) and two pages, so every record family and the box's `lengths` and `offsets` are present.
+The planted model solves once for the module, set by set as `lay_out_drawn` does (R6173): its root set holds a
+generic box (a sized box with movable pins), so every record family and the box's `lengths` and `offsets` are present.
 """
 
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
-from conventions_fixtures import drawn_options, house
+from conventions_fixtures import house
 from fransys_el import ProblemError, build, lay_out_drawn
 from fransys_el.codes import FINDING_CODES
 from fransys_el.draw_layout import _wires as drawn_wires
 from fransys_el.draw_write import write_layout_drawn
 from fransys_el.drawn_identity import net_text
+from fransys_el.lay_out_core import set_problems
 from fransys_el.placement_ids import net_key, symbol_key
 from fransys_el.placement_nets import net_ports
+from fransys_el.scopes import cut_lines
 from fransys_el.write import write_layout
 from fransys_el.write_findings import kernel_findings
 from fransys_el.write_ids import symbol_subjects
@@ -37,25 +39,29 @@ from fransys_model.vocab import NetClass, Node, terminals
 lazy from fransys_layout.drawing import DrawnSymbol
 
 if TYPE_CHECKING:
-    from fransys_layout.core import CoreLayout, PlacementProblem
+    from fransys_layout.core import CoreLayout
     from fransys_layout.core.values import FindingCode
     from fransys_model.kernel import Model
 
 
 class Written:
-    """The planted model, its kit, its solved layout, and what `write_layout` made of them."""
+    """The planted model, its kit, drawing set `number`'s solved layout, and what `write_layout` made of them.
 
-    def __init__(self) -> None:
+    Set 1 is the root set (one page, the generic box), set 2 is U1's (its two terminals and their markers).
+    """
+
+    def __init__(self, number: int = 1) -> None:
         self.model: Model = planted_model()
         self.kit = kit_for(self.model)
         conventions = house()
-        self.problem: PlacementProblem
-        self.problem, _ = build(self.model, self.kit, conventions, LIBRARY)
-        chosen = drawn_options(self.model, self.kit, self.problem, conventions)
+        whole, _ = build(self.model, self.kit, conventions, LIBRARY)
+        self.sets = tuple(set_problems(self.model, self.kit, whole, (conventions, LIBRARY), cut_lines(self.model, self.kit)))
+        scope, cuts, chosen = self.sets[number - 1]
+        self.unit, self.problem = scope.of_unit, cuts.problem
         self.layout: CoreLayout = solve(self.problem, chosen)
         self.out, self.findings, self.drawn, _, _ = write_layout_drawn(
             self.model,
-            None,
+            self.unit,
             self.layout,
             self.problem,
             self.kit,
@@ -64,7 +70,7 @@ class Written:
         self.pages = {p.number: p for p in layout_of(self.out, Page).values()}
         short = solve(replace(self.problem, area=Size(self.problem.area.w, 80)), chosen)  # rows over a page 80 high
         self.short_findings = short.findings
-        self.short_out, self.short_found, self.short_skipped = write_layout(self.model, None, short, self.problem, self.kit, library=LIBRARY)
+        self.short_out, self.short_found, self.short_skipped = write_layout(self.model, self.unit, short, self.problem, self.kit, library=LIBRARY)
         self.short_pages = {p.number: p for p in layout_of(self.short_out, Page).values()}
 
 
@@ -90,7 +96,7 @@ def _placed(written: Written) -> dict[tuple[int, int], Any]:
 
 def test_one_drawing_per_page_and_one_symbol_per_placed_function(written: Written) -> None:
     layout, out = written.layout, written.out
-    assert len(layout.pages) == 2
+    assert len(layout.pages) == 1  # the root set's one page; U1's two terminals stand on the second set's
     assert len(layout_of(out, Page)) == len(written.drawn) == len(layout.pages)
     assert len(layout_of(out, DrawingSet)) == 1
     assert len(_bodies(written)) == sum(len(p.placed) for p in layout.placement.pages)
@@ -256,11 +262,13 @@ def test_a_row_finding_prints_the_page_number_its_pdf_prints(written: Written) -
     core_number = next(f.page for f in written.short_findings if f.code == "PAGE_OVERFLOW")  # R3559: the page the ERROR names, any number
     page = next(p for p in layout_of(written.short_out, Page).values() if p.number == core_number)
     assert pdf_page(model, page) != core_number
-    marker = Finding("MARKER_UNPLACED", "tag marker at a/1 of net n: no place on its page; stays unmet", core_number, "a,n")
+    marker = Finding("REFERENCE_UNPLACED", "tag marker at a/1 of net n: no place on its page; stays unmet", core_number, "a,n")
     found = kernel_findings(model, [*written.short_findings, marker], symbol_subjects(written.model, written.kit), written.short_pages)
     first = next(f for f in found if f.code == "PAGE_OVERFLOW")
     assert first.message.startswith(f"page {pdf_page(model, page)}, row 0 (devices ")
-    unplaced = next(f for f in found if f.code == "MARKER_UNPLACED" and "tag marker at a/1" in f.message)  # the layout has its own on page 5 (R2629)
+    unplaced = next(
+        f for f in found if f.code == "REFERENCE_UNPLACED" and "tag marker at a/1" in f.message
+    )  # the layout has its own on page 5 (R2629)
     assert unplaced.message.startswith(f"page {pdf_page(model, page)}: ")
     with pytest.raises(ProblemError, match=f"on page {core_number}.*no sheet number"):
         kernel_findings(model, [marker], {}, {})
@@ -280,13 +288,20 @@ def test_a_row_finding_prints_its_set_row_and_devices_from_its_values(written: W
 
 
 def test_a_head_off_legs_finding_prints_both_converted_pages_and_an_unknown_unit_raises(written: Written) -> None:
-    first, second = list(written.pages)[:2]
+    first, second = list(written.short_pages)[:2]  # the short solve's: the root set fills one page
     core = Finding("HEAD_OFF_LEGS", "f: legs", first, "f:x", other_page=second)
-    (found,) = kernel_findings(written.out, [core], {}, written.pages)
-    sheets = [pdf_page(written.out, written.pages[n]) for n in (first, second)]
+    (found,) = kernel_findings(written.short_out, [core], {}, written.short_pages)
+    sheets = [pdf_page(written.short_out, written.short_pages[n]) for n in (first, second)]
     assert found.message == f"page {sheets[0]} (the rest on page {sheets[1]}): f: legs"
     with pytest.raises(ProblemError, match="unit nowhere"):
-        kernel_findings(written.out, [Finding("WIDER_THAN_PAGE", "w", first, None, "nowhere", 0)], {}, written.pages)
+        kernel_findings(written.short_out, [Finding("WIDER_THAN_PAGE", "w", first, None, "nowhere", 0)], {}, written.short_pages)
+
+
+def test_each_set_solves_its_share_in_its_own_unit(written: Written) -> None:
+    """R6173: `restriction` gives each set's problem the set's unit, "" for the root set; the core reads no other."""
+    homes = ["" if scope.of_unit is None else scope.of_unit.value for scope, _, _ in written.sets]
+    assert [cuts.problem.unit for _, cuts, _ in written.sets] == homes
+    assert homes[0] == "" != homes[1]
 
 
 def test_a_bundle_is_a_trunk_and_a_single_wire_is_a_wire(written: Written) -> None:

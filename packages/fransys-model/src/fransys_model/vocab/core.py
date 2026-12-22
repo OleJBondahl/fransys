@@ -135,3 +135,8 @@ class Terminal:
     pin_role: TerminalRole | None = None
     source_row: WiringRow | None = None
     ext: frozendict[str, Value] = frozendict()
+
+
+def marking_or_name(pin: Terminal | TerminalTemplate) -> str:
+    """The marking a pin prints: its own, else its name when it has none; `""` prints nothing (model-0053)."""
+    return pin.name if pin.marking is None else pin.marking

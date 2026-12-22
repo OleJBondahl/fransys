@@ -57,7 +57,7 @@ def two_fans(ends_a: int, ends_b: int, *, a_first: bool = True) -> PlacementProb
 def _seated(prob: PlacementProblem) -> list[str]:
     """Stage 3's block ids for the problem's one unit, in order."""
     lists = ordered_of(prob, OPTIONS)
-    return [b.id for bl in lists for b in bl.blocks]
+    return [b.id for b in lists.blocks]
 
 
 def _rows(result: CutResult, block: str) -> list[tuple[int, tuple[str, ...]]]:
@@ -103,7 +103,7 @@ def test_a_lone_column_stands_after_the_one_block_that_shares_its_strip_or_net(s
     fl = flow(columns=[column(c, lane(c, *(("d",) if c == "l" and "d" in boxed else ())), head=heads[c]) for c in "lfg"])
     blocks = tuple(replace(block([c], kind="column" if c == "l" else "fan"), id=c) for c in "lfg")
     syms = [elem(c, row_group="X" if c in strips else "Y" if c == "l" else None) for c in "lfg"]
-    seated = seat_bare_cards(BlockList("", blocks), fl, syms, ("row_group", "net"))
+    seated = seat_bare_cards(BlockList(blocks), fl, syms, ("row_group", "net"))
     assert "".join(b.id for b in seated.blocks) == expected
 
 

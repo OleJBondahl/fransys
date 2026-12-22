@@ -27,10 +27,10 @@ def _model():
     with d.group("G", "Group"):
         k = d.device("K1", "DEMO-CTR-3P-NC")
         lamp = d.device("P1", "DEMO-LAMP-24")
-    fr.series(k.coil["A1"], lamp.lamp["1"], wire=(BU, 0.5))
-    fr.series(k.aux["14"], lamp.lamp["2"], wire=(BU, 0.5))
-    fr.series(k.coil["A2"], lamp.lamp["2"], wire=(BU, 0.5))
-    fr.series(k.aux["13"], lamp.lamp["1"], wire=(BU, 0.5))
+    fr.series(k.coil.A1, lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(k.aux[14], lamp.lamp[2], wire=(BU, 0.5))
+    fr.series(k.coil.A2, lamp.lamp[2], wire=(BU, 0.5))
+    fr.series(k.aux[13], lamp.lamp[1], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
@@ -81,8 +81,8 @@ def _item_box_build() -> fr.BuildResult:
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         m1 = d.device("M1", "DEMO-RED-2IN")
-    fr.series(psu.output["+"], m1.in_1["1+"], wire=(BU, 1.5))
-    fr.series(m1.out["+"], live[1].outer, wire=(BU, 1.5))
+    fr.series(getattr(psu.output, "+"), getattr(m1.in_1, "1+"), wire=(BU, 1.5))
+    fr.series(getattr(m1.out, "+"), live[1].outer, wire=(BU, 1.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))

@@ -21,6 +21,7 @@ from ._forms import has_form, list_pages
 from ._lists import (
     _connector_rows_for_page,
     document_cable_rows,
+    document_core_rows,
     plc_channel_rows_for,
     terminal_rows_for,
     wire_rows_for,
@@ -49,6 +50,7 @@ def list_rows(model: Model, record: DocumentRow, kind: PageKind) -> tuple[object
         ListKey.WIRE_LABEL: wire_rows_for,
         ListKey.DESIGNATION: _designation_rows,
         ListKey.CABLE: document_cable_rows,
+        ListKey.CORE: document_core_rows,
         ListKey.BOM: lambda model, record: document_bom_lines(model, record.id),
     }
     return rows[cast("ListKey", page_preset(kind).list_key)](model, record)

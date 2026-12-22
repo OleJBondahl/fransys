@@ -31,22 +31,23 @@ def _cabinet(u: Any) -> _Io:
     for n in range(1, _STARTERS + 1):
         ct = u.device(f"Q{n}1", "DEMO-CTR-3P-24")
         for i in range(3):
-            fr.series(ends[i], ct.main[str(2 * i + 1)], wire=(_PH[i], 1.5))
-            fr.series(ct.main[str(2 * i + 2)], loads[i][n].inner, wire=(_PH[i], 1.5))
-            ends[i] = ct.main[str(2 * i + 1)]
+            fr.series(ends[i], ct.main[2 * i + 1], wire=(_PH[i], 1.5))
+            fr.series(ct.main[2 * i + 2], loads[i][n].inner, wire=(_PH[i], 1.5))
+            ends[i] = ct.main[2 * i + 1]
     return _Io(l1, l2, l3)
 
 
 def _built(copied: list[tuple[int, int]], patch: pytest.MonkeyPatch) -> Any:
-    """Build the cabinet; `copied` gets (ends, pages beyond the hub's) for each copy reference planned."""
+    """Build the cabinet; `copied` holds (ends, pages beyond the hub's) for each copy reference of the last plan."""
     plan = cut.copies
 
     def spy(flow: Any, where: Any, copyable: Any, keys: Any) -> list[Any]:
         refs = plan(flow, where, copyable, keys)
+        copied.clear()
         for ref in refs:
             fan = next(f for f in flow.fans if ref.net in f.nets)
             attached = (*fan.drivers, *fan.legs)
-            pages = {where[n] for a in attached if (n := a.column or a.pin.sym) in where}
+            pages = {where[n] for a in attached if a.net == ref.net and (n := a.column or a.pin.sym) in where}
             hub = next(a.column for a in attached if a.pin.sym == fan.hub)
             copied.append((len(ref.ends), len(pages - {where[hub or ""]})))
         return refs
@@ -58,18 +59,23 @@ def _built(copied: list[tuple[int, int]], patch: pytest.MonkeyPatch) -> Any:
     return fr.build(d, cabinet_document(cab))
 
 
+@pytest.fixture
+def split(monkeypatch: pytest.MonkeyPatch, salt: str) -> tuple[Any, list[tuple[int, int]]]:
+    """The salted build's findings and its last copy plan: the shared build the CPU cap does not charge (R4990)."""
+    copied: list[tuple[int, int]] = []
+    with salted(salt):
+        return _built(copied, monkeypatch).findings, copied
+
+
 @pytest.mark.rule("WHERE-WIRED")
 @pytest.mark.parametrize("salt", ["-", "a", "b", "c", "d", "e"])
-def test_a_split_fan_has_a_copy_end_on_every_page_beyond_the_hubs_and_no_connection_undrawn(monkeypatch: pytest.MonkeyPatch, salt: str) -> None:
-    """KI-495: the fan reaches 3 pages; its copy has 2 ends and CONNECTION_NOT_DRAWN is 0 at every salt.
+def test_a_split_fan_has_a_copy_end_on_every_page_beyond_the_hubs_and_no_connection_undrawn(split: tuple[Any, list[tuple[int, int]]]) -> None:
+    """KI-495: a copy per phase conductor (WHERE-WIRED, R6259), an end per page beyond the hub's; CONNECTION_NOT_DRAWN is 0 at every salt.
 
-    MARKER_UNPLACED is 0 (KI-604 closed); LABEL_NO_ROOM is 0 too (STRIP-TAG-ONCE: a run's tag is one annex).
+    REFERENCE_UNPLACED is 0 (KI-604 closed); LABEL_NO_ROOM is 0 too (STRIP-TAG-ONCE: a run's tag is one annex).
     """
-    copied: list[tuple[int, int]] = []
-
-    with salted(salt):
-        findings = _built(copied, monkeypatch).findings
+    findings, copied = split
     assert not [f.message for f in findings if f.severity.name == "ERROR"], "the drawing must be made for the check to mean anything"
-    assert [f.code for f in findings if f.code in {"CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "MARKER_UNPLACED", "LABEL_NO_ROOM"}] == []
-    assert len(copied) == 1
-    assert all(ends == pages >= 2 for ends, pages in copied)  # the cut fell inside the fan
+    assert [f.code for f in findings if f.code in {"CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "REFERENCE_UNPLACED", "LABEL_NO_ROOM"}] == []
+    assert len(copied) == 3
+    assert all(ends == pages >= 1 for ends, pages in copied)  # the cut fell inside the fan

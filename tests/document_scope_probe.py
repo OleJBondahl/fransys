@@ -4,11 +4,8 @@ from typing import Any
 lazy from collections.abc import Iterable
 
 from fransys_model.derive.bom import TOP_LEVEL
-from fransys_model.derive.document_scope import DocumentScope
-from fransys_model.derive.document_scope import (
-    _document_scope as document_scope,
-)  # probes are not model records
-from fransys_model.kernel import Id, Model, make_id, natural_key
+from fransys_model.derive.document_scope import DocumentScope, _document_scope
+from fransys_model.kernel import Id, Model, Origin, freeze, make_id, merge, natural_key
 from fransys_model.vocab import Document, DocumentPreset
 from fransys_model.vocab.tables import aspect_nodes, items, units
 
@@ -51,6 +48,13 @@ def subject(model: Model, label: str) -> Document:
         location=found if kind == "location" else None,
         unit=found if kind == "unit" else None,
     )
+
+
+def document_scope(model: Model, record: Document) -> DocumentScope:
+    """`_document_scope` of a probe record, which a model holds so that `document_reading` reads it by id."""
+    draft = merge(model)
+    draft.add(record, origin=Origin(file="probe", line=1, note="probe"))
+    return _document_scope(freeze(draft), record)
 
 
 def field(model: Model, scope: DocumentScope, field_name: str) -> object:

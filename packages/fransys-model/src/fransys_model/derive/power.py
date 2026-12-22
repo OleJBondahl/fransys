@@ -7,6 +7,7 @@ from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
 from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
 from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
+from fransys_model.derive.facts.roles import is_pe_port
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
@@ -222,10 +223,13 @@ def is_pe_pin(model: Model, port: Id[Terminal]) -> bool:
 
     Read from the net, not from `port_power_kind`: an unflagged PE terminal's pins are `NONE` there.
     A pin tied to a flagged rail terminal of another mark (an M rail bonded to PE) is that rail, not PE.
+    A pin is PE only when its wire piece holds a PE pin or PE rail: an N pin bonded to PE shares the net, not the piece.
     The one home of which pin the hide-PE option leaves off the drawing sheets.
     """
     rails = _port_rails(model)
-    return on_pe_net(model, port) and (port not in rails or rails[port].mark is ConductorMark.PE)
+    if not on_pe_net(model, port) or (port in rails and rails[port].mark is not ConductorMark.PE):
+        return False
+    return any(is_pe_port(model, p) or (p in rails and rails[p].mark is ConductorMark.PE) for p in _piece_ports(model).get(port, (port,)))
 
 
 def is_pe_conductor(model: Model, conductor: Id[Conductor]) -> bool:

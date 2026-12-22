@@ -6,7 +6,6 @@ import pytest
 from plant import Plant
 
 from fransys_model.checks.connectivity import (
-    FUNCTION_HALF_CONNECTED,
     NODE_SHORTED,
     NODE_UNREALISED,
     check_connectivity,
@@ -15,9 +14,7 @@ from fransys_model.derive import net_of
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import Finding, Id, Severity, make_id
 from fransys_model.vocab.connectivity import Node
-from fransys_model.vocab.enums import FunctionKind, NetClass
-from fransys_model.vocab.finding_ref import ref
-from fransys_model.vocab.tables import terminals
+from fransys_model.vocab.enums import NetClass
 
 if TYPE_CHECKING:
     from fransys_model.vocab.core import Terminal
@@ -120,58 +117,6 @@ def test_a_partly_wired_declared_net_still_warns() -> None:
 # ---- NODE_SHORTED and NODE_POTENTIAL_CONFLICT -----------------------------------------------
 
 
-# ---- FUNCTION_HALF_CONNECTED --------------------------------------------------------------
-
-
-def _two_port(plant: Plant, key: str, kind: FunctionKind) -> tuple[Id[Terminal], Id[Terminal]]:
-    function = plant.function(plant.item(key), "f", kind=kind)
-    return plant.port(function, "A1"), plant.port(function, "A2")
-
-
-def _half_wired(kind: FunctionKind) -> list[Finding]:
-    plant = Plant()
-    a1, _ = _two_port(plant, "x", kind)
-    plant.wire(a1, plant.pin("other", "f", "1"), key="w")
-    return _of(plant, FUNCTION_HALF_CONNECTED)
-
-
-def test_a_coil_wired_at_one_port_names_the_open_port() -> None:
-    plant = Plant()
-    a1, a2 = _two_port(plant, "k1", FunctionKind.COIL)
-    plant.wire(a1, plant.pin("other", "f", "1"), key="w")
-    (finding,) = _of(plant, FUNCTION_HALF_CONNECTED)
-    assert finding.severity is Severity.ERROR
-    assert finding.subjects == (a2,)
-    assert finding.message.endswith(f"open at {ref(terminals(plant.model())[a2])}")
-
-
-def test_a_terminal_wired_at_one_port_gives_no_finding() -> None:
-    # MUTATION: `_half_connected` drops the `_THROUGH_KINDS` test
-    assert _half_wired(FunctionKind.TERMINAL) == []
-    assert _half_wired(FunctionKind.PLC_CHANNEL) == []
-    assert _half_wired(FunctionKind.CONNECTOR) == []
-
-
-def test_a_function_wired_at_both_ports_or_neither_gives_no_finding() -> None:
-    plant = Plant()
-    a1, a2 = _two_port(plant, "k1", FunctionKind.COIL)
-    _two_port(plant, "k2", FunctionKind.LOAD)
-    other = plant.pin("other", "f", "1")
-    plant.wire(a1, other, key="w1")
-    plant.wire(a2, other, key="w2")
-    assert _of(plant, FUNCTION_HALF_CONNECTED) == []
-
-
-def test_a_declared_net_counts_as_a_connection() -> None:
-    plant = Plant()
-    a1, _ = _two_port(plant, "k1", FunctionKind.SWITCH)
-    plant.net("n", (a1, plant.pin("other", "f", "1")))
-    assert len(_of(plant, FUNCTION_HALF_CONNECTED)) == 1
-
-
-# ---- CONDUCTOR_ON_UNINSTALLED -------------------------------------------------------------
-
-
 # ---- the shape of the result --------------------------------------------------------------
 
 
@@ -189,6 +134,7 @@ def test_two_unnamed_declared_nets_joined_are_still_shorted() -> None:
     assert len(_of(_wired_pair("BUS", None), NODE_SHORTED)) == 1
 
 
+@pytest.mark.rule("NODE-NAMES-ONE-NET")
 def test_two_differently_named_supplies_on_one_physical_net_are_shorted_naming_both() -> None:
     """R1973: a printed name is never dropped; two names on one physical net are NODE_SHORTED, one shared name is one intent."""
     (found,) = _of(_wired_pair("24V", "P24"), NODE_SHORTED)
@@ -198,6 +144,7 @@ def test_two_differently_named_supplies_on_one_physical_net_are_shorted_naming_b
     assert _of(_wired_pair("24V", "24V"), NODE_SHORTED) == []
 
 
+@pytest.mark.rule("NODE-NAMES-ONE-NET")
 def test_a_bond_to_pe_is_no_short_but_two_live_nets_with_pe_still_are() -> None:
     plant = Plant()
     a, b, c, d, e, f = (plant.pin(name, "f", "1") for name in "abcdef")

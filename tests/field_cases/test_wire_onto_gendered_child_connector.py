@@ -85,5 +85,5 @@ def test_the_wire_subject_prints_as_its_ends_and_never_as_a_key(
     findings: tuple[fr.Finding, ...],
 ) -> None:
     (fired,) = (f for f in findings if f.code == _CODE and "-CAB-HDR-X1" in f.message)
-    assert "subject: wire -CAB-HDR-X1:1 to -CAB-X9:1 (" in fired.message
+    assert "subject: wire -CAB-HDR-X1:1 -CAB-X9:1 (" in fired.message
     assert "/wire/" not in fired.message

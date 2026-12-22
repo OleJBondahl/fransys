@@ -166,7 +166,7 @@ An agent puts a rack board and a relay it drives in one unit:
 rack = d.device("R1", "DEMO-PCB-IO")
 card = d.device("KE1", "DEMO-PLC-DO-2", parent=rack, position=1)
 relay = d.device("K1", "DEMO-RLY-2CO-24")
-fr.series(card.do_1["1"], relay.coil["A1"], wire=(BU, 0.5))
+fr.series(card.do_1[1], relay.coil.A1, wire=(BU, 0.5))
 return Io(rack)
 ```
 

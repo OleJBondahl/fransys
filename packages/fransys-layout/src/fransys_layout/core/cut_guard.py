@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 def unplaced(
-    blocks: Sequence[BlockList],
+    blocks: BlockList,
     pages: Sequence[PagePlan],
     page_w: int,
     options: Options,
@@ -32,7 +32,7 @@ def unplaced(
     A fan wider than the page wraps at a column, so it stands in several rows (layout-0309).
     """
     rows = Counter(b for p in pages for r in p.rows for b in r.blocks)
-    found = (_finding(b, rows[b.id], wide=wraps(b, widths.get(b.id, 0), page_w, options)) for bl in blocks for b in bl.blocks)
+    found = (_finding(b, rows[b.id], wide=wraps(b, widths.get(b.id, 0), page_w, options)) for b in blocks.blocks)
     return tuple(f for f in found if f is not None)
 
 

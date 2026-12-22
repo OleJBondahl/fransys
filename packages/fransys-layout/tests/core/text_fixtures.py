@@ -95,7 +95,7 @@ def unit_boundary_stubs() -> PlacementProblem:
     The crossing flag with two boundary pins plans a stub, with one end at each pin. One page,
     so no arrow stands on a pin: an end that carries an arrow gets no stub.
     """
-    syms = [replace(side(n, 200, 200), unit=u) for n, u in zip("xyz", ("U1", "U3", "U2"), strict=True)]
+    syms = [side(n, 200, 200) for n in "xyz"]
     facts = Facts(
         units=(Unit("U1", None, (PinRef("x", "e"),)), Unit("U2", None, (PinRef("z", "e"),))),
         **leaving(PinRef("x", "e"), PinRef("z", "e")),

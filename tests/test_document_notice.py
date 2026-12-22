@@ -30,7 +30,7 @@ def _build(tmp_path, *, notice: str, logo: bool, project: bool = False):
     u.boundary(terminal)
     fld, fld_grp = d.location("FLD", "Field"), d.group("FLD", "Field wiring")
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=fld, group=fld_grp)
-    d.cable("DEMO-CBL-4G1.5", designation="WM1", length_mm=15000).core(1, terminal.outer, motor["U"])
+    d.cable("DEMO-CBL-4G1.5", designation="WM1", length_mm=15000).core(1, terminal.outer, motor.U)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     logo_path = None

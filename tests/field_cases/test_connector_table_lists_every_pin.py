@@ -29,7 +29,7 @@ def _cab(u: Any) -> _Open:
     fr.series(j1[2], lamp["2"], wire=(BK, 0.5))
     psu = u.device("T1", "DEMO-PSU-24")
     u.dc_supply("S", psu)
-    fr.series(j1[3], psu.output["+"], wire=(BK, 0.5))
+    fr.series(j1[3], getattr(psu.output, "+"), wire=(BK, 0.5))
     return _Open()
 
 
@@ -69,8 +69,8 @@ class _J8(NamedTuple):
 def _box(u: Any) -> _J8:
     j8 = u.device("X8", "DEMO-CONN-2P", interface=True)
     lamp = u.device("P2", "DEMO-LAMP-24")
-    fr.series(j8["2"], lamp.lamp["1"], wire=(BK, 0.5))
-    fr.series(u.terminal_strip("X1", "DEMO-TB-2.5")[1].inner, lamp.lamp["2"], wire=(BK, 0.5))
+    fr.series(j8["2"], lamp.lamp[1], wire=(BK, 0.5))
+    fr.series(u.terminal_strip("X1", "DEMO-TB-2.5")[1].inner, lamp.lamp[2], wire=(BK, 0.5))
     return _J8(j8)
 
 
@@ -82,8 +82,8 @@ def texts() -> dict[str, list[str]]:
     cabinet = d.location("C1", "Cabinet")
     box = d.add(_box, "U3", location=cabinet)
     outside = d.device("H9", "DEMO-LAMP-24", location=cabinet)
-    fr.series(outside.lamp["1"], box.J8["1"], wire=(BK, 0.5))
-    fr.series(d.terminal_strip("X9", "DEMO-TB-2.5", location=cabinet)[1].inner, outside.lamp["2"], wire=(BK, 0.5))
+    fr.series(outside.lamp[1], box.J8[1], wire=(BK, 0.5))
+    fr.series(d.terminal_strip("X9", "DEMO-TB-2.5", location=cabinet)[1].inner, outside.lamp[2], wire=(BK, 0.5))
     names = ("demo-conn-box",)
     docs = []
     for name in names:

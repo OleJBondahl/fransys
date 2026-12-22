@@ -35,8 +35,8 @@ def _board(scope):
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
     k1 = u.item("DEMO-RLY-2CO-24", designation="K1", parent=board, group=grp)
     wire = u.wiring(colour="BU", cross_section="0.5")
-    wire(x1["1"], k1.fn("coil")["A1"])
-    wire(x1["2"], k1.fn("coil")["A2"])
+    wire(x1[1], k1.fn("coil").A1)
+    wire(x1[2], k1.fn("coil").A2)
     u.boundary(x1)
     return u, x1
 
@@ -238,7 +238,7 @@ def _cabinet_with_boundary_net(scope):
     board_u, board_x1 = _board(u.scope("io"))
     p1 = u.item("DEMO-CONN-2P", designation="P1", group=grp)
     board_u.unused(board_x1)
-    u.node("shared", p1["2"], board_x1["2"])
+    u.node("shared", p1[2], board_x1[2])
     return u, board_u, p1
 
 

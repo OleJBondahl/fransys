@@ -29,11 +29,13 @@ def test_a_level_text_hangs_its_top_at_the_given_row() -> None:
     assert _attr(text, "y") == pytest.approx(16 * _MM + _FONT * _ASCENT, abs=1e-4)
 
 
-def test_an_upward_text_is_centred_on_its_point_and_turned_about_its_baseline() -> None:
-    text = _PEN.upward_text("core", (8, 16), "BU")
+@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.parametrize(("gx", "gy"), [pytest.param(8, 16, marks=pytest.mark.rule("CABLE-LABEL-SIDE"), id="CABLE-LABEL-SIDE")])
+def test_an_upward_text_is_centred_on_its_point_and_turned_about_its_baseline(gx, gy) -> None:
+    text = _PEN.upward_text("core", (gx, gy), "BU")
     x, y = _attr(text, "x"), _attr(text, "y")
-    assert x == pytest.approx(8 * _MM - _FONT / 2 + _FONT * _ASCENT, abs=1e-4)
-    assert y == pytest.approx(16 * _MM, abs=1e-4)
+    assert x == pytest.approx(gx * _MM - _FONT / 2 + _FONT * _ASCENT, abs=1e-4)
+    assert y == pytest.approx(gy * _MM, abs=1e-4)
     assert f"rotate(-90 {x:g} {y:g})" in text
     assert 'text-anchor="middle"' in text
 

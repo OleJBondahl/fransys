@@ -24,7 +24,7 @@ def test_one_bridged_run_per_phase_wired_pole_by_pole_builds() -> None:
     d, ac, q0, x1 = bridged_feeder()
     fr.series(ac, q0.element, wire=(BK, 2.5))
     for pin, phase in (("2", "L1"), ("4", "L2"), ("6", "L3")):
-        fr.series(q0.element[pin], x1.run(phase, 3, bridged=True)[1], wire=(BK, 2.5))
+        fr.series(getattr(q0.element, pin), x1.run(phase, 3, bridged=True)[1], wire=(BK, 2.5))
     result = fr.build(d, cabinet_document(d.location("C1", "Cabinet")))
     assert_every_connection_drawn(result)
     assert [f for f in fr.check(result) if f.severity is not fr.Severity.INFO] == []

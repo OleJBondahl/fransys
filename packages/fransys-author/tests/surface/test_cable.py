@@ -43,8 +43,8 @@ def test_cores_map_in_order_and_the_gnye_core_goes_to_the_pe_port(lib: Draft) ->
     cores = core_ends(d)
     load = m1.load
     outer = [x1[n].outer.id for n in (1, 2, 3)]
-    assert [cores[i] for i in (1, 2, 3)] == [frozenset((o, load[p].id)) for o, p in zip(outer, "UVW", strict=True)]
-    assert cores[4] == {x1[4].outer.id, load["PE"].id}
+    assert [cores[i] for i in (1, 2, 3)] == [frozenset((o, getattr(load, p).id)) for o, p in zip(outer, "UVW", strict=True)]
+    assert cores[4] == {x1[4].outer.id, load.PE.id}
 
 
 def test_gnye_core_goes_to_the_pe_port(lib: Draft) -> None:
@@ -52,20 +52,9 @@ def test_gnye_core_goes_to_the_pe_port(lib: Draft) -> None:
     q1, x1, m1 = _field(d)
     fr.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
     cores = core_ends(d)
-    pe = m1.load["PE"].id
+    pe = m1.load.PE.id
     assert [i for i, ids in cores.items() if pe in ids] == [4]
     assert all(pe not in ids for i, ids in cores.items() if i != 4)
-
-
-def test_a_core_of_another_colour_on_a_pe_port_raises(lib: Draft) -> None:
-    d = design(lib)
-    m1 = d.device("M1", "TEST-MOTOR-3P")
-    w1 = d.cable("W1", FOUR)
-    with pytest.raises(AuthorError, match="core 1 is BN: the PE core is GNYE"):
-        w1.core(BN, m1.load["U"], m1.load["PE"])
-    with pytest.raises(AuthorError, match="core 3 is BK: the PE core is GNYE"):
-        w1.core(3, m1.load["PE"], m1.load["U"])
-    w1.core(GNYE, m1.load["U"], m1.load["PE"])
 
 
 def test_a_core_by_colour_and_by_number_is_one_record(lib: Draft) -> None:
@@ -73,7 +62,7 @@ def test_a_core_by_colour_and_by_number_is_one_record(lib: Draft) -> None:
     for which in (BN, 1):
         d = design(lib)
         m1 = d.device("M1", "TEST-MOTOR-3P")
-        d.cable("W1", FOUR).core(which, m1.load["U"], m1.load["V"])
+        d.cable("W1", FOUR).core(which, m1.load.U, m1.load.V)
         pair.append([r for r in d.draft().records() if isinstance(r, Conductor | CoreFacet)])
     assert pair[0] == pair[1]
     assert len(pair[0]) == 2
@@ -82,8 +71,8 @@ def test_a_core_by_colour_and_by_number_is_one_record(lib: Draft) -> None:
 def test_a_terminal_means_its_outer_port(lib: Draft) -> None:
     d = design(lib)
     m1, x1 = d.device("M1", "TEST-MOTOR-3P"), d.terminal_strip("X1", "TEST-TERM")
-    d.cable("W1", THREE).core(BU, x1[1], m1.load["V"])
-    assert core_ends(d)[2] == {x1[1].outer.id, m1.load["V"].id}
+    d.cable("W1", THREE).core(BU, x1[1], m1.load.V)
+    assert core_ends(d)[2] == {x1[1].outer.id, m1.load.V.id}
 
 
 def test_a_colour_twice_lists_the_numbers_and_a_missing_one_lists_the_colours(lib: Draft) -> None:
@@ -93,12 +82,12 @@ def test_a_colour_twice_lists_the_numbers_and_a_missing_one_lists_the_colours(li
     two_bk._core_colours = (BK, BN, BK)  # the stub parts hold no doubled colour
     w9 = Cable("W9", two_bk)
     with pytest.raises(AuthorError, match=r"W9 has 2 BK cores, numbers \[1, 3\]: say the number"):
-        w9.core(BK, m1.load["U"], m1.load["V"])
-    w9.core(3, m1.load["U"], m1.load["V"])
+        w9.core(BK, m1.load.U, m1.load.V)
+    w9.core(3, m1.load.U, m1.load.V)
     with pytest.raises(AuthorError, match=r"W2 has no 'GNYE' core; its colours: BN, BU, BK"):
-        d.cable("W2", THREE).core(GNYE, m1.load["U"], m1.load["V"])
+        d.cable("W2", THREE).core(GNYE, m1.load.U, m1.load.V)
     with pytest.raises(AuthorError, match="core 9 is out of range"):
-        d.cable("W3", THREE).core(9, m1.load["U"], m1.load["V"])
+        d.cable("W3", THREE).core(9, m1.load.U, m1.load.V)
 
 
 def test_length_m_is_whole_millimetres(lib: Draft) -> None:
@@ -182,11 +171,11 @@ def test_the_series_equals_the_engine_script(lib: Draft) -> None:
     pe = strip.terminal("TEST-TERM-PE", index=4)
     wiring = engine.wiring(colour="BK", cross_section="2.5")
     for a, t in zip("246", terminals, strict=True):
-        wiring(q.fn("main")[a], t.inner)
+        wiring(getattr(q.fn("main"), a), t.inner)
     cable = engine.cable(FOUR, name="W1", designation="W1", length_mm=5000, at=at)
     for index, (t, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
-        cable.core(index, t.outer, m.fn("load")[pin])
-    cable.core(4, pe.outer, m.fn("load")["PE"])
+        cable.core(index, t.outer, getattr(m.fn("load"), pin))
+    cable.core(4, pe.outer, m.fn("load").PE)
 
     def kept(x: Design) -> list[Any]:
         return [r for r in x.draft().records() if isinstance(r, Conductor | CoreFacet | CableFacet)]

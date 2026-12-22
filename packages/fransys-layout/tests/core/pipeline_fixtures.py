@@ -28,7 +28,7 @@ def flow_of(prob: PlacementProblem, options: Options | None = None) -> FlowGraph
     return build_flow(prob, _opts(options))
 
 
-def blocks_of(prob: PlacementProblem, options: Options | None = None) -> tuple[BlockList, ...]:
+def blocks_of(prob: PlacementProblem, options: Options | None = None) -> BlockList:
     """Stages 1 and 2 on a problem; assign_blocks is imported late (it lands with stage 2)."""
     from fransys_layout.core.blocks import assign_blocks
 
@@ -36,7 +36,7 @@ def blocks_of(prob: PlacementProblem, options: Options | None = None) -> tuple[B
     return assign_blocks(flow_of(prob, opts), prob, opts)
 
 
-def ordered_of(prob: PlacementProblem, options: Options | None = None) -> tuple[BlockList, ...]:
+def ordered_of(prob: PlacementProblem, options: Options | None = None) -> BlockList:
     """Stages 1 to 3 on a problem, with the layout stages' own host keys."""
     opts = _opts(options)
     return order_blocks(blocks_of(prob, opts), flow_of(prob, opts), opts, prob.symbols, ("row_group", "net"))

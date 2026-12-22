@@ -56,11 +56,11 @@ def _carrier(d: Any) -> _Open:
     with d.group("TR", "Transformer T1"):
         t1 = d.device("T1", "DEMO-TRAFO-400-230")
         w1 = d.cable("W1", "DEMO-CBL-8G0.75")
-        w1.core(1, cab.X1[1].inner, t1.primary["1U"])
-        w1.core(2, cab.X1[2].inner, t1.primary["1V"])
+        w1.core(1, cab.X1[1].inner, getattr(t1.primary, "1U"))
+        w1.core(2, cab.X1[2].inner, getattr(t1.primary, "1V"))
         w2 = d.cable("W2", "DEMO-CBL-8G0.75")
-        w2.core(1, cab.F1.main[1], t1.secondary["2U"])
-        w2.core(2, cab.F1.main[3], t1.secondary["2V"])
+        w2.core(1, cab.F1.main[1], getattr(t1.secondary, "2U"))
+        w2.core(2, cab.F1.main[3], getattr(t1.secondary, "2V"))
     return _Open()
 
 

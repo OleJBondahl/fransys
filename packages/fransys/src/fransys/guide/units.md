@@ -127,7 +127,7 @@ assert not [f for f in fr.build(d).findings if f.code == "UNIT_BOUNDARY_BYPASSED
 
 A unit's own `unused=` is the unit's fact. A carrier that leaves some boundary points of a unit it adds open for another carrier
 declares them itself. `d.unused(pc.x3[3], pc.x4_1)` takes typed points of the returned fields, never a string.
-The same call takes a port, `d.unused(m1.minus)`: the port is open on purpose and `FUNCTION_HALF_CONNECTED` stays silent for it.
+The same call takes a port, `d.unused(m1.minus)`: the port is open on purpose.
 A point or port that is wired gives `UNUSED_POINT_WIRED`, one that is no boundary point gives `UNUSED_NOT_BOUNDARY`,
 and a point listed twice raises `UNUSED_LISTED_TWICE`.
 
@@ -149,12 +149,12 @@ def cabinet(d: fr.Design) -> CabinetIo:
 d = fr.design("demo_parts")
 pc = d.add(cabinet, "PC")
 lamp = d.device("H1", "DEMO-LAMP-24")
-fr.series(pc.x3[1], lamp["1"], wire=("RD", 2.5))
-fr.series(pc.x3[2], lamp["2"], wire=("BU", 2.5))
+fr.series(pc.x3[1], lamp[1], wire=("RD", 2.5))
+fr.series(pc.x3[2], lamp[2], wire=("BU", 2.5))
 m1, m2 = d.device("U1", "DEMO-MODULE-2P-COM4"), d.device("U2", "DEMO-MODULE-2P-COM4")
 fr.series(m1.plus, m2.plus, wire=("RD", 1.5))
 d.unused(pc.x3[3], pc.x3[4], m1.minus, m2.minus)  # two boundary points and two ports left open on purpose
-assert not [f for f in fr.check(fr.build(d)) if f.code in {"BOUNDARY_UNCONNECTED", "FUNCTION_HALF_CONNECTED"}]
+assert not [f for f in fr.check(fr.build(d)) if f.code == "BOUNDARY_UNCONNECTED"]
 ```
 
 ## Variants and revised copies

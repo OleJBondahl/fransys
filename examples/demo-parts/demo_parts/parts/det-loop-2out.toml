@@ -1,0 +1,21 @@
+schema = 2
+
+[part]
+mpn = "DEMO-DET-LOOP-2OUT"
+manufacturer = "Demo"
+description = "Loop point detector, one loop in and two loops out"
+category = "generic"
+class_code = "B"
+
+[[function]]
+name = "loop"
+kind = "sensor"
+symbol = "detector-loop-point-2out"
+ports = [
+    { name = "1", role = "generic", symbol_port = "in_plus" },
+    { name = "2", role = "generic", symbol_port = "in_minus" },
+    { name = "3", role = "generic", symbol_port = "out1_plus" },
+    { name = "4", role = "generic", symbol_port = "out1_minus" },
+    { name = "5", role = "generic", symbol_port = "out2_plus" },
+    { name = "6", role = "generic", symbol_port = "out2_minus" },
+]

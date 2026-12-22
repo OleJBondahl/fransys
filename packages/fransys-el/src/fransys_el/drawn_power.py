@@ -29,13 +29,12 @@ if TYPE_CHECKING:
 
     from .drawn_netlist import Netlist, PagePart
 
-__all__ = ["PE_KEY", "POWER_KEYS", "join_power", "page_unit", "port_nets", "power_findings", "symbol_classes"]
+__all__ = ["POWER_KEYS", "join_power", "page_unit", "port_nets", "power_findings", "symbol_classes"]
 
 _KINDS = {power_symbol_key(kind.value): kind for kind in (PowerKind.SUPPLY, PowerKind.GROUND, PowerKind.PE)}
 POWER_KEYS = frozenset(_KINDS)
 _SUPPLY = power_symbol_key("supply")
 _MARKING = marking_slot("")
-PE_KEY = power_symbol_key("pe")
 RailClass = tuple["Id[Unit] | None", str, object]
 
 
@@ -94,16 +93,16 @@ def page_unit(model: Model, page: Id[Page]) -> Id[Unit] | None:
     return set_context(drawing_set)
 
 
-def _class(model: Model, page: Id[Page], port: Id[Terminal], key: str, text: str | None) -> RailClass:
-    """The (scope, symbol key, printed identity) a power symbol joins by: the unit of the page's drawing set."""
-    scope = page_unit(model, page)
-    return scope, key, power_identity(model, port, _KINDS[key], text)
+def _classed(net: Netlist, model: Model) -> Iterator[tuple[Id[Page], PagePart, str, RailClass]]:
+    """Each power symbol that names its potential, with the (scope, symbol key, printed identity) it joins by: the unit of the page's drawing set."""
+    for page, part, port, key, text in _symbols(net):
+        yield page, part, port, (page_unit(model, page), key, power_identity(model, net.ids[port], _KINDS[key], text))
 
 
 def symbol_classes(net: Netlist, model: Model) -> Iterator[tuple[str, RailClass, bool]]:
     """Each power symbol that names its potential: (port, join class, inked)."""
-    for page, part, port, key, text in _symbols(net):
-        yield port, _class(model, page, net.ids[port], key, text), _inked(net, page, part, port)
+    for page, part, port, joined in _classed(net, model):
+        yield port, joined, _inked(net, page, part, port)
 
 
 def join_power(net: Netlist, model: Model) -> None:
@@ -112,10 +111,10 @@ def join_power(net: Netlist, model: Model) -> None:
     A ground class that carries a source unit is its own class, so two unbonded sources stay two pieces (R2590).
     """
     first: dict[RailClass, tuple[Id[Page], tuple[int, int]]] = {}
-    for page, part, port, key, text in _symbols(net):
+    for page, part, port, joined in _classed(net, model):
         if _inked(net, page, part, port):
             at = (page, part.ports[port])
-            net.union.union(first.setdefault(_class(model, page, net.ids[port], key, text), at), at)
+            net.union.union(first.setdefault(joined, at), at)
 
 
 def power_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:

@@ -29,23 +29,27 @@ def _lines(text: str) -> list[str]:
 
 
 @folded
-def _worked() -> fr.BuildResult:
+def _worked(cover: Path | None = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
+    d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="OJB")
+    d.revision(1, date="2026-01-01", text="first", created="AB")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
     pe = x1.run("PE", 2, bridged=True)
     h1 = d.device("H1", "DEMO-PSU-24-PE")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
-    w1.core(1, x1[1], h1.input["L"])
-    w1.core(2, x1[2], h1.input["N"])
+    w1.core(1, x1[1], h1.input.L)
+    w1.core(2, x1[2], h1.input.N)
     w1.spare(3, at=x1[7])
-    w1.core(GNYE, pe[1], h1.input["PE"])
+    w1.core(GNYE, pe[1], h1.input.PE)
     fr.earth(pe[1])
-    return fr.build(d)
+    return fr.build(d, *(() if cover is None else (fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),)))
 
 
 @folded
-def _paired() -> fr.BuildResult:
+def _paired(cover: Path | None = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
+    d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="OJB")
+    d.revision(1, date="2026-01-01", text="first", created="AB")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
     h1 = d.device("H1", "DEMO-LAMP-24")
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=25)
@@ -53,7 +57,7 @@ def _paired() -> fr.BuildResult:
     w1.core(2, x1[2], h1[2])
     w1.spare(3, at=x1[7])
     w1.spare()
-    return fr.build(d)
+    return fr.build(d, *(() if cover is None else (fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),)))
 
 
 def test_the_worked_example_lists_every_core_with_its_ends(tmp_path: Path) -> None:

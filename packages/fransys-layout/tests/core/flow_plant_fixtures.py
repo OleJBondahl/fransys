@@ -26,7 +26,6 @@ def _part(
     return Sym(
         sym_id,
         None,
-        "",
         LABEL,
         pins,
         node_groups,

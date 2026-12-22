@@ -3,6 +3,8 @@
 It sits beside `rows.py` (model-0199); the selections are ids and `HarnessCable` rows.
 """
 
+from typing import Any
+
 from fransys_model.kernel import Id, value
 from fransys_model.layout import DrawingSet
 from fransys_model.vocab.aspects import AspectNode
@@ -36,7 +38,7 @@ class DocumentScope:
     cables: tuple[HarnessCable, ...]
     harnesses: tuple[Id[Item], ...]
     bom_location: Id[AspectNode] | None
-    bom_without: tuple[Id[Item], ...]
+    bom_without: tuple[Id[Any], ...]
     top_level: bool
     strips: tuple[Id[Item], ...]
     connector_items: tuple[Id[Item], ...]

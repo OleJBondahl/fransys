@@ -47,7 +47,7 @@ def test_card_block_is_never_split_across_rows() -> None:
     """Four 320 G coils on a card are over the 1280 G row; cut by column they would split."""
     syms = [card("box", 4, north=2), *(elem(f"k{i}", 320) for i in range(1, 5))]
     result = cut_of(syms, [net(f"c{i}", f"box.p{i}", f"k{i}.n") for i in range(1, 5)])
-    (block,) = (b for lst in result.blocks for b in lst.blocks)
+    (block,) = (b for b in result.blocks.blocks)
     (page,) = result.spec.pages
     assert block.keep_whole
     assert [set(row.columns) for row in page.rows] == [{c.id for c in result.flow.columns}]
@@ -76,17 +76,21 @@ def test_a_page_cut_through_a_two_pin_net_is_not_taken_when_a_row_cut_holds_it()
 
 
 def test_the_same_page_cut_wins_when_the_pair_violation_costs_nothing() -> None:
-    """Can fail: without the P2 weight the cut between B and C balances the two pages."""
-    result = cut_of(
-        pair_case(200),
-        PAIR_NETS,
-        hints=PAIR_ORDER,
-        options=core_options(
-            marker_boxes=MARKERS,
-            w_violation=0.0,
-        ),
+    """Can fail: without the P2 weight page 1 takes C and the page cut goes through the C to D pair."""
+    syms = [
+        elem("a0", 600, 180, "G1"),
+        elem("a1", 600, 180, "G1"),
+        elem("b", 600, 400, "G2"),
+        side("c", 200, 180, "G2"),
+        side("d0", 1200, 200, "G3"),
+        elem("d1", 1200, 200, "G3"),
+    ]
+    nets = [net("ra", "a0.s", "a1.n"), net("p", "c.e", "d0.e"), net("rd", "d0.s", "d1.n")]
+    held, cut = (
+        rows_of(cut_of(syms, nets, hints=PAIR_ORDER, options=core_options(marker_boxes=MARKERS, **weights))) for weights in ({}, {"w_violation": 0.0})
     )
-    assert rows_of(result) == [[("c:a0", "c:b")], [("c:c", "c:d0")]]
+    assert held == [[("c:a0", "c:b")], [("c:c",), ("c:d0",), ("c:d1",)]]
+    assert cut == [[("c:a0", "c:b"), ("c:c",)], [("c:d0",), ("c:d1",)]]
 
 
 def test_a_page_cut_through_a_two_pin_net_is_taken_when_no_row_cut_can_hold_it() -> None:
@@ -249,7 +253,7 @@ def _old_pick(cut: Cut, states: dict[int, _Old], *, last: bool) -> tuple[tuple[i
     for row in states.values():
         area = Fraction(row.area, cut.page_w * cut.page_h)
         thin = int(row.area / (cut.page_w * cut.page_h) < cut.options.min_fill and not last)
-        cost = row.cost + Fraction(cut.options.w_f) * (1 - area) ** 2
+        cost = row.cost + (0 if last else Fraction(cut.options.w_f) * (1 - area) ** 2)
         if pick is None or (thin, cost) < pick[0]:
             pick = ((thin, cost), row)
     return pick
@@ -312,7 +316,7 @@ def _cuts(draw: st.DrawFn) -> Cut:
         items.append(
             Item(f"b{i}", f"c{i}", draw(st.integers(20, 400)), whole=False, forced_break_before=forced, at=at, lead=60, tail=60, seat="none")
         )
-        blocks[f"b{i}"] = Block(f"b{i}", "column", "", (f"c{i}",), None, None, None, 40, keep_whole=False, forced_break_before=False, seat="none")
+        blocks[f"b{i}"] = Block(f"b{i}", "column", (f"c{i}",), None, None, None, 40, keep_whole=False, forced_break_before=False, seat="none")
         arrows, tags, pairs = (draw(st.integers(0, 3)) for _ in range(3))
         bounds.append(Boundary(arrows, tags, pairs, (), ()))
     names = ("w_row", "w_p", "w_f", "w_ref", "w_arrow", "w_tag", "w_violation")
@@ -327,7 +331,7 @@ def test_the_exact_integer_dp_gives_the_plan_of_the_fraction_oracle(cut: Cut) ->
     assert _shape(pages(cut) or []) == _shape(_old_pages(cut) or [])
 
 
-def _set_cut(n: int, step: int, members: range | tuple[int, ...], height: int = 40) -> Cut:
+def _set_cut(n: int, step: int, members: range | tuple[int, ...], height: int = 40, *, group: bool = False) -> Cut:
     """`n` one-column blocks `step` G apart on a 1280 x 822 G page; the items in `members` hold one together set "u"."""
     items = [
         Item(
@@ -340,12 +344,13 @@ def _set_cut(n: int, step: int, members: range | tuple[int, ...], height: int = 
             lead=60,
             tail=60,
             seat="none",
-            together_key="u" if i in members else None,
+            together_key=None if group else "u" if i in members else None,
+            group="u" if group and i in members else None,
         )
         for i in range(n)
     ]
     blocks = {
-        f"b{i}": Block(f"b{i}", "column", "", (f"c{i}",), None, None, None, height, keep_whole=False, forced_break_before=False, seat="none")
+        f"b{i}": Block(f"b{i}", "column", (f"c{i}",), None, None, None, height, keep_whole=False, forced_break_before=False, seat="none")
         for i in range(n)
     }
     return Cut(items, [Boundary(0, 0, 0, (), ())] * (n - 1), blocks, 1280, 822, core_options(marker_boxes=MARKERS, min_fill=0.0))
@@ -393,8 +398,14 @@ def test_a_broken_together_set_is_named_once_per_page_with_its_cause() -> None:
 
 def test_a_kept_group_split_over_pages_is_one_keep_together_warning_not_an_outline_split() -> None:
     """LAYOUT-KEEP-TOGETHER: two 900 G columns of a kept group stand on two pages: one KEEP_TOGETHER_SPLIT naming both."""
-    cut = _set_cut(2, 150, (0, 1), height=900)
-    kept = Cut(cut.seq, cut.bounds, cut.by_id, cut.page_w, cut.page_h, cut.options, kept=frozenset({"u"}))
+    kept = _set_cut(2, 150, (0, 1), height=900, group=True)
     found = [(f.code, f.subject, f.page) for f in page_findings(kept, pages(kept) or [], 1, "x")]
     assert found == [("KEEP_TOGETHER_SPLIT", "u", 1)]
     assert "pages 1, 2" in page_findings(kept, pages(kept) or [], 1, "x")[0].text
+
+
+def test_a_kept_group_one_page_holds_is_not_cut_by_a_page_end() -> None:
+    """KEEP-TOGETHER-PAGE: three 400 G rows fit two to a page; a group of the last two takes the second page whole."""
+    plain, kept = _set_cut(3, 700, (), height=400), _set_cut(3, 700, (1, 2), height=400, group=True)
+    assert [(i, k) for i, k, _ in pages(plain) or []] == [(0, 1), (2, 2)]
+    assert [(i, k) for i, k, _ in pages(kept) or []] == [(0, 0), (1, 2)]

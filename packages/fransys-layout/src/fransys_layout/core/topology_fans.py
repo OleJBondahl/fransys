@@ -53,6 +53,7 @@ class FanDraft:
     legs: list[Att] = field(default_factory=list)
     hub: str | None = None
     lanes: int = 1
+    tied: AbstractSet[PinRef] = frozenset()  # pins with a second conductor: no cell stands over them
 
 
 def attached_pin(ends: tuple[NetEnd, ...]) -> PinRef | None:
@@ -183,8 +184,8 @@ def _head(lane: LaneDraft) -> PinRef:
 
 
 def _stands_over(fan: FanDraft, reach: AbstractSet[PinRef], lane: LaneDraft) -> bool:
-    """A cell with a conductor to the lane's head pin, and to another end when the fan has one."""
-    return _head(lane) in reach and (len(reach) > 1 or len(fan.drivers) + len(fan.legs) < PAIR)
+    """A cell with a conductor to the lane's untied head pin, and to another end when the fan has one."""
+    return _head(lane) in reach - fan.tied and (len(reach) > 1 or len(fan.drivers) + len(fan.legs) < PAIR)
 
 
 def _deal_to_legs(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, AbstractSet[PinRef]]) -> list[Cell]:

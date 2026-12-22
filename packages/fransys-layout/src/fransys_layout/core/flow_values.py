@@ -168,6 +168,16 @@ class Attach:
     pole: int = 0
     net: str = field(kw_only=True)
 
+    @property
+    def node(self) -> str:
+        """The unit this end stands on: its column, else its box symbol."""
+        return self.column or self.pin.sym
+
+
+def is_bundle(lanes: int) -> bool:
+    """True for two or more lanes: a bundle (layout-0552)."""
+    return lanes > 1
+
 
 @dataclass(frozen=True, slots=True)
 class Fan:
@@ -183,9 +193,14 @@ class Fan:
     head: Attach | None = None
 
     @property
+    def attached(self) -> tuple[Attach, ...]:
+        """Every end of the trunk: drivers, then legs."""
+        return (*self.drivers, *self.legs)
+
+    @property
     def bundled(self) -> bool:
         """True for a fan of two or more lanes: a bundle (layout-0552)."""
-        return self.lanes > 1
+        return is_bundle(self.lanes)
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,7 +250,6 @@ class Block:
 
     id: str
     kind: BlockKind
-    unit: str
     columns: tuple[str, ...]
     anchor: str | None
     fan: str | None
@@ -262,9 +276,8 @@ def block_id(kind: str, name: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class BlockList:
-    """The blocks of one unit, with the findings raised while building them."""
+    """The blocks of the problem, with the findings raised while building them."""
 
-    unit: str
     blocks: tuple[Block, ...]
     findings: tuple[Finding, ...] = ()
 
@@ -275,5 +288,5 @@ class CutResult:
 
     spec: PageSpec
     flow: FlowGraph
-    blocks: tuple[BlockList, ...]
+    blocks: BlockList
     row_tags: frozenset[str] = frozenset()  # fan ids a row or page cut wraps: routing draws their wire, no trunk (layout-0529)

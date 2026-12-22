@@ -225,6 +225,11 @@ def _top_level_cable_ids(model: Model) -> set[Id[Item]]:
     return _cable_ids_of_unit(model, None)
 
 
+def _by_designation[T: (HarnessCable, CableListRow)](model: Model, found: Iterable[T]) -> tuple[T, ...]:
+    """`found` in the one cable order: `(natural designation, authoring key)`."""
+    return tuple(sorted(found, key=lambda one: (natural_key(one.designation), ladder_key(model, one.cable))))
+
+
 def _sorted_cables(model: Model, cables: set[Id[Item]], unit: Id[Unit] | None = None) -> tuple[HarnessCable, ...]:
     """`cables` built by `_cable_facts`, sorted by `(designation, authoring key)`, `harness_cables`' order.
 
@@ -232,7 +237,7 @@ def _sorted_cables(model: Model, cables: set[Id[Item]], unit: Id[Unit] | None = 
     """
     facts = _facts_of(model, unit)
     found = [_cable_facts(model, cable, facts) for cable in cables]
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
+    return _by_designation(model, found)
 
 
 def cable_title(cable: HarnessCable) -> str:
@@ -267,7 +272,7 @@ def harness_cables(model: Model, harness: Id[Item]) -> tuple[HarnessCable, ...]:
     require(items(model).get(harness), "item", harness)
     facts = _facts_of(model)
     found = [_cable_facts(model, child, facts) for child in cable_children(model, harness)]
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
+    return _by_designation(model, found)
 
 
 def top_level_cables(model: Model) -> tuple[HarnessCable, ...]:
@@ -360,7 +365,7 @@ def _readable_cables(model: Model, readings: Iterable[tuple[Id[Item], Id[Unit] |
             found.append(_cable_facts(model, cable, facts_by_unit[unit]))
         except SchemaError:
             continue
-    return tuple(sorted(found, key=lambda cable: (natural_key(cable.designation), ladder_key(model, cable.cable))))
+    return _by_designation(model, found)
 
 
 def _list_end(model: Model, end: HarnessEnd, ctx: PrintContext) -> str:
@@ -386,11 +391,6 @@ def _list_row(model: Model, cable: Id[Item], facts: _Facts) -> CableListRow:
     )
 
 
-def _sorted_rows(model: Model, rows: Iterable[CableListRow]) -> tuple[CableListRow, ...]:
-    """The cable list's one order: `(natural designation, authoring key)`."""
-    return tuple(sorted(rows, key=lambda row: (natural_key(row.designation), ladder_key(model, row.cable))))
-
-
 def cable_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[CableListRow, ...]:
     """One `CableListRow` per cable of one reading: `unit`'s own, or the top-level ones.
 
@@ -408,7 +408,7 @@ def cable_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[Cabl
     if unit is not None:
         require(units_table(model).get(unit), "unit", unit)
     facts = _facts_of(model, unit)
-    return _sorted_rows(model, (_list_row(model, cable, facts) for cable in _cable_ids_of_unit(model, unit)))
+    return _by_designation(model, (_list_row(model, cable, facts) for cable in _cable_ids_of_unit(model, unit)))
 
 
 def cable_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CableListRow, ...]:
@@ -421,7 +421,7 @@ def cable_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CableListRo
         if unit not in facts_by_unit:
             facts_by_unit[unit] = _facts_of(model, unit)
         rows.append(_list_row(model, cable, facts_by_unit[unit]))
-    return _sorted_rows(model, rows)
+    return _by_designation(model, rows)
 
 
 def contents_rows(cables: tuple[HarnessCable, ...]) -> tuple[ContentsRow, ...]:

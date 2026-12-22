@@ -38,7 +38,7 @@ def _chain_result() -> fr.BuildResult:
         fr.series(psu.output, fr.parallel(*[m.pwr for m in mods]), wire=((RD, 1.0), (BK, 1.0)))  # 24 V and 0 V feed every module in parallel
         for a, b in pairwise(mods):
             for pin in "1234":
-                fr.series(a.OUT[pin], b.IN[pin], wire=(BK, 0.5))
+                fr.series(getattr(a.OUT, pin), getattr(b.IN, pin), wire=(BK, 0.5))
         return _Cab()
 
     d = fr.design("demo_parts")
@@ -55,8 +55,8 @@ def _series_result(n: int) -> fr.BuildResult:
             _ = run_a[1], run_b[1]
             fuses = [d.device(f"G{i}", "DEMO-FUSE-DC-160") for i in range(1, n + 1)]
         fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
-        fr.series(run_a[1].inner, fuses[0].element["1"], wire=(RD, 1.0))
-        fr.series(fuses[-1].element["2"], run_b[1].inner, wire=(RD, 1.0))
+        fr.series(run_a[1].inner, fuses[0].element[1], wire=(RD, 1.0))
+        fr.series(fuses[-1].element[2], run_b[1].inner, wire=(RD, 1.0))
         return _Cab()
 
     d = fr.design("demo_parts")
@@ -91,7 +91,7 @@ def placed(chain) -> list[tuple[int, int, int, int, str]]:
     for pid, drawing in chain.drawings.items():
         for s in drawing.symbols:
             match = _MODULE.match(facts[s.ports[0]][0]) if s.ports and not set(s.ports) <= rail else None
-            if match and not s.key.startswith("marker"):
+            if match and not s.key.startswith(("reference-arrow", "reference-box")):
                 rows.append((number[pid], s.x, s.y, int(match[1]), s.ports[0]))
     return rows
 
@@ -177,7 +177,7 @@ def test_the_chain_draws_on_at_most_two_sheets_and_a_hop_down_a_column_is_a_wire
     facts = _port_facts(chain.model)
     spot = {m: (s, x) for s, x, _, m, _ in placed}
     routed = {w.net for d in chain.drawings.values() for w in d.wires}
-    marked = {p for d in chain.drawings.values() for s in d.symbols if s.key.startswith("marker") for p in s.ports}
+    marked = {p for d in chain.drawings.values() for s in d.symbols if s.key.startswith(("reference-arrow", "reference-box")) for p in s.ports}
     bad, checked = [], 0
     hops = [m for m in range(1, _N) if spot[m] == spot[m + 1]]
     for m in hops:

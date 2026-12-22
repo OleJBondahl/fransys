@@ -28,7 +28,9 @@ def problem_finding(error: ProblemError, model: Model) -> Finding:
         mpn = subject_part_mpn(model, error.function)
         mpn = "no part" if mpn is None else mpn
         subject = symbol_port_subject(model, error.function, error.port_name)
-        message = f"part {mpn!r}: model port {error.port_name!r} has no port on symbol {error.symbol!r}"
+        message = (
+            f"part {mpn!r}: model port {error.port_name!r} has no port on symbol {error.symbol!r}; name a port the symbol has, or pick another symbol"
+        )
         return drawn_finding("SYMBOL_TERMINAL_MISSING", (subject,), message)
     by_key = {symbol_key(model, function): function for members in item_functions(model).values() for function in members}
     subject = by_key.get(error.key) if error.key is not None else None

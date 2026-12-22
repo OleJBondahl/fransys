@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from contextlib import suppress
 from itertools import accumulate
 from types import SimpleNamespace
@@ -12,13 +13,14 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from fransys_layout.core import PinRef
-from fransys_layout.core.cut_ends import ReferenceLaneError, lane_ends
+from fransys_layout.core.cut_ends import ReferenceLaneError, lane_ends, rows_of
 from fransys_layout.core.cut_refs import references
 from fransys_layout.core.values import RefKind
 
 STATE = SimpleNamespace(prev=None, start=0)
 PLAN: Any = [(0, 1, STATE), (2, 3, STATE)]
 PAGE = {0: 1, 1: 1, 2: 2, 3: 2}
+RANKS: defaultdict[str, int] = defaultdict(int)  # every symbol ranks alike: ties go to the pin name
 A = ((0, PinRef("A1", "p")), (2, PinRef("A2", "p")))
 B = ((1, PinRef("B1", "p")), (3, PinRef("B2", "p")))
 
@@ -30,7 +32,7 @@ def _cut() -> Any:
 
 
 def _pin_ends(lanes: tuple[Any, ...]) -> tuple[PinRef | None, ...] | None:
-    arrows = [r for r in references(_cut(), PLAN, PAGE, frozenset(), {"f:x": lanes}) if r.kind is RefKind.ARROW]
+    arrows = [r for r in references(_cut(), PLAN, (PAGE, rows_of(PLAN), RANKS), frozenset(), {"f:x": lanes}) if r.kind is RefKind.ARROW]
     return tuple(e.pin for e in arrows[0].ends) if arrows else None
 
 
@@ -60,7 +62,7 @@ def test_a_cut_no_lane_crosses_plans_no_arrow() -> None:
 def test_a_trunk_through_a_page_with_no_tap_names_no_pin_there() -> None:
     lane = ((0, PinRef("A1", "p")), (3, PinRef("A2", "p")))
     page = {0: 1, 1: 1, 2: 2, 3: 3}
-    ends = lane_ends("f:x", (lane,), ((1, "c1"), (2, "c2")), page, {0: 0, 1: 0, 2: 0, 3: 0})
+    ends = lane_ends("f:x", (lane,), ((1, "c1"), (2, "c2")), (page, {0: 0, 1: 0, 2: 0, 3: 0}, RANKS))
     assert [e.pin for e in ends] == [PinRef("A1", "p"), None]
 
 
@@ -73,12 +75,12 @@ def test_lanes_that_split_the_end_pages_between_them_raise_naming_the_fan() -> N
     x = ((2, PinRef("X1", "p")), (5, PinRef("X2", "p")))
     y = ((0, PinRef("Y1", "p")), (3, PinRef("Y2", "p")))
     with pytest.raises(ReferenceLaneError, match=r"reference f:x: lanes cross the cut"):
-        references(cut, plan, page, frozenset(), {"f:x": (x, y)})
+        references(cut, plan, (page, rows_of(plan), RANKS), frozenset(), {"f:x": (x, y)})
 
 
 def test_an_arrow_end_lists_the_pin_of_each_other_crossing_lane_on_its_page_in_also() -> None:
     """R1682: the one marker stands for every crossing lane, so its end names their pins."""
-    ends = lane_ends("f:x", (A, B), ((1, "c1"), (2, "c2")), PAGE, {0: 0, 1: 0, 2: 0, 3: 0})
+    ends = lane_ends("f:x", (A, B), ((1, "c1"), (2, "c2")), (PAGE, {0: 0, 1: 0, 2: 0, 3: 0}, RANKS))
     assert [e.also for e in ends] == [(PinRef("B1", "p"),), (PinRef("B2", "p"),)]
 
 
@@ -86,7 +88,7 @@ def test_an_arrow_end_drops_a_lane_whose_pins_on_its_page_all_lie_on_the_other_s
     """R1902, R1904: lane L has its only page-2 pin past the cut, so the end before it does not name L (BUNDLE-ARROW)."""
     runs_on = ((0, PinRef("A1", "p")), (1, PinRef("A2", "p")), (3, PinRef("A3", "p")))
     late = ((0, PinRef("L1", "p")), (3, PinRef("L2", "p")))
-    ends = lane_ends("f:x", (runs_on, late), ((1, "c1"), (2, "c2")), {0: 1, 1: 2, 2: 2, 3: 2}, {0: 0, 1: 0, 2: 1, 3: 1})
+    ends = lane_ends("f:x", (runs_on, late), ((1, "c1"), (2, "c2")), ({0: 1, 1: 2, 2: 2, 3: 2}, {0: 0, 1: 0, 2: 1, 3: 1}, RANKS))
     assert [e.also for e in ends] == [(), ()]
 
 
@@ -94,7 +96,7 @@ def test_an_arrow_end_keeps_a_lane_with_no_pin_on_its_page() -> None:
     """R1904: a lane that only passes a page is named as before, by the end whose page holds its pin."""
     runs_on = ((0, PinRef("A1", "p")), (2, PinRef("A2", "p")))
     skips = ((1, PinRef("L1", "p")), (3, PinRef("L2", "p")))
-    ends = lane_ends("f:x", (runs_on, skips), ((1, "c1"), (2, "c2")), {0: 1, 1: 1, 2: 2, 3: 3}, {0: 0, 1: 0, 2: 0, 3: 0})
+    ends = lane_ends("f:x", (runs_on, skips), ((1, "c1"), (2, "c2")), ({0: 1, 1: 1, 2: 2, 3: 3}, {0: 0, 1: 0, 2: 0, 3: 0}, RANKS))
     assert [e.also for e in ends] == [(PinRef("L1", "p"),), ()]
 
 
@@ -122,7 +124,7 @@ def test_an_arrow_names_a_lane_and_pins_that_stand_on_each_ends_page_and_side_wh
     where = {pin: i for ln in lanes for i, pin in ln}
     crossing = [ln for ln in lanes if min(i for i, _ in ln) <= cut < max(i for i, _ in ln)]
     with suppress(ReferenceLaneError):
-        ends = lane_ends("f:x", lanes, ((cut, "c0"), (cut + 1, "c1")), page_of, row_of)
+        ends = lane_ends("f:x", lanes, ((cut, "c0"), (cut + 1, "c1")), (page_of, row_of, RANKS))
         for end, at in zip(ends, (cut, cut + 1), strict=False):  # no crossing lane: no ends
             assert end.pin is None or page_of[where[end.pin]] == page_of[at]
             if any(_stands(ln, at, cut, page_of) for ln in crossing) and end.pin:
@@ -159,7 +161,7 @@ def test_a_copied_fan_has_no_arrow_whose_end_lies_on_another_page(lanes: tuple[s
     cut: Any = SimpleNamespace(
         bounds=[SimpleNamespace(fans=("f:x",), nets=()) for _ in range(5)], seq=[SimpleNamespace(column=f"c{i}") for i in range(6)]
     )
-    refs = references(cut, plan, {0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3}, copy, {"f:x": tuple(map(_lane, lanes))})
+    refs = references(cut, plan, ({0: 1, 1: 2, 2: 2, 3: 2, 4: 2, 5: 3}, rows_of(plan), RANKS), copy, {"f:x": tuple(map(_lane, lanes))})
     assert [tuple(e.pin.sym for e in r.ends if e.pin) for r in refs if r.kind is RefKind.ARROW] == arrows
 
 
@@ -176,5 +178,5 @@ def test_a_lane_running_to_the_end_that_names_a_pin_is_bundled_at_both_ends(firs
         bounds=[SimpleNamespace(fans=("f:x",), nets=()) for _ in range(2)], seq=[SimpleNamespace(column=f"c{i}") for i in range(3)]
     )
     page = {0: 1, 1: 1, 2: 2} if first == "row" else {0: 1, 1: 2, 2: 2}
-    (arrow,) = references(cut, plan, page, frozenset(), {"f:x": tuple(map(_lane, ("A0 A2", "B0 B2")))})
+    (arrow,) = references(cut, plan, (page, rows_of(plan), RANKS), frozenset(), {"f:x": tuple(map(_lane, ("A0 A2", "B0 B2")))})
     assert [tuple(p.sym for p in e.also) for e in arrow.ends] == [("B0",), ("B2",)]

@@ -7,7 +7,7 @@ line of its own. `%` of the cell height is the row's own because the cell is `br
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fransys_model.derive import bridge_lane_count, bridge_piece_key
+from fransys_model.derive import BRIDGE_PIECES, bridge_lane_count, bridge_piece_key
 
 from ._typst import literal
 from .errors import PdfError
@@ -84,7 +84,7 @@ def bridge_cell_typst(row_marks: tuple[_BridgeMark | None, ...], pieces: Mapping
     """One row's Bridge cell (pdf-0007, 0049): `breakable: false` scopes `%` to the row."""
     if not row_marks:
         return 'table.cell(inset: 0pt, text(""))'
-    line, tick = piece_of(pieces, "line"), piece_of(pieces, "tick")
+    line, tick = (piece_of(pieces, piece) for piece in BRIDGE_PIECES)
     xs = bridge_lane_x_mm(len(row_marks), line.width_mm, column_mm)
     content = "".join(_bridge_mark_typst(mark, x, line, tick) for mark, x in zip(row_marks, xs, strict=True))
     return f"table.cell(inset: 0pt, breakable: false)[{content}]"

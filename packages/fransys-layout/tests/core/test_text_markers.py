@@ -214,7 +214,7 @@ def built() -> dict[str, tuple[CutResult, Placements, tuple[Marker, ...]]]:
 
 @pytest.fixture(scope="module")
 def missed(built) -> dict[str, tuple[Finding, ...]]:
-    """MARKER_UNPLACED of each plant: these options keep no marker room, so a top end overhangs."""
+    """REFERENCE_UNPLACED of each plant: these options keep no marker room, so a top end overhangs."""
     return {name: placed_marks(cut, pl, PLANTS[name](), OPTIONS, {})[1] for name, (cut, pl, _) in built.items()}
 
 
@@ -227,7 +227,7 @@ def test_no_plant_marker_asks_room_because_of_its_own_planned_hanging(built, nam
 
 @pytest.mark.parametrize("name", PLANTS)
 def test_each_plant_gets_one_marker_for_each_planned_end_of_each_kind(built, missed, name: str) -> None:
-    """Each planned end is a marker inside the page, or a MARKER_UNPLACED finding (R436)."""
+    """Each planned end is a marker inside the page, or a REFERENCE_UNPLACED finding (R436)."""
     cut, _, markers = built[name]
     assert plan_counts(cut)[KIND_OF[name]] > 0
     unplaced = Counter(RefKind(f.text.split()[0]) for f in missed[name])
@@ -236,7 +236,7 @@ def test_each_plant_gets_one_marker_for_each_planned_end_of_each_kind(built, mis
 
 @pytest.mark.parametrize("name", PLANTS)
 def test_markers_come_in_the_plans_order_and_stand_on_their_ends_pages(built, name: str) -> None:
-    """Each end's marker, placed or not (MARKER_UNPLACED drops it, R436), in the plan's order."""
+    """Each end's marker, placed or not (REFERENCE_UNPLACED drops it, R436), in the plan's order."""
     cut, pl, placed = built[name]
     prob = PLANTS[name]()
     env = mark_env(cut, pl, prob, OPTIONS)
@@ -371,7 +371,7 @@ def test_a_marker_with_no_slot_gives_the_room_demand_of_its_owner_and_its_findin
     assert (ask.gap, ask.owner, ask.side) == ("", "S", pairs[0][1].side)
     assert ask.room > OPTIONS.label_gap
     (found,) = _missed(ref, up, got)
-    assert found.code == "MARKER_UNPLACED"
+    assert found.code == "REFERENCE_UNPLACED"
     assert "of net n for the conductor to T/1" in found.text
     assert found.text.endswith(f"room demand of {g_text(ask.room)} G on side {ask.side} of S stays unmet")
     assert "dropped" not in found.text
@@ -483,7 +483,7 @@ def test_a_marker_names_the_cut_of_its_reference() -> None:
 
 def _bundle_of_cut_pins(count: int = 8, pole: int | None = None) -> PlacementProblem:
     """A box on one unit whose `count` south pins are lone nets cut at the pin, all lanes of one bundle fan."""
-    box = replace(box_sym(count), unit="U1")
+    box = box_sym(count)
     pins = tuple(PinRef("A1", f"p{i}") for i in range(1, count + 1))
     nets = tuple(
         replace(net(f"n{i}", f"A1.p{i}", crosses_unit=True), bundle=Bundle("b", i if pole is None else pole), cut=(CutEnd(pins[i - 1]),))
@@ -564,7 +564,7 @@ def test_a_marker_with_every_slot_refused_stands_at_its_first_and_asks_room(monk
     monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
     marks, findings, asks, _ = placed_marks(cut, pl, prob, OPTIONS, {})
     assert marks
-    assert [f.code for f in findings] == ["MARKER_STOOD_BLOCKED"] * len(marks)  # MARKER-FREE-SIDE: one per stood marker
+    assert [f.code for f in findings] == ["REFERENCE_STOOD_BLOCKED"] * len(marks)  # MARKER-FREE-SIDE: one per stood marker
     assert asks
 
 
@@ -579,7 +579,7 @@ def test_the_anchor_outlines_are_keeps_the_markers_clear(monkeypatch: pytest.Mon
     monkeypatch.setattr("fransys_layout.core.text_markers.anchor_pages", lambda *_: ((over,), ()))
     marks, findings, asks, _ = placed_marks(cut, pl, prob, OPTIONS, {})
     assert marks
-    assert [f.code for f in findings] == ["MARKER_STOOD_BLOCKED"] * len(marks)  # MARKER-FREE-SIDE: one per stood marker
+    assert [f.code for f in findings] == ["REFERENCE_STOOD_BLOCKED"] * len(marks)  # MARKER-FREE-SIDE: one per stood marker
     assert asks
 
 
@@ -643,7 +643,7 @@ def test_a_leg_end_with_no_leg_line_stands_at_the_trunk_end_not_at_its_pin() -> 
 
 
 def test_a_trunk_end_stub_whose_lane_end_found_no_stand_is_marker_unplaced() -> None:
-    """R4144 (MARKER-FREE-SIDE): a lane end that found no stand at placement is not stood on silently; the stub files MARKER_UNPLACED."""
+    """R4144 (MARKER-FREE-SIDE): a lane end that found no stand at placement is not stood on silently; the stub files REFERENCE_UNPLACED."""
     pin = PinRef("S", "p")
     fan = Fan("n", ("n",), (Attach(None, 0, 0, pin, net="n"),), (), None, 1, "S")
     trunk = Trunk("n", 1, 200, 200, 500, 1, 0, ((200, 500),), stood=((False, False),))
@@ -653,7 +653,7 @@ def test_a_trunk_end_stub_whose_lane_end_found_no_stand_is_marker_unplaced() -> 
     pairs = stand_ref(env, ref)
     got = stagger(pairs, OPTIONS, AREA, {}, {})
     assert [k.marker for k in got] == [None]
-    assert [f.code for f in _missed(ref, pairs, got)] == ["MARKER_UNPLACED"]
+    assert [f.code for f in _missed(ref, pairs, got)] == ["REFERENCE_UNPLACED"]
 
 
 @pytest.mark.parametrize(("reach", "end"), [(None, 300), (200, 200), (300, 300)], ids=["placed", "short", "full"])
@@ -804,7 +804,7 @@ def test_a_marker_keeps_clear_of_the_frame_lines_the_placement_holds() -> None:
     pl = place_pages(cut, prob, options)
     free = placed_marks(cut, pl, prob, options, {})[0][0]
     box = marker_box(free, options)
-    frame = Outline("u", 1, Box(box.x - 20, box.y + box.h // 2, box.w + 40, 40), 0)
+    frame = Outline("u", 1, Box(box.x - 20, box.y + box.h // 2, box.w + 40, 40), 0, Box(box.x - 18, box.y + box.h // 2 + 2, 48, 8))
     marks = placed_marks(cut, replace(pl, outlines=(frame,)), prob, options, {})[0]
     assert marks != ()
     assert marks[0] != free
@@ -861,7 +861,7 @@ def test_a_marker_keeps_clear_of_a_label_the_round_before_stood() -> None:
 
 
 def test_a_pair_marker_with_an_end_that_found_no_slot_stands_whole_or_not_at_all(monkeypatch: pytest.MonkeyPatch) -> None:
-    """R1566: a tag keeps all its ends or none, so the writer never meets a half pair; one MARKER_UNPLACED is raised."""
+    """R1566: a tag keeps all its ends or none, so the writer never meets a half pair; one REFERENCE_UNPLACED is raised."""
     prob = _bundle_of_cut_pins()
     cut = pipeline_fixtures.cut_of(prob, OPTIONS)
     pair = Ref("n1", RefKind.TAG, tuple(RefEnd(1, None, PinRef("A1", f"p{i}")) for i in (1, 2)), 0)
@@ -870,7 +870,7 @@ def test_a_pair_marker_with_an_end_that_found_no_slot_stands_whole_or_not_at_all
     monkeypatch.setattr("fransys_layout.core.text_markers.stagger", lambda *a: [*real(*a)[:1], Standing(None, Demand("", 0, 16, "A1"))])
     marks, findings, *_ = placed_marks(cut, place_pages(cut, prob, OPTIONS), prob, OPTIONS, {})
     assert len(marks) in {0, 2}
-    assert [f.code for f in findings] == ["MARKER_UNPLACED"]
+    assert [f.code for f in findings] == ["REFERENCE_UNPLACED"]
 
 
 @pytest.mark.rule("ROUTING")
@@ -912,7 +912,7 @@ def test_a_tag_with_a_foreign_trunk_under_its_pins_asks_the_room_of_the_clear_sl
 @pytest.mark.rule("G06-WIRES")
 @pytest.mark.rule("MARKER-FREE-SIDE")
 def test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_whole(monkeypatch: pytest.MonkeyPatch) -> None:
-    """R2411: a pair end with no clear slot stands at its first while its drawn box is inside the page: no end is dropped, no MARKER_UNPLACED."""
+    """R2411: a pair end with no clear slot stands at its first while its drawn box is inside the page: no end is dropped, no REFERENCE_UNPLACED."""
     prob = _bundle_of_cut_pins()
     cut = pipeline_fixtures.cut_of(prob, OPTIONS)
     pair = Ref("n1", RefKind.TAG, tuple(RefEnd(1, None, PinRef("A1", f"p{i}")) for i in (1, 2)), 0)
@@ -920,7 +920,7 @@ def test_a_tag_pair_whose_second_end_has_no_clear_slot_inside_the_page_stands_wh
     wall = [Keep("", Box(x, y, 0, 0), KeepKind.PIN, "other") for x in range(0, AREA.w, 8) for y in range(0, AREA.h, 8)]
     monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
     marks, findings, asks, _ = placed_marks(cut, place_pages(cut, prob, OPTIONS), prob, OPTIONS, {})
-    assert (len(marks), [f.code for f in findings]) == (2, ["MARKER_STOOD_BLOCKED"] * 2)  # one per stood end of the pair
+    assert (len(marks), [f.code for f in findings]) == (2, ["REFERENCE_STOOD_BLOCKED"] * 2)  # one per stood end of the pair
     assert asks
 
 

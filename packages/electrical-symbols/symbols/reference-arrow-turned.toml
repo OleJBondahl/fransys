@@ -4,7 +4,7 @@ kind = "element"
 status = "unverified"
 # our own reference marker for a vertical wire: an arrow flag, its tip on the origin and pointing
 # south, the reference text turned to read bottom-up along it; orient to N for a north-pointing flag
-reference = { standard = "IEC 60617", number = "marker-arrow-turned" }
+reference = { standard = "IEC 60617", number = "reference-arrow-turned" }
 
 elements = [
   { polyline = [[-0.125, 0], [-0.75, 0.375], [-0.75, 2.25], [0.75, 2.25], [0.75, 0.375], [0.125, 0]], closed = true, fill = "tint" },

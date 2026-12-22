@@ -34,7 +34,7 @@ def _svg() -> str:
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=loc, group=grp)
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
-        cable.core(n, terminal.outer, motor[pin])
+        cable.core(n, terminal.outer, getattr(motor, pin))
     result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
     (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     return svg
@@ -98,7 +98,7 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=loc, group=grp)
     cable = d.cable("DEMO-CBL-3BK", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
-        cable.core(n, terminal.outer, motor[pin])
+        cable.core(n, terminal.outer, getattr(motor, pin))
     result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER), fresh=True)  # F6: built under a monkeypatched path
     (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     texts = _TEXT.findall(svg)

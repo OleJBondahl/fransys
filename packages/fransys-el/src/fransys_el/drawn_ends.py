@@ -39,16 +39,8 @@ def _pairs(model: Model, net: Netlist, classes: UnionFind[str]) -> _Pairs:
     return {frozenset((classes.find(near.value), classes.find(far.value))) for near, far in far_pins(model, net.ids.values())}
 
 
-def _run_stands(ends: list[set[str]], pairs: _Pairs) -> bool:
-    """True when one conductor, or one symbol node, joins a class of the run's first end to a class of its second."""
-    first, second = ends
-    return any(a == b or frozenset((a, b)) in pairs for a in first for b in second)
-
-
 def _stands(ends: list[set[str]], pairs: _Pairs, *, read: bool, reach: set[str]) -> bool:
-    """A run needs a conductor; a cluster, conductors among its classes and those a marker reaches; a piece another rule reads, one net."""
-    if len(ends) == _RUN and not read and not reach:
-        return _run_stands(ends, pairs)
+    """A piece needs conductors among its classes and those a marker reaches; a piece another rule reads, one net."""
     held = set().union(*ends)
     tree = UnionFind()
     for pair in pairs:

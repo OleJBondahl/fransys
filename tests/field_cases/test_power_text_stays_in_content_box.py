@@ -33,9 +33,9 @@ def _build():
     with d.group("G", "Group"):
         psu = d.device("T1", "DEMO-PSU-24")
         loads = [(d.device(f"K{i}", "DEMO-PLC-DI-2"), d.device(f"P{i}", "DEMO-LAMP-24")) for i in range(5)]
-    d.ac_supply("MAINS", 230, psu.input["L"], n=psu.input["N"])
-    plus = [psu.output["+"], *(pin for di, lamp in loads for pin in (di.di_1["1"], lamp["1"]))]
-    zeros = [psu.output["-"], *(lamp["2"] for _, lamp in loads)]
+    d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
+    plus = [getattr(psu.output, "+"), *(pin for di, lamp in loads for pin in (di.di_1[1], lamp[1]))]
+    zeros = [getattr(psu.output, "-"), *(lamp["2"] for _, lamp in loads)]
     live = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run(
         "24V", -(-len(plus) // 2), bridged=True, rail=fr.L_PLUS
     )  # flagged, bridged runs hold the fans (R4289)

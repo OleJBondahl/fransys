@@ -50,19 +50,17 @@ def _rows(model: Model, block: PlacedBlock) -> dict[Id[Any], _Wire]:
     seen = {pin.port for end in block.ends if not end.blank for pin in drawn_pins(model, subject, end.item, unit)}
     links = set(row_links(model, subject, unit))
     texts = core_texts(model, subject, unit)
-    found = {
-        core.conductor: _Wire(
-            cable.cable, tuple(port for port in (core.end_a, core.end_b) if port in seen), texts[core.conductor] if core.conductor in links else None
-        )
-        for cable in block_cables(model, subject, unit)
-        for core in cable.cores
-    }
     wires = block_wires(model, subject, unit)
     if stray := [wire for wire in wires if wire.conductor in links]:
         msg = f"row link {render_id(stray[0].conductor)} has no cable: a row link is always a cable core (model-0166); put the wire in a cable"
         raise ModelError(msg)
-    found |= {wire.conductor: _Wire(None, tuple(port for port in (wire.end_a, wire.end_b) if port in seen)) for wire in wires}
-    return found
+    rows = [(cable.cable, core) for cable in block_cables(model, subject, unit) for core in cable.cores] + [(None, wire) for wire in wires]
+    return {
+        row.conductor: _Wire(
+            cable, tuple(port for port in (row.end_a, row.end_b) if port in seen), texts[row.conductor] if row.conductor in links else None
+        )
+        for cable, row in rows
+    }
 
 
 def _landings(block: PlacedBlock) -> dict[tuple[Id[Any], int, int], Id[Any]]:

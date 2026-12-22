@@ -44,7 +44,7 @@ def _fillers(d, location, group, t, order) -> list[Any]:
     for name in order:
         for n in range(FILL):
             coil = d.item("DEMO-RLY-2CO-24", designation=f"KF{name}{n + 1}", at=location, group=group[name]).fn("coil")
-            links += [(t[name][2].inner, coil["A1"]), (t[name][0].inner, coil["A2"])]
+            links += [(t[name][2].inner, coil.A1), (t[name][0].inner, coil.A2)]
     return links
 
 
@@ -111,38 +111,38 @@ def build_result(
     for i, name in enumerate(GROUPS):
         coil, main, relay = q[name].fn("coil"), q[name].fn("main"), k[name].fn("co_1")
         links += [
-            (t[name][0].inner, coil["A1"]),
-            (main["2"], t[name][1].inner),
-            (t[name][2].inner, k[name].fn("coil")["A1"]),
-            (relay["14"], coil["A2"]),
+            (t[name][0].inner, coil.A1),
+            (main[2], t[name][1].inner),
+            (t[name][2].inner, k[name].fn("coil").A1),
+            (relay[14], coil.A2),
         ]
         if i + 1 < len(GROUPS):
-            links.append((k[name].fn("co_2")["24"], k[GROUPS[i + 1]].fn("coil")["A2"]))
+            links.append((k[name].fn("co_2")[24], k[GROUPS[i + 1]].fn("coil").A2))
         else:  # layout-0112: an unwired contact is not drawn
-            links.append((k[name].fn("co_2")["24"], t[name][1].inner))
-            links.append((q[name].fn("aux")["14"], t[name][1].inner))
-            links.append((q[name].fn("aux")["13"], t[name][0].inner))
+            links.append((k[name].fn("co_2")[24], t[name][1].inner))
+            links.append((q[name].fn("aux")[14], t[name][1].inner))
+            links.append((q[name].fn("aux")[13], t[name][0].inner))
     links += _fillers(d, c1, group, t, order)
-    links.append((do.fn("do_1")["1"], k["A"].fn("coil")["A1"]))
-    links.append((k["A"].fn("coil")["A2"], t["A"][1].inner))
+    links.append((do.fn("do_1")[1], k["A"].fn("coil").A1))
+    links.append((k["A"].fn("coil").A2, t["A"][1].inner))
     if extra is not None:
         kx = d.item("DEMO-RLY-2CO-24", designation="KX", at=c1, group=group[extra])
         links += [
-            (t[extra][2].inner, kx.fn("coil")["A1"]),
-            (kx.fn("co_1")["14"], q[extra].fn("coil")["A2"]),
-            (kx.fn("coil")["A2"], t[extra][1].inner),
+            (t[extra][2].inner, kx.fn("coil").A1),
+            (kx.fn("co_1")[14], q[extra].fn("coil").A2),
+            (kx.fn("coil").A2, t[extra][1].inner),
         ]
     if branch is not None:
         kw = d.item("DEMO-RLY-2CO-24", designation=BRANCH_TAG, at=c1, group=group[branch])
-        links.append((kw.fn("coil")["A1"], t["A"][2].inner))
-        links.append((kw.fn("coil")["A2"], t[branch][1].inner))
+        links.append((kw.fn("coil").A1, t["A"][2].inner))
+        links.append((kw.fn("coil").A2, t[branch][1].inner))
     if terminal is not None:
-        links += _terminals_on(strip, group[terminal], do.fn("do_1")["1"])
+        links += _terminals_on(strip, group[terminal], do.fn("do_1")[1])
     if crowd is not None:
         for n in range(CROWD):
             ky = d.item("DEMO-RLY-2CO-24", designation=f"KY{n + 1}", at=c1, group=group[crowd])
-            links.append((t[crowd][2].inner, ky.fn("coil")["A1"]))
-            links.append((t[crowd][1].inner, ky.fn("coil")["A2"]))
+            links.append((t[crowd][2].inner, ky.fn("coil").A1))
+            links.append((t[crowd][1].inner, ky.fn("coil").A2))
     points = [port.inner for ts in t.values() for port in ts]
     for a, b in _within_capacity(links[::-1] if reverse else links, points):
         wire(a, b)

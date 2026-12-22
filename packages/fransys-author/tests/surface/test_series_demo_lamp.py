@@ -29,8 +29,8 @@ def test_a_demo_lamp_builds_in_a_series_and_is_wired_line_to_load(demo):
     d, psu, s1, h1 = _series(demo)
     ends = {frozenset((r.a, r.b)) for r in d.draft().records() if isinstance(r, Conductor)}
     want = {
-        frozenset((psu.output["+"].id, s1.sw["A"].id)),
-        frozenset((s1.sw["B"].id, h1.lamp["1"].id)),
-        frozenset((h1.lamp["2"].id, psu.output["-"].id)),
+        frozenset((getattr(psu.output, "+").id, s1.sw.A.id)),
+        frozenset((s1.sw.B.id, h1.lamp[1].id)),
+        frozenset((h1.lamp[2].id, getattr(psu.output, "-").id)),
     }
     assert ends == want

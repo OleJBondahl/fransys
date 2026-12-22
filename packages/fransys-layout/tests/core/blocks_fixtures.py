@@ -21,13 +21,12 @@ AREA = Size(1312, 854)  # a page width of 1280 inside the 16 G margins
 LABEL = {"": Size(16, 8)}
 
 
-def sym(sid: str, group: str | None, unit: str = "", reach: tuple[int, int] | None = None) -> Sym:
+def sym(sid: str, group: str | None, reach: tuple[int, int] | None = None) -> Sym:
     """A column symbol: 16 wide on its wire, or with reach (left, right) that wide all hard."""
     body = Box(-reach[0], 0, sum(reach), 32) if reach else Box(-8, 0, 16, 32)
     return Sym(
         sid,
         group,
-        unit,
         LABEL,
         (),
         (),
@@ -36,9 +35,9 @@ def sym(sid: str, group: str | None, unit: str = "", reach: tuple[int, int] | No
     )
 
 
-def box_sym(sid: str, group: str | None, pins: int, unit: str = "", north: int = 0) -> Sym:
+def box_sym(sid: str, group: str | None, pins: int, north: int = 0) -> Sym:
     """A box with pins p1.. in marking order (the first `north` face north, the rest south)."""
-    return replace(card_sym(sid, pins, north=north), group=group, unit=unit, labels=LABEL)
+    return replace(card_sym(sid, pins, north=north), group=group, labels=LABEL)
 
 
 def column(cid: str, *cells: str, pin: tuple[str, str] | None = None) -> Column:
@@ -64,7 +63,7 @@ def build(
     fans: Sequence[Fan] = (),
     hints: Hints | None = None,
     area: Size = AREA,
-) -> tuple[BlockList, ...]:
+) -> BlockList:
     """Stage 2 on a hand-built flow."""
     from fransys_layout.core.blocks import assign_blocks
 
@@ -76,16 +75,16 @@ def build(
     )
 
 
-def flat(lists: Sequence[BlockList]) -> list[Block]:
-    return [b for bl in lists for b in bl.blocks]
+def flat(lists: BlockList) -> list[Block]:
+    return list(lists.blocks)
 
 
-def by_anchor(lists: Sequence[BlockList]) -> dict[str, Block]:
+def by_anchor(lists: BlockList) -> dict[str, Block]:
     """The blocks keyed by what they stand on: the anchor box, else the first column."""
     return {b.anchor or b.columns[0]: b for b in flat(lists)}
 
 
-def ids(lists: Sequence[BlockList]) -> list[str]:
+def ids(lists: BlockList) -> list[str]:
     """What each block stands on, in order: the anchor box, else its first column."""
     return [b.anchor or b.columns[0] for b in flat(lists)]
 

@@ -21,15 +21,15 @@ from fransys_model.derive import (
     terminal_rows,
 )
 from fransys_model.derive.designation_label import own_designation_or_none
-from fransys_model.kernel import Id, Model, Severity, dumps, evolve, freeze, merge
+from fransys_model.kernel import Model, Severity, dumps, evolve, freeze, merge
 from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.facets.cable import CoreFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet
 from fransys_model.vocab.facets.scaling import ScalingFacet
-from fransys_model.vocab.tables import conductors, facets_of, items, terminals
+from fransys_model.vocab.tables import conductors, facets_of, items
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.core import Item, Terminal
+    from fransys_model.vocab.core import Item
 
 
 _GOLDEN_DIR = Path(__file__).resolve().parent.parent / "golden"
@@ -55,11 +55,6 @@ def _item(model: Model, designation: str) -> Item:
     return found
 
 
-def _port(model: Model, *key: str) -> Id[Terminal]:
-    (found,) = (p.id for p in terminals(model).values() if p.key == key)
-    return found
-
-
 def test_a_one_record_change_shows_in_the_canonical_json_and_the_digest() -> None:
     """The golden comparison can fail: drop the `scaling` facet of `B1` and both differ."""
     model = _design("cabinet", bare=True)
@@ -74,16 +69,11 @@ def test_a_one_record_change_shows_in_the_canonical_json_and_the_digest() -> Non
 
 
 def test_no_validator_reports_a_warning_or_an_error() -> None:
-    """The only non-INFO finding is the expected one, and there is no error.
-
-    `K1`'s open contact `14` is the one.
-    """
+    """No design validator reports a warning or an error."""
     model = _design("cabinet")
     findings = [f for check in ALL_VALIDATORS for f in check(model)]
     loud = sorted((f.code, f.subjects) for f in findings if f.severity is not Severity.INFO)
-    open_14 = _port(model, "k1", "fn", "no_1", "port", "14")
-    assert loud == [("FUNCTION_HALF_CONNECTED", (open_14,))]
-    assert findings, "the designs keep some INFO findings, so an empty list means a broken check"
+    assert loud == []
 
 
 def test_the_cable_validator_can_fail_on_the_cabinet() -> None:

@@ -50,7 +50,6 @@ class _Trial:
         block = Block(
             "trial",
             "box",
-            self.box.unit,
             tuple(cols),
             self.box.id,
             None,

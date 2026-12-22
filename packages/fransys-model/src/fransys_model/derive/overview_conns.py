@@ -17,7 +17,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
 from .memo import Memo
-from .overview import overview_graph
+from .overview import far_item, overview_graph
 from .rows import OverviewLinkKind
 
 __all__ = ["Conn", "Through", "connections", "split_through", "unit_connections"]
@@ -99,14 +99,14 @@ def unit_connections(model: Model, unit: Id[Unit]) -> tuple[Conn, ...]:
     return tuple(conns[n] for n in sorted(picked))
 
 
-def _far(conn: Conn, terminal: Id[Item]) -> tuple[Id[Item], Id[Terminal] | None, Conn]:
-    """The end of `conn` away from `terminal`: its item, port and the conn itself."""
-    return (conn.b, conn.b_port, conn) if conn.a == terminal else (conn.a, conn.a_port, conn)
+def far_port(conn: Conn, near: Id[Item]) -> Id[Terminal] | None:
+    """The port at the end of `conn` away from `near`, the end `far_item` names."""
+    return conn.b_port if conn.a == near else conn.a_port
 
 
 def _joined(first: Conn, second: Conn, terminal: Id[Item]) -> Conn:
     """The conn between the far ends of two conns at `terminal`; a cable if either is one."""
-    (a, a_port, one), (b, b_port, two) = sorted((_far(first, terminal), _far(second, terminal)), key=lambda end: end[0])
+    (a, a_port, one), (b, b_port, two) = sorted(((far_item(c, terminal), far_port(c, terminal), c) for c in (first, second)), key=lambda end: end[0])
     carried = [c for c in (one, two) if c.via is not None]
     kind = OverviewLinkKind.CABLE if carried else OverviewLinkKind.WIRE
     via = carried[0] if carried else None
@@ -135,7 +135,7 @@ def split_through(model: Model, conns: tuple[Conn, ...]) -> tuple[tuple[Conn, ..
     passing: dict[Id[Item], Through] = {}
     for terminal, held in sorted(at.items()):
         strip = items(model)[terminal].parent
-        far = {_far(c, terminal)[0] for c in held}
+        far = {far_item(c, terminal) for c in held}
         if len(held) == _ENDS and all(c.wire for c in held) and strip and not far & terminals:
             passing[terminal] = Through(terminal, strip, _joined(held[0], held[1], terminal))
     plain = tuple(c for c in conns if not ({c.a, c.b} & passing.keys()))

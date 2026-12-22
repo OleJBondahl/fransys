@@ -27,7 +27,7 @@ def test_write_refuses_on_connection_not_drawn_and_writes_nothing(monkeypatch: p
 
 
 @pytest.mark.parametrize(
-    "code", ["DANGLING_WIRE_END", "CONNECTION_TO_UNDRAWN", "WIRE_MEETS_NODE", "MARKER_UNPLACED", "OUTLINE_NO_ROOM", "OUT_OF_PAGE", "NO_CELL"]
+    "code", ["DANGLING_WIRE_END", "CONNECTION_TO_UNDRAWN", "WIRE_MEETS_NODE", "REFERENCE_UNPLACED", "OUTLINE_NO_ROOM", "OUT_OF_PAGE", "NO_CELL"]
 )
 def test_write_refuses_on_each_error_code_that_read_zero(code: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
     """KI284-FLIP (R1669), SEVERITY-FLIP-1 (R3133): each is an ERROR; a forced finding of it makes `fr.write` raise and write nothing."""

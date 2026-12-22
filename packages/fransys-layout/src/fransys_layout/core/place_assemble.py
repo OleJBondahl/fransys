@@ -15,6 +15,7 @@ from .geometry import (
     box_reach,
     cell_footprint,
     column_extent,
+    ink_box,
     pin_xy,
     shift,
     view_of,
@@ -60,7 +61,7 @@ def _placed_cell(env: PageEnv, cell: Cell, ox: int, oy: int) -> Placed:
         body,
         fp,
         pins,
-        shift(view.ink or view.keepout, ox, oy),
+        shift(ink_box(view), ox, oy),
         tuple(shift(t, ox, oy) for t in view.texts),
     )
 
@@ -93,7 +94,7 @@ def _placed_box(env: PageEnv, box: str, edges: Mapping[str, str], x: Mapping[str
     fp = sym.footprint
     grown = Box(left - lead, oy + fp.y, right - left + lead + tail, fp.h)
     pins = _box_pins(env, box, edges, x, oy)
-    ink = sym.r0.ink or sym.keepout
+    ink = ink_box(sym.r0)
     keepout = Box(left + ink.x - sym.body.x, oy + ink.y, right - left + ink.w - sym.body.w, ink.h)
     texts = tuple(shift(t, left - sym.body.x, oy) for t in sym.r0.texts)
     return Placed(box, env.plan.page, left - sym.body.x, oy, "R0", body, grown, pins, keepout, texts)

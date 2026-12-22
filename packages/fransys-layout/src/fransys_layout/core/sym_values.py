@@ -50,7 +50,6 @@ class Sym:
 
     id: str
     group: str | None
-    unit: str
     labels: Mapping[str, Size]
     pins: tuple[Pin, ...]
     nodes: tuple[tuple[str, ...], ...]

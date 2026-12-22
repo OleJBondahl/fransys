@@ -67,7 +67,7 @@ def _meets(a: XY, tree_seg: tuple[XY, XY], i: int, sign: int, reach: int) -> lis
         near, far = max(0, min(tp, tq)), min(reach, max(tp, tq))
         return [] if near > far or max(tp, tq) <= 0 < reach else [near]
     across = tp == tq and 0 <= tp <= reach and min(p[1 - i], q[1 - i]) <= a[1 - i] <= max(p[1 - i], q[1 - i])
-    return [tp] if across else []
+    return [tp] if across and not (tp == 0 < reach and a in (p, q)) else []  # R6197: a drop's own foot is no meet
 
 
 def _meet(wire: Sequence[XY], tree: Sequence[Sequence[XY]], *, at_end: bool = True) -> list[XY]:

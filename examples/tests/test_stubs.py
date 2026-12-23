@@ -2,7 +2,7 @@
 
 The cable `-W3` runs from the controller's port `-U1-C1-X1` to the port on the switch `+EXT-K1`.
 The cabinet page that carries the wires of `-W3` writes one stub per core (layout deep dive D10):
-the cable, an arrow, the far end and the far pin, `-W3 ← +EXT-K1:1` to `-W3 ← +EXT-K1:8`. Each
+the cable, an arrow, the far end and the far pin, `-W3 → +EXT-K1:1` to `-W3 → +EXT-K1:8`. Each
 stub ends one of the line's conductors, so each names its far pin.
 
 The check reads `pump-cabinet-v1.14.typ`, the Typst source the cabinet PDF is compiled from, in the intermediates
@@ -19,7 +19,7 @@ from pathlib import Path
 import fransys as fr
 import pytest
 
-STUB_TEXTS = tuple(f"-W3 ← +EXT-K1:{pin}" for pin in range(1, 9))
+STUB_TEXTS = tuple(f"-W3 → +EXT-K1:{pin}" for pin in range(1, 9))
 STUB_TITLE = re.compile(
     r'#heading\(level: 1, outlined: false, bookmarked: true, "\d+: [^"]*\bWAGO PLC\b[^"]*"'
 )  # the page's bookmark: its functions, comma separated (the title block shows a range since main)
@@ -42,7 +42,7 @@ def assert_stubs_present(typ_text: str) -> None:
         assert STUB_TITLE.search(typ_text.split(PAGE_BREAK)[found[0] - 1]), (
             f"the page {found[0]} of stub {stub!r} is not a sheet titled with 'WAGO PLC'"
         )
-    written = re.findall(r">(-W3 ← [^<]*)</text>", typ_text)
+    written = re.findall(r">(-W3 → [^<]*)</text>", typ_text)
     assert sorted(written) == list(STUB_TEXTS), f"the `-W3` stubs written are {written}"
 
 
@@ -63,7 +63,7 @@ def test_stub_check_fails_when_a_stub_loses_its_far_pin(
     real_text = (intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8")
     assert stub in real_text
     with pytest.raises(AssertionError):
-        assert_stubs_present(real_text.replace(stub, "-W3 ← +EXT-K1"))
+        assert_stubs_present(real_text.replace(stub, "-W3 → +EXT-K1"))
 
 
 def test_stub_check_fails_when_the_stubs_are_not_on_the_wago_plc_page(

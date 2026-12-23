@@ -73,6 +73,16 @@ def test_a_two_lane_column_stands_on_both_its_card_pins() -> None:
     assert _stands(spec, untied) == [True, False]
 
 
+@pytest.mark.parametrize(
+    "order", [("p1", "p3", "p2", "p4"), ("p2", "p1", "p3", "p4"), ("p2", "p1")], ids=["pin between", "against the order", "whole edge"]
+)
+def test_a_further_pin_is_left_to_the_pitch_where_the_marking_order_cannot_hold_it(order: tuple[str, ...]) -> None:
+    env = _env(core_options(marker_boxes=NO_MARKERS))
+    cards = {i: replace(b, pin_edges=tuple((p, "S") for p in order)) if b.holds_box else b for i, b in env.blocks.items()}
+    held = {"c:dual": (("p2", 16),)} if len(order) == 2 else {}
+    assert lane_pins(tuple(c for c in env.flow.columns if c.id == "c:dual"), cards) == held
+
+
 @pytest.mark.rule("G06-WIRES")
 def test_a_lane_end_crosses_a_foreign_riser_only_one_cell_clear_of_it() -> None:
     """Walking left over a riser, an end one cell past it stands; an end in the riser's cell stays where it was."""

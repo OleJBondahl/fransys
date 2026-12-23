@@ -6,6 +6,7 @@ pack_sep.py gives the separation of two placed columns, pack_row.py the row grap
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING, NamedTuple
 
 from .flow_values import Cell
@@ -80,24 +81,31 @@ def _boxpin_ends(c: Column, holder: Mapping[str, str | None]) -> Iterator[tuple[
 def lane_pins(cols: tuple[Column, ...], blocks: Mapping[str, Block]) -> LanePins:
     """The further box pins a column's other lanes stand on, past the one `attachments` names.
 
-    A two-lane column stands on both card pins, so the pin pitch is the lane offset. A further
-    pin at an offset the column already stands on is left to the card's pitch (R391).
+    The pin pitch is then the lane offset. A further pin at an offset already stood on, or one
+    the card's marking order cannot put there, is left to the card's pitch (R391, layout-0691).
     """
-    holder = {c: b.anchor for b in blocks.values() if b.holds_box for c in b.columns}
+    cards = {c: b for b in blocks.values() if b.holds_box for c in b.columns}
+    holder = {c: b.anchor for c, b in cards.items()}
     out: LanePins = {}
     for c in cols:
         ends = list(_boxpin_ends(c, holder))
-        seen = {ends[0][1]} if ends else set()
-        offsets = {ends[0][2]} if ends else set()
-        more = []
+        on = {pin: off for _, pin, off in ends[:1]}
         for _, pin, off in ends[1:]:
-            if pin not in seen and off not in offsets:
-                seen.add(pin)
-                offsets.add(off)
-                more.append((pin, off))
-        if more:
-            out[c.id] = tuple(more)
+            if pin not in on and off not in on.values() and _in_marking_order(cards[c.id], on | {pin: off}):
+                on[pin] = off
+        if len(on) > 1:
+            out[c.id] = tuple(on.items())[1:]
     return out
+
+
+def _in_marking_order(card: Block, on: Mapping[str, int]) -> bool:
+    """Whether the card can hold its pins at these offsets: on each edge they are neighbours, rising in marking order, unless it is the whole edge."""
+    for edge in {e for _, e in card.pin_edges}:
+        row = [p for p, e in card.pin_edges if e == edge]
+        at = [i for i, p in enumerate(row) if p in on]
+        if len(at) < len(row) and any(j != i + 1 or on[row[j]] < on[row[i]] for i, j in pairwise(at)):
+            return False
+    return True
 
 
 def box_edge(blocks: Mapping[str, Block], row: RowPlan, box: str, pin: str) -> str | None:

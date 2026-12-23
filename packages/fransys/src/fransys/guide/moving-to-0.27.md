@@ -4,6 +4,10 @@
 
 This page lists what 0.27.0 changes. Lines marked BREAKING need a change on your side.
 
+## New in 0.27.2
+
+Two pins of one device wired in series across a relay break contact no longer leave the drawing set without a page (PLACEMENT_PROBLEM).
+
 ## New in 0.27.1
 
 Four long references under a mating connector no longer make a row too tall for the page (PAGE_OVERFLOW).

@@ -11,7 +11,7 @@ Needs: the handles of a design ([d calls](../keywords-design/index.md)).
 
 ## `fr.mate`
 
-Refused for now (`MATES_DISABLED`, an ERROR): draw the link as a cable or wires.
+Plugs two connectors of two different units into each other; each pin prints its partner.
 
 | keyword | default | effect | example |
 |---|---|---|---|

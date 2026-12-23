@@ -223,13 +223,13 @@ Whole designs from the examples repository. Each tab shows every sheet of the ex
     </figure>
 
     <figure class="sheet" markdown="span">
-      [![Cabinet schematic — Pump cabinet, page 3 of 10: Control supply, Pump 1, Pump 2, WAGO PLC, Incoming supply. Devices: -W11, -W1, -W21, -W3, -X1, -X4, -X3, -F1 and 15 more](pump-station/pump-cabinet-v1.14-3.png){ loading=lazy }](pump-station/pump-cabinet-v1.14.pdf#page=3){ target=_blank }
+      [![Cabinet schematic — Pump cabinet, page 3 of 10: Control supply, Pump 1, Pump 2, WAGO PLC, Incoming supply. Devices: -W11, -W1, -W21, -X1, -X4, -X3, -F1, -F11 and 12 more](pump-station/pump-cabinet-v1.14-3.png){ loading=lazy }](pump-station/pump-cabinet-v1.14.pdf#page=3){ target=_blank }
       <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 3 of 10: Control supply, Pump 1, Pump 2, WAGO PLC, Incoming supply. [Download PDF](pump-station/pump-cabinet-v1.14.pdf)</figcaption>
     </figure>
 
     <figure class="sheet" markdown="span">
-      [![Cabinet schematic — Pump cabinet, page 4 of 10: WAGO PLC (cont.). Devices: -C1](pump-station/pump-cabinet-v1.14-4.png){ loading=lazy }](pump-station/pump-cabinet-v1.14.pdf#page=4){ target=_blank }
-      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 4 of 10: WAGO PLC (cont.). [Download PDF](pump-station/pump-cabinet-v1.14.pdf)</figcaption>
+      [![Cabinet schematic — Pump cabinet, page 4 of 10: WAGO PLC (cont.), Incoming supply (cont.). Devices: -X1, -X2, -W1, -W3, -Q1, -C1, -X4](pump-station/pump-cabinet-v1.14-4.png){ loading=lazy }](pump-station/pump-cabinet-v1.14.pdf#page=4){ target=_blank }
+      <figcaption markdown="span">Cabinet schematic — Pump cabinet, page 4 of 10: WAGO PLC (cont.), Incoming supply (cont.). [Download PDF](pump-station/pump-cabinet-v1.14.pdf)</figcaption>
     </figure>
 
     <figure class="sheet" markdown="span">

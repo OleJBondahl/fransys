@@ -1,0 +1,132 @@
+# Fransys 0.27.0
+
+> Fransys is a Python toolkit for authoring electrical cabinet and harness designs and producing their schematics, parts lists and manufacturing exports from one model.
+
+How to use this index:
+
+- Each link is a page's Markdown copy, its URL plus `index.md`: the page's text without the HTML.
+- The guide, the part-file contracts and the API pages are also in one file: https://fransys.bondahl.no/0.27.0/llms-full.txt.
+- This index is for version 0.27.0; https://fransys.bondahl.no/latest/llms.txt follows the newest release.
+- `python -m fransys help KEY` prints a public name or a finding code with its guide page.
+- A design imports only `fransys`.
+
+## Start
+
+- [Get started](https://fransys.bondahl.no/0.27.0/guide/get-started/index.md): Build a small motor starter from the demo parts, from an empty folder to a PDF of its schematic.
+- [Worked examples](https://fransys.bondahl.no/0.27.0/guide/examples/index.md): Worked examples of whole circuits, each shown the easy way and the efficient way.
+- [Use Fransys with a coding agent](https://fransys.bondahl.no/0.27.0/guide/AGENTS/index.md): The official Fransys documentation is the site, one version per release.
+
+## Guides
+
+- [Find the call for a task](https://fransys.bondahl.no/0.27.0/guide/index.md): Fransys is a Python toolkit for authoring electrical cabinet and harness designs and producing their schematics, parts lists and manufacturing exports from one model.
+- [Design a circuit the way an engineer does](https://fransys.bondahl.no/0.27.0/guide/engineer/index.md): An agent writes calls the API accepts; an engineer writes circuits that work when built.
+- [Check a design against the engineer's list](https://fransys.bondahl.no/0.27.0/guide/selfcheck/index.md): Read your design against this list before you build it, and again after.
+- [Use a part library](https://fransys.bondahl.no/0.27.0/guide/parts/index.md): A part library is a Python data package: TOML files describing parts, and no code.
+- [Describe a part in a part file](https://fransys.bondahl.no/0.27.0/guide/part-file-fields/index.md): A part file states what a part is, one field at a time.
+- [Authoring a design](https://fransys.bondahl.no/0.27.0/guide/authoring/index.md): This page teaches how to write a design with `fr.design`: places, group blocks, devices, terminal strips, wires, cables, supplies and layout advice.
+- [Supplies](https://fransys.bondahl.no/0.27.0/guide/supplies/index.md): This page teaches how to declare the supply every load is fed from: `d.dc_supply` and `d.ac_supply`.
+- [Strips and bridges](https://fransys.bondahl.no/0.27.0/guide/strips/index.md): This page teaches how to add a terminal strip, take its terminals, bridge them into a run and flag a run as a power rail.
+- [Request a PLC channel](https://fransys.bondahl.no/0.27.0/guide/plc-channels/index.md): A design asks for a PLC signal on a function, and a series binds it to a channel.
+- [Wiring a design](https://fransys.bondahl.no/0.27.0/guide/series/index.md): This page teaches how to wire a design: `fr.series` along a current path, branches and changeovers and wire colours.
+- [Cables](https://fransys.bondahl.no/0.27.0/guide/cables/index.md): This page teaches how to add a cable with `d.cable` and run a series or `fr.pair` through it.
+- [Poles](https://fransys.bondahl.no/0.27.0/guide/poles/index.md): This page teaches how pole counts decide what a series wires: the width of a series, how its poles pair and how to take one pole of a multi-pole function.
+- [Earth](https://fransys.bondahl.no/0.27.0/guide/earth/index.md): This page teaches how to join pins to protective earth with `fr.earth`, how a PE terminal and a cable's GNYE core land, and what draws the earth symbol.
+- [Use the detail calls](https://fransys.bondahl.no/0.27.0/guide/detail/index.md): Each call here is for a case no core call writes.
+- [Write a unit](https://fransys.bondahl.no/0.27.0/guide/units/index.md): A unit is a released, independently built part of a design, such as a board or a cabinet.
+- [Add a board unit to a cabinet](https://fransys.bondahl.no/0.27.0/guide/board-units/index.md): A board with parts mounted on it is its own unit, nested in the cabinet unit.
+- [Add documents to a build](https://fransys.bondahl.no/0.27.0/guide/documents/index.md): A `Document` record is what turns an authored design into a printable deliverable.
+- [Building a design](https://fransys.bondahl.no/0.27.0/guide/build/index.md): `fr.build`, `fr.check` and `fr.write` are the three pipeline functions.
+- [Release and verify a frozen baseline](https://fransys.bondahl.no/0.27.0/guide/release-baseline/index.md): A release writes a frozen baseline into a folder you commit.
+- [Reading a model](https://fransys.bondahl.no/0.27.0/guide/reading/index.md): `fransys.derive` is the read side of a model: every designation, table, row and rating a script might need already has a function here.
+- [Read the pages as numbers](https://fransys.bondahl.no/0.27.0/guide/readability/index.md): `fr.readability(result)` returns a `DrawnReading`: one `DrawnPageReading` row for each page the build drew, in `.pages`.
+- [Import the netlist into KiCad](https://fransys.bondahl.no/0.27.0/guide/kicad/index.md): Fransys writes a KiCad netlist for each board in your model.
+- [Read the system overview file](https://fransys.bondahl.no/0.27.0/guide/overview/index.md): `overview.html` is one file that `fr.write(result, out_dir)` puts beside the PDFs.
+
+## Concepts
+
+- [How layout reads a design](https://fransys.bondahl.no/0.27.0/guide/drawing/index.md): Layout draws the structure you author and invents none.
+- [Tweak a drawing](https://fransys.bondahl.no/0.27.0/guide/tweak-a-drawing/index.md): Fransys lays out every page.
+- [How lists are ordered](https://fransys.bondahl.no/0.27.0/guide/ordering/index.md): Every list a reader sees follows one order.
+
+## Reference
+
+- [API reference](https://fransys.bondahl.no/0.27.0/api/index.md): Every name `fransys` and `fransys.derive` export, listed with the guide page that covers it.
+- [Find the call for a task (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-index/index.md): The `fr` names that Find the call for a task covers.
+- [Use the detail calls (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-detail/index.md): The `fr` names that Use the detail calls covers.
+- [Use a part library (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-parts/index.md): The `fr` names that Use a part library covers.
+- [Authoring a design (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-authoring/index.md): The `fr` names that Authoring a design covers.
+- [Strips and bridges (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-strips/index.md): The `fr` names that Strips and bridges covers.
+- [Wiring a design (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-series/index.md): The `fr` names that Wiring a design covers.
+- [Handle methods and layout hints (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-keywords-handles/index.md): The `fr` names that Handle methods and layout hints covers.
+- [Connection calls (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-keywords-connections/index.md): The `fr` names that Connection calls covers.
+- [Write a unit (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-units/index.md): The `fr` names that Write a unit covers.
+- [Building a design (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-build/index.md): The `fr` names that Building a design covers.
+- [Settings (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-settings/index.md): The `fr` names that Settings covers.
+- [Add documents to a build (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-documents/index.md): The `fr` names that Add documents to a build covers.
+- [Release and verify a frozen baseline (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-release-baseline/index.md): The `fr` names that Release and verify a frozen baseline covers.
+- [Rows, columns and printed texts (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-reading-rows/index.md): The `fr` names that Rows, columns and printed texts covers.
+- [Records, lookups and ratings (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-reading-records/index.md): The `fr` names that Records, lookups and ratings covers.
+- [Names and types (fr)](https://fransys.bondahl.no/0.27.0/api/fransys-keywords/index.md): The `fr` names that Names and types covers.
+- [fr functions](https://fransys.bondahl.no/0.27.0/api/fransys-keywords-output/index.md): The `fr` names that `fr` functions covers.
+- [Records, lookups and ratings (fr.derive)](https://fransys.bondahl.no/0.27.0/api/derive-reading-records/index.md): The `fr.derive` names that Records, lookups and ratings covers.
+- [Other fr.derive names, functions](https://fransys.bondahl.no/0.27.0/api/derive-other-functions/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, classes](https://fransys.bondahl.no/0.27.0/api/derive-other-classes/index.md): The `fr.derive` names that no guide page names on its own.
+- [Other fr.derive names, constants](https://fransys.bondahl.no/0.27.0/api/derive-other-constants/index.md): The `fr.derive` names that no guide page names on its own.
+- [Names and types](https://fransys.bondahl.no/0.27.0/guide/keywords/index.md): This page lists the public names of the facade's handles and signal types, then the keyword arguments of the record constructors.
+- [d calls](https://fransys.bondahl.no/0.27.0/guide/keywords-design/index.md): This page has one table for each `d.*` call: each keyword, its default, its effect and an example.
+- [Handle methods and layout hints](https://fransys.bondahl.no/0.27.0/guide/keywords-handles/index.md): This page has one table for each handle method and each `d.layout.*` hint: each named keyword, its default, its effect and an example fragment.
+- [fr functions](https://fransys.bondahl.no/0.27.0/guide/keywords-output/index.md): This page has one table for each `fr.*` function: each named keyword, its default, its effect and an example call fragment.
+- [Connection calls](https://fransys.bondahl.no/0.27.0/guide/keywords-connections/index.md): One table for each connection call: each keyword, its default, its effect and an example.
+- [Layout profile keywords](https://fransys.bondahl.no/0.27.0/guide/layout-numbers/index.md): This page lists every keyword of `d.layout.profile`: what it does, its house value, its effect on the drawing, and when to change it.
+- [Settings](https://fransys.bondahl.no/0.27.0/guide/settings/index.md): This page holds the settings of one build: `fr.settings`, the consumer's TOML file, the paper per drawing type, and the `SettingsError` a wrong key raises.
+- [Part-file contract](https://fransys.bondahl.no/0.27.0/contracts/part-file/index.md): Parts are data, not code: TOML files in a data package that the loader reads and the lint checks.
+- [Part-file contract: connectors](https://fransys.bondahl.no/0.27.0/contracts/part-file-connectors/index.md): This page holds the `[function.connector]` table of the part-file contract.
+- [Function names](https://fransys.bondahl.no/0.27.0/guide/part-names/index.md): This page says how to name the functions of a part file.
+- [Rows, columns and printed texts](https://fransys.bondahl.no/0.27.0/guide/reading-rows/index.md): This page covers `fr.derive`, the facade's read-only layer.
+- [Records, lookups and ratings](https://fransys.bondahl.no/0.27.0/guide/reading-records/index.md): This page covers the records that describe a model's structure, the lookups that find them, and the ratings and currents that say what a circuit may carry.
+- [Finding codes](https://fransys.bondahl.no/0.27.0/guide/findings/index.md): Every code Fransys can emit, with severity, stage, who acts, meaning and fix, on eight pages by source.
+- [Validators](https://fransys.bondahl.no/0.27.0/guide/findings-validators/index.md): Codes the model checks emit.
+- [Build and library load](https://fransys.bondahl.no/0.27.0/guide/findings-build/index.md): Codes the build, `release` and the library load emit when no model check names them.
+- [Release and verify](https://fransys.bondahl.no/0.27.0/guide/findings-release/index.md): Codes the build, `release`, `verify` and the baseline check emit.
+- [Layout and render](https://fransys.bondahl.no/0.27.0/guide/findings-render/index.md): Codes the layout, placement and page checks of the drawing stage emit.
+- [Wires and connections](https://fransys.bondahl.no/0.27.0/guide/findings-wires/index.md): Codes about what the drawings draw of the model's connections: wires, junction dots, power symbols and rails.
+- [PDF](https://fransys.bondahl.no/0.27.0/guide/findings-pdf/index.md): Codes the PDF output emits.
+- [KiCad](https://fransys.bondahl.no/0.27.0/guide/findings-kicad/index.md): Codes the KiCad import emits.
+- [Part files](https://fransys.bondahl.no/0.27.0/guide/findings-parts/index.md): Codes the part-file lint emits, at `fr.lint` and when `fr.design` or `fr.parts` loads a library.
+- [Drawing rules](https://fransys.bondahl.no/0.27.0/rules/rules/index.md): Every drawing Fransys makes follows these rules.
+- [G01-CONNECTED](https://fransys.bondahl.no/0.27.0/rules/g01-connected/index.md): The drawing rule G01-CONNECTED and its detail rules.
+- [PLACEMENT](https://fransys.bondahl.no/0.27.0/rules/placement/index.md): The drawing rule PLACEMENT and its detail rules.
+- [G02-SYMBOL-DATA](https://fransys.bondahl.no/0.27.0/rules/g02-symbol-data/index.md): The drawing rule G02-SYMBOL-DATA and its detail rules.
+- [G03-CIRCUIT-TREE](https://fransys.bondahl.no/0.27.0/rules/g03-circuit-tree/index.md): The drawing rule G03-CIRCUIT-TREE and its detail rules.
+- [G04-FLOW-DOWN](https://fransys.bondahl.no/0.27.0/rules/g04-flow-down/index.md): The drawing rule G04-FLOW-DOWN and its detail rules.
+- [BOX-BY-ITS-PINS](https://fransys.bondahl.no/0.27.0/rules/box-by-its-pins/index.md): The drawing rule BOX-BY-ITS-PINS and its detail rules.
+- [G05-PIN-LINE](https://fransys.bondahl.no/0.27.0/rules/g05-pin-line/index.md): The drawing rule G05-PIN-LINE and its detail rules.
+- [G06-WIRES](https://fransys.bondahl.no/0.27.0/rules/g06-wires/index.md): The drawing rule G06-WIRES and its detail rules.
+- [G07-BUNDLES](https://fransys.bondahl.no/0.27.0/rules/g07-bundles/index.md): The drawing rule G07-BUNDLES and its detail rules.
+- [G08-POWER](https://fransys.bondahl.no/0.27.0/rules/g08-power/index.md): The drawing rule G08-POWER and its detail rules.
+- [G09-PAGE](https://fransys.bondahl.no/0.27.0/rules/g09-page/index.md): The drawing rule G09-PAGE and its detail rules.
+- [LONE-STRIP-SEAT](https://fransys.bondahl.no/0.27.0/rules/lone-strip-seat/index.md): The drawing rule LONE-STRIP-SEAT and its detail rules.
+- [G10-TEXT](https://fransys.bondahl.no/0.27.0/rules/g10-text/index.md): The drawing rule G10-TEXT and its detail rules.
+- [CONNECTOR-BOX](https://fransys.bondahl.no/0.27.0/rules/connector-box/index.md): The drawing rule CONNECTOR-BOX and its detail rules.
+- [G11-NAMES](https://fransys.bondahl.no/0.27.0/rules/g11-names/index.md): The drawing rule G11-NAMES and its detail rules.
+- [G12-UNIT-SCOPE](https://fransys.bondahl.no/0.27.0/rules/g12-unit-scope/index.md): The drawing rule G12-UNIT-SCOPE and its detail rules.
+- [G13-LISTS-AND-VIEWS](https://fransys.bondahl.no/0.27.0/rules/g13-lists-and-views/index.md): The drawing rule G13-LISTS-AND-VIEWS and its detail rules.
+- [NODE-NAMES-ONE-NET](https://fransys.bondahl.no/0.27.0/rules/node-names-one-net/index.md): The drawing rule NODE-NAMES-ONE-NET and its detail rules.
+- [WIRE-LIST-ROWS](https://fransys.bondahl.no/0.27.0/rules/wire-list-rows/index.md): The drawing rule WIRE-LIST-ROWS and its detail rules.
+- [PIN-PITCH-OWN](https://fransys.bondahl.no/0.27.0/rules/pin-pitch-own/index.md): The drawing rule PIN-PITCH-OWN and its detail rules.
+- [Terms](https://fransys.bondahl.no/0.27.0/rules/terms/index.md): Each term below is defined in our own words.
+
+## Examples
+
+- [Examples](https://fransys.bondahl.no/0.27.0/examples/index.md): Whole designs from the examples repository.
+
+## Optional
+
+- [Upgrade to 0.27](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.27/index.md): This page lists what 0.27.0 changes.
+- [Upgrade to 0.26](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.26/index.md): This page lists every public name and call that 0.26.0 renames or removes, with the old spelling beside the new one.
+- [Upgrade to 0.25](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.25/index.md): This page lists what 0.25.0 changed that needs a change on your side.
+- [Upgrade to 0.24](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.24/index.md): This page lists what 0.24.0 changed that needs a change on your side.
+- [Upgrade to 0.23](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.23/index.md): This page lists what a 0.23 release changed that needs a change on your side, what stays refused for now, and the known issues you can meet.
+- [What is new in 0.23](https://fransys.bondahl.no/0.27.0/guide/new-in-0.23/index.md): This page lists what each 0.23 release added, newest first.
+- [Upgrade to 0.22](https://fransys.bondahl.no/0.27.0/guide/moving-to-0.22/index.md): This page lists each call that 0.22 adds, changes or removes, with the old spelling and the new one.
+- [Roadmap](https://fransys.bondahl.no/0.27.0/roadmap/index.md): Fransys is in beta.

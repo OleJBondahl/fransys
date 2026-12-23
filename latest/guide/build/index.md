@@ -100,6 +100,7 @@ its empty lists are reported:
 ```python title="design.py"
 from pathlib import Path
 
+d = fr.design("demo_parts")
 cabinet_cover = Path("cabinet.md")
 cabinet_cover.write_text("# Cabinet\n")
 c1 = d.location("C1", "Cabinet")

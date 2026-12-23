@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/g06-wires/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/rules/g06-wires/">
       
       
       
@@ -426,12 +426,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3483,6 +3485,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3699,6 +3707,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../g05-pin-line/" class="md-nav__link">
         
   
@@ -3855,6 +3890,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         ROUTING-SPACE
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mate-partner-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MATE-PARTNER-REFERENCE
       </span>
     </span>
   </a>
@@ -4078,6 +4124,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../g11-names/" class="md-nav__link">
         
   
@@ -4206,6 +4279,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4297,6 +4397,8 @@
       
         
       
+        
+      
     
     
     
@@ -4340,6 +4442,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4448,10 +4577,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4469,8 +4598,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4722,6 +4851,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mate-partner-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MATE-PARTNER-REFERENCE
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wire-marking" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4966,6 +5106,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5001,7 +5147,7 @@
 <p>The drawing rule G06-WIRES and its detail rules.</p>
 <h2 id="g06-wires_1">G06-WIRES<a class="headerlink" href="#g06-wires_1" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every wire</p>
-<p>Right-angle crossings only; no running along another wire; a dot where and only where three or more ends of one net meet (a join of three or more ink directions has its dot or pin tip, else MISSING_JUNCTION_DOT; a dot never stands where two wires only cross, DOT_ON_CROSSING; a wire never passes over a pin tip with its interior, WIRE_OVER_TERMINAL_TIP); a wire enters a keep-out only at its own port cell; every footprint, marker and anchor box is a closed obstacle; a pin's own anchored symbol never seals its pin: where the pin also ends a net its symbol takes a pose whose lead holds one free grid point, the tap, and its wire runs pin, tap, then along the tap row out of the footprint, a dot at the tap (STAND-TAP, layout-0645); a second wire into a pin is a reference pair, never a 180-degree route; a T is not a crossing: a foreign column that ends on the line stops the walk; a wire end or corner stands a cell clear of a foreign wire (Occupancy.conflicts), so a lane end crosses a foreign riser only where it then lies at least one cell past it; a marker box may touch another marker box (a stub beside a tag hanging, layout-0591), while wires, outlines and labels keep a closed edge. A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room. A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it.</p>
+<p>Right-angle crossings only; no running along another wire; a dot where and only where three or more ends of one net meet (a join of three or more ink directions has its dot or pin tip, else MISSING_JUNCTION_DOT; a dot never stands where two wires only cross, DOT_ON_CROSSING; a wire never passes over a pin tip with its interior, WIRE_OVER_TERMINAL_TIP); a wire enters a keep-out only at its own port cell; every footprint, marker and anchor box is a closed obstacle; a pin's own anchored symbol never seals its pin: where the pin also ends a net its symbol takes a pose whose lead holds one free grid point, the tap, and its wire runs pin, tap, then along the tap row out of the footprint, a dot at the tap (STAND-TAP, layout-0645); a second wire into a pin is a reference pair, never a 180-degree route; a T is not a crossing: a foreign column that ends on the line stops the walk; a wire end or corner stands a cell clear of a foreign wire (Occupancy.conflicts), so a lane end crosses a foreign riser only where it then lies at least one cell past it; a marker box may touch another marker box (a stub beside a tag hanging, layout-0591), while wires, outlines and labels keep a closed edge. A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room; where its first slot meets a wire that runs out from its stand line on its side, it asks none from a further slot. A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it.</p>
 <h2 id="conductor-ink">CONDUCTOR-INK<a class="headerlink" href="#conductor-ink" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every junction and every run of a drawing</p>
 <p>A dot or a trunk says one net; a run that ends on a pin says a conductor lands on that pin. A pin with several conductors is a fan with dots, never a chain of runs. A link's ends here join only along conductors the cut draws (layout-0634). A dot is a connection between different wires; its physical place is the electrician's choice.</p>
@@ -5020,6 +5166,9 @@
 <h2 id="routing-space">ROUTING-SPACE<a class="headerlink" href="#routing-space" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every route step, run and crossing</p>
 <p>A route step is admitted closed, so no obstacle touches it; an own end cell is left out of the touch. A run crosses a box only through its interior (both axes strict); touching an edge or resting an end on the border is allowed, and lying along a side for a positive length is running along, never a crossing. The search is uniform cost, leaves each end along its facing, and breaks ties on cost, position and heading rank, so the result never depends on insertion order. Two nets meet at a cell only across each other's straight wire, one horizontal and one vertical (grid_path.clean_crossing); the router and the coherence lint ask that one function. Old rule reserve_exits (step-7-route.md): "the cell in front of each port is kept for its net. A foreign wire may cross it, never seal it. A cell two nets claim is left out." Old rule crosses_unless_leaving (shared-support.md): "a run on the directed lane of its own port, leaving along the facing, is no crossing; one that starts behind the port is." Old rule port_exit (shared-support.md, home fransys_layout.geometry.exits:port_exit): "A port's wire leaves one wiring grid along its facing: the router's first cell, a lane's end, a power lead and the stems a supply text clears all call it."</p>
+<h2 id="mate-partner-reference">MATE-PARTNER-REFERENCE<a class="headerlink" href="#mate-partner-reference" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every pin of a mate between two units</p>
+<p>Each mated pin prints its partner pin as a reference on the mating side; no ink runs between the halves.</p>
 <h2 id="wire-marking">WIRE-MARKING<a class="headerlink" href="#wire-marking" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every drawn wire</p>
 <p>Every drawn wire carries one marking, the IEC colour code and size in mm2 ('BK 1'), along the wire near its middle; a conductor's colour and size come from its connection's wire=, else the design's wiring rows by its potential at rest (rest_rails); a project may mark only wires that differ from its default</p>
@@ -5034,7 +5183,7 @@
 <p>A junction dot centred on its own symbol's pin point is a connection, not an overlap; a dot off the pin point, or on another symbol's pin, overlaps.</p>
 <h2 id="arrow-marker-widest">ARROW-MARKER-WIDEST<a class="headerlink" href="#arrow-marker-widest" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every marker box at a pin</p>
-<p>An arrow marker reserves the widest line the pages can print, and a tag reserves each of its lines at that width; a stub or copy marker reserves the box of its own text at its pin, or the plain marker's box.</p>
+<p>An arrow marker reserves the widest line the pages can print, and a tag reserves each of its lines at that width; a stub or copy marker reserves the box of its own text at its pin, or the plain marker's box (until MEASURE-LOOP: this breaks TEXT-BOX-MEASURED).</p>
 <h2 id="marker-turned-on-pin">MARKER-TURNED-ON-PIN<a class="headerlink" href="#marker-turned-on-pin" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every marker over or under a pin</p>
 <p>A marker facing over or under its pin is the turned symbol with its text along the wire; an arrow's height is the larger of its own text's and the reserve, any other kind's its own text's.</p>
@@ -5115,7 +5264,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

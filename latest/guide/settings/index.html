@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/settings/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/guide/settings/">
       
       
       
@@ -426,12 +426,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.26/" class="md-tabs__link">
+        <a href="../moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3638,6 +3640,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3854,6 +3862,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g05-pin-line/" class="md-nav__link">
         
   
@@ -4043,6 +4078,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g11-names/" class="md-nav__link">
         
   
@@ -4171,6 +4233,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4262,6 +4351,8 @@
       
         
       
+        
+      
     
     
     
@@ -4305,6 +4396,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4413,10 +4531,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4434,8 +4552,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4999,6 +5117,7 @@
 <h2 id="the-export-files">The export files<a class="headerlink" href="#the-export-files" title="Permanent link">&para;</a></h2>
 <p><code>[export]</code> sets which files <code>fr.write</code> makes and how it names, places and encodes them. <code>reports</code> lists the whole-model reports, in order: <code>bom</code>, <code>plc</code>, <code>wires</code>, <code>designations</code>, <code>cables</code> and <code>cores</code>. The default writes those six. <code>ring_out</code> is a seventh kind that is off by default (see below). A name outside those seven raises <code>SettingsError</code>. <code>name_join</code> joins the prefix, the kind and the fragment of a file name, <code>version_sign</code> sits before the version, and <code>ref_sign</code> replaces each sign of a designation, so <code>=A1+C1-K1</code> gives <code>A1-C1-K1</code>.</p>
 <p><code>data_dir</code> is the folder of the files that end in one of <code>data_suffixes</code>. The CSV files follow <code>csv_delimiter</code>, <code>csv_encoding</code>, <code>csv_quoting</code> (<code>minimal</code>, <code>all</code>, <code>nonnumeric</code> or <code>none</code>) and <code>csv_newline</code>. Only a <code>.csv</code> file takes <code>csv_encoding</code>; the others stay UTF-8. <code>hide_pe</code> (default <code>false</code>, one choice for the whole build) leaves every PE-net conductor, and every unflagged PE terminal it reaches, off every drawing sheet. It also leaves off the PE symbols on device pins, with their markings. The terminal list and the other lists keep them.</p>
+<p><code>device_caption</code> (default <code>false</code>, one choice for the whole build) prints more under a device's designation, on every symbol of the device and on every page. First the <code>description=</code> you wrote; the part's catalogue description never prints. Then the part's <code>value</code>, or, when it has none, a rating. A protection prints its current, a fitted fuse link's when there is one. A coil or load prints its voltage, with AC or DC when the part states it. A line with nothing to say is left out, and a figure the part does not state is not guessed. A rating prints only when every stated figure says the same: the ranges, the fitted links, and on a box every function. To print a text where they differ, set the part's <code>value</code>. A description is not wrapped, so keep it a short name such as <code>Pump 1</code>.</p>
 <div class="highlight"><span class="filename">fransys.toml</span><pre><span></span><code><span class="k">[export]</span>
 <span class="n">reports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"bom"</span><span class="p">,</span><span class="w"> </span><span class="s2">"wires"</span><span class="p">]</span>
 <span class="n">csv_delimiter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">";"</span>
@@ -5130,7 +5249,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

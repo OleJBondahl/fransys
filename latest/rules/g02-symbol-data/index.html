@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/g02-symbol-data/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/rules/g02-symbol-data/">
       
       
       
@@ -426,12 +426,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3483,6 +3485,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3809,6 +3817,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#leg-reaches-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        LEG-REACHES-REFERENCE
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#protection-first-symbol" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3892,6 +3911,33 @@
     
   
   G04-FLOW-DOWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
 
     
   </span>
@@ -4100,6 +4146,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../g11-names/" class="md-nav__link">
         
   
@@ -4228,6 +4301,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4319,6 +4419,8 @@
       
         
       
+        
+      
     
     
     
@@ -4362,6 +4464,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4470,10 +4599,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4491,8 +4620,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4799,6 +4928,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#leg-reaches-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        LEG-REACHES-REFERENCE
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#protection-first-symbol" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5010,6 +5150,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5045,7 +5191,7 @@
 <p>The drawing rule G02-SYMBOL-DATA and its detail rules.</p>
 <h2 id="g02-symbol-data_1">G02-SYMBOL-DATA<a class="headerlink" href="#g02-symbol-data_1" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every drawn thing</p>
-<p>Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's <code>symbol=</code>, else the es table's key, else a box.</p>
+<p>Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's <code>symbol=</code>, else the es table's key, else a box. A multi-pole switching or protective symbol is its single-pole symbol repeated; symbols compose from symbols.</p>
 <h2 id="symdef-data">SYMDEF-DATA<a class="headerlink" href="#symdef-data" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every drawn thing</p>
 <p>Every drawn thing is symdef data with its size, keep-out, ports and slots; layout positions and turns, render calls symdef. For every DrawnSymbol on the example pages, the symbol render draws equals the one layout measured (same ports at the same positions).</p>
@@ -5072,13 +5218,16 @@
 <p>A switch operated by push, turn or position draws the push-button, selector or position-switch symbol, the make form when the function's link state is operated and the break form when it is at rest. One operated by a mushroom head draws the emergency-stop symbol at rest and the plain make contact when operated.</p>
 <h2 id="connector-gender-symbols">CONNECTOR-GENDER-SYMBOLS<a class="headerlink" href="#connector-gender-symbols" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every connector function</p>
-<p>A connector contact draws contact-female, contact-male or plain contact by the gender its part states; a connector with no gender draws the plain contact.</p>
+<p>A connector contact draws contact-female, contact-male or plain contact by the gender its part states; a connector with no gender draws the plain contact. It applies to the single-pin view; a connector is drawn as a box until that view exists.</p>
 <h2 id="generic-switch-symbols">GENERIC-SWITCH-SYMBOLS<a class="headerlink" href="#generic-switch-symbols" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every switch and generic function with no operator, and every protection function</p>
 <p>A switch or generic function with no operator draws break-contact when its link state is at rest and make-contact when it is operated; a generic function with neither state draws a box. A protection function whose type names no symbol draws circuit-breaker.</p>
 <h2 id="motor-by-port-names">MOTOR-BY-PORT-NAMES<a class="headerlink" href="#motor-by-port-names" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every actuator function</p>
 <p>An actuator draws the three-phase motor symbol when every port name is a motor terminal (U, V, W, U1, V1, W1, PE); one other port name makes it a box.</p>
+<h2 id="leg-reaches-reference">LEG-REACHES-REFERENCE<a class="headerlink" href="#leg-reaches-reference" title="Permanent link">&para;</a></h2>
+<p><strong>Applies to:</strong> every pin of a placed symbol</p>
+<p>A placed symbol draws its leg to every pin that a wire or a reference reaches; a pin with neither has no leg.</p>
 <h2 id="protection-first-symbol">PROTECTION-FIRST-SYMBOL<a class="headerlink" href="#protection-first-symbol" title="Permanent link">&para;</a></h2>
 <p><strong>Applies to:</strong> every protection function</p>
 <p>A protection function whose type has library symbols draws the first of them, before any table row.</p>
@@ -5165,7 +5314,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

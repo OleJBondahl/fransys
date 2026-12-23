@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/supplies/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/guide/supplies/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.26/" class="md-tabs__link">
+        <a href="../moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3572,6 +3574,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3785,6 +3793,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g05-pin-line/" class="md-nav__link">
         
   
@@ -3974,6 +4009,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g11-names/" class="md-nav__link">
         
   
@@ -4102,6 +4164,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4193,6 +4282,8 @@
       
         
       
+        
+      
     
     
     
@@ -4236,6 +4327,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4344,10 +4462,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4365,8 +4483,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4739,6 +4857,10 @@ on a plus and minus 15 V supply.</p>
 <p>Without <code>mid</code>, <code>minus</code> is 0 V and <code>plus</code> carries the voltage. With <code>mid</code>, <code>mid</code> is 0 V, <code>plus</code> is
 plus the voltage and <code>minus</code> is minus the voltage. <code>names=(plus, minus, mid)</code> renames the potentials; <code>ac_supply</code> takes one name per phase pin, then one for <code>n</code>.</p>
 <p>Two 0 V rails are two supplies.</p>
+<p>State <code>rail=fr.L_MINUS</code> where the minus is a negative conductor, not a zero-volt reference, as on a
+battery string. Its pins then draw the supply symbol, not the ground symbol, with the rail's name.
+The name is <code>L-</code> unless <code>names=</code> gives one. A ground symbol is nameless only where the design has one 0 V potential;
+with two or more each prints its name.</p>
 <p>A nested unit's declaration of a supply name its container also declares is not a source.</p>
 <p><code>d.ac_supply(name, voltage, *phases, n=None, names=None)</code> declares an AC supply on one or three phase pins in
 phase order. Its rails are <code>ac.L1</code>, plus <code>ac.L2</code> and <code>ac.L3</code> for three phases. On three phases <code>voltage</code> is each phase's RMS to the star point: 230 for a 400 V supply. A pin's side and order
@@ -4844,7 +4966,7 @@ d.ac_supply("230V", 230, q0.element[1])
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

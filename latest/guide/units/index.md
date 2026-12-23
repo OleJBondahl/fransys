@@ -194,8 +194,10 @@ assert len(fr.derive.units(fr.build(d).model)) == 2
 ## Reaching a unit from outside
 
 A container reaches a unit's connector with a cable core onto its pin, `d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])`.
-A mate to a unit's connector is refused for now (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
+`fr.mate(plug, io.X1)` plugs a connector into a unit's connector: each mated pin prints its partner pin as a reference,
+and the connector list has a Mate column. A mate inside one unit is refused (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
 unit gives the warning `CONNECTOR_WIRED_WITHOUT_MATE`; a cable core onto it and a screw terminal give none.
+A connector draws as a box, as a PLC channel does. Its tag prints the designation, the interface name when it differs from the designation, the part's MPN, its description and its value, each left out when empty.
 
 A unit built alone, with nothing outside it, leaves its interface unconnected, and
 `BOUNDARY_UNCONNECTED` stays silent: an open interface is what the next integrator connects.

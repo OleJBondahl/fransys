@@ -18,7 +18,7 @@ The default table holds a colour for every row, PE and OTHER included (DC_SUPPLY
 
 **Applies to:** every list page and table
 
-Builder-facing rows; one table per device; share flow; a table never splits; a PLC channel's pins stay on one page and in one column (the split moves to the channel boundary); no empty page; the columns and their PDF and CSV headings are the [[lists.<name>.columns]] settings. A document's lists cover exactly what its drawings draw.
+Builder-facing rows; one table per device; share flow; a list or text table of fewer than four rows never splits, and a longer one splits where its column or page ends, between rows, at least two rows on each side, repeating its header row and, when it has a title, that title marked as continued; the revision, contents and page index tables repeat their header row where they split; a PLC channel's pins stay on one page and in one column (the split moves to the channel boundary); no empty page; the columns and their PDF and CSV headings are the [[lists.<name>.columns]] settings. A document's lists cover exactly what its drawings draw.
 
 ## CORE-LIST
 
@@ -102,7 +102,7 @@ An authored page break starts a page at the group's first block; the cut places 
 
 **Applies to:** every group named by fr.layout.keep_together
 
-An authored keep-together hint keeps the group's blocks on one page when one page holds them; a group no page holds whole gives KEEP_TOGETHER_SPLIT naming the fix.
+An authored keep-together hint keeps the group's blocks on one page when one page holds them; a group no page holds whole gives KEEP_TOGETHER_SPLIT naming the fix; groups whose blocks interleave merge while one page holds them all, else the later one is split.
 
 ## SETTINGS
 

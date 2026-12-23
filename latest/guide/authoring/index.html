@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/authoring/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/guide/authoring/">
       
       
       
@@ -424,12 +424,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.26/" class="md-tabs__link">
+        <a href="../moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3655,6 +3657,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3868,6 +3876,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g05-pin-line/" class="md-nav__link">
         
   
@@ -4057,6 +4092,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g11-names/" class="md-nav__link">
         
   
@@ -4185,6 +4247,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4276,6 +4365,8 @@
       
         
       
+        
+      
     
     
     
@@ -4319,6 +4410,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4427,10 +4545,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4448,8 +4566,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4934,7 +5052,7 @@ tag raises. A name is a plain label (<code>"Main hall"</code>) or a code (<code>
 </tbody>
 </table>
 <p>A place sorts the lists by place and sets the <code>+</code> part of the printed designation. It does not move a cell on a drawing: <code>fr.series</code> does.</p>
-<p><code>d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)</code> adds one device.
+<p><code>d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=, description=)</code> adds one device. <code>description=</code> prints under the designation in the head of a box the device is drawn as, wrapped to the box. Make it a short descriptive name such as <code>Contactors</code> or <code>Current Sensor</code>. The part's catalogue description never prints there.
 <code>unused=</code> works on a boundary device and on an internal one.
 On an internal device, <code>unused=True</code> declares its unwired functions as spares. A spare is left off the page and counted in <code>SPARE_FUNCTIONS</code> (INFO). Without it, a function on no net gives <code>FUNCTION_NOT_WIRED</code> (WARNING). <code>d.unused(...)</code> is another call: it declares open boundary points of a nested unit.
 A contact block with <code>parent=</code> an operator head prints the head's tag, as <code>-S1:11</code> (guide <code>part-file-fields.md</code>).
@@ -4996,8 +5114,10 @@ is <code>P_1_L1</code>. <code>getattr(dev, "24V+")</code> reaches the raw name.<
 <h2 id="strips-bridges-and-supplies">Strips, bridges and supplies<a class="headerlink" href="#strips-bridges-and-supplies" title="Permanent link">&para;</a></h2>
 <p>Terminal strips, runs, bridges and power rails are on <a href="../strips/">strips.md</a>. <code>d.dc_supply</code> and <code>d.ac_supply</code> are on <a href="../supplies/">supplies.md</a>.</p>
 <h2 id="plug-a-connector">Plug a connector<a class="headerlink" href="#plug-a-connector" title="Permanent link">&para;</a></h2>
-<p><code>fr.mate(a, b)</code> plugs connector <code>a</code> into connector <code>b</code>, each a device with one function. It is refused for now
-(<code>MATES_DISABLED</code>, an ERROR), and so is a harness line: draw the link as a cable or wires.</p>
+<p><code>fr.mate(a, b)</code> plugs connector <code>a</code> into connector <code>b</code>, each a device with one function, in two different units.
+Each mated pin prints its partner pin as a reference. The connector list has a Mate column.</p>
+<p>Three mates are refused (<code>MATES_DISABLED</code>): inside one unit, on a connector with two mates, on a rail pin. A wired
+pin with no partner pin is an ERROR (<code>MATE_PIN_MISSING</code>).</p>
 <h2 id="add-a-harness">Add a harness<a class="headerlink" href="#add-a-harness" title="Permanent link">&para;</a></h2>
 <p>A harness (<code>d.harness</code>) is refused for now with <code>MATES_DISABLED</code>, an ERROR, as a cable screen is with <code>SCREEN_DISABLED</code>: its drawing has no correctness guarantee yet. Use a cable.</p>
 <h2 id="plc-channels">PLC channels<a class="headerlink" href="#plc-channels" title="Permanent link">&para;</a></h2>
@@ -5091,7 +5211,7 @@ adds a history line. Both are optional.</p>
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

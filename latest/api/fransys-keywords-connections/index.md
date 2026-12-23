@@ -21,9 +21,9 @@ the same design adds its pins to that design's one `PE` net.
 def mate(a: Device | Fn, b: Device | Fn) -> None
 ```
 
-Core: Plug connector `a` into connector `b`. Refused for now (`MATES_DISABLED`, an ERROR).
+Core: Plug connector `a` into connector `b`, in two different units; each mated pin prints its partner.
 
-Does not take pins, strings or terminals; a device needs exactly one function. Draw the link as a cable or wires.
+Does not take pins, strings or terminals; a device needs exactly one function. A mate inside one unit is refused (`MATES_DISABLED`).
 
 ### pair
 

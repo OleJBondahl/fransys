@@ -19,7 +19,7 @@ The `fr.*` functions are in `keywords-output.md`, the handle methods and layout 
 | [`interface`](../units/index.md#the-interface) | `False` | Marks functions as the unit's boundary: `True` all, a tuple those. | `d.device("X1", P.CONN, interface=True)` |
 | [`unused`](../units/index.md#the-interface) | `False` | Marks functions as unused, so no unused-pin finding is raised: `True` all, a tuple those. | `d.device("X1", P.CONN, unused=("x2",))` |
 | `mounted_on` | `None` | Mounts the device on a carrier, as a contactor on a protective switch; the carrier's load pins join this device's line pins pole by pole. | `d.device("K1", P.CTR, mounted_on=q1)` |
-| `description` | `''` | Designation-list text in place of the part's description. | `d.device("Q1", P.Q, description="Pump breaker")` |
+| `description` | `''` | Designation-list text in place of the part's description. It also prints in a box head, under the designation, wrapped to the box: keep it a short descriptive name such as `Contactors` or `Current Sensor`. The part's catalogue description never prints in a box head. With `[export] device_caption` it prints under every symbol's designation. | `d.device("Q1", P.Q, description="Pump breaker")` |
 | `position` | `None` | The physical order within the parent, such as a PLC module's slot. | `d.device("A2", P.DI8, parent=rack, position=2)` |
 | `installed` | `True` | `False` keeps the device in drawings but drops it from the BOM. | `d.device("Q9", P.Q, installed=False)` |
 | [`external`](../authoring/index.md#name-a-place-and-a-group-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)". | `d.device("M1", P.MOTOR, external=True)` |
@@ -92,6 +92,7 @@ listed twice are refused; see `units.md`, which holds the worked example.
 | [`mid`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | A middle conductor at 0 V; plus and minus are then plus and minus the voltage. | `mid=x1[3]` |
 | [`voltage`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | The voltage, required when no `source` or its part states none. | `voltage=24` |
 | [`names`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | Renames the potentials, in the order plus, minus, mid. | `names=("P24", "M24")` |
+| [`rail`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | `fr.L_MINUS`: the minus is L-; it draws the supply bar with its name (`L-` unless `names=`). | `rail=fr.L_MINUS` |
 
 ## `d.group`
 

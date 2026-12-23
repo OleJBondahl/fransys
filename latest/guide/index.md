@@ -78,7 +78,7 @@ from `fransys.colours`.
 | name a place inside a place | `d.location("BATT", text, within="HOLD")` | authoring.md, A place inside a place |
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.terminals` | detail.md, W1.core |
-| plug a connector | `fr.mate(a, b)` is refused for now (`MATES_DISABLED`): draw a cable or wires | authoring.md, plug a connector |
+| plug a connector | `fr.mate(plug, connector)`, across two units | authoring.md, plug a connector |
 | add a harness | refused for now (`MATES_DISABLED`): use a cable | authoring.md |
 | group PLC modules in a rack | `d.rack` | plc-channels.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | plc-channels.md, request a PLC channel |
@@ -159,6 +159,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.27.md`: what 0.27.0 changes: `fr.mate` builds again between two units.
 - `moving-to-0.26.md`: the names and pin spellings 0.26.0 renames or removes.
 - `moving-to-0.25.md`: the names that left `fr.derive` in 0.25.0.
 - `moving-to-0.24.md`: the connection verbs that moved from `d.` to `fr.`.

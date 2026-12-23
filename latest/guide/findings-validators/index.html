@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/guide/findings-validators/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/guide/findings-validators/">
       
       
       
@@ -426,12 +426,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../moving-to-0.26/" class="md-tabs__link">
+        <a href="../moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3552,6 +3554,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3768,6 +3776,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g05-pin-line/" class="md-nav__link">
         
   
@@ -3957,6 +3992,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../rules/connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../rules/g11-names/" class="md-nav__link">
         
   
@@ -4085,6 +4147,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rules/pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4176,6 +4265,8 @@
       
         
       
+        
+      
     
     
     
@@ -4219,6 +4310,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4327,10 +4445,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4348,8 +4466,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4908,8 +5026,24 @@
 <td>ERROR</td>
 <td>validators</td>
 <td>consumer</td>
-<td>A mate or a harness line is refused for now.</td>
-<td>Use a cable. Write: d.cable("W1", P.CBL)</td>
+<td>A mate inside one unit, on a function that holds two mates or on a rail pin, or a harness line, is refused for now.</td>
+<td>Mate across two units, or use a cable. Write: d.cable("W1", P.CBL)</td>
+</tr>
+<tr>
+<td><a id="mate_not_connector"></a>MATE_NOT_CONNECTOR</td>
+<td>ERROR</td>
+<td>validators</td>
+<td>consumer</td>
+<td>A mate end is not a connector or terminal (a relay coil, say).</td>
+<td>Mate only connector or terminal functions. Write: fr.mate(plug, connector)</td>
+</tr>
+<tr>
+<td><a id="mate_pin_missing"></a>MATE_PIN_MISSING</td>
+<td>ERROR</td>
+<td>validators</td>
+<td>consumer</td>
+<td>A wired pin of a mate has no pin of its name on the partner connector.</td>
+<td>Mate a connector that has the pin, or remove the wire. Write: fr.mate(plug, connector)</td>
 </tr>
 <tr>
 <td><a id="node_across_unit_boundary_joined"></a>NODE_ACROSS_UNIT_BOUNDARY_JOINED</td>
@@ -5198,7 +5332,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

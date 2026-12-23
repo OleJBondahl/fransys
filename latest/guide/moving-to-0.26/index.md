@@ -100,8 +100,8 @@ In `fransys_layout.core`, the fields `Sym.unit` and `PagePlan.unit` are now the 
 
 ## New in 0.26.1
 
-- Fixed: the connector list no longer says `no pin wired` for a board header whose pins are wired through role ports (`connector = "J1.1"` or `joins`). Each such header pin now lists its far ends and net.
-- Known fault: a reference on a net that is split between pages can stand at the wrong pin of the net, without a finding: on nets of three or more pins, and on parallel loads. Check these references by hand.
+- Fixed: the connector list no longer says `no pin wired` for a board header wired through role ports. This covers `connector = "J1.1"` and `joins`. Each such header pin now lists its far ends and net.
+- Known fault: a reference on a net that is split between pages can stand at the wrong pin of the net, without a finding. This can happen on nets of three or more pins, and on parallel loads. Check these references by hand.
 - Known fault: a terminal wired between two box pins is drawn as a branch beside the wire, not on it. The terminal table is right; wire from it.
 - Known fault: on a large board whose supply feeds legs on several rows and pages, a wire can be left out at a page or row break. The build reports it as CONNECTION_NOT_DRAWN.
 

@@ -181,6 +181,8 @@ csv = "csv_supplier_part_number"
 
 `data_dir` is the folder of the files that end in one of `data_suffixes`. The CSV files follow `csv_delimiter`, `csv_encoding`, `csv_quoting` (`minimal`, `all`, `nonnumeric` or `none`) and `csv_newline`. Only a `.csv` file takes `csv_encoding`; the others stay UTF-8. `hide_pe` (default `false`, one choice for the whole build) leaves every PE-net conductor, and every unflagged PE terminal it reaches, off every drawing sheet. It also leaves off the PE symbols on device pins, with their markings. The terminal list and the other lists keep them.
 
+`device_caption` (default `false`, one choice for the whole build) prints more under a device's designation, on every symbol of the device and on every page. First the `description=` you wrote; the part's catalogue description never prints. Then the part's `value`, or, when it has none, a rating. A protection prints its current, a fitted fuse link's when there is one. A coil or load prints its voltage, with AC or DC when the part states it. A line with nothing to say is left out, and a figure the part does not state is not guessed. A rating prints only when every stated figure says the same: the ranges, the fitted links, and on a box every function. To print a text where they differ, set the part's `value`. A description is not wrapped, so keep it a short name such as `Pump 1`.
+
 ```toml title="fransys.toml"
 [export]
 reports = ["bom", "wires"]

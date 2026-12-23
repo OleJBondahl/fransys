@@ -6,7 +6,7 @@ The drawing rule G02-SYMBOL-DATA and its detail rules.
 
 **Applies to:** every drawn thing
 
-Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's `symbol=`, else the es table's key, else a box.
+Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's `symbol=`, else the es table's key, else a box. A multi-pole switching or protective symbol is its single-pole symbol repeated; symbols compose from symbols.
 
 ## SYMDEF-DATA
 
@@ -60,7 +60,7 @@ A switch operated by push, turn or position draws the push-button, selector or p
 
 **Applies to:** every connector function
 
-A connector contact draws contact-female, contact-male or plain contact by the gender its part states; a connector with no gender draws the plain contact.
+A connector contact draws contact-female, contact-male or plain contact by the gender its part states; a connector with no gender draws the plain contact. It applies to the single-pin view; a connector is drawn as a box until that view exists.
 
 ## GENERIC-SWITCH-SYMBOLS
 
@@ -73,6 +73,12 @@ A switch or generic function with no operator draws break-contact when its link 
 **Applies to:** every actuator function
 
 An actuator draws the three-phase motor symbol when every port name is a motor terminal (U, V, W, U1, V1, W1, PE); one other port name makes it a box.
+
+## LEG-REACHES-REFERENCE
+
+**Applies to:** every pin of a placed symbol
+
+A placed symbol draws its leg to every pin that a wire or a reference reaches; a pin with neither has no leg.
 
 ## PROTECTION-FIRST-SYMBOL
 

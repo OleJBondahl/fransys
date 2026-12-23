@@ -6,7 +6,7 @@ The drawing rule G01-CONNECTED and its detail rules.
 
 **Applies to:** every finished drawing
 
-Read from the finished pages with no model, the ports of one net lie in one drawn piece and no piece holds two nets; every function and terminal is drawn where it is wired.
+Read from the finished pages with no model, the ports of one net lie in one drawn piece and no piece holds two nets; every function and terminal is drawn where it is wired. Every wire, symbol and mark stands for a thing the engineer declared; a drawing states nothing else.
 
 ## WHERE-WIRED
 

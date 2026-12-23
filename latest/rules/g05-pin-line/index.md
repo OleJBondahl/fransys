@@ -54,4 +54,4 @@ A packed row counts and pairs only the pins a column holds; a pin no column hold
 
 **Applies to:** every pair of neighbouring lanes beside one shared symbol
 
-Beside one shared symbol, the lanes and the multi-pole symbols (each as one block) on one side are pushed right until their keep-outs clear, never body to body.
+Beside one shared symbol, the lanes and the multi-pole symbols (each as one block) on one side are pushed right until their keep-outs clear, never body to body. A lane's wire counts as a body: a lane's own body stands clear of a neighbour lane's wire at any height, as no height is known where the lanes are set.

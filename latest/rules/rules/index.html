@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://fransys.bondahl.no/0.26.1/rules/rules/">
+        <link rel="canonical" href="https://fransys.bondahl.no/0.27.0/rules/rules/">
       
       
       
@@ -426,12 +426,14 @@
       
         
       
+        
+      
     
     
     
     
       <li class="md-tabs__item">
-        <a href="../../guide/moving-to-0.26/" class="md-tabs__link">
+        <a href="../../guide/moving-to-0.27/" class="md-tabs__link">
           
   
   Releases
@@ -3483,6 +3485,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3709,6 +3717,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../box-by-its-pins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  BOX-BY-ITS-PINS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../g05-pin-line/" class="md-nav__link">
         
   
@@ -3898,6 +3933,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../connector-box/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CONNECTOR-BOX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../g11-names/" class="md-nav__link">
         
   
@@ -4026,6 +4088,33 @@
 
                 
               
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pin-pitch-own/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  PIN-PITCH-OWN
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
             </ul>
           </nav>
         
@@ -4117,6 +4206,8 @@
       
         
       
+        
+      
     
     
     
@@ -4160,6 +4251,33 @@
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/moving-to-0.27/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Upgrade to 0.27
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
               
                 
                   
@@ -4268,10 +4386,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_5" >
         
           
-          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
             
   
   
@@ -4289,8 +4407,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_6_4">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -4630,6 +4748,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -4675,7 +4799,7 @@
 <tr>
 <td><a href="../g01-connected/">G01-CONNECTED</a></td>
 <td>every finished drawing</td>
-<td>Read from the finished pages with no model, the ports of one net lie in one drawn piece and no piece holds two nets; every function and terminal is drawn where it is wired.</td>
+<td>Read from the finished pages with no model, the ports of one net lie in one drawn piece and no piece holds two nets; every function and terminal is drawn where it is wired. Every wire, symbol and mark stands for a thing the engineer declared; a drawing states nothing else.</td>
 </tr>
 <tr>
 <td><a href="../placement/">PLACEMENT</a></td>
@@ -4685,7 +4809,7 @@
 <tr>
 <td><a href="../g02-symbol-data/">G02-SYMBOL-DATA</a></td>
 <td>every drawn thing</td>
-<td>Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's <code>symbol=</code>, else the es table's key, else a box.</td>
+<td>Every symbol, box, table, marker, frame, wire style, stroke width and dash pattern is symdef or electrical_symbols data with its size, keep-out, ports and slots; layout moves and turns them, render calls symdef; a function draws its part's <code>symbol=</code>, else the es table's key, else a box. A multi-pole switching or protective symbol is its single-pole symbol repeated; symbols compose from symbols.</td>
 </tr>
 <tr>
 <td><a href="../g03-circuit-tree/">G03-CIRCUIT-TREE</a></td>
@@ -4698,6 +4822,11 @@
 <td>A column runs down from its supply end; every entry port faces N; cells stack from the top; a symbol turns as one; a box's pins sit on the side its circuit is on, pin over pin; a power symbol continues its pin's direction.</td>
 </tr>
 <tr>
+<td><a href="../box-by-its-pins/">BOX-BY-ITS-PINS</a></td>
+<td>every box wired to one function with more ports</td>
+<td>A part stands next to the box pins it is wired to: under or over them at their x when it hangs on one box. A box hangs on a host of its own unit when all its wired far ends are on one function with strictly more ports (<code>derive.hangs_on</code>); equal counts never hang, and a box whose host hangs does not. It stands on its pins when both are boxes, it has no column, its pins are on one edge and its host pins on the other, the host pins rise in its marking order and the boxes of one host edge fit the page without interleaving; else it stands as a card. A host and its hung rows stand on one page, a row never mixing tiers.</td>
+</tr>
+<tr>
 <td><a href="../g05-pin-line/">G05-PIN-LINE</a></td>
 <td>every port, neighbour and placed symbol</td>
 <td>The symbol a pin is wired to stands on the port's side and line; the lead is straight and never turns back; a symbol's keep-out is its body and leads, with no text inside; the pitch is the widest keep-out plus clearance, and a conflict pushes along the lead by whole grids; on a generic box the pitch holds the pin's measured marking, and a box whose widened pins would pass the page row turns its markings and keeps the plain pitch.</td>
@@ -4705,7 +4834,7 @@
 <tr>
 <td><a href="../g06-wires/">G06-WIRES</a></td>
 <td>every wire</td>
-<td>Right-angle crossings only; no running along another wire; a dot where and only where three or more ends of one net meet (a join of three or more ink directions has its dot or pin tip, else MISSING_JUNCTION_DOT; a dot never stands where two wires only cross, DOT_ON_CROSSING; a wire never passes over a pin tip with its interior, WIRE_OVER_TERMINAL_TIP); a wire enters a keep-out only at its own port cell; every footprint, marker and anchor box is a closed obstacle; a pin's own anchored symbol never seals its pin: where the pin also ends a net its symbol takes a pose whose lead holds one free grid point, the tap, and its wire runs pin, tap, then along the tap row out of the footprint, a dot at the tap (STAND-TAP, layout-0645); a second wire into a pin is a reference pair, never a 180-degree route; a T is not a crossing: a foreign column that ends on the line stops the walk; a wire end or corner stands a cell clear of a foreign wire (Occupancy.conflicts), so a lane end crosses a foreign riser only where it then lies at least one cell past it; a marker box may touch another marker box (a stub beside a tag hanging, layout-0591), while wires, outlines and labels keep a closed edge. A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room. A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it.</td>
+<td>Right-angle crossings only; no running along another wire; a dot where and only where three or more ends of one net meet (a join of three or more ink directions has its dot or pin tip, else MISSING_JUNCTION_DOT; a dot never stands where two wires only cross, DOT_ON_CROSSING; a wire never passes over a pin tip with its interior, WIRE_OVER_TERMINAL_TIP); a wire enters a keep-out only at its own port cell; every footprint, marker and anchor box is a closed obstacle; a pin's own anchored symbol never seals its pin: where the pin also ends a net its symbol takes a pose whose lead holds one free grid point, the tap, and its wire runs pin, tap, then along the tap row out of the footprint, a dot at the tap (STAND-TAP, layout-0645); a second wire into a pin is a reference pair, never a 180-degree route; a T is not a crossing: a foreign column that ends on the line stops the walk; a wire end or corner stands a cell clear of a foreign wire (Occupancy.conflicts), so a lane end crosses a foreign riser only where it then lies at least one cell past it; a marker box may touch another marker box (a stub beside a tag hanging, layout-0591), while wires, outlines and labels keep a closed edge. A marker with no clear slot stands at its first slot while its drawn box is inside the page, and asks room sized from the first slot that only lacks room, never from a cure that needs room; where its first slot meets a wire that runs out from its stand line on its side, it asks none from a further slot. A marker's drawn box clears every label; a label no candidate holds stands at the first candidate only a marker blocks, so the next round's marker steps off it.</td>
 </tr>
 <tr>
 <td><a href="../g07-bundles/">G07-BUNDLES</a></td>
@@ -4715,7 +4844,7 @@
 <tr>
 <td><a href="../g08-power/">G08-POWER</a></td>
 <td>every pin on a power potential</td>
-<td>A power net of three or more ports joined by wires ends in rail symbols at each pin. A bridge never counts and never draws. A bridge between two flagged terminals keeps the two joined by potential. A rail terminal inside a unit and the conductors that bond it are not drawn. A device pin wired to a rail terminal, or to another power pin, draws the rail's symbol. No wire joins two such pins, and the connection table keeps the wire (an anchored symbol's direction: LEAD-STRAIGHT). Two ports are a wire, PE as 24 V and GND. A conductor between two power pins stays symbols only when some drawing set draws both ends under one printed identity (<code>derive.power_identity</code>), else it and every conductor sharing a pin with it is a wire, routed with the reference fallback. A pin whose drawn conductor lands on a flagged rail terminal stays a stand (RAIL-CLOSURE). A rail is a declared group. <code>rail=</code> names its IEC 60445 conductor. The symbol follows the mark: PE the earth symbol, M the ground symbol, every other mark (L- with them) the supply symbol. Earth is the protective conductor PE and ground is the zero-volt reference M, so the two never share a symbol. The rail prints the run's own name, nothing read from a supply or a voltage. Each flagged terminal and the pin wired to it take their own group's mark and name, so rails bonded to each other or to PE each print their own. An unflagged terminal draws as a terminal, a PE one too. Its two sides are no link, so a wire to it is a wire with no earth symbol. <code>d.earth</code> draws one symbol only on a pin that ends no conductor. A terminal only <code>d.earth</code> joins draws that one earth symbol and is never spare. Bridges are listed in the terminal table, never drawn. With <code>[export] hide_pe</code> every PE-net conductor, every unflagged PE terminal it reaches and the PE symbols on device pins, with their markings, are left off the drawing sheets and the lists keep them (a flagged PE terminal never draws) (HIDE-PE). Two unbonded nets that print one name in a cabinet are refused (RAIL_IDENTITY_SHARED). A unit boundary terminal on a power potential is the unit's interface and is drawn where its parent draws the boundary (layout-0120). Only the supply bar prints, above the T, and a ground symbol only for a declared rail or under the source qualifier (<code>derive.rail_source_unit</code>). A flagged PE rail's symbol prints its run name (PE when the run is unnamed). The bar's box is measured from the text (TEXT-BOX-MEASURED). The bar stays one size and a longer name is never refused. Every conductor sharing a pin is a wire. A conductor that ends at a flagged rail terminal is drawn by its drawn_by element at the pin and is never split away from the pin's stand. A power symbol stands only where a drawn conductor ends or <code>d.earth</code> lists the pin: a device pin or terminal side no drawn conductor reaches draws no symbol, of any kind (<code>derive.power.has_drawn_end</code>). A boundary rail wire ends at the receiving terminal with no power symbol; the reader finds the source at the wire's far end.</td>
+<td>A power net of three or more ports joined by wires ends in rail symbols at each pin. A bridge never counts and never draws. A bridge between two flagged terminals keeps the two joined by potential. A rail terminal inside a unit and the conductors that bond it are not drawn. A device pin wired to a rail terminal, or to another power pin, draws the rail's symbol. No wire joins two such pins, and the connection table keeps the wire (an anchored symbol's direction: LEAD-STRAIGHT). Two ports are a wire, PE as 24 V and GND. A conductor between two power pins stays symbols only when some drawing set draws both ends under one printed identity (<code>derive.power_identity</code>), else it and every conductor sharing a pin with it is a wire, routed with the reference fallback. A pin whose drawn conductor lands on a flagged rail terminal stays a stand (RAIL-CLOSURE). A rail is a declared group. <code>rail=</code> names its IEC 60445 conductor. The symbol follows the mark: PE the earth symbol, M the ground symbol, every other mark (L- with them) the supply symbol. A DC supply's <code>rail=fr.L_MINUS</code> states its minus is L-: the supply symbol with its name. A ground symbol is nameless only where the design has one 0 V potential; with two or more each prints its name. Earth is the protective conductor PE and ground is the zero-volt reference M, so the two never share a symbol. The rail prints the run's own name, nothing read from a supply or a voltage. Each flagged terminal and the pin wired to it take their own group's mark and name, so rails bonded to each other or to PE each print their own. An unflagged terminal draws as a terminal, a PE one too. Its two sides are no link, so a wire to it is a wire with no earth symbol. <code>d.earth</code> draws one symbol only on a pin that ends no conductor. A terminal only <code>d.earth</code> joins draws that one earth symbol and is never spare. Bridges are listed in the terminal table, never drawn. With <code>[export] hide_pe</code> every PE-net conductor, every unflagged PE terminal it reaches and the PE symbols on device pins, with their markings, are left off the drawing sheets and the lists keep them (a flagged PE terminal never draws) (HIDE-PE). Two unbonded nets that print one name in a cabinet are refused (RAIL_IDENTITY_SHARED). A unit boundary terminal on a power potential is the unit's interface and is drawn where its parent draws the boundary (layout-0120). The supply bar prints above the T; a ground symbol prints for a declared rail, under the source qualifier (<code>derive.rail_source_unit</code>) or beside a second 0 V potential (<code>derive.power.one_zero_volt</code>). A flagged PE rail's symbol prints its run name (PE when the run is unnamed). The bar's box is measured from the text (TEXT-BOX-MEASURED). The bar stays one size and a longer name is never refused. Every conductor sharing a pin is a wire. A conductor that ends at a flagged rail terminal is drawn by its drawn_by element at the pin and is never split away from the pin's stand. A power symbol stands only where a drawn conductor ends or <code>d.earth</code> lists the pin: a device pin or terminal side no drawn conductor reaches draws no symbol, of any kind (<code>derive.power.has_drawn_end</code>). A boundary rail wire ends at the receiving terminal with no power symbol; the reader finds the source at the wire's far end. A device's earth symbol carries no designation; the terminal it stands on keeps its own tag.</td>
 </tr>
 <tr>
 <td><a href="../g09-page/">G09-PAGE</a></td>
@@ -4731,6 +4860,11 @@
 <td><a href="../g10-text/">G10-TEXT</a></td>
 <td>every text a drawing prints</td>
 <td>Every drawn text is a box that symdef measures once, placed by fransys_layout.core.annex:place_labels after the fixed wires and markers and before the A* wires. It shares no interior with a body, slot ink, frame edge or title, fixed wire, marker, anchor or earlier text; a reference marker may cross its own unit's frame edge. A text with no room moves its symbol on by a recut, bounded by label_recut_limit, else the ERROR LABEL_NO_ROOM. A framed member's designation stands inside its frame, which grows. A turned designation stands at the end nearest its terminal. Drawing text is four cap heights, exact millimetres, one font. A wire against a text keeps off the text's closed box, as against a marker box (layout-0654, superseding layout-0472 for wire against text only).</td>
+</tr>
+<tr>
+<td><a href="../connector-box/">CONNECTOR-BOX</a></td>
+<td>every connector function</td>
+<td>A connector is drawn as a generic box, as a PLC channel is, with every pin on N (BOX-SIDES); its used pins show, or every pin with hiding off. A wired pin prints its number in the box. A pin claimed by a drawn role function (<code>connector =</code>) shows once, on the port that is wired, else on the claiming one. A part-file function of kind connector takes no <code>symbol</code> (CONNECTOR_SYMBOL_NOT_ALLOWED).</td>
 </tr>
 <tr>
 <td><a href="../g11-names/">G11-NAMES</a></td>
@@ -4756,6 +4890,11 @@
 <td><a href="../wire-list-rows/">WIRE-LIST-ROWS</a></td>
 <td>every wire end that lands on a junction</td>
 <td>A junction end prints the dot sign and the terminal the junction joins ('• -S1:NC'), never a junction name; a junction has no designation and no part</td>
+</tr>
+<tr>
+<td><a href="../pin-pitch-own/">PIN-PITCH-OWN</a></td>
+<td>every generic box</td>
+<td>A generic box keeps one pitch, from the longest marking among its pins printed under no connector; a pin printed under a connector (<code>-U2-X1:1</code>) takes more when its marking needs it, for itself only (cites G05-PIN-LINE).</td>
 </tr>
 </tbody>
 </table>
@@ -4836,7 +4975,7 @@
   <div class="md-footer-meta md-typeset">
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
-  <div class="md-copyright__highlight">Fransys 0.26.1 documentation. Beta until 1.0.</div>
+  <div class="md-copyright__highlight">Fransys 0.27.0 documentation. Beta until 1.0.</div>
   <a href="https://github.com/OleJBondahl/fransys">Source on GitHub</a>.
   Made with <a href="https://zensical.org/" target="_blank" rel="noopener">Zensical</a>
 </div>

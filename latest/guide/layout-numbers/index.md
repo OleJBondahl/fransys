@@ -13,7 +13,7 @@ A document's sheet is set for the whole build with `fr.settings(paper=...)` and 
 
 | keyword | house value | what it does | effect on the drawing | when to change it |
 |---|---|---|---|---|
-| `hide_unused_pins` | `False` | Hide a box-drawn pin with no conductor, and a function with none, on drawings only; the finding FUNCTION_NOT_WIRED stays (the option hides, it never silences; declare real spares with `unused=`). | Drawings are shorter; every list still shows every pin. A box in a chain draws only its wired pins (LONG-CHAIN D2). | An interface with many unused pins. |
+| `hide_unused_pins` | `False` | Hide a box-drawn pin with no conductor, and a function with none, on drawings only; the finding FUNCTION_NOT_WIRED stays (the option hides, it never silences; declare real spares with `unused=`). | Drawings are shorter; every list still shows every pin. Off, every pin of a box draws. | An interface with many unused pins. |
 
 ## Grid pitch and printed sizes
 

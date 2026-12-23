@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from .hangings import Hanging
 
-FLAGS = frozenset(k for k, v in KEEP_KIND.items() if v == KeepKind.MARKER and k != "arrow")
+FLAGS = frozenset(k for k, v in KEEP_KIND.items() if v == KeepKind.MARKER and k not in ("arrow", "mate"))
 
 
 def _raised(box: Box, step: int, level: int) -> Box:

@@ -20,7 +20,7 @@ KEEP_KIND = MappingProxyType(
         "arrow": KeepKind.MARKER,
         "copy": KeepKind.MARKER,
         "stub": KeepKind.MARKER,
-        "flag": KeepKind.MARKER,
+        "mate": KeepKind.MARKER,
         "lead": KeepKind.LEAD,
         "anchor": KeepKind.ANCHOR,
         "dot": KeepKind.DOT,

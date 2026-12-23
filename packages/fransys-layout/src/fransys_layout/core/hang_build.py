@@ -85,8 +85,7 @@ def page_hangings(
     """
     page_no, owners, stands, splits = page
     sides = pin_sides(problem)
-    mating = mating_stands(problem)
-    mates = mate_ends(problem)
+    mating, mates = mating_stands(problem), mate_ends(problem)
     by_pin: dict[tuple[str, str], list[tuple[Orientation, Side]]] = {}
     for (sym, pin, orient), side in sides.items():
         by_pin.setdefault((sym, pin), []).append((orient, side))
@@ -94,13 +93,12 @@ def page_hangings(
     for end, kind, ends, ref_end in _ends(refs, page_no):
         fit = tagged(options, tag_lines_of(options, ends), (end, ref_end.also, ref_end.far)) if kind == "tag" else options
         for orient, _ in by_pin.get((end.sym, end.pin), ()):
-            pin = (
-                mating[end] if end in mating and kind == "stub" and not wire_only(end, ref_end.far, mates) else stands.get(end, {}).get(orient) or end
-            )
+            at_mate = end in mating and kind == "stub" and not wire_only(end, ref_end.far, mates)
+            pin = mating[end] if at_mate else stands.get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
             turns = splits.get(end) if kind == "stub" and pin == end else None
             rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(options, at, end, ref_end, turns=turns)
-            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, kind))
+            out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, "mate" if at_mate else kind))
     for key, hanging in _anchor_hangings(problem, owners, by_pin):
         out.setdefault(key, []).append(hanging)
     return {key: tuple(hs) for key, hs in out.items()}

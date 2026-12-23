@@ -8,7 +8,7 @@ from fransys_layout.core.clearance import KeepKind
 from fransys_layout.core.hangings import KEEP_KIND, Hanging, hanging_keep
 from fransys_layout.core.values import Box, PinRef
 
-FINE = ("tag", "arrow", "copy", "stub", "lead", "flag", "anchor", "dot", "wire")
+FINE = ("tag", "arrow", "copy", "stub", "lead", "mate", "anchor", "dot", "wire")
 COARSE = {"lead": "lead", "anchor": "anchor", "dot": "dot", "wire": "wire"}
 
 

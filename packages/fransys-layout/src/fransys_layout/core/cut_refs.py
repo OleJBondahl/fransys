@@ -13,6 +13,7 @@ from .cut_costs import is_pair, ref_name
 from .cut_ends import (
     Lanes,
     Maps,
+    conductor_lanes,
     lane_ends,
     link_over_empty_rows,
     link_over_pinless,
@@ -56,14 +57,14 @@ def references(
     plan: Plan,
     maps: Maps,
     copyable: frozenset[str],
-    pins: Mapping[str, Lanes],
+    wiring: tuple[Mapping[str, Lanes], Collection[tuple[PinRef, PinRef]]],
 ) -> list[Ref]:
     """One arrow pair per trunk per cut it crosses, one tag pair per page-cut two-pin net.
 
     A page cut through a trunk with a free-sided hub plans no arrow: the hub is copied instead.
     Each end carries its row and the pin of the reference nearest it on its page (cut_ends).
     """
-    page_of, row_of, _ = maps
+    (page_of, row_of, _), (pins, conductors) = maps, wiring
     page_cuts, row_only = cut_sets(plan)
     out: list[Ref] = []
     for b in sorted(row_only | page_cuts):
@@ -73,7 +74,7 @@ def references(
                     continue  # rows.toml:98 one page one wire: a row cut keeps its wire, no tag
                 at = tuple((q, cut.seq[q].column) for q in (b, b + 1))
                 lanes = tuple(tuple(x for x in ln if page_of[x[0]] == page_of[b]) for ln in pins[name]) if name in copyable else pins[name]
-                if ends := lane_ends(name, lanes, at, maps):
+                if ends := lane_ends(conductor_lanes(lanes, b, maps, conductors) if kind is RefKind.TAG else lanes, at, maps):
                     out.append(Ref(name, kind, ends, 0))
     rows = {n: frozenset((page_of[i], row_of[i]) for p in lanes for i, _ in p) for n, lanes in pins.items()}
     return link_over_pinless(link_over_empty_rows(out, rows))

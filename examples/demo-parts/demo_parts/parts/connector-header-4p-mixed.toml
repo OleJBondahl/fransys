@@ -14,12 +14,11 @@ name = "Header_4P_Mixed"
 [[function]]
 name = "x1"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "A1", role = "generic", symbol_port = "in" },
-    { name = "10", role = "generic", symbol_port = "in" },
-    { name = "2", role = "generic", symbol_port = "in" },
-    { name = "1", role = "generic", symbol_port = "in" },
+    { name = "A1", role = "generic" },
+    { name = "10", role = "generic" },
+    { name = "2", role = "generic" },
+    { name = "1", role = "generic" },
 ]
 
 [function.connector]

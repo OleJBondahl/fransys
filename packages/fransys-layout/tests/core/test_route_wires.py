@@ -13,7 +13,7 @@ from fransys_layout.core.outputs import Marker, PinXY, Refused
 from fransys_layout.core.route_counts import collinear, counts
 from fransys_layout.core.route_env import Jog, RouteEnv, dealt_pairs, z_wire
 from fransys_layout.core.route_leads import lead_wires
-from fransys_layout.core.route_wires import join_wires, lane_wires, nest_jogs
+from fransys_layout.core.route_wires import _rows, join_wires, lane_wires, nest_jogs
 from fransys_layout.core.text_ends import abut
 from fransys_layout.core.values import RefKind, StandClass
 
@@ -455,3 +455,11 @@ def test_a_box_wire_whose_run_passes_a_body_is_lost_to_the_loop_with_both_pins()
     (lost,) = (r for r in drawn.lost if r.net == "c1")
     assert lost.ends is not None
     assert len(lost.ends) == 2
+
+
+def test_a_stairs_last_row_beyond_the_pins_keeps_one_step_inside_the_content_box(env: RouteEnv) -> None:
+    grid, area = env.options.wiring_grid, env.area
+    assert area is not None
+    top, low = 8 * grid, area.h - 8 * grid
+    assert _rows(env, (top, top, False, -1), 1)[-1] == grid
+    assert _rows(env, (low, low, False, 1), 1)[-1] == area.h - grid

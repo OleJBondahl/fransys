@@ -26,8 +26,8 @@ def _result(shape: str):
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("G1", "PLC inputs"):
-        module = d.device("K1", "DEMO-PLC-DI-16")
-    source = d.device("A1", "DEMO-CTRL-8")
+        module = d.device("K1", "DEMO-PLC-DI-16", description="Input card")
+    source = d.device("A1", "DEMO-CTRL-8", description="Controller")
     if shape == "interleaved":
         for group, channels in INTERLEAVED.items():
             with d.group(group, f"Group {group}"):

@@ -10,14 +10,14 @@ from options_fixtures import core_options
 
 from fransys_layout.core import Box, PinRef
 from fransys_layout.core.clearance import Keep, KeepKind
-from fransys_layout.core.flow_values import Attach, Fan
+from fransys_layout.core.flow_values import Attach, CrossLink, Fan
 from fransys_layout.core.occupancy import Occupancy, cells_between
 from fransys_layout.core.outputs import Gap, Refused, Trunk, Wire
 from fransys_layout.core.route import _grid, route_page, route_pages
 from fransys_layout.core.route_astar import Leg, astar
 from fransys_layout.core.route_counts import collinear, demand
 from fransys_layout.core.route_env import route_envs
-from fransys_layout.core.route_tree import _meet, _meets, end_anchors, rise_wire, tree
+from fransys_layout.core.route_tree import _meet, _meets, end_anchors, on_segment, rise_wire, tree
 from fransys_layout.core.route_trunk import trunk_wires
 
 from .pipeline_fixtures import cut_of, placed_from
@@ -143,13 +143,24 @@ def test_wanted_demand_is_what_the_links_want_alone_not_what_the_second_route_le
 
 def test_a_rise_that_finds_no_path_is_lost_and_draws_no_wire() -> None:
     env, trunk = _rise_env()
-    env = replace(env, obstacles=(Keep("", Box(24, 56, 32, 32), KeepKind.MARKER, "M"),))
+    env = replace(env, obstacles=(Keep("", Box(24, 56, 64, 32), KeepKind.MARKER, "M"),))
     drawn = trunk_wires(env, trunk)
     assert rise_wire(env, _grid(env, drawn.wires), drawn.rises[0]) is None
     page, nets, findings = route_page(env)
     assert findings == ()
     assert nets == (Refused("n", (PinRef("p", "p"),)),)
     assert not any(w.net == "n" and w.kind == drawn.rises[0].drawn_as for w in page.wires)
+
+
+@pytest.mark.parametrize(("width", "tee_x", "ends_at_y"), [(32, None, 72), (64, None, None), (64, 67, None)])
+def test_a_sealed_rise_ends_only_on_the_wire_of_its_net_joined_to_its_trunk(width: int, tee_x: int | None, ends_at_y: int | None) -> None:
+    """R6522: a stray piece never ends the rise, nor does a joined run off the grid, where no cell stands on it; then the rise is lost."""
+    env, trunk = _rise_env()
+    env = replace(env, obstacles=(Keep("", Box(24, 56, width, 32), KeepKind.MARKER, "M"),))
+    drawn = trunk_wires(env, trunk)
+    more = [Wire("n", 1, ((64, 24), (96, 24)), "routed")] if tee_x is None else [Wire("n", 1, ((tee_x, 24), (tee_x, 72)), "routed")]
+    wire = rise_wire(env, _grid(env, (*drawn.wires, *more)), drawn.rises[0])
+    assert (wire.points[-1][1] if wire else None) == ends_at_y
 
 
 def test_a_row_wrapped_fan_with_a_trunk_is_not_also_a_routed_link() -> None:
@@ -331,3 +342,27 @@ def test_a_segment_ending_at_the_run_start_is_no_meet() -> None:
     """R6197: the drop ((480,104),(480,96)) ends at the run's start (480,96) and crosses no further."""
     assert _meets((480, 96), ((480, 104), (480, 96)), 0, -1, 56) == []
     assert _meets((480, 96), ((424, 90), (424, 100)), 0, -1, 56) == [56]
+
+
+def test_a_trunk_end_is_not_cut_at_another_taps_riser() -> None:
+    """R6715: the riser of an inner tap lies on the run to the far end; the far tap stays on the tree."""
+    env = link_env({}, {})
+    anchors = [((x, 104),) for x in (184, 1024, 752, 480)]
+    feet = {184: 112, 1024: 112, 752: 88, 480: 112}
+    drops = tuple(Wire("n", 1, ((x, foot), (x, 104)), "drop") for x, foot in feet.items())
+    wires = tree(env, Occupancy(160, 30, STEP), CrossLink("n", ()), anchors, drops)
+    assert wires is not None
+    assert all(any(on_segment(a[0], *seg) for w in wires for seg in pairwise(w.points)) for a in anchors), [w.points for w in wires]
+
+
+def test_a_further_end_is_not_dropped_at_its_own_unjoined_drop() -> None:
+    """R6715: the trunk detours round a box; the tap between its ends still gets its wire up to it."""
+    env = link_env({}, {})
+    grid = Occupancy(64, 30, STEP)
+    grid.mark_box(Box(232, 104, 32, 32))
+    anchors = [((x, 120),) for x in (64, 384, 168)]
+    drops = tuple(Wire("n", 1, ((x, foot), (x, 120)), "drop") for x, foot in ((64, 64), (384, 64), (168, 128)))
+    wires = tree(env, grid, CrossLink("n", ()), anchors, drops)
+    assert wires is not None
+    assert [w.points for w in wires[1:]] == [((168, 120), (168, 136))], [w.points for w in wires]
+    assert any(on_segment((168, 136), *seg) for seg in pairwise(wires[0].points))

@@ -126,7 +126,7 @@ poles = 4
 gender = "female"
 ```
 
-`style` and `poles` are required. `gender` (`male`, `female` or `genderless`) is optional; absent means the part does not state it. `marking` and `mates` are optional. `poles` is the elecdef `Connector` field of that name; `pincount` is no longer a key (decision model-0446).
+`style` and `poles` are required. `gender` (`male`, `female` or `genderless`) is optional; absent means the part does not state it. `marking` and `mates` are optional. `poles` is the elecdef `Connector` field of that name; `pincount` is no longer a key (decision model-0446). A connector function takes no `symbol`: it draws as a box. A `symbol` on one is refused (`CONNECTOR_SYMBOL_NOT_ALLOWED`).
 
 ## Loading a library without a design
 

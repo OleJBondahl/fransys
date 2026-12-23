@@ -7,15 +7,14 @@ size `#n`'s digits; derive numbers them. Both ask this, on plain values.
 from fransys_model.layout import MarkerSide, StarKind
 
 
-def heads_group(star: str, side: str, *, named: bool = False) -> bool:
+def heads_group(star: str, side: str) -> bool:
     """Whether a marker with this `star` and `side` heads a reference group.
 
     `star` is a `StarKind` value, or `""` for a plain marker; `side` a `MarkerSide` value. A star
-    reference heads its group; so does the owner end of a cut or of a split pair. A merged off
-    stub heads one only when branches name it (`named`); a pure stub never does.
+    reference heads its group; so does the owner end of a cut or of a split pair. An off stub never does.
     """
     if star == StarKind.REF.value:
         return True
     if star == StarKind.OFF.value:
-        return named
+        return False
     return side == MarkerSide.OWNER.value

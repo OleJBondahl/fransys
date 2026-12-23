@@ -7,7 +7,6 @@ ports into one piece, a reference pair or stub names the far port, its line is s
 from typing import TYPE_CHECKING
 
 from fransys_model.derive import far_pins, rail_drawn_by
-from fransys_model.layout import StarKind
 
 from .drawn_ends import ink_without_conductor
 from .drawn_finding import drawn_finding
@@ -42,13 +41,8 @@ def _roots(net: Netlist, port: str) -> set[_Node]:
 
 
 def _stubbed(net: Netlist) -> set[tuple[str, str]]:
-    """The `(near, far)` conductor ends an off stub names, for each stub read back where its text is drawn (R4873)."""
-    return {
-        (pair.port.value, pair.far.value)
-        for key, record in net.records.items()
-        if record.star is StarKind.OFF and key in net.markers
-        for pair in record.pairs
-    }
+    """The `(near, far)` conductor ends an off stub or a tag's far lines name, for each marker read back where its text is drawn (R4873)."""
+    return {(pair.port.value, pair.far.value) for key, record in net.records.items() if net.markers.get(key) is not None for pair in record.pairs}
 
 
 def _carried(net: Netlist, end: tuple[str, str], stubbed: Collection[tuple[str, str]] = ()) -> bool:

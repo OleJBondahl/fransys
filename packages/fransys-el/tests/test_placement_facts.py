@@ -16,7 +16,6 @@ from fransys_layout.core import Facts, Sym, Unit
 from fransys_model.derive import (
     far_pins,
     item_designation,
-    port_function,
     unit_boundary_pins,
 )
 from fransys_model.kernel import render_id
@@ -100,8 +99,8 @@ def test_functions_without_a_symbol_are_skipped_and_named() -> None:
     ]
 
 
-def test_a_boxed_connector_is_drawn_by_its_pins_and_an_unwired_one_is_unwired() -> None:
-    """el-0053: a header's drawn pins join its parent's set; one with no pin drawn is unwired."""
+def test_a_connector_under_a_parent_joins_its_parents_box_and_is_not_skipped() -> None:
+    """CBR-1: a connector is a box member (every pin drawn unless the project hides unused pins), wired or not; none is skipped."""
     d = fr.design("demo_parts")
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     j1 = d.device("X1", "DEMO-CONN-4P", parent=k1)
@@ -111,13 +110,9 @@ def test_a_boxed_connector_is_drawn_by_its_pins_and_an_unwired_one_is_unwired() 
     model = built_once(d).model
     env = make_env(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     facts, skipped = facts_of(env, syms_of(env))
-    by_item = {item_designation(model, r.item): f for f, r in functions(model).items()}
-    pins = {env.owner[p] for p in env.pins if port_function(model, p) == by_item["X1"]}
-    assert len(pins) == 2  # pins 1 and 3 are drawn
-    box = [s for s in facts.keep_whole if sid(model, "K1.coil") in s]
-    assert len(box) == 1
-    assert pins <= box[0]
-    assert [(s.id, s.reason) for s in skipped if s.what == "function"] == [(render_id(by_item["X2"]), "function_unwired")]
+    (box,) = [s for s in facts.keep_whole if sid(model, "K1.coil") in s]
+    assert {sid(model, "X1.x1"), sid(model, "X2.x1")} <= box
+    assert [s for s in skipped if s.what == "function"] == []
 
 
 def test_far_ends_pair_each_drawn_pin_with_the_pin_its_conductor_lands_on(

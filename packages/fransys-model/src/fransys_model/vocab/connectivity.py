@@ -79,7 +79,7 @@ class Mate:
     Example: a harness housing's connector `Function` mates with a board-edge
     connector `Function` (design/examples.md 11); net closure runs through the mate
     into the board net. `a`/`b` are stored in id order; direction is not a fact. Read by
-    `derive.closure`.
+    `derive.facts.mates`.
     """
 
     id: Id[Mate]

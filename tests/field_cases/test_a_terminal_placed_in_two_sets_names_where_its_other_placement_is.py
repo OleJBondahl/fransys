@@ -144,7 +144,7 @@ def test_where_lines_stand_in_their_boxes_in_the_compiled_page_without_overlap()
     result = _built3()
     for page, svg in result.page_svgs.items():
         texts = [t for t in result.drawings[Id[Page](kind="layout.page", value=page.split(":")[1])].texts if t.kind == "WHERE"]
-        scale = next(_origin(svg, t.text)[0][0] / t.box.x for t in texts if len(_origin(svg, t.text)) == 1)
+        scale = next(_origin(svg, t.text)[0][0] / t.box.x for t in texts if not t.turned and len(_origin(svg, t.text)) == 1)
         for t in texts:
             assert any(
                 t.box.x * scale - 0.01 <= x <= (t.box.x + t.box.w) * scale and t.box.y * scale <= y <= (t.box.y + t.box.h) * scale + 0.01

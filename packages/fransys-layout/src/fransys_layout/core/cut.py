@@ -21,6 +21,7 @@ from .cut_measured import Measured, block_widths, measured_blocks, row_key
 from .cut_pack import left_pack
 from .cut_refs import across, copyable_fans, head_off_legs, on_pages, references, row_tags, spilled, tag_links, with_copies
 from .cut_tall import split_tall
+from .errors import CoreError
 from .flow_values import CutResult
 from .geometry import page_room
 from .order import pin_keys, sym_ranks
@@ -75,7 +76,7 @@ def cut_pages(
         copies(flow, where, copyable, pin_keys(problem)),
     )
     ledger = account(problem, flow, where, planned, done.pages)
-    refs = arrowed([*planned, *ledger.refs], flow.fans, done.pages, ledger.carried)
+    refs = arrowed([*ledger.planned, *ledger.refs], flow.fans, done.pages, ledger.carried)
     findings = (
         *done.findings,
         *head_off_legs(flow, where),
@@ -122,7 +123,11 @@ def plan_unit(
         measured.rows if measured else {},
         block_widths(unit.blocks, flow, problem, options, measured.arrows if measured else {}),
     )
-    return cut, pages(cut) or []
+    plan = pages(cut)
+    if plan is None:
+        msg = f"unit {problem.unit}: no page plan holds its blocks"
+        raise CoreError(msg)
+    return cut, plan
 
 
 def _cut_unit(
@@ -138,7 +143,7 @@ def _cut_unit(
     page_of = {q: first + p for p, (i, k, _) in enumerate(plan) for q in range(i, k + 1)}
     done.pages.extend(_page_plans(cut, plan, first, make_env(*env)))
     pins = ref_pins(env[0], positions(cut.seq, cut.by_id))
-    done.refs.extend(references(cut, plan, (page_of, rows_of(plan), sym_ranks(env[1])), copyable, pins))
+    done.refs.extend(references(cut, plan, (page_of, rows_of(plan), sym_ranks(env[1])), copyable, (pins, env[1].facts.far_ends)))
     done.tags |= row_tags(cut, plan, env[0])
     done.findings.extend(page_findings(cut, plan, first, env[1].unit))
     done.where.update({n: page_of[i] for n, i in positions(cut.seq, cut.by_id).items()})

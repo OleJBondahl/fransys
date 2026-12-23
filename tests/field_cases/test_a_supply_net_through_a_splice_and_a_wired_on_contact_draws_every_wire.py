@@ -25,7 +25,7 @@ def _built(d: fr.Design, top: str, tmp_path: Path) -> None:
 
 def _supply(u: fr.Design, plug: fr.Device) -> None:
     """A 24 V supply wired to a two-point strip, the strip to `plug`'s two contacts."""
-    psu, x = u.device("G1", "DEMO-PSU-24"), u.terminal_strip("X15", "DEMO-TB-2.5", 2)
+    psu, x = u.device("G1", "DEMO-PSU-24"), u.terminal_strip("X12", "DEMO-TB-2.5", 2)
     for n, port in ((1, "+"), (2, "-")):
         fr.series(plug[str(n)], x[n].inner, wire=W)
         fr.series(getattr(psu.output, port), x[n].outer, wire=W)
@@ -70,7 +70,7 @@ def test_a_splice_standing_by_its_foot_is_dealt_once_and_the_set_gets_a_page(tmp
 
     @fc_unit("hfj-system", title="System", number="S-1")
     def system(u: fr.Design) -> Io:
-        c, pk = u.add(cabinet, "JB1"), u.add(pack, "BP1")
+        c, pk = u.add(cabinet, "U3"), u.add(pack, "U4")
         for k in "12":
             fr.series(pk.x[k], c.x[k], wire=W)
         return c

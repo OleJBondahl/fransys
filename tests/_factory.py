@@ -130,7 +130,8 @@ def built(  # noqa: PLR0913 - the factory's one door: inputs, builder identity, 
             if fresh:
                 entry = _run(make)
             else:
-                entry = _MEMO[row] = _MEMO.get(row) or stored(entry_key(row), lambda: _run(make), label=repr(builder))
+                # a child process of the run has no plugin, so its tape has no input key: it shares nothing through the store
+                entry = _MEMO[row] = _MEMO.get(row) or (stored(entry_key(row), lambda: _run(make), label=repr(builder)) if listeners else _run(make))
     finally:
         _note_ask(builder, entry)  # an ask whose build raises still counts
     if _RUNNING:

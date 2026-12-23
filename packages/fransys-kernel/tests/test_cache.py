@@ -5,6 +5,8 @@ The builders here read nothing but `model.digest`, so a stub with a `digest` sta
 """
 
 import dataclasses
+import sys
+import weakref
 from typing import cast
 
 from fransys_kernel import DIGEST_CACHE_SIZE, Model, digest_cached
@@ -113,3 +115,15 @@ def test_a_view_with_no_digest_is_built_uncached_every_call() -> None:
     assert first is not second
     assert len(built) == 2
     assert build.builds == 0
+
+
+def test_a_hit_runs_no_python_code_but_the_call_and_the_entry_keeps_its_model() -> None:
+    build, _ = _counted(2)
+    model, calls = _model("a"), []
+    build(model)
+    sys.setprofile(lambda frame, event, _: calls.append(frame.f_code.co_name) if event == "call" else None)
+    build(model)
+    sys.setprofile(None)
+    kept = weakref.ref(model)
+    del model
+    assert (calls, kept() is not None) == (["__call__"], True)

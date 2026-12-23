@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from .pack import PlacedColumn
     from .place_env import PageEnv
     from .place_lanes import Taps
+    from .sym_values import Sym
 
 
 def _placed_cell(env: PageEnv, cell: Cell, ox: int, oy: int) -> Placed:
@@ -82,7 +83,8 @@ def _box_pins(env: PageEnv, box: str, edges: Mapping[str, str], x: Mapping[str, 
     """Movable pins at their solved x on the edge they are used on; others at their offset."""
     sym = env.syms[box]
     edge_y = {"N": sym.body.y, "S": sym.body.y + sym.body.h}
-    return tuple(PinXY(p.id, box_pin_x(env, x, box, p.id), oy + edge_y.get(edges.get(p.id, ""), p.dy)) for p in sym.pins)
+    across = {p.mating: p.id for p in sym.pins if p.mating}  # a mating port stands across the body from its pin
+    return tuple(PinXY(p.id, box_pin_x(env, x, box, across.get(p.id, p.id)), oy + edge_y.get(edges.get(p.id, ""), p.dy)) for p in sym.pins)
 
 
 def _placed_box(env: PageEnv, box: str, edges: Mapping[str, str], x: Mapping[str, int], oy: int) -> Placed:
@@ -96,8 +98,14 @@ def _placed_box(env: PageEnv, box: str, edges: Mapping[str, str], x: Mapping[str
     pins = _box_pins(env, box, edges, x, oy)
     ink = ink_box(sym.r0)
     keepout = Box(left + ink.x - sym.body.x, oy + ink.y, right - left + ink.w - sym.body.w, ink.h)
-    texts = tuple(shift(t, left - sym.body.x, oy) for t in sym.r0.texts)
-    return Placed(box, env.plan.page, left - sym.body.x, oy, "R0", body, grown, pins, keepout, texts)
+    return Placed(box, env.plan.page, left - sym.body.x, oy, "R0", body, grown, pins, keepout, _box_texts(sym, pins, left - sym.body.x, oy))
+
+
+def _box_texts(sym: Sym, pins: tuple[PinXY, ...], ox: int, oy: int) -> tuple[Box, ...]:
+    """A box's strings at (ox, oy), each moved along with the N or S pin it stands right of, near that pin's edge (KI-1531)."""
+    rides = [(p.dx, at.x - ox - p.dx, p.dy) for p, at in zip(sym.pins, pins, strict=True) if p.side in {"N", "S"}]
+    beside = ([(x, d) for x, d, y in rides if x <= t.x and min(abs(t.y - y), abs(y - t.y - t.h)) < min(t.w, t.h)] for t in sym.r0.texts)
+    return tuple(shift(t, ox + max(found, default=(0, 0))[1], oy) for t, found in zip(sym.r0.texts, beside, strict=True))
 
 
 def _boxes(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int]) -> dict[str, Placed]:

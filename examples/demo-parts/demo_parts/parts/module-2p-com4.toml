@@ -23,12 +23,11 @@ voltage = [{ nom = "24 V", at = ["DC"] }]
 [[function]]
 name = "IN"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in", side = "line" },
-    { name = "2", role = "generic", symbol_port = "in", side = "line" },
-    { name = "3", role = "generic", symbol_port = "in", side = "line" },
-    { name = "4", role = "generic", symbol_port = "in", side = "line" },
+    { name = "1", role = "generic", side = "line" },
+    { name = "2", role = "generic", side = "line" },
+    { name = "3", role = "generic", side = "line" },
+    { name = "4", role = "generic", side = "line" },
 ]
 
 [function.connector]
@@ -40,12 +39,11 @@ marking = "IN"
 [[function]]
 name = "OUT"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in", side = "load" },
-    { name = "2", role = "generic", symbol_port = "in", side = "load" },
-    { name = "3", role = "generic", symbol_port = "in", side = "load" },
-    { name = "4", role = "generic", symbol_port = "in", side = "load" },
+    { name = "1", role = "generic", side = "load" },
+    { name = "2", role = "generic", side = "load" },
+    { name = "3", role = "generic", side = "load" },
+    { name = "4", role = "generic", side = "load" },
 ]
 
 [function.connector]

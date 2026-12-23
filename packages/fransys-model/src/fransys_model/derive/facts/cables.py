@@ -35,9 +35,16 @@ def _conductor_core(model: Model, cable: Id[Item], index: int) -> bool:
     return colour is None or colour != RESERVED_CODES["shield"]
 
 
-def connected_screens(model: Model) -> tuple[OpenCoreFacet, ...]:
-    """Each open core that is a screen of its cable's product and lands on a pin."""
-    return tuple(f for f in facets_of(model, OpenCoreFacet).values() if f.at is not None and not _conductor_core(model, f.subject, f.index))
+def connected_screens(model: Model) -> tuple[tuple[Id[OpenCoreFacet] | Id[CoreFacet], Id[Item], int], ...]:
+    """Each screen of a cable's product on one pin or two, as (core facet, cable, core index)."""
+    wires = conductors(model)
+    found: list[tuple[Id[OpenCoreFacet] | Id[CoreFacet], Id[Item], int]]
+    found = [(f.id, f.subject, f.index) for f in facets_of(model, OpenCoreFacet).values() if f.at is not None]
+    for f in facets_of(model, CoreFacet).values():
+        wire = wires.get(f.subject)
+        if wire is not None and wire.carrier is not None:
+            found.append((f.id, wire.carrier, f.index))
+    return tuple(t for t in found if not _conductor_core(model, t[1], t[2]))
 
 
 def open_core_is_spare(model: Model, colour: str, at: Id[Terminal] | None) -> bool:

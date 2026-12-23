@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
-from fransys_layout.core import LONE_KINDS, stub_bundles, stub_views
+from fransys_layout.core import LONE_KINDS, stub_bundles, stub_views, tag_boxes
 from fransys_model.derive import stub_far, stub_texts
 from fransys_model.derive.order import functions_in_order
 from fransys_model.kernel import make_id
@@ -125,8 +125,9 @@ def _views(ctx: _Ctx, marker: Marker, kind: str, ends: Sequence[tuple[Id[Termina
     if kind in LONE_KINDS:
         unit, library = ctx.printed
         return marker_boxes(library, "\n".join(stub_texts(ctx.model, unit, ends, north=False)))
-    boxes = ctx.tags[marker.lines] if marker.lines else ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]  # a tag has its line count's box
-    return _stub_views(ctx.fit, marker) or boxes.drawn
+    if marker.lines:  # a tag has its line count's box and a line for each far pin out of the set
+        return tag_boxes(ctx.tags, marker.lines, (*ctx.fit[1:], ctx.printed[1].grid.wire_pitch), (marker.end, marker.also, marker.far)).drawn
+    return _stub_views(ctx.fit, marker) or (ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]).drawn
 
 
 def _record(
@@ -142,7 +143,8 @@ def _record(
     page, port = ctx.pages[marker.page], ctx.ports[marker.end]
     facing = _FACES[marker.orient]
     lone = kind in LONE_KINDS
-    ends = _ends(ctx, marker) if lone else ((port, port, None),)  # `far` is read only for a lone stub (pairs)
+    told = lone or bool(marker.lines and marker.far)  # a stub, or a tag naming far pins out of the set, prints its far ends (pairs)
+    ends = _ends(ctx, marker) if told else ((port, port, None),)
     box = _views(ctx, marker, kind, ends)[marker.orient]
     return LinkMarker(
         id=ids[index],
@@ -157,7 +159,7 @@ def _record(
         height=box.h + marker.span,
         produced_by=STAMP,
         star=StarKind.OFF if lone else _star(len(group), index),
-        pairs=tuple(MarkerPair(port=a, far=b, carrier=c) for a, b, c in ends) if lone else (),
+        pairs=tuple(MarkerPair(port=a, far=b, carrier=c) for a, b, c in ends) if told else (),
         facing=facing,
     )
 
@@ -179,7 +181,7 @@ def link_markers(w: Written) -> tuple[LinkMarker, ...]:
     markers = w.layout.annotations.markers
     pins = pin_ports(model, kit)
     fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, stub_bundles(w.problem))
-    tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0))[1]
+    tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0), max((len(m.far) for m in markers), default=0))[1]
     ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags, (unit, library))
     keys = marker_keys(markers, w.owner.number)
     found = []

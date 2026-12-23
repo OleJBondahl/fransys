@@ -156,3 +156,11 @@ def test_covered_files_includes_package_docs_two_folders_deep(tmp_path: Path):
     _init_git_repo(tmp_path)
 
     assert deep in lean_markdown.covered_files(tmp_path)
+
+
+def test_a_long_sentence_in_a_release_note_fragment_is_a_violation(tmp_path: Path):
+    note = tmp_path / "docs" / "release-notes" / "unreleased" / "x.md"
+    note.parent.mkdir(parents=True)
+    note.write_text("word " * 31 + "end.\n", encoding="utf-8")
+    _init_git_repo(tmp_path)
+    assert lean_markdown.measure_long_sentences(lean_markdown.covered_files(tmp_path), tmp_path, 30)

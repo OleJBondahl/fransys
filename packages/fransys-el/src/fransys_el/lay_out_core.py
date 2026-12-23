@@ -1,5 +1,6 @@
 """`lay_out_drawn`: the core path, one drawing set per (unit, location) (PAGE-02, Rulings 50 and 70)."""
 
+from collections import Counter
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -97,7 +98,8 @@ def _sized(chosen: Options, scope: DrawingScope, part: PlacementProblem, drawn: 
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, library), pins, stub_bundles(part))
     largest = max((len(n.pins) for n in part.nets), default=2)
-    tag_lines, tag_table = tag_boxes_value(model, kit, (scope.of_unit, library), largest)
+    far = max(Counter(near for near, _ in part.facts.far_ends).values(), default=0)  # a tag's far pins out of the set, at most
+    tag_lines, tag_table = tag_boxes_value(model, kit, (scope.of_unit, library), largest, far)
     base = replace(chosen, untitled=scope.copies, marker_vertical=facing_views(), marker_boxes=boxes, stub_lines=lines, stub_table=table)
     return replace(base, tag_lines=tag_lines, tag_table=tag_table)
 

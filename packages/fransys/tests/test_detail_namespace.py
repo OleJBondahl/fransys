@@ -114,6 +114,7 @@ from fransys.colours import BK
 # (4d497e17dc07... before, the pin measured on the merge with TERMINAL-FEED-THROUGH and PART-OWN-NUMBER (R5223, the `[lists]` key `suppliers`)).
 # PARTS-POLE-NAME (R5343): `contactor-1p-marked.toml` writes `marking` 1 and 2 on its poles (d51e274055ce... before).
 # DRAWN-WITH-DELETE (R5216): SCHEMA_VERSION 43 -> 44 and `Item.drawn_with` go (ac7364bf984c... before).
+# CBR-1 (R5240): the `symbol = "connector-fixed"` lines leave the demo parts (the pin measured on the merge with main).
 # LONG-CHAIN-COLUMN (R5679): `module-2p-com4.toml` states `side` on its IN and OUT pins (59b264d66292... before).
 # POINT-OVERFILL-FIELD (R4912): the three demo parts drop their `[connection]` table (7916489b993a... before).
 # IWC-34 (R5892): the `[words]` default `bom = "BOM"` becomes `parts_list = "Parts list"` (7916489b993a... before).
@@ -124,7 +125,13 @@ from fransys.colours import BK
 # STYLE-GAPS-PAGE-PAD (R5876) adds `page_pad` to the `[profile]` house record: it moves again (ab829194bce8... before).
 # CORE-LIST (R6196) adds the `[words]` default `core_list` and `[lists.cores] pdf_columns`: it moves again (0d8e3a66210f... before).
 # SYMBOLS-FIRE-GAS-DOC (R6094): 3 demo parts more (9df67dcfc53f... before), the pin measured on the merged tree.
-_DIGEST_BEFORE_THE_MOVE = "8b1ba1f2a839cce8c2e819b97b0548c2182c24ab18ea760c933904445b6ae1dd"
+# DC-MINUS-NOT-GROUND (R6607): a supply `Rail` stores `mark`, SCHEMA_VERSION 45 -> 46 (8b1ba1f2a839... before).
+# CBR-1 (R6193) drops the `symbol` of the demo connector parts: it moves again (4a032d42c83c... before), the pin measured on the merged tree.
+# MATE-TWO-UNIT (R6580): the `mate` column and its two words move it (170ab2350f8b... before).
+# R6626 adds a demo part (170ab2350f8b... before) and BOX-BY-ITS-PINS two more (351dd46f68ff... before); the pin measured on the merged tree.
+# DEVICE-CAPTION (R6601): SCHEMA_VERSION 46 -> 47 and the `[export] device_caption` key move it (b93755f3cbbc... before), measured on the merge.
+# BOX-BY-ITS-PINS merged with it (17a5b3788483... before), measured on the merge.
+_DIGEST_BEFORE_THE_MOVE = "612e8f6e74bd435d12157277ffb719ed850f505ae8ab49fe87569734a780e6c7"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

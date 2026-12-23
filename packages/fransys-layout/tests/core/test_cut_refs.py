@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from hypothesis import assume, given, reject, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 from options_fixtures import core_options
 
@@ -32,7 +32,7 @@ from fransys_layout.core import (
 from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_account_check import carriers
-from fransys_layout.core.cut_ends import ReferenceLaneError, lane_ends
+from fransys_layout.core.cut_ends import lane_ends
 from fransys_layout.core.cut_ledger import _merged, _pole_carried, account
 from fransys_layout.core.cut_loss import arrowed, restood, whole, withdrawn
 from fransys_layout.core.cut_pieces import fan_pins
@@ -568,15 +568,25 @@ def test_a_stub_end_names_the_far_pin_of_every_undrawn_conductor_at_its_pin() ->
     assert (end.pin, end.far) == (x, outs)
 
 
-@pytest.mark.parametrize("kind", [RefKind.TAG, RefKind.ARROW, RefKind.COPY])
+@pytest.mark.parametrize("kind", [RefKind.ARROW, RefKind.COPY])
 def test_a_reference_end_at_a_wired_out_pin_still_plans_the_stub_naming_both_far_pins(kind: RefKind) -> None:
-    """KI1069-B: a planned reference at x.e does not hold back the stub for x's conductors out of the set."""
+    """KI1069-B: a planned arrow or copy at x.e does not hold back the stub for x's conductors out of the set."""
     syms = [side("x", 300, 300), side("y", 300, 300)]
     x = PinRef("x", "e")
     outs = (PinRef("out", "e"), PinRef("out", "f"))
     ref = Ref("m", kind, (RefEnd(1, None, x),), 0)
     got = _account(syms, [net("m", "x.e", "y.e", crosses_unit=True)], _wired((x, outs[0]), (x, outs[1])), (ref,))
     assert [(e.pin, e.far) for r in got.refs if r.kind is RefKind.STUB for e in r.ends] == [(x, outs)]
+
+
+def test_a_tag_end_at_a_wired_out_pin_names_both_far_pins_and_plans_no_stub() -> None:
+    """TAG-NAMES-FAR-END (R5535), amending KI1069-B for tags: the tag at x.e names x's conductors out of the set; no stub stands there."""
+    syms = [side("x", 300, 300), side("y", 300, 300)]
+    x, y, outs = PinRef("x", "e"), PinRef("y", "e"), (PinRef("out", "e"), PinRef("out", "f"))
+    tag = Ref("m", RefKind.TAG, (RefEnd(1, None, x), RefEnd(1, None, y)), 0)
+    got = _account(syms, [net("m", "x.e", "y.e", crosses_unit=True)], _wired((x, outs[0]), (x, outs[1])), (tag,))
+    assert got.refs == ()
+    assert [(e.pin, e.far) for r in got.planned for e in r.ends] == [(x, outs), (y, ())]
 
 
 def test_an_arrow_end_carries_its_pin_and_the_other_end_stubs() -> None:
@@ -701,6 +711,15 @@ def test_a_pin_is_carried_only_when_every_conductor_leaves_by_a_stub_at_it() -> 
     x, y = PinRef("x", "e"), PinRef("y", "e")
     stub, copy = (Ref("m", kind, (RefEnd(1, None, x),), 0) for kind in (RefKind.STUB, RefKind.COPY))
     assert [carried_pins([stub], set()), carried_pins([stub], {(x, y)}), carried_pins([copy], set())] == [{x}, set(), set()]
+
+
+def test_a_mated_pin_is_never_carried_so_the_router_taps_it() -> None:
+    """R6772: a stub that names a mate carries no wire."""
+    from fransys_layout.core.cut_drawn import carried_pins
+
+    x, y = PinRef("x", "e"), PinRef("y", "e")
+    stubs = [Ref("m", RefKind.STUB, (RefEnd(1, None, pin),), 0) for pin in (x, y)]
+    assert carried_pins(stubs, set(), {x}) == {y}
 
 
 def _lane_legs(poles: int, far: str, *, arrow: bool) -> list[Ref]:
@@ -927,10 +946,7 @@ def test_every_conductor_of_a_cut_fan_is_drawn_whole_or_carried_at_both_ends_by_
     fan = Fan("f", ("n0", "n1"), tuple(attach[h] for h in hubs), tuple(a for i, a in enumerate(attach) if i not in hubs), None, 2, "S")
     planned = []
     for b in (b for b in range(size - 1) if (page[b], row[b]) != (page[b + 1], row[b + 1])):
-        try:
-            ends = lane_ends("f", lanes, ((b, f"s{b}"), (b + 1, f"s{b + 1}")), (dict(enumerate(page)), dict(enumerate(row)), defaultdict(int)))
-        except ReferenceLaneError:
-            reject()
+        ends = lane_ends(lanes, ((b, f"s{b}"), (b + 1, f"s{b + 1}")), (dict(enumerate(page)), dict(enumerate(row)), defaultdict(int)))
         if ends:
             planned.append(Ref(f"n{lane_of[b]}", RefKind.ARROW, ends, b))
     plan = tuple(
@@ -1352,3 +1368,12 @@ def test_a_link_and_a_lone_loss_of_one_pin_set_stay_two_groups() -> None:
     link, lone = Refused("n", (a, j)), Refused("n", (j, a))
     assert _loss_joined([(link, True), (lone, False)]) == (link, lone)
     assert len(_loss_joined([(link, True), (Refused("n", (j,)), False)])) == 1
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_stood_pin_carries_its_wires_and_never_its_mate() -> None:
+    """GROUND-NET-LOST: a power symbol at a mated pin draws the pin's wire; only a marker that names the partner draws the mate."""
+    pin, wired, partner = _pins("abc")
+    ends = [(pin, wired), (pin, partner)]
+    got = carriers(ends, [[pin], [wired], [partner]], [], ((pin,), (), {}), {(pin, partner)})
+    assert [(near, far) for near, far, _ in got] == [(pin, wired)]

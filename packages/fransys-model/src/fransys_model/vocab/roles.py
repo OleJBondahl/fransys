@@ -6,7 +6,7 @@ fails at import (`complete`). Each row's comment names the branch it reproduces.
 
 from typing import Literal
 
-from fransys_model.elecdef import LinkKind
+from fransys_model.elecdef import LinkKind, Unit
 
 from .enums import ConductorKind, Energy, FunctionKind, ItemKind, NetClass
 from .roles_types import (
@@ -22,7 +22,7 @@ _F = FunctionKind
 _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
     {
         # facts/energy_flow.py:9 takes energy; connectivity.py:148 through; formats.py:112 band
-        _F.COIL: FunctionRole(through=True, energy=Energy.IN, band="coil"),
+        _F.COIL: FunctionRole(through=True, energy=Energy.IN, band="coil", figure=Unit.V),
         # accessory_blocks.py:18 plain_contact; contacts.py:150 rest; _rest.py:20, _poles.py:15
         _F.CONTACT_MAKE: FunctionRole(
             contact=True,
@@ -42,7 +42,7 @@ _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
         # contacts.py:156 a changeover has its rest per throw (by port roles); not in _THROUGH_KINDS
         _F.CONTACT_CHANGEOVER: FunctionRole(contact=True, plain_contact=True, changeover=True, band="contact_changeover"),
         # connectivity.py:148 through; markings.py:90 a protection's conductive link is a pole
-        _F.PROTECTION: FunctionRole(protects=True, through=True, band="protection"),
+        _F.PROTECTION: FunctionRole(protects=True, through=True, band="protection", figure=Unit.A),
         # _rest.py:20 and _poles.py:15 count SWITCH a contact; accessory_blocks.py:18 does not
         _F.SWITCH: FunctionRole(contact=True, through=True, band="switch"),
         # defaults.py:70 KIND_ROLES terminal
@@ -53,7 +53,7 @@ _FUNCTION_ROWS: frozendict[FunctionKind, FunctionRole] = frozendict(
         _F.PLC_CHANNEL: FunctionRole(channel=True),
         # derive/facts/energy_flow.py:34 a supply gives energy out
         _F.SUPPLY: FunctionRole(supply=True, energy=Energy.OUT, band="supply"),
-        _F.LOAD: FunctionRole(through=True, energy=Energy.IN, band="load"),
+        _F.LOAD: FunctionRole(through=True, energy=Energy.IN, band="load", figure=Unit.V),
         _F.SENSOR: FunctionRole(band="sensor"),
         # R3837: a non-PLC device's control input or status output; draws as a generic box pin
         _F.SIGNAL: FunctionRole(),

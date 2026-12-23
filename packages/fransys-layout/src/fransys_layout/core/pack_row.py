@@ -20,7 +20,7 @@ from .pack_sep import separation
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from .flow_values import Block
+    from .flow_values import Block, Stand
     from .pack import Attached, LanePins, PlacedColumn
     from .sym_values import Sym
     from .values import BoxSpec, Options
@@ -93,9 +93,9 @@ def join_gap(prev_reach: int, left_reach: int, options: Options, extra: int = 0)
     return prev_reach + left_reach + options.column_gap_min + extra
 
 
-def build_row_graph(spec: RowSpec, extra: int) -> tuple[Graph, list[Reach]]:
+def build_row_graph(spec: RowSpec, extra: int, g: Graph | None = None) -> tuple[Graph, list[Reach]]:
     """Segments left to right; extra widens every gap, page edges included, and pitch (justify); returns right reaches."""
-    g = Graph()
+    g = Graph() if g is None else g
     prev: Reach | None = None
     rights: list[Reach] = []
     for block, here in segments(spec.cols, spec.blocks):
@@ -233,13 +233,24 @@ def _pin_chain(g: Graph, spec: RowSpec, box: str, pins: Sequence[str], extra: in
         g.after(pin_node(box, pins[-1]), box_node(box, HIGH), ends.tail)
 
 
-def _solve(spec: RowSpec, extra: int) -> tuple[dict[str, int], int] | None:
-    """The solved x per node and the row's right edge; None when the constraints contradict."""
-    g, rights = build_row_graph(spec, extra)
-    x = g.solve()
+type Hung = tuple[Sequence[RowSpec], Sequence[Stand]]  # the rows hung on a row, and the stands that wire them to it
+
+
+def _solve(spec: RowSpec, extra: int, hung: Hung = ((), ())) -> tuple[dict[str, int], int] | None:
+    """The solved x per node and the right edge; None when the constraints contradict.
+
+    Hung rows share the graph: each its own chain, each wire of a stand an equality (BOX-BY-ITS-PINS), no extra gap.
+    """
+    g = Graph()
+    rows = [(row, gap, build_row_graph(row, gap, g)[1]) for row, gap in ((spec, extra), *((h, 0) for h in hung[0]))]
+    wired = [g.equal(pin_node(s.box, p), pin_node(s.host or "", q)) for s in hung[1] for p, q in s.wires]
+    for s in hung[1]:  # a hung box's body hugs its pins: left packing would leave it at the margin
+        ends = _ends(spec, s.box)
+        wired.append(g.equal(box_node(s.box, LOW), pin_node(s.box, ends.order[0]), ends.lead))
+    x = g.solve() if all(wired) else None
     if x is None:
         return None
-    return x, max(x[node] + reach for node, reach in rights) + spec.tail_extra + extra
+    return x, max(max(x[node] + reach for node, reach in rights) + row.tail_extra + gap for row, gap, rights in rows)
 
 
 def row_width(spec: RowSpec) -> int:
@@ -251,13 +262,13 @@ def row_width(spec: RowSpec) -> int:
     return base[1] - spec.options.margin.w
 
 
-def _widest_extra(spec: RowSpec, page_w: int) -> int:
+def _widest_extra(spec: RowSpec, page_w: int, hung: Hung) -> int:
     """The largest extra gap, in whole grids, whose row still ends inside the page margin."""
     grid = spec.options.wiring_grid
     lo, hi = 0, page_w // grid
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        trial = _solve(spec, mid * grid)
+        trial = _solve(spec, mid * grid, hung)
         if trial is not None and trial[1] <= page_w - spec.options.margin.w:
             lo = mid
         else:
@@ -265,16 +276,16 @@ def _widest_extra(spec: RowSpec, page_w: int) -> int:
     return lo * grid
 
 
-def solve_row(spec: RowSpec, page_w: int) -> tuple[dict[str, int], int]:
+def solve_row(spec: RowSpec, page_w: int, hung: Hung = ((), ())) -> tuple[dict[str, int], int]:
     """Left-packed x, then the widest uniform extra gap that still fits the page (justify).
 
     Returns the positions and the overflow: G past the page's right margin, 0 when the row fits.
     A row wider than the page comes back left-packed; stage 5 turns an overflow into a finding.
     """
-    base = _solve(spec, 0)
+    base = _solve(spec, 0, hung)
     if base is None:
         msg = "contradictory x constraints"
         raise CoreError(msg)
     overflow = max(0, base[1] - (page_w - spec.options.margin.w))
-    best = _solve(spec, _widest_extra(spec, page_w))
+    best = _solve(spec, _widest_extra(spec, page_w, hung), hung)
     return (best[0] if best else base[0]), overflow

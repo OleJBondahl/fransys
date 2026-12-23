@@ -16,6 +16,7 @@ lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item, Unit
 
 from .designation import end_outside_nested_unit, printed_designation, unit_list_context
+from .facts.same_pin import same_pin
 from .indexes import Indexes, build_indexes
 from .list_cells import CELL_SEPARATOR
 from .lookups import channel_devices
@@ -34,14 +35,15 @@ if TYPE_CHECKING:
 def _wired_to(model: Model, idx: Indexes, port: Id[Terminal], ctx: PrintContext) -> str | None:
     """Where the builder wires `port`: its far ends as printed, `None` for none.
 
-    The far end of every conductor at `port`, via `end_text` (blank: left out).
+    The far end of every conductor at any port of the pin (`same_pin`), via `end_text` (blank: left out).
     Distinct ends print once each, sorted by `bom_sort_key` on the end's item, joined.
     """
     texts: dict[str, Id[Item]] = {}
-    for conductor_id in idx.conductors_by_port.get(port, ()):
+    pin = same_pin(model, port)
+    for conductor_id in (held for near in pin for held in idx.conductors_by_port.get(near, ())):
         conductor = conductors(model)[conductor_id]
-        far = conductor.b if conductor.a == port else conductor.a
-        if text := end_text(model, far, FAR_END, ctx):
+        far = conductor.b if conductor.a in pin else conductor.a
+        if far not in pin and (text := end_text(model, far, FAR_END, ctx)):
             texts.setdefault(text, item_of_port(model, far))
     if not texts:
         return None

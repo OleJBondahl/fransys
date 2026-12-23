@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from .flow_values import Attach, CrossLink, Fan
 from .net_keys import is_lone_cut
-from .topology_fans import Att, FanDraft, LaneDraft, Slot, attached_pin, classify, deal, own_wired, plumbed, resolve, turn_foot_hub
+from .sides import DRIVE_SIDE
+from .topology_fans import PAIR, Att, FanDraft, LaneDraft, Slot, attached_pin, classify, deal, own_wired, plumbed, resolve, turn_foot_hub
 from .values import Finding, PinRef
 
 if TYPE_CHECKING:
@@ -51,10 +52,10 @@ def fans_of(
     held: dict[tuple[str, int, str], tuple[str, tuple[NetEnd, ...]]] = {}  # the net and ends of each attachment
     for net in (n for n in ends_by_net if n not in links):
         ends = ends_by_net[net]
-        pin = attached_pin(ends)
-        key = None if pin is None else _attach_key(net, ends, env)
+        key, pin, onward = _attach(net, ends, env)
         if pin is not None and key is not None:
             attached[key], held[key] = pin, (net, ends)
+            cross.extend(onward)
         else:
             cross.extend(_net_cross(net, ends, parts, env))
     fans = tuple(_fan(_merged(key, items, one_side=env.one_side)) for key, items in parts.items())
@@ -62,11 +63,35 @@ def fans_of(
     return fans, wires, attached | plumbed(fans, attached, env.syms), found
 
 
+def _attach(
+    net: str, ends: tuple[NetEnd, ...], env: FanEnv
+) -> tuple[tuple[str, int, str] | None, PinRef | None, list[tuple[str, list[NetEnd], tuple[str, ...]]]]:
+    """The lane face a net attaches at, its box pin, and the wire on from the other face.
+
+    For a through between a box pin and a pin that no lane heads (R6520).
+    """
+    others = [e for e in ends if e.site != "through"]
+    through = [e for e in ends if e.site == "through"]
+    boxes = [e for e in others if env.syms[e.pin.sym].box is not None]
+    headed = any(env.slot.get((e.elem or "", e.pin.pin), ("", ""))[1] == "head" for e in others)  # the lanes seat stands a through over a head
+    if len(others) != PAIR or len(through) != 1 or not boxes or headed or through[0].far != {e.pin for e in others}:
+        pin = attached_pin(ends)
+        return (None if pin is None else _attach_key(net, ends, env)), pin, []
+    _lane_through(net, ends, env)
+    elem = env.elems[through[0].elem or ""]
+    lane = env.slot[elem.key, elem.n_pin or ""][0]
+    first, other = others
+    if first not in boxes or (other in boxes and _side(env.syms, first.pin) != DRIVE_SIDE):  # a box pin holds the column, the driving one
+        first, other = other, first
+    foot = replace(through[0], pin=PinRef(elem.sym, elem.s_pin or ""))
+    return (lane.column, lane.index, "head"), first.pin, [(net, [foot, other], ())]
+
+
 def _net_cross(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> list[tuple[str, list[NetEnd], tuple[str, ...]]]:
     """The cross entries of a net that is no attachment: one cross-link, or, when it fans, a join for each own-wired end."""
     if (split := _spans(ends, env.syms) if env.tag_across else ()) or not _fan_net(net, ends, parts, env):
         _lane_through(net, ends, env)
-        return [(net, _cross_ends(ends, env.elems), split)]
+        return [(net, list(ends), split)]
     return [(net, [own, mate], ()) for own, mate in own_wired(ends)]
 
 
@@ -165,14 +190,6 @@ def _split_symbols(ends_by_net: Mapping[str, tuple[NetEnd, ...]], links: Mapping
         for c in lane.cells:
             cols.setdefault(c.sym, set()).add(lane.column)
     return frozenset(sym for sym, homes in cols.items() if len(homes) > 1)
-
-
-def _cross_ends(ends: tuple[NetEnd, ...], elems: Mapping[str, Elem]) -> list[NetEnd]:
-    """The ends a cross-link joins; a net alone on one element's pins is a bridge between them."""
-    if len(ends) != 1 or ends[0].elem is None or ends[0].site != "through":
-        return list(ends)
-    one, elem = ends[0], elems[ends[0].elem]
-    return [replace(one, pin=PinRef(one.pin.sym, p)) for p in (elem.n_pin, elem.s_pin) if p]
 
 
 def _facing(ends: Sequence[NetEnd], elems: Mapping[str, Elem]) -> dict[str, str]:

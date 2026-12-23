@@ -60,3 +60,11 @@ def test_a_row_footprint_holds_the_box_too() -> None:
     view = folded({"H": sym}, _by_orient(TAG), GRID)["H"].views["R0"]
     assert view.row_footprint is not None
     assert view.row_footprint.y < row.y
+
+
+def test_a_hanging_off_the_cells_folds_as_whole_cells_from_the_pin() -> None:
+    sym = free("H")
+    odd = TAG._replace(box_rel=Box(-5, -17, 10, 14))
+    view = folded({"H": sym}, _by_orient(odd), GRID)["H"].views["R0"]
+    pin = sym.views["R0"].pins[0]
+    assert view.footprint.y - pin.dy == -18

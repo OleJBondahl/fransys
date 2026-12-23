@@ -1,6 +1,7 @@
 """Fact 5 (PLACEMENT-ENGINE 2.1): the pins that stand a power symbol, with no wire to the rail."""
 
 from typing import TYPE_CHECKING
+lazy from collections.abc import Collection
 
 from fransys_model.derive.connected_ports import boundary_rail_wires
 from fransys_model.derive.facts.closure import port_rails
@@ -9,6 +10,7 @@ from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.rail_source import rail_source_unit
+from fransys_model.derive.facts.same_pin import same_pin
 from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab import PowerKind, Terminal
@@ -22,7 +24,7 @@ if TYPE_CHECKING:
 
     from fransys_model.vocab.core import Unit
 
-__all__ = ["drawn_stands", "hidden_pins", "power_ends_split", "power_identity", "rail_drawn_by", "stands"]
+__all__ = ["drawn_stands", "hidden_pins", "power_ends_split", "power_identity", "rail_drawn_by", "stands", "stands_among"]
 
 type Identity = str | tuple[frozenset[str], Id[Unit] | None] | None
 type Groups = tuple[tuple[Id[Terminal], ...], ...]
@@ -101,8 +103,7 @@ def power_ends_split(model: Model) -> Groups:
     """The pins of each group of power conductors that no drawing set draws as one potential: drawn as nets, never as symbols.
 
     Conductors that share a port are one group.
-    A mate pair is a connection like a conductor. Both are carried by symbols only when some set unit draws both ends under one `power_identity`.
-    A mated pin whose partner stands in another set is a net: it draws the mate's OFF stub, never a bare power symbol.
+    A conductor is carried by symbols only when some set unit draws both ends under one `power_identity`.
     A pin whose conductor ends at a flagged rail terminal stays a stand beside it: the stand draws that wire.
     """
     return _rails(model)[2]
@@ -123,6 +124,22 @@ def drawn_stands(model: Model) -> frozendict[Id[Terminal], PowerKind]:
             if not (hide and kind is PowerKind.PE) and (has_drawn_end(model, port) or earth_listed(model, port))
         }
     )
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _wired_ports(model: Model) -> frozenset[Id[Terminal]]:
+    """Each port a drawn conductor ends at."""
+    return frozenset(p for c in drawn_conductors(model) for p in conductor_ends(model, c))
+
+
+def stands_among(model: Model, ports: Collection[Id[Terminal]]) -> dict[Id[Terminal], PowerKind]:
+    """`drawn_stands` of the ports one symbol draws: a joined port whose wire lands on another pin of the same symbol stands none."""
+    power, wired = drawn_stands(model), _wired_ports(model)
+    return {
+        p: power[p]
+        for p in ports
+        if p in power and (p in wired or earth_listed(model, p) or not any(q in ports and q in wired for q in same_pin(model, p)))
+    }
 
 
 def hidden_pins(model: Model) -> frozenset[Id[Terminal]]:

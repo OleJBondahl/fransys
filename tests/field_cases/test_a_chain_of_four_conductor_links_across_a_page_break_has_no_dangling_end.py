@@ -33,6 +33,7 @@ def test_a_chain_of_four_conductor_links_across_a_page_break_has_no_dangling_end
 def test_a_chain_of_four_links_with_a_marker_at_one_cut_fills_two_pages_not_one_per_device() -> None:
     """The level edge holds a tag's box only for the trunk the tag belongs to (R3657): a row's other trunks keep their bare edge."""
     d = fr.design("demo_parts", location="CAB")
+    d.layout.profile(hide_unused_pins=True)  # a connector box draws every pin otherwise (R3601 Q5(a))
     cab = d.location("CAB", "Cabinet")
     with d.group("CHAIN", "Chain"):
         chain = [d.device(f"A{k}", "DEMO-IO-CLAMPS") for k in range(1, 13)]

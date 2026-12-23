@@ -4,9 +4,11 @@ Two power symbols are one piece when they print the same potential, with the sam
 A power symbol is joined to its pin by ink; the model's hidden net no longer carries a rail across pages.
 """
 
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 from electrical_symbols import marking_slot, power_symbol_key
+from fransys_layout.core import Box, overlaps
 from fransys_model.derive import (
     PowerKind,
     item_of_port,
@@ -19,6 +21,7 @@ from fransys_model.derive import (
 from fransys_model.layout import DrawingSet, Page, layout_of
 
 from .drawn_finding import drawn_finding
+from .drawn_places import finding_at
 from .placement_ids import net_key
 
 if TYPE_CHECKING:
@@ -28,8 +31,9 @@ if TYPE_CHECKING:
     from fransys_model.vocab import Terminal, Unit
 
     from .drawn_netlist import Netlist, PagePart
+    from .drawn_places import Places
 
-__all__ = ["POWER_KEYS", "join_power", "page_unit", "port_nets", "power_findings", "symbol_classes"]
+__all__ = ["POWER_KEYS", "join_power", "page_unit", "port_nets", "power_findings", "power_touches", "symbol_classes"]
 
 _KINDS = {power_symbol_key(kind.value): kind for kind in (PowerKind.SUPPLY, PowerKind.GROUND, PowerKind.PE)}
 POWER_KEYS = frozenset(_KINDS)
@@ -134,3 +138,13 @@ def power_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:
         if not _inked(net, page, part, port)
     )
     return (*wrong, *loose)
+
+
+def power_touches(net: Netlist, model: Model, places: Places) -> Iterator[Finding]:
+    """OVERLAP per two power symbols of different potentials whose ink touches without overlapping: they read as joined (R6450)."""
+    potential = {port: joined[1:] for port, joined, _ in symbol_classes(net, model)}
+    for page, part in net.pages.items():
+        drawn = [(s, s.outline, potential[p]) for s in part.drawing.symbols if s.outline and s.key in POWER_KEYS for p in s.ports if p in potential]
+        for (a, box, one), (b, other, two) in combinations(drawn, 2):
+            if one != two and overlaps(Box(box.x - 1, box.y - 1, box.w + 2, box.h + 2), other) and not overlaps(box, other):
+                yield finding_at(places, "OVERLAP", page, f"{a.key} / {b.key} touch at ({other.x}, {other.y})")

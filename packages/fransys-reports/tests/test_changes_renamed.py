@@ -24,6 +24,7 @@ FORM = ExportForm(
     csv_quoting="minimal",
     csv_newline="\n",
     hide_pe=False,
+    device_caption=False,
     ring_out_skip=(),
 )
 

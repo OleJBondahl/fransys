@@ -167,23 +167,25 @@ def _leg(g: Graph, h: _Hang, a: Attach, env: PageEnv) -> str | None:
     return None
 
 
-def fan_roles(env: PageEnv, fan: Fan) -> tuple[tuple[Attach, ...], tuple[Attach, ...]]:
-    """Drivers and legs as the page stands them: a fan wholly in flipped columns is upside down.
+def _turned(env: PageEnv, a: Attach) -> bool:
+    """The attachment stands in a flipped column on this page, so its pin is turned over; a box pin never turns."""
+    return a.column is not None and (pc := env.pcs.get(a.column)) is not None and pc.flipped
 
-    A flip reverses the stacks, not the fan: stage 1 put drivers above legs in the natural
-    order, so a fan whose every attachment is in a flipped column swaps its two sides.
+
+def fan_roles(env: PageEnv, fan: Fan) -> tuple[tuple[Attach, ...], tuple[Attach, ...]]:
+    """Drivers and legs as the page stands them: a turned attachment takes the other side.
+
+    A flip reverses the stacks, not the fan: stage 1 put drivers above legs in the natural order.
     """
-    ends = [a for a in fan.attached if a.column is not None]
-    pcs = [env.pcs.get(a.column or "") for a in ends]
-    boxed = len(ends) < len(fan.drivers) + len(fan.legs)
-    if boxed or not pcs or not all(pc is not None and pc.flipped for pc in pcs):
-        return fan.drivers, fan.legs
-    return fan.legs, fan.drivers
+    drivers = (*(a for a in fan.drivers if not _turned(env, a)), *(a for a in fan.legs if _turned(env, a)))
+    legs = (*(a for a in fan.legs if not _turned(env, a)), *(a for a in fan.drivers if _turned(env, a)))
+    return drivers, legs
 
 
 def fan_side(env: PageEnv, fan: Fan) -> str:
-    """The trunk side as the page stands the fan: a swapped fan lies on the other side."""
-    if fan_roles(env, fan)[0] is fan.drivers:
+    """The trunk side as the page stands the fan: a fan turned over whole lies on the other side."""
+    here = [a for a in fan.attached if a.column is None or a.column in env.pcs]
+    if not here or not all(_turned(env, a) for a in here):
         return fan.side
     return "below" if fan.side == "above" else "above"
 

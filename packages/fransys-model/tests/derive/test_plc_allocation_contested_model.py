@@ -100,5 +100,5 @@ def test_a_request_wired_to_a_channel_with_its_own_settings_is_an_error_naming_b
     model, findings = allocate_plc(plant.model())
     assert _bound(model) == {}
     (found,) = findings
-    assert (found.code, found.subjects) == (PLC_CHANNEL_HAS_SETTINGS, (request, ch1))
+    assert (found.code, len(found.subjects), set(found.subjects)) == (PLC_CHANNEL_HAS_SETTINGS, 2, {request, ch1})
     assert "wire the device to a channel without settings" in found.message

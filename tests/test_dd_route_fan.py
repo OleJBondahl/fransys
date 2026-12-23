@@ -10,7 +10,7 @@ import fransys_parts
 import pytest
 from _dd_core import designation_of
 from _dd_core_c import markers_of
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from _no_power_net import assert_no_power_net
@@ -72,7 +72,7 @@ def test_a_net_group_is_spanned_over_its_wire_drawn_ports_and_never_a_star_port(
     tag = {k: designation_of(model, k) for k in ("k1", "k2", "k5", "k6", "k7")}
     assert not any(markers_of(model, tag[k]) for k in tag)
     (drawing,) = drawn_pages(model).values()
-    tags = {t.text: t for t in drawing.texts if t.kind == "TAG"}
+    tags = {designation_line(t.text): t for t in drawing.texts if t.kind == "TAG"}
     assert all(f"-{tag[k]}" in tags for k in ("k1", "k2"))  # K1 and K2 are drawn
     short = [w for w in drawing.wires if len(w.points) == 2]
     trunks = [w for w in short if w.points[0][1] == w.points[-1][1]]

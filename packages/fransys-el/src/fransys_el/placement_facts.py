@@ -1,4 +1,4 @@
-"""`Facts` (facts 6, 11, 12, 13): keep-whole sets, units with their boundary, far ends."""
+"""`Facts` (facts 6, 11, 12, 13): keep-whole sets, units with their boundary, mates, far ends."""
 
 from typing import TYPE_CHECKING
 
@@ -9,7 +9,11 @@ from fransys_model.derive import (
     far_pins,
     function_ports,
     item_functions,
+    item_of_port,
     keep_whole_sets,
+    mate_pairs,
+    only_connectors,
+    port_joins,
     series_parallel,
     unit_boundary_pins,
     unit_chain,
@@ -20,9 +24,10 @@ from fransys_model.layout import Side
 
 from .kit_keys import function_of
 from .placement_chains import anchored
-from .placement_env import drawn_pins
+from .placement_env import drawn_pins, pin_ref
 from .placement_series import non_series_parallel_of
-from .placement_skips import FUNCTION_WITHOUT_SYMBOL, Skipped, in_order, unwired_reason
+from .placement_sides import hung_on
+from .placement_skips import FUNCTION_WITHOUT_SYMBOL, Skipped, in_order, unwired_reason, wired_elsewhere
 from .symbol_kit import drawn_functions
 
 if TYPE_CHECKING:
@@ -74,7 +79,8 @@ def keep_whole(env: Env) -> tuple[tuple[frozenset[str], ...], tuple[Skipped, ...
     sets = _function_sets(env)
     drawn_by = _drawn_by(env)
     attempted = set(drawn_functions(env.model))  # inside a black-box board nothing is attempted
-    lost = {Skipped("function", render_id(f), _why(env, f)) for s in sets for f in s if f in attempted and f not in drawn_by and f not in env.spare}
+    missing = ((f, _why(env, f)) for s in sets for f in s if f in attempted and f not in drawn_by and f not in env.spare)
+    lost = {Skipped("function", render_id(f), why) for f, why in missing if why == FUNCTION_WITHOUT_SYMBOL or not wired_elsewhere(env.model, f)}
     return _sorted_sets([frozenset(s for f in one for s in drawn_by.get(f, ())) for one in sets]), in_order(lost)
 
 
@@ -91,16 +97,25 @@ def units_of(env: Env) -> tuple[Unit, ...]:
 
 
 def far_ends_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[PinRef, PinRef], ...]:
-    """Fact 13: each drawn pin with the drawn pin the far end of its conductor lands on.
+    """Fact 13: each drawn pin with the drawn pin the far end of its conductor lands on, and its join (R6875).
 
     Page-free: `derive.far_pins` gives the ports, once for each pair; a port with no pick, an
     undrawn connector pin, or a pin whose symbol is not placed (`syms`) is left out (R1544).
     """
-    pairs = far_pins(env.model, env.pins)
+    held = {frozenset((x, y)) for group in drawn_groups(env.model) for x in group for y in group}
+    joins = (pair for a, b in port_joins(env.model) if frozenset((a, b)) in held for pair in ((a, b), (b, a)))
+    pairs = (*far_pins(env.model, env.pins), *(p for p in joins if all(e in env.pins for e in p) and env.pins[p[0]].sym != env.pins[p[1]].sym))
     placed = {s.id for s in syms}
     drawn = ((a, b) for a, b in pairs if a in env.pins and b in env.pins)
     kept = ((env.pins[a], env.pins[b]) for a, b in drawn if not env.undrawn.intersection((a, b)))
     return tuple(dict.fromkeys((a, b) for a, b in kept if a.sym in placed and b.sym in placed))
+
+
+def hangs_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[str, str], ...]:
+    """Fact 15: each drawn box symbol with the box symbol it hangs on (`hung_on`)."""
+    boxed = {s.id for s in syms if s.box is not None}
+    found = ((env.ids[key], hung_on(env.model, env.kit, pick)) for key, pick in env.kit.items() if env.ids[key] in boxed)
+    return tuple((box, env.ids[host]) for box, host in found if host is not None and env.ids[host] in boxed)
 
 
 def groups_of(env: Env) -> tuple[tuple[PinRef, ...], ...]:
@@ -125,9 +140,13 @@ def _part(part: SeriesRowPart) -> SeriesPart:
 
 def facts_of(env: Env, syms: Sequence[Sym]) -> tuple[Facts, tuple[Skipped, ...]]:
     """The `Facts`, and the functions the keep-whole sets lost for want of a symbol."""
+    mates = tuple((pin_ref(env, a), pin_ref(env, b)) for _, a, b in mate_pairs(env.model) if not env.undrawn.intersection((a, b)))
     sets, skipped = keep_whole(env)
-    found = series_parallel(env.model, _ends(env, syms))
+    ends = _ends(env, syms)
+    found = series_parallel(env.model, ends)
+    plugs = frozenset(leaf for port, (leaf, _) in ends.items() if only_connectors(env.model, item_of_port(env.model, port)))
     far_ends = far_ends_of(env, syms)
     series = (*(Series(tuple(_part(p) for p in row.parts)) for row in found.regions), *anchored(env, syms, far_ends))
-    facts = Facts(sets, units_of(env), series=series, far_ends=far_ends, groups=groups_of(env))
+    hangs = hangs_of(env, syms)
+    facts = Facts(sets, units_of(env), series=series, far_ends=far_ends, groups=groups_of(env), hangs=hangs, mates=mates, connectors=plugs)
     return facts, (*skipped, *non_series_parallel_of(env, found))

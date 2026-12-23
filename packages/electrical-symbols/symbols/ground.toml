@@ -14,7 +14,7 @@ nodes = [
 
 elements = [
   { line = [[0, -2], [0, 0]] },
-  { polyline = [[-1, 0], [1, 0], [0, 1.5]], closed = true, fill = "none" },
+  { polyline = [[-0.75, 0], [0.75, 0], [0, 1.125]], closed = true, fill = "none" },
 ]
 
 lint_allow = [

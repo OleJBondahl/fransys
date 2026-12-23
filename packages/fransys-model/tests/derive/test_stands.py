@@ -34,7 +34,7 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.power import drawn_conductors, earth_listed, has_drawn_end, port_power_kind
+from fransys_model.derive.power import drawn_conductors, earth_listed, has_drawn_end, one_zero_volt, port_power_kind
 from fransys_model.derive.printed_power import port_power_text
 from fransys_model.derive.stands import hidden_pins, stands
 from fransys_model.layout import PowerSymbol, layout_of
@@ -387,7 +387,9 @@ def test_has_drawn_end_is_a_wired_end_and_not_a_bridge_a_hidden_pe_wire_or_a_bar
     ends = {port_designation(model, p): has_drawn_end(model, p) for p in terminals(model)}
     assert ends["-H1:1"], ends
     assert not ends["-T1:L"], "no conductor: the supply is declared, not wired"
-    assert not ends[port_designation(model, next(p for p in terminals(model) if conductors_at_bridge_only(model, p)))]
+    bridge_only = [p for p in terminals(model) if conductors_at_bridge_only(model, p)]  # by port: two ports share -XF:24V:1
+    assert bridge_only
+    assert not any(has_drawn_end(model, p) for p in bridge_only)
     shown, hidden = _pe_cabinet(tmp_path / "a").model, _pe_cabinet(tmp_path / "b", hide=True).model
     assert has_drawn_end(shown, _port(shown, "M1", "PE"))
     assert not has_drawn_end(hidden, _port(hidden, "M1", "PE"))
@@ -418,3 +420,17 @@ def test_hide_pe_hides_every_pe_pin_and_a_conductor_is_pe_by_its_pins(tmp_path: 
     assert pins <= hidden_pins(hidden)
     assert hidden_pins(shown) == {p for p in stands(shown) if not (has_drawn_end(shown, p) or earth_listed(shown, p))}
     assert all(is_pe_conductor(shown, c) == any(is_pe_pin(shown, p) for p in conductor_ends(shown, c)) for c in conductors(shown))
+
+
+@pytest.mark.rule("G08-POWER")
+def test_two_zero_volt_potentials_each_print_their_name_and_one_prints_none(model: Model) -> None:
+    assert port_power_text(model, _port(model, "P1", "2")) == "P0"
+    for joined in (True, False):
+        d = fr.design("demo_parts")
+        psu, lamp = d.device("T1", "DEMO-PSU-24"), d.device("P1", "DEMO-LAMP-24")
+        d.dc_supply("24V", psu)
+        run = d.terminal_strip("X", "DEMO-TB-2.5", 2).run("M", 2, bridged=True, rail=fr.M)
+        fr.series(lamp[2], run[2].inner, wire=_WIRE)
+        if joined:
+            fr.series(getattr(psu.output, "-"), run[1].inner, wire=_WIRE)
+        assert one_zero_volt(built_once(d).model) is joined

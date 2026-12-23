@@ -19,12 +19,14 @@ class Rail:
     `Rail(max_v=Decimal("24"), phase=None)` is the `+24V` rail of a DC one. `max_v` is the
     RMS phase-to-earth value for AC and the potential against the supply's reference for DC,
     which may be negative. `phase` is in degrees and is `None` for DC and for an AC rail at
-    0 V. `Rail` checks nothing itself; the `SupplySystem` that holds it applies
+    0 V. `mark` is the IEC 60445 mark the author states for the rail, else `None`.
+    `Rail` checks nothing itself; the `SupplySystem` that holds it applies
     `rail_phase_problem` (an AC rail above 0 V has a phase, every phase is a multiple of 60).
     """
 
     max_v: Decimal
     phase: int | None
+    mark: ConductorMark | None = None
 
 
 def rail_phase_problem(current: Current, rail: Rail) -> str | None:

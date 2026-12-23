@@ -1,10 +1,11 @@
 """The designation of each symbol as a core `Annex`: a corner of its body, top left first.
 
-Owner 2026-10-18: a designation stands in a corner of its symbol, "top left by default". The
-corners come from `Options.corner_order`, each tried at the corner and one wiring step out, the turned spot on the left after the
-second corner, the turned tag centred on the body's height last (LABEL-LADDER, designer R1812, R1831, R1849); the text stage takes
-the first one free of every body, wire and earlier annex. A corner
-box keeps `label_gap` plus its step beside the wire of the pins on its body edge (`Spot.clear`, R353),
+Owner 2026-10-18: a designation stands in a corner of its symbol, "top left by default"; a device's
+stands level with its body first, a strip terminal's above or below it (R6643). The corners come from
+`Options.corner_order`, each tried at the corner and one wiring step out, the turned tags after a strip
+terminal's second corner or a device's last, the centred one last (LABEL-LADDER, R1812, R1831, R1849);
+the text stage takes the first one free of every body, wire and earlier annex. A corner box keeps
+`label_gap` plus its step beside the wire of the pins on its body edge (`Spot.clear`, R353),
 so the step also clears a reference marker that stands on that wire.
 """
 
@@ -25,25 +26,30 @@ __all__ = ["label_annexes", "wider_annexes"]
 
 Corner = Literal["TL", "TR", "BL", "BR"]
 
-#: corner -> (below the body?, box's left edge on the body's left edge?)
+#: corner -> (at the body's bottom?, at its left?)
 CORNERS: dict[Corner, tuple[bool, bool]] = {
     "BL": (True, True),
     "TL": (False, True),
     "BR": (True, False),
     "TR": (False, False),
 }
+#: G a device's name stands off its own body: level beside it, and on a last rung below it (R6668)
+LEVEL_OFF, BELOW_OFF = 4, 1
 
 
-def corner_spot(corner: str, slack: int, size: Size, gap: int) -> Spot:
-    """The spot at a body corner, `slack` out from it, `gap` clear of the pin wire."""
+def corner_spot(corner: str, slack: int, size: Size, gap: int, *, rung: Literal["strip", "level", "last"] = "strip") -> Spot:
+    """The spot at a body corner, `slack` from it, `gap` clear of the pin wire: above or below the body; a device's `level` rung beside it."""
     known = next((k for k in CORNERS if k == corner), None)
     if known is None:
         fix = f"Options.corner_order names one of {list(CORNERS)}"
         msg = f"unknown label corner {corner!r}"
         raise ProblemError(msg, fix)
     below, left = CORNERS[known]
-    dx = slack if left else -slack - size.w
-    dy = slack if below else -size.h - slack
+    level = rung == "level"
+    across = max(slack, LEVEL_OFF) if level else slack
+    down = max(slack, BELOW_OFF) if rung == "last" else slack
+    dx = across if left != level else -across - size.w
+    dy = down if below != level else -size.h - slack
     return Spot(corner, known, dx, dy, "down", gap)
 
 
@@ -53,21 +59,26 @@ def turned_size(label: Size) -> Size:
 
 
 def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool, beside_upright: bool) -> tuple[Spot, ...]:
-    """The ladder (LABEL-PLACE 2): the turned pair, the rest, the turned tag centred (R1849), last the tag upright beside (R2665).
+    """The ladder (LABEL-PLACE 2): a strip terminal's corners around its turned pair; a device's level corners, then the turned ones.
 
     With `far_rung` (a `[layout.label]` value, a strip terminal's) the tag has one more rung at each corner a label height out, last of
-    all: the rungs one step apart overlap the tags of the terminals one pitch over, and every earlier rung stays (LABEL-LADDER, R4008).
+    all (R4008). A device's last rungs are the corners above and below its body (LABEL-LADDER, R6643).
     """
     step = options.wiring_grid
-    corners = [[corner_spot(c, s, label, options.label_gap + s) for s in (0, step)] for c in options.corner_order]
+    corners, last = (
+        [[corner_spot(c, s, label, options.label_gap + s, rung=rung) for s in (0, step)] for c in options.corner_order]
+        for rung in (("strip", "strip") if far_rung else ("level", "last"))
+    )
     far = [corner_spot(c, label.h, label, options.label_gap + label.h) for c in options.corner_order] if far_rung and label.h > step else []
     turned = turned_size(label)
+    old = () if far_rung else tuple(chain(*last))
     if not turned.w:
-        return (*chain(*corners), *far)
+        return (*chain(*corners), *far, *old)
     side = [Spot("TL", "TL", -turned.w, s, "down", options.label_gap, turned=True) for s in (0, step)]
     centred = Spot("TL", "TL", -turned.w, (body_h - turned.h) // 2, "down", options.label_gap, turned=True)
     beside = [Spot("TR", "TR", 0, (body_h - label.h) // 2, "down")] if beside_upright else []
-    return (*chain(*corners[:2]), *side, *chain(*corners[2:]), centred, *beside, *far)
+    before = 2 if far_rung else len(corners)  # the turned pair follows a strip terminal's second corner, a device's last
+    return (*chain(*corners[:before]), *side, *chain(*corners[before:]), centred, *beside, *far, *old)
 
 
 def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:

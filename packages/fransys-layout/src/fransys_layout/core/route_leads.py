@@ -8,9 +8,10 @@ from .band import split_stand
 from .errors import CoreError
 from .geometry import marker_box, sized
 from .outputs import Wire
+from .ref_kind import pin_led
 from .route_env import Drawn, pin_point
 from .sides import SIDE_STEP, step_out
-from .values import RefKind, StandClass
+from .values import RefKind
 
 if TYPE_CHECKING:
     from .outputs import Marker
@@ -26,13 +27,14 @@ def _near(env: RouteEnv, m: Marker, start: XY, step: tuple[int, int]) -> XY | No
     return near if (near[0] - start[0]) * dx + (near[1] - start[1]) * dy > 0 else None
 
 
-def _stand(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> tuple[XY, ...] | None:
-    """The points of the wire from `pin` to the near edge of its pin-stand marker's box on its line, else None.
+def _stands(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> list[tuple[XY, ...]]:
+    """The points of the wire from `pin` to the near edge of each of its pin-stand markers' boxes on its line.
 
     A stub at a split pin bends at its corner, its wire from the pin so a turn at the dot leaves no bare end (REF-AT-SPLIT).
     An arrow has its own wire; a marker of another stand class is no pin stand (layout-0544).
     """
-    for m in (m for m in env.markers if m.end == pin and m.kind is not RefKind.ARROW and m.stand is StandClass.PIN):
+    out: list[tuple[XY, ...]] = []
+    for m in (m for m in env.markers if m.end == pin and pin_led(m.kind, m.stand)):
         key = (pin, str(m.kind))
         corner = (
             split_stand(sized(env.options, key, m.also, m.far), side, key, turns=False)[0]
@@ -41,8 +43,8 @@ def _stand(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> tuple[XY, ...] 
         )
         beyond = start if corner is None else (start[0] + corner[0], start[1] + corner[1])
         if (near := _near(env, m, beyond, SIDE_STEP[side])) is not None:
-            return (start, near) if corner is None else (start, step_out(side, *start, env.options.wiring_grid), beyond, near)
-    return None
+            out.append((start, near) if corner is None else (start, step_out(side, *start, env.options.wiring_grid), beyond, near))
+    return out
 
 
 def _stepped(env: RouteEnv) -> list[Wire]:
@@ -70,7 +72,6 @@ def lead_wires(env: RouteEnv) -> Drawn:
         side = None if placed is None else env.sides.get((pin.sym, pin.pin, placed.orient))
         if start is None or side is None:
             continue  # not on this page
-        points = _stand(env, pin, start, side) or ((start, step_out(side, *start, env.options.wiring_grid)) if pin in env.leads else None)
-        if points is not None:
-            wires.append(Wire(net, env.page, points, "straight"))
+        stubs = [(start, step_out(side, *start, env.options.wiring_grid))] if pin in env.leads else []
+        wires += [Wire(net, env.page, points, "straight") for points in _stands(env, pin, start, side) or stubs]
     return Drawn(wires=tuple(wires))

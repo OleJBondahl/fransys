@@ -1,8 +1,7 @@
 """The symbol kit of a model: the symbol that draws each function drawn alone (el-0005).
 
 A copy of the schematic engine's pick (`stages/resolve`, `read/functions`), kept until the flip
-(SB9). A function that draws as a box, and an item box, are `symbol_boxes` (el-0006). The pin
-and pole-group views are not here.
+(SB9). A function that draws as a box, and an item box, are `symbol_boxes` (el-0006). The pole-group view is not here.
 """
 
 from typing import TYPE_CHECKING
@@ -12,7 +11,6 @@ from fransys_layout.symbols import library_symbol, ports_at_one_node, symbol_sha
 from fransys_model.derive import (
     CarriedReason,
     accessory_functions,
-    box_joined_connectors,
     carried_functions,
     changeover_throws,
     connected_ports,
@@ -42,7 +40,6 @@ from .placement_kit import Pick, PortMissingError, SymbolKit
 from .symbol_apart import link_fact, refuse_joined
 from .symbol_bind import Part, Shape, Target, member_of, port_of, through_ports
 from .symbol_boxes import box_picks, named_picks
-from .symbol_pins import Choice, pin_picks
 from .symbol_rules import BREAK_MAKE_THROWS, TWO_MAKE_THROWS, Facts, port_shape, symbol_for
 from .symbol_unknown import is_unknown
 
@@ -55,13 +52,15 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function, Terminal
 
-__all__ = ["drawn_functions", "hidden_functions", "symbol_kit", "unknown_symbols"]
+__all__ = ["drawn_functions", "hidden_functions", "left_off_functions", "symbol_kit", "unknown_symbols"]
 
 _PAIR_NAMES = 2  # a pair is two names
 _TWO_MAKES = 2
 
-# Drawn as a pin view or a channel of a module box, never alone: the view facts are KIT-FACTS.
-PIN, CHANNEL = "pin", "channel"
+# Drawn as a channel of a module box, never alone: the view facts are KIT-FACTS.
+CHANNEL = "channel"
+
+type Choice = tuple[str | None, frozendict[str, str]]
 
 
 def _rest(model: Model, function: Function) -> str | None:
@@ -194,9 +193,14 @@ def hidden_functions(model: Model) -> frozenset[Id[Function]]:
     return frozenset(f for f in spare if not (function_role(model, f).terminal or function_role(model, f).pin_group) and hides_unused_pins(model, f))
 
 
+def left_off_functions(model: Model) -> frozenset[Id[Function]]:
+    """The schematic functions no symbol draws by choice: an accessory's own and a hiding unit's spare ones."""
+    return frozenset({*accessory_functions(model), *hidden_functions(model)})
+
+
 def drawn_functions(model: Model) -> list[Id[Function]]:
     """The drawn functions in schematic order: an accessory's own and a hiding unit's spare ones are not drawn."""
-    left_off = {*accessory_functions(model), *hidden_functions(model)}
+    left_off = left_off_functions(model)
     return [f for f in schematic_functions(model) if f not in left_off]
 
 
@@ -206,8 +210,8 @@ def _scope(model: Model) -> tuple[list[Id[Function]], Mapping[Id[Function], Func
 
 
 def _views(model: Model, order: list[Id[Function]]) -> dict[Id[Function], str | None]:
-    """How each function is viewed: `PIN`, `CHANNEL` or `None` (drawn alone)."""
-    return {f: PIN if (role := function_role(model, f)).pin_group else CHANNEL if role.channel else None for f in order}
+    """How each function is viewed: `CHANNEL` (a box function) or `None` (drawn alone)."""
+    return {f: CHANNEL if (role := function_role(model, f)).pin_group or role.channel else None for f in order}
 
 
 def _raw_choices(model: Model, order: list[Id[Function]], table: Mapping[Id[Function], Function]) -> dict[Id[Function], Choice]:
@@ -239,7 +243,7 @@ def _alone(
     library: Library,
     order: list[Id[Function]],
     table: Mapping[Id[Function], Function],
-) -> tuple[dict[Id[Function], Pick], list[Function], list[Function], dict[Id[Function], Choice]]:
+) -> tuple[dict[Id[Function], Pick], list[Function], list[Function]]:
     """The picks of the functions a symbol draws alone, those no symbol draws, and the channels."""
     viewed = _views(model, order)
     chosen = _chosen(model, library, order, table)
@@ -252,13 +256,10 @@ def _alone(
         if symbol is None:
             boxed.append(function)
         else:
-            kit[function.id] = _pick(
-                bind(symbol, _parts(model, table, function, port_map, gangs.get(function.id)), (model, library)), gangs.get(function.id)
-            )
-    joined = box_joined_connectors(model, frozenset(f.item for f in boxed))
-    boxed.extend(table[f] for f in chosen if f in joined)
-    pins = {f: c for f, c in chosen.items() if viewed[f] == PIN and f not in joined}
-    return kit, boxed, [table[f] for f in order if viewed[f] == CHANNEL], pins
+            gang = gangs.get(function.id)
+            parts = _parts(model, table, function, port_map, gang)
+            kit[function.id] = _pick(bind(symbol, parts, (model, library)), gang)
+    return kit, boxed, [table[f] for f in order if viewed[f] == CHANNEL]
 
 
 def symbol_kit(model: Model, library: Library) -> SymbolKit:
@@ -266,11 +267,11 @@ def symbol_kit(model: Model, library: Library) -> SymbolKit:
 
     `library` is the build's: the symbols are bound by the ports it holds (SETTINGS ST4). A pole
     group is the lead's pick, with the other members listed and bound as its later poles. A PLC
-    channel joins the generic boxes (`symbol_boxes`) and a connector pin is its own pick keyed by
-    its port (`symbol_pins`); both read `derive.connected_ports` (el-0014).
+    channel or a connector joins the generic boxes (`symbol_boxes`), which read
+    `derive.connected_ports` (el-0014).
     """
     order, table = _scope(model)
-    kit, boxed, channels, pins = _alone(model, library, order, table)
+    kit, boxed, channels = _alone(model, library, order, table)
     wired = connected_ports(model)
     boxes = box_picks(model, [*boxed, *channels], {c.id for c in channels}, wired)
-    return frozendict({**named_picks(model, table, kit, wired), **boxes, **pin_picks(model, library, wired, pins)})
+    return frozendict({**named_picks(model, table, kit, wired), **boxes})

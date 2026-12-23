@@ -80,6 +80,7 @@ from .contacts import LinkState, Throws, changeover_throws, link_state, owned_co
 from .core_list import core_list_rows, core_list_rows_of
 from .core_pairs import cores_text
 from .designation import (
+    box_pin_text,
     end_outside_nested_unit,
     function_designation,
     is_own_unit_root,
@@ -171,6 +172,7 @@ from .facts.house_settings import export_form_of
 from .facts.joins import port_joins
 from .facts.junctions import junction_at
 from .facts.keep_whole import KeepWhole, keep_whole_sets
+from .facts.mates import mate_pairs
 from .facts.part import (
     THROW_WORDS,
     conductor_of,
@@ -195,6 +197,7 @@ from .facts.roles import (
     link_role,
     port_boundary,
 )
+from .facts.same_pin import same_pin_in
 from .facts.strips import strip_of
 from .facts.subjects import is_unit_owned_kind, record_key_text, subject_kind, subject_kind_text
 from .facts.system_document import is_system_document
@@ -202,7 +205,7 @@ from .facts.unit_index import item_unit, unit_index
 from .facts.unit_names import unit_design_of, unit_list_names, unit_name_unresolved, unit_placed_once, units_named
 from .facts.unit_reach import nested_boundary_functions, unused_functions, wired_inside_outside
 from .facts.units import crosses_unit
-from .far_pins import far_pins
+from .far_pins import far_pins, hangs_on
 from .finding_errors import error_count, errors_of, refuses
 from .finding_marks import finding_marks
 from .finding_where import finding_where
@@ -232,7 +235,7 @@ from .ids import (
 from .indexes import Indexes, build_indexes
 from .instance_tag import label_refusal, unit_system_designation
 from .item_boxes import box_port_text, item_box_views
-from .kinds import cdp_kind, item_kind, item_role, signal_kind
+from .kinds import cdp_kind, item_kind, item_role, only_connectors, signal_kind
 from .layered import layered
 from .library_grid import font_family, mm_per_division
 from .line_fact import draws_as_line, line_conductors
@@ -306,7 +309,7 @@ from .page_titles import page_title, page_title_forms, short_title
 from .passes.numbering import Reserved, assign, numbering_findings
 from .passes.plc_allocation import allocate_plc
 from .passes.wire_rows import resolve_wire_rows
-from .pin_views import box_joined_connectors, connector_pin_views, template_gender
+from .pin_views import template_gender
 from .placement_reads import (
     function_item,
     function_ports,
@@ -463,7 +466,6 @@ from .rows_overview import (
 from .rows_overview_view import ViewBox, ViewLine, ViewMember, ViewRows
 from .rows_page import ListKey, PageForm, PagePreset
 from .rows_page_index import PageIndexRow, page_index_rows
-from .rows_pin_views import PinView
 from .rows_plc import (
     CdpChannel,
     CdpRackModule,
@@ -509,7 +511,7 @@ from .series_parallel import series_parallel
 from .sheet_frame import sheet_frame
 from .sheets import diagram_sheets, sheets
 from .sideless_pins import SidelessPins, sideless_pins
-from .stands import drawn_stands, hidden_pins, power_ends_split, power_identity, rail_drawn_by, stands
+from .stands import drawn_stands, hidden_pins, power_ends_split, power_identity, rail_drawn_by, stands, stands_among
 from .stub_far import stub_far
 from .stub_text import line_stub_line, stub_texts
 from .symbol_port_subject import symbol_port_subject
@@ -645,7 +647,6 @@ __all__ = [
     "PhysicalNet",
     "PinNet",
     "PinPosition",
-    "PinView",
     "Placement",
     "PlcChannelRow",
     "PlcRackChannel",
@@ -719,7 +720,7 @@ __all__ = [
     "boundaries",
     "boundary",
     "boundary_rail_wires",
-    "box_joined_connectors",
+    "box_pin_text",
     "box_port_text",
     "bridge_lane_count",
     "bridge_lanes",
@@ -761,7 +762,6 @@ __all__ = [
     "connector_items",
     "connector_label",
     "connector_pin_names",
-    "connector_pin_views",
     "connector_rows",
     "connector_rows_of",
     "connector_segments",
@@ -862,6 +862,7 @@ __all__ = [
     "group_draws",
     "group_members_drawn_in",
     "group_role",
+    "hangs_on",
     "harness_cables",
     "harness_cables_for",
     "harness_runs",
@@ -927,6 +928,7 @@ __all__ = [
     "location_place_title",
     "location_texts",
     "manifest_rows",
+    "mate_pairs",
     "mixed_sheet_groups",
     "mm_per_division",
     "moved_findings",
@@ -941,6 +943,7 @@ __all__ = [
     "node_label",
     "nodes",
     "numbering_findings",
+    "only_connectors",
     "open_core_rows",
     "open_strips",
     "operated_by",
@@ -1066,6 +1069,7 @@ __all__ = [
     "ring_out_words",
     "run_label",
     "run_point_text",
+    "same_pin_in",
     "same_version",
     "schematic_functions",
     "schematic_page_ids",
@@ -1090,6 +1094,7 @@ __all__ = [
     "stale_patterns",
     "standalone",
     "stands",
+    "stands_among",
     "strip_of",
     "strip_side_headings",
     "strip_stubs",

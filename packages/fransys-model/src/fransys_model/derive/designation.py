@@ -208,6 +208,16 @@ def port_marking(model: HasTables, port: Id[Terminal], *, list_end: bool = False
     return text if text and _marking_counts(cast("Model", model))[prefix, text] == 1 else (record.name if named is None else named)
 
 
+def box_pin_text(model: Model, port: Id[Terminal]) -> str:
+    """The text a generic box prints beside a pin: its marking, behind the connector's segment when the item has two or more (`-OUT:1`).
+
+    The segment is `connector_segment`, the one home of the DESIGNATION-SCHEME connector label.
+    """
+    text = port_marking(model, port)
+    segment = connector_segment(model, port_connector(model, port)[0])
+    return f"{segment}:{text}" if segment and text else text
+
+
 def port_designation(model: Model, port: Id[Terminal], *, unit: Id[Unit] | None = None) -> str:
     """Render `port` as its item's designation and its name (`-K1:13`), always dash-prefixed.
 

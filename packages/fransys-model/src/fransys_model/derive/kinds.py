@@ -46,7 +46,7 @@ def signal_kind(signal: Signal) -> SignalKind:
     return _SIGNAL_KINDS[signal]
 
 
-def _only_connectors(model: Model, item: Id[Item]) -> bool:
+def only_connectors(model: Model, item: Id[Item]) -> bool:
     """Whether `item` has functions and every one is a `CONNECTOR` (as `box_lines` reads it)."""
     held = build_indexes(model).functions_by_item.get(item, ())
     return bool(held) and all(function_role(model, f).pin_group for f in held)
@@ -61,7 +61,7 @@ _TESTS: tuple[tuple[ItemKind, Callable[[Model, Item], bool]], ...] = (
     (ItemKind.PLC_MODULE, is_plc_module),
     (ItemKind.BOARD, lambda model, item: item.part in unit_index(model).pcb_parts),
     (ItemKind.JUNCTION, lambda model, item: item.id in junction_pins(model)),
-    (ItemKind.CONNECTOR, lambda model, item: _only_connectors(model, item.id)),
+    (ItemKind.CONNECTOR, lambda model, item: only_connectors(model, item.id)),
 )
 
 

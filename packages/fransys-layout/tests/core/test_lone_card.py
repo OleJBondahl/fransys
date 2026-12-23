@@ -118,10 +118,11 @@ def foot_shape() -> PlacementProblem:
     return problem(syms, [net("n1", "A.p1", "E.n"), net("n2", "E.s", "B.p1")])
 
 
-def test_a_card_with_no_trunk_and_no_hop_gets_a_row_of_its_own_at_the_end() -> None:
+def test_a_card_with_no_trunk_and_no_hop_shares_the_last_row() -> None:
     result = cut_of(foot_shape())
-    assert _rows(result, "box:B") == [(1, ("box:B",))]
-    assert [r.blocks for r in result.spec.pages[0].rows][-1] == ("box:B",)
+    last = result.spec.pages[-1].rows[-1].blocks
+    assert last[-1] == "box:B"
+    assert len(last) > 1
     assert [f.code for f in result.spec.findings] == []
     assert _box_pages(foot_shape(), "B") == [1]
 

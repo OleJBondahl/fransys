@@ -1,14 +1,14 @@
-"""What the kit must hold for any model it draws: one pick per drawn view row (el-0014)."""
+"""What the kit must hold for any model it draws: a generic box for every connector, one pick per channel and pole group (el-0014)."""
 
 from typing import TYPE_CHECKING
 
 from conventions_fixtures import house
 from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el.symbol_kit import drawn_functions
 
-from electrical_symbols import LIBRARY
+from electrical_symbols import GENERIC_BOX_KEY, LIBRARY
 from fransys_model.derive import (
-    connected_ports,
-    connector_pin_views,
+    function_role,
     pole_gangs,
     schematic_functions,
 )
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from fransys_model.kernel import Model
 
-__all__ = ["built", "check_channels", "check_gangs", "check_pins", "laid_out"]
+__all__ = ["built", "check_channels", "check_connectors", "check_gangs", "laid_out"]
 
 
 def built(model: Model) -> SymbolKit:
@@ -29,12 +29,12 @@ def built(model: Model) -> SymbolKit:
     return kit
 
 
-def check_pins(model: Model, kit: SymbolKit) -> int:
-    """The port-keyed picks are the drawn rows of `connector_pin_views`; returns their count."""
-    rows = connector_pin_views(model, connected_ports(model))
-    drawn = {row.port for row in rows if row.drawn}
-    assert {k for k in kit if k.kind == "port"} == drawn
-    return len(drawn)
+def check_connectors(model: Model, kit: SymbolKit) -> int:
+    """Every connector function is a generic-box pick or a member of one; returns the connector count."""
+    held = {m for pick in kit.values() for m in pick.members}
+    connectors = [f for f in drawn_functions(model) if function_role(model, f).pin_group]
+    assert all(f in held or kit[f].key == GENERIC_BOX_KEY for f in connectors)
+    return len(connectors)
 
 
 def check_channels(model: Model, kit: SymbolKit) -> int:
@@ -54,7 +54,7 @@ def check_gangs(model: Model, kit: SymbolKit) -> int:
 
 
 def laid_out(model: Model, kit: SymbolKit) -> int:
-    """`lay_out_drawn` writes the instance's layout: every scope and table read takes a pin's key."""
+    """`lay_out_drawn` writes the instance's layout: every scope and table read takes a box's key."""
     conventions = house()
     problem, _ = build(model, kit, conventions, LIBRARY)
     laid, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)

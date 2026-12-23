@@ -242,7 +242,7 @@ class BuildScope:
         self._design._nets.earth(key, tuple(p.id for p in ports), caller_origin(), self._design._draft)
 
     def mate(self: Scope, a: Fn | Item, b: Fn | Item) -> None:
-        """Record a mate; the model refuses it (`MATES_DISABLED`)."""
+        """Record a mate; the model checks it (`MATES_DISABLED` inside one unit)."""
         fn_a, fn_b = _as_function(a), _as_function(b)
         ends = sorted_pair(fn_a.key, fn_b.key)
         key = scoped(self._prefix, "mate", spliced(ends[0]), spliced(ends[1]))

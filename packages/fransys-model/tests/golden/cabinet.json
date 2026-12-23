@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 45,
+  "schema_version": 47,
   "tables": {
     "aspect_node": [
       {
@@ -5706,14 +5706,17 @@
         "pins": [],
         "rails": {
           "L1": {
+            "mark": null,
             "max_v": "230",
             "phase": 0
           },
           "L2": {
+            "mark": null,
             "max_v": "230",
             "phase": 120
           },
           "L3": {
+            "mark": null,
             "max_v": "230",
             "phase": 240
           }
@@ -5731,14 +5734,17 @@
         "pins": [],
         "rails": {
           "+24V": {
+            "mark": null,
             "max_v": "24",
             "phase": null
           },
           "+5V": {
+            "mark": null,
             "max_v": "5",
             "phase": null
           },
           "0V": {
+            "mark": null,
             "max_v": "0",
             "phase": null
           }

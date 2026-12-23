@@ -210,11 +210,11 @@ exclude = ["examples/pump-station"]
 
 [tool.ty.environment]
 python-version = "3.15"
-# Pytest's `pythonpath` minus ".": ty reads a folder that holds `packages/` as the module root and then cannot resolve a test's relative import (KI-046).
+# Pytest's `pythonpath` minus "." (and tests/field_cases/data, in internal/search-paths.txt: the export drops it): ty reads a folder that
+# holds `packages/` as the module root and then cannot resolve a test's relative import (KI-046).
 extra-paths = [
     "tests",
     "tests/field_cases",
-    "tests/field_cases/data",
     "scripts",
     "packages/fransys-model/tests",
     "packages/fransys-model/tests/derive",

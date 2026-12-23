@@ -10,7 +10,7 @@ records `write_layout` put into the laid model; `finish_drawings` reads them fro
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from electrical_symbols import library_version
+from electrical_symbols import is_generic_box, library_version
 from fransys_layout.core import Box
 from fransys_layout.drawing import Drawing, DrawnOutline, DrawnRow, DrawnSymbol, DrawnText, DrawnWire, built_symbol
 from fransys_layout.symbols import ink_boxes, label_sizes, text_room_on
@@ -91,7 +91,7 @@ def _in_place_order[T: DrawnSymbol | DrawnWire | DrawnText](
 def _tag(w: Written, keys: Mapping[str, PickKey], strips: Mapping[str, str], owner: str, alone: AbstractSet[str]) -> str | None:
     """The text of the label of `owner`: a symbol's tag (full when `alone` in its run), or a run's strip tag (the strip owns it); else None."""
     if owner in keys:
-        return printed_tag(w.model, keys[owner], unit=w.within, alone=owner in alone)
+        return printed_tag(w.model, keys[owner], unit=w.within, alone=owner in alone, boxed=is_generic_box(w.kit[keys[owner]].key))
     return printed_strip_tag(w.model, keys[strips[owner]], unit=w.within) if owner in strips else None
 
 

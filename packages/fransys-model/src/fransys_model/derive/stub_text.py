@@ -14,7 +14,6 @@ from fransys_model.layout import (
     LinkMarker,
     Page,
     Side,
-    StarKind,
     StubText,
     layout_of,
 )
@@ -89,10 +88,12 @@ def stub_texts(
     None gives the text without places.
 
     A stub ending every conductor of a line prints `-W14 → -M1`; one ending fewer names each far port.
+    Equal lines print once: two ends that differ only in the near port read the same.
     """
     carriers = [carrier for _, _, carrier in ends]
     lines = [stub_text_at(model, unit, end, north=north, whole=end[2] is not None and ends_whole_line(model, end[2], carriers)) for end in ends]
-    return tuple(f"{line} {place}" if place else line for line, place in zip(lines, places or [""] * len(lines), strict=True))
+    placed = zip(lines, places or [""] * len(lines), strict=True)
+    return tuple(dict.fromkeys(f"{line} {place}" if place else line for line, place in placed))
 
 
 def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:
@@ -100,8 +101,8 @@ def off_stub_text(model: Model, marker: LinkMarker) -> tuple[str, ...]:
 
     `stub_texts` of the marker's pairs; render prints it; `←` faces `Side.N`, else `→`. Raises `ModelError` without `far`.
     """
-    if marker.star is not StarKind.OFF or not marker.pairs:
-        msg = "off_stub_text needs an off stub (star OFF) with a far port"
+    if not marker.pairs:
+        msg = "off_stub_text needs a marker with a far port: an off stub, or a tag naming far pins out of the set"
         raise ModelError(msg)
     unit = set_context(layout_of(model, DrawingSet)[layout_of(model, Page)[marker.page].drawing_set])
     north = marker.facing is Side.N

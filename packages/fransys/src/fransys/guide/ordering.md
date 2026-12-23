@@ -47,6 +47,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `plc_rack_key` | a PLC rack, like a module |
 | `plc_racks` | the racks, the items with a PLC module child |
 | `port_designation_key` | a port by its printed designation |
+| `port_tie_key` | a port: designation, internal side first, name, authoring key |
 | `reading_ranks` | keys by their `(y, x)` place |
 | `series_part_key` | a part of a parallel by its first symbol key |
 | `stub_far_order` | a stub's far ends |

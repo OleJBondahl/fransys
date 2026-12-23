@@ -40,6 +40,7 @@ from .topology_split import (
     split_conflict_ends,
     split_fans,
 )
+from .topology_stand import box_stands
 from .topology_tree import TreeFold, source_first, tree_folds, tree_member_lanes
 from .values import Options, PinRef, PlacementProblem
 lazy from .sym_values import Sym
@@ -64,13 +65,13 @@ class ColumnEnv:
     net_of: dict[PinRef, str]
 
 
-def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
-    """Pins, nodes and nets in; columns of lanes, fans, cross-links and biased ends out."""
+def build_flow(problem: PlacementProblem, options: Options, loose: frozenset[str] = frozenset()) -> FlowGraph:
+    """Pins, nodes and nets in; columns of lanes, fans, cross-links and biased ends out. A tag-pair net takes no fold (R6538)."""
     wired = netted_pins(problem)
     drawn = {s.id: s for s in problem.symbols}
     elems = {e.key: e for s in drawn.values() for e in elements(s, wired)}
-    ends, folds, tree = _folded(problem, _ends_of(problem, wired, drawn, elems), elems, (drawn, options.wire_min))
-    ends, chain_lanes = box_chains(ends, drawn, options, problem.facts.series)
+    ends, folds, tree = _folded(problem, _ends_of(problem, wired, drawn, elems), elems, (drawn, options.wire_min, loose))
+    ends, chain_lanes = box_chains(ends, drawn, options, problem.facts, frozenset(n.id for n in problem.nets if n.cut))
     facts = Facts(
         elems,
         drawn,
@@ -104,7 +105,7 @@ def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
     env = ColumnEnv(drawn, options, *_nets_of(fans, cross), attached, facts.net_of)
     columns, fans, cross = _split_cycles(lanes, env, fans, cross)
     order = tuple(sorted(drawn, key=natural_key))
-    return FlowGraph(
+    flow = FlowGraph(
         columns,
         fans,
         _tagged(cross, problem),
@@ -112,7 +113,16 @@ def build_flow(problem: PlacementProblem, options: Options) -> FlowGraph:
         order,
         (*cell_findings(drawn, elems, columns), *tagged),
         frozenset(frozenset((a.sym, b.sym)) for a, b in joins),
+        box_stands(problem, drawn, options, order),
     )
+    return _unfolded(flow, problem, options, loose)
+
+
+def _unfolded(flow: FlowGraph, problem: PlacementProblem, options: Options, loose: frozenset[str]) -> FlowGraph:
+    """`flow`, or the flow built again while a fold joins a tag-pair net not yet in `loose` (R6538)."""
+    joined = {e.net for c in flow.columns for e in (*c.heads, *c.feet) if e.is_join}
+    more: set[str] = {c.net for c in flow.cross_links if c.tagged and c.net in joined} - loose
+    return build_flow(problem, options, loose | more) if more else flow
 
 
 def _tagged(cross: tuple[CrossLink, ...], problem: PlacementProblem) -> tuple[CrossLink, ...]:
@@ -166,11 +176,11 @@ def _folded(
     problem: PlacementProblem,
     ends: Ends,
     elems: Mapping[str, Elem],
-    sized: tuple[Mapping[str, Sym], int],
+    sized: tuple[Mapping[str, Sym], int, frozenset[str]],
 ) -> tuple[Ends, dict[str, tuple[str, ...]], tuple[TreeFold, ...]]:
     """The ends without the series-parallel trees' joined poles, then without the folds' members."""
     ends, tree = tree_folds(problem.facts.series, ends, elems, sized)
-    ends, folds = fold_parallel(ends, elems, sized[0])
+    ends, folds = fold_parallel(ends, elems, sized[0], sized[2])
     return ends, folds, tree
 
 

@@ -8,6 +8,7 @@ a per-rack export is named from the rack's designation printed for that unit (`w
 import csv
 import io
 import tempfile
+from itertools import groupby
 from pathlib import Path
 
 import fransys as fr
@@ -591,10 +592,20 @@ def test_a_unit_name_subject_document_is_still_named_by_its_own_release(tmp_path
 # -- EXPORT-NAMES (root 0117): `fr.export_names` is the naming rule `fr.write` uses -------------
 
 
+def _unit_folder(path: Path) -> str:
+    """The unit folder a written PATH (below out_dir) stands in; "" for the system set."""
+    return path.parts[1] if path.parts[0] == "units" else ""
+
+
 def test_write_paths_are_out_dir_joined_with_export_names_for_the_whole_build(worked, tmp_path):
     result, _cabinet, _board = worked
     names = fr.export_names(result)
-    assert fr.write(result, tmp_path) == tuple(sorted(tmp_path / name for name in names.values()))
+    written = fr.write(result, tmp_path)
+    assert sorted(written) == sorted(tmp_path / name for name in names.values())
+    # the system set sorted, then each unit's own set sorted and contiguous; the order of the units is not stated
+    sets = [(key, list(group)) for key, group in groupby(written, lambda p: _unit_folder(p.relative_to(tmp_path)))]
+    assert [key for key, _ in sets] == ["", *dict.fromkeys(key for key, _ in sets[1:])]
+    assert all(group == sorted(group) for _, group in sets)
     assert names[("bom", None)] == "data/P-1001-v1.1-bom.csv"
     assert {kind for kind, _subject in names} >= {"bom", "terminals", "pdf", "overview", "cables"}
 

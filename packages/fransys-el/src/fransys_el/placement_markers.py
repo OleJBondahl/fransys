@@ -85,13 +85,13 @@ def _boxes(wide: Mapping[Orientation, Box], kind: str, fitted: Mapping[Orientati
 
 
 def tag_boxes_value(
-    model: Model, kit: SymbolKit, unit_library: tuple[Id[Unit] | None, Library], largest: int = 0
+    model: Model, kit: SymbolKit, unit_library: tuple[Id[Unit] | None, Library], largest: int = 0, far: int = 0
 ) -> tuple[Mapping[int, int], Mapping[int, MarkerBoxes]]:
-    """The tag's line count by its other ends (up to `largest`) and its boxes by line count: each line the widest the pages can print (R350)."""
+    """The tag's line count by its other ends (up to `largest`) and its boxes by line count, `far` more for far pins: each line the widest (R350)."""
     unit, library = unit_library
     wide = widest_line(model, kit, library, unit)
     lines = {k: len(target_lines(1, [str(i) for i in range(k)])) for k in range(1, largest + 1)}
-    sized = {n: marker_boxes(library, "\n".join([wide] * n)) for n in range(1, max(lines.values(), default=1) + 1)}
+    sized = {n: marker_boxes(library, "\n".join([wide] * n)) for n in range(1, max(lines.values(), default=1) + far + 1)}
     return frozendict(lines), frozendict({n: marker_reach(b, library.grid.wire_pitch) for n, b in sized.items()})
 
 

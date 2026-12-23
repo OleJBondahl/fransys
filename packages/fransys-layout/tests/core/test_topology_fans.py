@@ -225,3 +225,14 @@ def _salted_fans(salt: str) -> str:
 def test_a_fan_deals_the_same_lanes_at_every_id_salt(id_set: str) -> None:
     """NUMBER-SORT, layout-0465: nets, hubs and legs are dealt in the order given, so a salt moves no lane."""
     assert _salted_fans(id_set) == _salted_fans("-")
+
+
+@pytest.mark.parametrize(("far", "links"), [(("c.s", "d.n"), 1), (("c.s",), 0)], ids=["between", "stub"])
+def test_a_through_between_two_box_pins_hangs_under_one_and_is_wired_to_the_other_else_it_is_a_leaf(far: tuple[str, ...], links: int) -> None:
+    """R6506: no leg lane to stand on, yet the wire runs through it."""
+    r = read([box("c"), box("d"), free("h")], [net("x", "c.s", "d.n", "h.n", "h.s")])
+    (through,) = [e for e in r.ends_by_net["x"] if e.site == "through"]
+    ends = (*(e for e in r.ends_by_net["x"] if e.site != "through"), replace(through, far=frozenset(PinRef(*p.split(".")) for p in far)))
+    fans, cross, attached, _ = fans_of({"x": ends}, {}, FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180"))
+    assert (len(cross), len(fans), list(attached.values())) == (links, 1 - links, [PinRef("c", "s")] * links)
+    assert [{(a.pin.sym, a.pin.pin) for a in k.ends} for k in cross] == [{("h", "s"), ("d", "n")}] * links

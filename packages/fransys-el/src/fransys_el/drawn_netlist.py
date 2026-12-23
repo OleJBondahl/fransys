@@ -17,11 +17,12 @@ from fransys_model.derive import (
     conductor_ends,
     function_scopes,
     is_bridge,
+    mate_pairs,
     port_function,
     set_unit,
 )
 from fransys_model.kernel import UnionFind
-from fransys_model.layout import DrawingSet, Page, StarKind, layout_of
+from fransys_model.layout import DrawingSet, Page, layout_of
 
 from .drawn_identity import inked
 from .drawn_ids import core_symbol_id, symbol_id
@@ -31,6 +32,7 @@ from .drawn_printed import declared_marks
 from .drawn_references import join_references
 from .placement_ids import pin_names, symbol_ids
 from .placement_joins import node_joins
+from .placement_pins import mating_face
 from .placement_views import MARKER_KEYS
 from .write_texts import symbol_keys
 
@@ -62,6 +64,7 @@ class PagePart:
     nodes: frozenset[XY]
     anchors: frozenset[XY]
     powers: frozendict[str, XY] = field(default_factory=frozendict)
+    mating: frozendict[str, XY] = field(default_factory=frozendict)
 
 
 @dataclass(frozen=True)
@@ -125,30 +128,34 @@ def pin_owner(model: Model, kit: SymbolKit) -> dict[str, dict[str, Id[Terminal]]
     return by
 
 
-def _port_map(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library) -> tuple[dict[str, XY], frozenset[XY], dict[str, XY]]:
+def _port_map(
+    drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library
+) -> tuple[dict[str, XY], frozenset[XY], dict[str, XY], dict[str, XY]]:
     """The model ports' points, each symbol's own port points, and the power symbols' by port."""
     found: dict[str, XY] = {}
     powers: dict[str, XY] = {}
     anchors: set[XY] = set()
+    mating: dict[str, XY] = {}
     for symbol in drawing.symbols:
         names = by.get(symbol.id, {})
         points = {} if is_marker(symbol) else {pin: at for at, pin in port_points(symbol, library)}
+        mating |= {names[pin].value: points[mate] for pin, mate in mating_face(points).items() if pin in names}
         for at, pin in ((at, pin) for pin, at in points.items() if not is_mating_port(pin)):
             anchors.add(at)
             if symbol.key in POWER_KEYS and symbol.ports:
                 powers.setdefault(symbol.ports[0], at)
             if pin in names:
                 found[names[pin].value] = at
-    return found, frozenset(anchors), powers
+    return found, frozenset(anchors), powers, mating
 
 
 def _part(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library) -> PagePart:
-    ports, anchors, powers = _port_map(drawing, by, library)
+    ports, anchors, powers, mating = _port_map(drawing, by, library)
     dots = {(s.x, s.y) for s in drawing.symbols if s.key == DOT}
     graph = page_graph([w.points for w in drawing.wires], dots, list(ports.values()))
     marks = {(s.x, s.y) for s in drawing.symbols if is_marker(s)}
-    nodes = {p for edge in graph.edges for p in edge} | graph.joints | (marks & {*ports.values()})
-    return PagePart(drawing, frozendict(ports), graph, frozenset(nodes), anchors | dots, frozendict(powers))
+    nodes = {p for edge in graph.edges for p in edge} | graph.joints | (marks & {*ports.values(), *mating.values()})
+    return PagePart(drawing, frozendict(ports), graph, frozenset(nodes), anchors | dots, frozendict(powers), frozendict(mating))
 
 
 def _join(pages: Mapping[Id[Page], PagePart]) -> UnionFind[tuple[Id[Page], XY]]:
@@ -158,6 +165,9 @@ def _join(pages: Mapping[Id[Page], PagePart]) -> UnionFind[tuple[Id[Page], XY]]:
         for edge in part.graph.edges:
             a, b = tuple(edge)
             union.union((page, a), (page, b))
+        for port, at in part.mating.items():
+            if port in part.ports:
+                union.union((page, at), (page, part.ports[port]))
     return union
 
 
@@ -213,7 +223,9 @@ def drawn_netlist(
     pages = frozendict({page: _part(inked(drawing, library), by, library) for page, drawing in drawings.items()})
     union = _join(pages)
     records = frozendict({m.id.value: m for m in links})
-    read = join_references(model, pages, library, union)
+    read = join_references(
+        model, pages, library, union, frozenset(p for _, a, b in mate_pairs(model) for p in ((a.value, b.value), (b.value, a.value)))
+    )
     placed = _placed(pages)
     nets = frozendict(port_nets(model, ids))
     lanes = join_lanes(union, pages, read, nets)
@@ -240,7 +252,7 @@ def drawn_netlist(
 
 
 def with_lines(net: Netlist, model: Model, kit: SymbolKit, lines: Mapping[PinRef, str]) -> Netlist:
-    """`net` with each port's `cut_lines` line, and the lines an OFF stub stands on (R481, R754.3)."""
+    """`net` with each port's `cut_lines` line, and the lines a marker naming far ports stands on (R481, R754.3)."""
     line_of = {(core_symbol_id(ref.sym), ref.pin): line for ref, line in lines.items()}
     lined = {
         **net.lined,
@@ -249,7 +261,7 @@ def with_lines(net: Netlist, model: Model, kit: SymbolKit, lines: Mapping[PinRef
     stubbed = net.stub_lines | {
         (r.page, lined[pair.port.value])
         for k, r in net.records.items()
-        if r.star is StarKind.OFF and k in net.markers
+        if net.markers.get(k) is not None
         for pair in r.pairs
         if pair.port.value in lined
     }

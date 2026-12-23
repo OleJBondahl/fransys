@@ -3,7 +3,7 @@ The bug: none; this guards the rule, never failed, and so carries no xfail.
 Fixed by layout-0115: the potential rank of the two end pins decides which breaker is drawn on top."""
 
 import fransys as fr
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _field_designs import fc_design
 from _model_build_cover import cabinet_document
 from fransys.colours import BU
@@ -25,7 +25,12 @@ def _rows() -> dict[str, int]:
     fr.series(h1["2"], q1["2"], wire=wire)
     fr.series(q1["1"], getattr(psu.output, "-"), wire=wire)
     model = fr.build(d, cabinet_document(_cabinet)).model
-    return {text.text.removeprefix("-"): text.box.y for drawing in drawn_pages(model).values() for text in drawing.texts if text.kind == "TAG"}
+    return {
+        designation_line(text.text).removeprefix("-"): text.box.y
+        for drawing in drawn_pages(model).values()
+        for text in drawing.texts
+        if text.kind == "TAG"
+    }
 
 
 def test_the_breaker_at_the_plus_rail_stays_above_the_one_at_the_minus_rail() -> None:

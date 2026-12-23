@@ -8,6 +8,7 @@ from enum import Enum
 lazy from collections.abc import Mapping
 
 from fransys_model.kernel import ModelError, value
+lazy from fransys_model.elecdef import Unit
 
 from .enums import Energy
 
@@ -33,6 +34,8 @@ class FunctionRole:
     through: bool = False
     energy: Energy | None = None
     band: str | None = None
+    # figure: the unit of the rating a device caption prints, A or V (printed_tag.py, R6601)
+    figure: Unit | None = None
 
 
 @value

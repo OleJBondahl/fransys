@@ -10,10 +10,9 @@ class_code = "U"
 [[function]]
 name = "x1"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in" },
-    { name = "2", role = "generic", symbol_port = "in" },
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
 ]
 
 [function.connector]
@@ -25,10 +24,9 @@ marking = "X1"
 [[function]]
 name = "x2"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in" },
-    { name = "2", role = "generic", symbol_port = "in" },
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
 ]
 
 [function.connector]

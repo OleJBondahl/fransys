@@ -614,7 +614,7 @@ def test_a_dotless_t_is_a_missing_dot_on_one_net_and_a_short_between_two(nets: d
 def _marking(monkeypatch: pytest.MonkeyPatch, wanted: dict[str, str | None], drawn: dict[str, str], hidden: str = "") -> int:
     """Pin-marking rows the printed-text reader gives for model markings `wanted` against printed `drawn`, `hidden` ports left off."""
     ids = {p: Id[Any](kind="port", value=p) for p in wanted}
-    symbol = SimpleNamespace(id="s1", slots=tuple((f"marking.{p}", t) for p, t in drawn.items()))
+    symbol = SimpleNamespace(id="s1", key="plain", slots=tuple((f"marking.{p}", t) for p, t in drawn.items()))
     net = SimpleNamespace(marks={p: f"marking.{p}" for p in wanted}, ids=ids, owners=dict.fromkeys(wanted, "s1"))
     net.pages = {P1: SimpleNamespace(drawing=SimpleNamespace(symbols=(symbol,)))}
     monkeypatch.setattr(drawn_printed, "hidden_pins", lambda _m: {ids[p] for p in hidden})

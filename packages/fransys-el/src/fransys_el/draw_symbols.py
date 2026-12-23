@@ -36,7 +36,7 @@ def placed_symbols(
 ) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
     """One symbol per placed symbol: its key, texts, poles (`shown`), box, pins and slots."""
     syms = {s.id: s for s in problem.symbols}
-    wired = dict(layout.wired)
+    wired = dict(layout.wired) | {m.end: m.net for m in layout.annotations.markers}
     for page in layout.placement.pages:
         for p in page.placed:
             if p.sym not in shown:

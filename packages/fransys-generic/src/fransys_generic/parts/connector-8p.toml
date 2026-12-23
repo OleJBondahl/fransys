@@ -8,15 +8,14 @@ class_code = "J"
 [[function]]
 name = "x1"
 kind = "connector"
-symbol = "connector-fixed"
 connector = { style = "8-pin", poles = 8 }
 ports = [
-    { name = "1", role = "generic", symbol_port = "in" },
-    { name = "2", role = "generic", symbol_port = "in" },
-    { name = "3", role = "generic", symbol_port = "in" },
-    { name = "4", role = "generic", symbol_port = "in" },
-    { name = "5", role = "generic", symbol_port = "in" },
-    { name = "6", role = "generic", symbol_port = "in" },
-    { name = "7", role = "generic", symbol_port = "in" },
-    { name = "8", role = "generic", symbol_port = "in" },
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
+    { name = "3", role = "generic" },
+    { name = "4", role = "generic" },
+    { name = "5", role = "generic" },
+    { name = "6", role = "generic" },
+    { name = "7", role = "generic" },
+    { name = "8", role = "generic" },
 ]

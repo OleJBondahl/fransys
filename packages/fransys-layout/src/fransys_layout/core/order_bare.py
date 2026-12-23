@@ -2,9 +2,9 @@
 
 A box wired by trunks alone is a card block with `columns=()` (layout-0283). It takes the place
 right after the fan block that most trunk ends at the box reach, the smaller natural key of the
-block id breaking a tie. With no such block, and no box-to-box hop, it stands at the unit's end
-in a row of its own, as does a box of a chain that stage 1 refused (0289, R348):
-a refusal degrades to a drawing. Stage 4 cuts only seated cards.
+block id breaking a tie. With no such block and no peer card it stands at the unit's end, as does
+a box of a chain that stage 1 refused (0289, R348): a refusal degrades to a drawing. Stage 4 cuts
+only seated cards.
 
 A column block of row-group members alone (strip terminals), on no box pin and in no fan, stands
 after the one card or fan block that shares a host key with it (R5143, R5176). The caller names the
@@ -36,15 +36,6 @@ def is_bare(block: Block) -> bool:
     return block.holds_box and not block.columns
 
 
-def is_chain_box(box: str | None, flow: FlowGraph) -> bool:
-    """True when a trunk joins the box to nothing but boxes: one hop of a chain."""
-    for fan in flow.fans:
-        attached = fan.attached
-        if all(a.column is None for a in attached) and any(a.pin.sym == box for a in attached):
-            return True
-    return False
-
-
 def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
     """The unit with each column-less card and lone column block moved to its place.
 
@@ -59,7 +50,7 @@ def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], ho
     pin = {c.id: _pin_key(c, peer[c.id], flow) for c in bare if c.id in peer}
     ordered = sorted(bare, key=lambda b: (pin.get(b.id, _NO_PIN), natural_key(b.id)))
     columns = [(b, lone[b.id]) for b in unit.blocks if b.id in lone]
-    return replace(unit, blocks=_stand(rest, ordered, columns, {**fan, **peer}, flow))
+    return replace(unit, blocks=_stand(rest, ordered, columns, {**fan, **peer}))
 
 
 def _lone_hosts(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> dict[str, Block]:
@@ -109,17 +100,16 @@ def _hosts(bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: 
     return fan, peer
 
 
-def _stand(
-    rest: Sequence[Block], ordered: Sequence[Block], columns: Sequence[tuple[Block, Block]], hosts: Mapping[str, Block], flow: FlowGraph
-) -> tuple[Block, ...]:
+def _stand(rest: Sequence[Block], ordered: Sequence[Block], columns: Sequence[tuple[Block, Block]], hosts: Mapping[str, Block]) -> tuple[Block, ...]:
     """Each block of `rest`, the cards of its fan and its peer leaves after it, then its lone columns; other cards at the end."""
     after: dict[str, list[Block]] = {}
     end: list[Block] = []
     for card in ordered:
+        seated = replace(card, seat="beside")
         if card.id in hosts:
-            after.setdefault(hosts[card.id].id, []).append(replace(card, seat="beside"))
+            after.setdefault(hosts[card.id].id, []).append(seated)
         else:
-            end.append(replace(card, seat="beside" if is_chain_box(card.anchor, flow) else "alone"))
+            end.append(seated)
     for column, host in columns:
         after.setdefault(host.id, []).append(column)
     out: list[Block] = []

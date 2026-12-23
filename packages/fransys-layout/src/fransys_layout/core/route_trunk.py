@@ -12,7 +12,7 @@ from .clearance import Own, fan_own, pin_points, room
 from .errors import CoreError
 from .flow_values import is_bundle
 from .outputs import Wire
-from .route_env import Drawn, Rise, hard_keeps, pin_point
+from .route_env import Drawn, Rise, Unlaid, hard_keeps, pin_point
 from .values import Box
 
 if TYPE_CHECKING:
@@ -44,6 +44,10 @@ class Line:
     def member(self, lane: int) -> str:
         """The net a drop to lane j carries: the member's id in a bundle, else the fan's net."""
         return self.fan.nets[lane] if self.fan.bundled else self.net
+
+    def placed(self) -> tuple[tuple[int, int] | None, ...]:
+        """The placed ends of each lane line."""
+        return self.trunk.lane_ends if self.fan.bundled else ((self.trunk.x0, self.trunk.x1),)
 
 
 class TrunkError(CoreError):
@@ -133,15 +137,20 @@ def _live_ends(
     return (min(ends[0], *legs), max(ends[1], *legs)) if ends else (min(legs), max(legs))
 
 
+def arrow_taps(env: RouteEnv, line: Line) -> list[tuple[int, int]]:
+    """The lane and x of each reference end of the trunk: it stands on the lane end it cuts, on either side (R875)."""
+    t, placed = line.trunk, line.placed()
+    sides = enumerate(env.standing.get((t.page, t.fan, t.row), ()))
+    return [(j, end[side]) for side, poles in sides for j in poles if j < len(placed) and (end := placed[j])]
+
+
 def _drawn_lane_ends(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) -> tuple[tuple[int, int] | None, ...]:
     """Per lane the ends its trunk line is drawn to: from its outermost live tap to the other, past every leg and reference end (R3982)."""
     t = line.trunk
     legs = [(pole if line.fan.bundled else 0, env.leg_lines[t.fan, t.row, pin][0][0]) for pole, pin in leg_pins(line.fan, env.legs, t.row)]
-    stands = {pole if line.fan.bundled else 0 for pole, _ in env.arrowed.get((t.page, t.fan, t.row), ())}  # a reference end stands on the lane end
-    placed = list(t.lane_ends) if line.fan.bundled else [(t.x0, t.x1)]
-    legs += [(j, end[1]) for j in stands if j < len(placed) and (end := placed[j])]
     standing = env.standing.get((t.page, t.fan, t.row), (frozenset[int](), frozenset[int]()))
-    return tuple(_live_ends(line, lost, (j, p), [x for lane, x in legs if lane == j], standing) for j, p in enumerate(placed))
+    legs += arrow_taps(env, line)
+    return tuple(_live_ends(line, lost, (j, p), [x for lane, x in legs if lane == j], standing) for j, p in enumerate(line.placed()))
 
 
 def _trunk_line(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) -> tuple[Wire, ...]:
@@ -180,7 +189,7 @@ def _lone_lanes(trunk: Trunk, placed: Sequence[Held]) -> frozenset[int]:
 
 def _lost_taps(env: RouteEnv) -> set[tuple[str, PinRef]]:
     """The (net, pin) pair of each pin of each lost conductor."""
-    return {(net, p) for net, pins in env.lost for p in pins} | {(env.net_of[p], p) for p in env.carried if p in env.net_of}
+    return {(k[0], p) for k in env.lost if not isinstance(k, Unlaid) for p in k[1]} | {(env.net_of[p], p) for p in env.carried if p in env.net_of}
 
 
 def _lines(env: RouteEnv, line: Line) -> tuple[Drawn, set[tuple[str, PinRef]]]:

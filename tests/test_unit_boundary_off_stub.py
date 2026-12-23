@@ -3,7 +3,7 @@
 from typing import Any
 
 import fransys_parts
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _factory import built as built_once
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
@@ -48,5 +48,5 @@ def test_a_boundary_declared_unused_draws_no_pin() -> None:
     model = result.model
     x2 = {port for port, record in terminals(model).items() if functions(model)[record.function].key[:2] == ("cab", "X2")}
     assert x2
-    printed = {text.text for drawing in drawn_pages(model).values() for text in drawing.texts if text.kind == "TAG"}
+    printed = {designation_line(text.text) for drawing in drawn_pages(model).values() for text in drawing.texts if text.kind == "TAG"}
     assert not {text for text in printed if text.startswith("-X2")}

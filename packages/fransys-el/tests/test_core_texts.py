@@ -155,16 +155,13 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
         assert drawn[m.x, m.y] == marker_text(written, m)
 
 
-def test_the_channels_23_page_draws_its_forty_three_marker_boxes(channels23) -> None:
-    """Measured: channels 23 is the smallest with 2+ markers: 40 since its cut card sends the S columns that share a net
-    with the kept N ones to later pages, each joined by a tag pair (REFERENCE-PAIR): 17 numbered nets,
-    no arrow (the R1266 cap on a twin point re-cuts the card), and 3 more since three planned stubs that no leg carries stay at their pins
-    (layout-0527: K12, K13, K15). R1581: a pin with several undrawn conductors draws one box with a line each, so the count stays."""
+def test_the_channels_23_page_draws_its_reference_boxes(channels23) -> None:
+    """Measured: channels 23 is the smallest with 2+ markers, its cut card sending S columns that share a net with kept N ones to
+    later pages. The core makes 39 markers and the writer draws 34 boxes: markers at one pin share a box, a line each (R1581).
+    Since R6643 a device tag stands level with its body; the written page has two boxes and no connection fewer than with 36."""
     page = channels23
-    assert (
-        len(page[2].annotations.markers) == 36
-    )  # layout-0666: one marker per pin, 37 before; R2076: 35 + the K12.in / K8.in pair main dropped as REFERENCE_UNPLACED; 34 before LABEL-PLACE
-    assert len(_drawn_markers(page)) == 36
+    assert len(page[2].annotations.markers) == 39
+    assert len(_drawn_markers(page)) == 34
 
 
 def test_a_marker_carries_the_tint_of_its_reference_number(fixture) -> None:

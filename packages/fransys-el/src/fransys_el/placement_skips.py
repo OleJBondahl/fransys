@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from fransys_model.derive import unused_functions
+from fransys_model.derive import connected_ports, function_ports, same_pin_in, unused_functions
 from fransys_model.kernel import natural_key
 
 if TYPE_CHECKING:
@@ -20,6 +20,7 @@ __all__ = [
     "Skipped",
     "in_order",
     "unwired_reason",
+    "wired_elsewhere",
 ]
 
 NODE_UNDER_TWO_DRAWN_PINS = "net_under_two_drawn_pins"
@@ -51,3 +52,8 @@ def in_order(found: set[Skipped] | frozenset[Skipped]) -> tuple[Skipped, ...]:
 def unwired_reason(model: Model, function: Id[Function], *, kept_sibling: bool) -> str:
     """A spare when a sibling on its item is kept or it is declared `unused=` (R1528), else FUNCTION_UNWIRED."""
     return SPARE_FUNCTION if kept_sibling or function in unused_functions(model) else FUNCTION_UNWIRED
+
+
+def wired_elsewhere(model: Model, function: Id[Function]) -> bool:
+    """Whether a pin of `function` is wired under another of its ports, so it is neither spare nor unwired; never for `unused=`."""
+    return function not in unused_functions(model) and same_pin_in(model, function_ports(model, function), connected_ports(model))

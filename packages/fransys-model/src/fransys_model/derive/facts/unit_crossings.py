@@ -15,6 +15,7 @@ from fransys_model.vocab.tables import (
     conductors,
     facets_of,
     functions,
+    mates,
     terminals,
     units,
 )
@@ -29,7 +30,10 @@ def ends(model: Model) -> tuple[tuple[Id[Function], Id[Item], Id[Item], Id[objec
     """Each conductor's two ends as (function, its item, other item, record)."""
     all_functions, all_ports = functions(model), terminals(model)
     found: list[tuple[Id[Function], Id[Item], Id[Item], Id[object]]] = []
-    for record, fn_a, fn_b in ((c.id, all_ports[c.a].function, all_ports[c.b].function) for c in conductors(model).values()):
+    for record, fn_a, fn_b in (
+        *((c.id, all_ports[c.a].function, all_ports[c.b].function) for c in conductors(model).values()),
+        *((m.id, m.a, m.b) for m in mates(model).values()),
+    ):
         item_a, item_b = all_functions[fn_a].item, all_functions[fn_b].item
         found += [(fn_a, item_a, item_b, record), (fn_b, item_b, item_a, record)]
     return tuple(found)

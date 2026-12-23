@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -116,7 +117,9 @@ def _further(
         if (got := _path(env, grid, leg)) is None:
             return None
         path, pts = got
-        wire = _joined(tidy([*end, *pts]), [*meets, *(w.points for w in out)])
+        wire = tidy([*end, *pts])
+        stood = [d for d in meets[1:] if any(on_segment(wire[-1], a, b) for a, b in pairwise(d))]  # R6715, as in `tree`
+        wire = _joined(wire, [meets[0], *stood, *(w.points for w in out)])
         if len(wire) < MIN_ENDS:
             continue  # the end already stands on the tree: the junction joins it, there is no wire to draw
         held.update(_held(path, wire, step))
@@ -134,7 +137,7 @@ def tree(
     """The net's ends as wires: the first to the second, each further end to the cells held.
 
     The ends are the anchors of the link's pins, or the `anchors` given (the guard's trunk taps).
-    The held cells are free for the own net; a wire ends where it meets a held `drops` wire (R5136). None on a dead end.
+    The held cells are free for the own net; a wire ends on a `drops` wire it stands on (R5136). None on a dead end.
     """
     step = env.options.wiring_grid
     anchors = end_anchors(env, link) if anchors is None else anchors
@@ -149,7 +152,8 @@ def tree(
     path, pts = got
     ends = tidy([*anchors[0][:-1], *pts, *reversed(anchors[1][:-1])])
     held = [d.points for d in drops]
-    ends = _joined(_joined(ends, held, at_end=False), held) if held else tuple(ends)
+    for at_end, end in ((False, ends[0]), (True, ends[-1])):  # R5136: an end meets only a drop it stands on; another reaches no anchor yet
+        ends = _joined(ends, [d for d in held if any(on_segment(end, a, b) for a, b in pairwise(d))], at_end=at_end)
     more = _further(env, grid, link, (anchors[2:], _held(path, ends, step), [ends, *held]))
     first = (Wire(link.net, env.page, ends, "routed"),) if len(ends) >= MIN_ENDS else ()
     return None if more is None else (*first, *more)
@@ -168,6 +172,12 @@ def rise_wire(env: RouteEnv, grid: Occupancy, r: Rise) -> Wire | None:
         return None
     start, goal = _cell(pin[-1], step), _cell((r.target[0] + step // 2, r.target[1] + step // 2), step)
     leg = Leg(r.net, start, goal, frozenset((start, goal)), own=own_syms(env, r.net, r.net))
-    if (got := _path(env, grid, leg, stop=True)) is None:
-        return None
+    if (got := _path(env, grid, leg, stop=True)) is None:  # R6522: the goal is sealed; any open cell of the net's wire joined here will do
+        rest = [((lo, k), (hi, k)) if h else ((k, lo), (k, hi)) for (h, k), row in grid.runs.items() for lo, hi, n in row if n == r.net]
+        held = [(r.target, r.target), (r.start, r.start)]
+        for a, b in held:  # grows as read: runs join where an end of one stands on the other, never at a crossing
+            held += [s for s in rest if s not in held and (any(on_segment(p, *s) for p in (a, b)) or any(on_segment(p, a, b) for p in s))]
+        cells = {c for a, b in held[2:] for c in _held(cells_between(a, b, step), (a, b), step) if c not in grid.hard}
+        if (got := _path(env, grid, replace(leg, targets=cells))) is None:  # no stop: another piece's wire ends no rise
+            return None
     return Wire(r.net, env.page, tidy([*pin, *got[1], *([r.target] if got[0][-1] == goal else [])]), r.drawn_as)

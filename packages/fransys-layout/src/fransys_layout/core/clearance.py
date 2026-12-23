@@ -130,8 +130,16 @@ def _clip(lo: Fraction, hi: Fraction, p: int, q: int) -> tuple[Fraction, Fractio
     return (max(lo, r), hi) if p < 0 else (lo, min(hi, r))
 
 
+def _apart(a: tuple[int, int], b: tuple[int, int], box: Box) -> bool:
+    """True when the bounding box of the run a-b does not touch `box`: the quick no, by integer compares only (R6841)."""
+    (x1, y1), (x2, y2) = a, b
+    return max(x1, x2) < box.x or min(x1, x2) > box.x + box.w or max(y1, y2) < box.y or min(y1, y2) > box.y + box.h
+
+
 def _meets(a: tuple[int, int], b: tuple[int, int], box: Box) -> bool:
     """True when the segment a-b has a positive-length part in the closed `box`; a corner or point touch has none."""
+    if _apart(a, b, box):
+        return False
     span: tuple[Fraction, Fraction] | None = (Fraction(0), Fraction(1))
     (x1, y1), (x2, y2) = a, b
     for p, q in ((x1 - x2, x1 - box.x), (x2 - x1, box.x + box.w - x1), (y1 - y2, y1 - box.y), (y2 - y1, box.y + box.h - y1)):
@@ -155,7 +163,7 @@ def through(a: tuple[int, int], b: tuple[int, int], box: Box, ends: tuple[tuple[
 def through_interior(a: tuple[int, int], b: tuple[int, int], box: Box) -> bool:
     """True when the run a-b has positive length in the open interior `room(edge="open")` reads (`_shrunk`): an edge run is clear (layout-0472)."""
     (x, w), (y, h) = _shrunk(box.x, box.w, open_=True), _shrunk(box.y, box.h, open_=True)
-    return _meets(a, b, replace(box, x=x, y=y, w=w, h=h))
+    return not _apart(a, b, box) and _meets(a, b, replace(box, x=x, y=y, w=w, h=h))
 
 
 def reach(pin_y: int, keeps: Iterable[Keep], side: str, gap: int) -> int:

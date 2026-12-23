@@ -7,11 +7,14 @@ from electrical_symbols import (
     box_pitch,
     default_order,
     generic_box,
+    is_connector_marking,
     is_generic_box,
+    is_mating_port,
+    with_mating_ports,
 )
 from fransys_layout.core import BoxSpec, CoreError, Pin
 from fransys_layout.symbols import library_symbol, symbol_shape
-from fransys_model.derive import drawn_stands, port_potential_rank
+from fransys_model.derive import mate_pairs, port_potential_rank, stands_among
 from fransys_model.kernel import natural_key
 
 from .drawn_texts import box_marks
@@ -20,7 +23,7 @@ from .placement_sides import box_sides
 lazy from .kit_keys import PickKey
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from fransys_layout.symbols import LibrarySymbol, Shape
     from fransys_model.kernel import Id
@@ -29,7 +32,7 @@ if TYPE_CHECKING:
     from .placement_env import Env
     from .placement_kit import Pick
 
-__all__ = ["box_of", "narrows", "nodes_of", "pins_of", "shape_of", "symbol_of"]
+__all__ = ["box_of", "mating_face", "narrows", "nodes_of", "pins_of", "shape_of", "symbol_of"]
 
 EDGE = ("N", "S")
 
@@ -48,9 +51,11 @@ def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] 
     """The generic box over the pick's port names; `offsets` (M) put its pins there and the body then ends past the last (model-0129)."""
     marks = box_marks(env.model, pick)
     names = default_order(marks, natural_key)
-    return generic_box(
-        names, box_sides(env.model, pick, names), offsets, marking_widths=box_marking_widths(env.library, [marks[n] for n in names]), turn=turn
-    )
+    widths = dict(zip(names, box_marking_widths(env.library, [marks[n] for n in names]), strict=True))
+    connectors = frozenset(n for n in names if is_connector_marking(marks[n]))
+    box = generic_box(widths, box_sides(env.model, env.kit, pick, names), offsets, turn=turn, connectors=connectors)
+    mated = {port for _, a, b in mate_pairs(env.model) for port in (a, b)}
+    return with_mating_ports(box, frozenset(name for port, name in pick.ports.items() if port in mated))
 
 
 def symbol_of(env: Env, lead: PickKey, pick: Pick, *, turn: bool = False) -> LibrarySymbol:
@@ -92,7 +97,7 @@ def pins_of(env: Env, pick: Pick, shape: Shape) -> tuple[Pin, ...]:
     """One `Pin` per symbol port, in natural order; the end bias and rank from its port's rail."""
     node_of = {name: index for index, node in enumerate(nodes_of(shape)) for name in node}
     port_of = {name: port for port, name in pick.ports.items()}
-    power = drawn_stands(env.model)
+    power, face = stands_among(env.model, pick.ports), mating_face(shape.pins)
     return tuple(
         Pin(
             name,
@@ -101,6 +106,7 @@ def pins_of(env: Env, pick: Pick, shape: Shape) -> tuple[Pin, ...]:
             shape.pins[name].dy,
             node_of[name],
             *_bias(env, port_of.get(name), power),
+            face.get(name),
         )
         for name in sorted(shape.pins, key=natural_key)
     )
@@ -114,6 +120,12 @@ def _bias(env: Env, port: Id[Terminal] | None, power: Mapping[Id[Terminal], Powe
     return env.conventions.end_bias[power[port].name], UNRANKED if rank is None else rank
 
 
+def mating_face(ports: Iterable[str]) -> dict[str, str]:
+    """Each box pin's mating port on the same symbol, `<pin>.mate`."""
+    ports = set(ports)
+    return {p: m for p in ports if not is_mating_port(p) and (m := f"{p}.mate") in ports}
+
+
 def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -> BoxSpec | None:
     """Fact 16: the movable pins of a generic box in printed-marking order, else `None`.
 
@@ -121,11 +133,15 @@ def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -
     """
     if not is_generic_box(pick.key):
         return None
-    edge = [p for p in pins if p.side in EDGE]
+    edge = [p for p in pins if p.side in EDGE and not is_mating_port(p.id)]
     if not edge:
         return None
     marks = box_marks(env.model, pick)
     order = default_order({p.id: marks[p.id] for p in edge}, natural_key)
-    placed = symbol_shape(_box_symbol(env, pick, turn=turn, offsets=(0.0,) * len(pick.ports)), env.library)
+    x = {p.id: p.position.x for p in _box_symbol(env, pick, turn=turn).ports}
+    ends = dict(zip(map({p.id: p.side for p in edge}.get, order), order, strict=True)).values()  # each edge's last pin, measured at the far end
+    far = max(x[p.id] for p in edge)
+    offsets = tuple(far if n in ends else x[n] for n in default_order(marks, natural_key))
+    placed = symbol_shape(_box_symbol(env, pick, turn=turn, offsets=offsets), env.library)
     dx = [p.dx for p in placed.pins.values()]
     return BoxSpec(order, min(dx) - placed.body.x, placed.body.x + placed.body.w - max(dx))

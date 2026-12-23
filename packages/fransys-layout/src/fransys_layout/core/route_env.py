@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from fransys_model.kernel import UnionFind
 
     from .annex_values import Annex, AnnexBox
-    from .arrow_reserve import ArrowEnds
     from .flow_values import Column, CrossLink, CutResult, Fan
     from .outputs import Gap, PagePlacement, Placed, Placements, Trunk
     from .values import XY, Options, Orientation, PlacementProblem, Side, Size, WireKind
@@ -117,8 +116,6 @@ class RouteEnv:
     dealt: frozenset[tuple[str, PinRef, PinRef]] = frozenset()
     # the one-sided pins that stand a leg, each with the row of the trunk end the leg hangs from (ONE-SIDED-PIN)
     legs: Mapping[PinRef, int] = frozendict()
-    # the page, fan and row of each trunk that stands an arrow at its right end (R875)
-    arrowed: ArrowEnds = frozendict()
     # each leg's line from the cut x to its marker's foot, by (fan, row, pole): the one line the marker stage stands at too
     leg_lines: Mapping[tuple[str, int, PinRef], tuple[XY, XY, XY]] = frozendict()
     # the symbol pairs of lane cells joined by a cross-link, not a lane wire (layout-0482)
@@ -147,6 +144,12 @@ class RouteEnv:
 
 
 type LostKey = tuple[str, frozenset[PinRef]]
+
+
+class Unlaid(tuple[str, frozenset[PinRef]]):
+    """The key of a withdrawn conductor: no wire is laid for it, and it takes no pin's drop."""
+
+    __slots__ = ()
 
 
 def lost_key(net: str, ends: Sequence[PinRef]) -> LostKey:
@@ -309,7 +312,6 @@ def _page_env(
         blocked_port_ends(pg, problem, net_of, sides, options.wiring_grid),
         dealt_pairs(fans),
         frozendict({pin: row for _, row, pin in lines}),
-        arrowed,
         lines,
         cut.flow.joined,
         ink=cut.spec.drawn,

@@ -1,6 +1,6 @@
 """Generic layer: records, ids, freeze, canonical form, merge. Knows nothing about engineering."""
 
-from .cache import DIGEST_CACHE_SIZE, ByDigest, digest_cached
+from .cache import DIGEST_CACHE_SIZE, digest_cached
 from .canonical_forms import dumps, from_data, loads, to_data
 from .codes import WHO_ACTS, CodeBook, CodeInfo
 from .decode import value_from
@@ -44,7 +44,6 @@ __all__ = [
     "DIGEST_CACHE_SIZE",
     "WHO_ACTS",
     "AuthoringKey",
-    "ByDigest",
     "CodeBook",
     "CodeInfo",
     "DescribedFinding",

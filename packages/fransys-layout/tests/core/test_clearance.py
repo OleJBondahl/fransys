@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from fransys_layout.core import clearance
 from fransys_layout.core.clearance import Keep, KeepKind, Own, fan_own, own_end, reach, room, through
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.values import Box, PinRef
@@ -157,3 +158,15 @@ def test_a_wire_run_never_skips_a_body_by_owner_but_a_footprint_it_does() -> Non
     body, foot = (Keep("", Box(0, 0, 16, 32), kind, "T") for kind in (KeepKind.BODY, KeepKind.FOOTPRINT))
     own = Own({"T"}, wire=(((8, 0), (8, 40)), {}))
     assert room(Box(8, 0, 0, 16), [body, foot], own=own) == (body,)
+
+
+def test_the_quick_no_equals_the_exact_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6841: touching, edge, corner, slanted and zero-length runs, on a full, a thin and a flat box."""
+    points = [(x, y) for x in (8, 10, 11, 14, 16) for y in (8, 10, 11, 14, 16)]
+    boxes = (Box(10, 10, 4, 4), Box(10, 10, 1, 4), Box(10, 10, 4, 0))
+    cases = [(a, b, box) for a in points for b in points for box in boxes]
+    tests = (clearance._meets, clearance.through_interior)
+    quick = [f(*c) for f in tests for c in cases]
+    monkeypatch.setattr(clearance, "_apart", lambda *_: False)
+    assert quick == [f(*c) for f in tests for c in cases]
+    assert set(quick) == {True, False}

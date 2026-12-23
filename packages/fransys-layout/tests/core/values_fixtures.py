@@ -19,6 +19,7 @@ from fransys_layout.core.flow_values import (
     FlowGraph,
     Lane,
     Reach,
+    Stand,
 )
 from fransys_layout.core.outputs import (
     Anchored,
@@ -76,7 +77,7 @@ from fransys_layout.core.values import (
 )
 
 BOX = Box(0, 0, 16, 32)
-PIN = values.Pin("1", "N", 8, 0, 0, -1, 1)
+PIN = values.Pin("1", "N", 8, 0, 0, -1, 1, "1.mate")
 
 
 def problem() -> PlacementProblem:
@@ -131,12 +132,16 @@ def problem() -> PlacementProblem:
         facts=Facts(
             keep_whole=(frozenset({"K1", "K2"}),),
             units=(Unit("U1", "U0", (PinRef("K1", "1"),)),),
+            mates=((PinRef("K1", "1"), PinRef("K2", "1")),),
+            mated_out=((PinRef("K1", "2"), PinRef("K9", "1")),),
             far_ends=((PinRef("K1", "2"), PinRef("K2", "2")),),
             groups=((PinRef("K1", "2"), PinRef("K2", "2")),),
+            hangs=(("K1", "K2"),),
             series=(
                 Series(("K1", Parallel(("K2", Series(("K3", "K4")))))),
                 Series(("K5",), "tail"),
             ),
+            connectors=frozenset({"K1"}),
         ),
         anchors=(Anchor(PinRef("K1", "1"), (("E", Pose("R90", (8, 0), BOX, (8, 0))),)),),
         hints=Hints(
@@ -280,6 +285,7 @@ def flow_values() -> tuple[object, ...]:
             ("K1",),
             (finding,),
             frozenset({frozenset({"K1", "K2"})}),
+            (Stand("K1", "on-pins", "K2", over=True, wires=(("1", "1"),)),),
         ),
         BlockList((block,), (finding,)),
         PageSpec(

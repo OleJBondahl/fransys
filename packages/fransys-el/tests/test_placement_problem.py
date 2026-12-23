@@ -9,7 +9,7 @@ import pytest
 from conventions_fixtures import house
 from fransys_el import ProblemError, build, placement_syms, placement_where
 from fransys_el.kit_keys import PickKey, function_of
-from fransys_el.placement_annexes import _ladder, label_annexes, turned_size
+from fransys_el.placement_annexes import _ladder, corner_spot, label_annexes, turned_size
 from fransys_el.placement_env import make_env
 from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_syms import strip_tags, syms_of
@@ -111,7 +111,7 @@ def test_missing_pick_raises_problem_with_fix(planted: tuple[Model, PlacementPro
     """A kit with one function's pick removed makes `build` raise `ProblemError`."""
     model, _ = planted
     kit = kit_for(model)
-    lead = next(iter(kit))
+    lead = _pin_of(model, "-U1-X1:1")  # a wired pin: a spare one needs no pick
     partial = frozendict({f: pick for f, pick in kit.items() if f != lead})
     with pytest.raises(ProblemError) as info:
         build(model, partial, house(), LIBRARY)
@@ -216,12 +216,16 @@ def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_a
     member = dataclasses.replace(sym, labels={"": label}, row_group="S", far_rung=True)
     plain = dataclasses.replace(sym, labels={"": label}, row_group=None, far_rung=False)
     (in_strip, _), (alone,) = label_annexes((member,), options, "", {"S": {"": label}}), label_annexes((plain,), options, "", {})
-    for annex, kept, extra in ((in_strip, 12, 4), (alone, 12, 0)):
+    for annex, kept, extra in ((in_strip, 12, 4), (alone, 20, 0)):  # a device adds the corners above and below (R6643)
         for spots in annex.spots.values():
             assert len(spots) == kept + extra
             assert [s.name for s in spots[12 : 12 + extra]] == list(options.corner_order)[:extra]
             assert [s.clear - spots[0].clear for s in spots[12 : 12 + extra]] == [label.h] * extra
-            assert spots[:12] == alone.spots["R0"][:12]
+            if extra:  # the strip's twelve earlier rungs: corners above and below, the turned pair after the second, centred, upright
+                assert [(s.name, s.turned) for s in spots[:12]] == [
+                    (n, t) for n, t in (("TL", 0), ("BL", 0), ("TL", 1), ("TR", 0), ("BR", 0)) for _ in (0, 1)
+                ] + [("TL", True), ("TR", False)]
+                assert spots[:4] + spots[6:10] == tuple(corner_spot(c, s, label, options.label_gap + s) for c in options.corner_order for s in (0, 8))
 
 
 CLASH = (

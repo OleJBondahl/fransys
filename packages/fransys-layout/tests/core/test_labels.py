@@ -10,7 +10,7 @@ from options_fixtures import core_options
 
 from fransys_layout.core import AnnexBox, Box, Size
 from fransys_layout.core.anchors import HELD, Stood, anchor_leads, page_keeps
-from fransys_layout.core.annex import place_labels, spot_box
+from fransys_layout.core.annex import place_labels, reseat_labels, spot_box
 from fransys_layout.core.annex_values import Annex, Spot
 from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.errors import CoreError
@@ -171,7 +171,7 @@ def _corners(case, options=None):
 def test_a_lone_symbol_takes_its_first_corner_at_slack_zero() -> None:
     corners, labels, findings = _corners(lone())
     assert corners == {"S1": "BL"}
-    assert labels[0].box == Box(80, 112, 16, 8)
+    assert labels[0].box == Box(60, 104, 16, 8)
     assert findings == ()
 
 
@@ -190,7 +190,7 @@ def test_the_dense_page_reports_text_overlap_and_is_repeatable() -> None:
 
 def test_corner_order_bl_only_leaves_one_neighbour_to_the_turned_rungs() -> None:
     """With one corner the neighbours collide there; the turned rungs (5, 6, 11) take the label that cannot stand (R1849)."""
-    case = colliding_neighbours()
+    case = on_page((("S1", 88, 96), ("S2", 64, 96)))  # S2 beside S1, on S1's level BL box
     only = core_options(
         corner_order=("BL",),
         marker_boxes=MARKERS,
@@ -238,7 +238,8 @@ def test_a_label_stands_only_at_a_candidate_it_was_given_or_is_named_unplaced(na
     assert rnd.routes.labels
     for lab in rnd.routes.labels:
         at = placed[lab.owner]
-        given = [spot_box(at, mine[lab.owner].size, s, 0) for s in mine[lab.owner].spots[at.orient]]
+        annex = mine[lab.owner]
+        given = [spot_box(at, annex.turned if s.turned and annex.turned else annex.size, s, 0) for s in annex.spots[at.orient]]
         assert lab.box in given, (lab.owner, lab.box)
 
 
@@ -350,6 +351,32 @@ def test_a_label_with_no_free_candidate_makes_room_by_moving_the_one_in_its_way(
     assert (found, blocked) == ([], {})
     assert [(a.owner, a.spot) for a in labels] == [("S1", "above"), ("S2", "below")]
     assert not overlaps(labels[0].box, labels[1].box)
+
+
+@pytest.mark.rule("LABEL-LADDER")
+def test_a_wide_box_between_narrow_neighbours_keeps_its_tag_top_left() -> None:
+    """R6883: a neighbour's centre is nearer the corner than the wide box's own, yet the box touches the tag."""
+    case = on_page((("S1", 128, 96), ("S2", 64, 96), ("S3", 192, 96)))
+    placed = {p.sym: p for p in case.placement.pages[0].placed}
+    placed["S1"] = replace(placed["S1"], body=Box(80, 80, 96, 32))
+    spots = (Spot("corner", "TL", 0, -8, "down"), Spot("middle", "TL", 40, -8, "down"))
+    annexes = [Annex(s, Size(16, 8), None, {"R0": spots if s == "S1" else (Spot("under", "BL", 0, 0, "down"),)}) for s in placed]
+    labels, _, _ = place_labels(annexes, placed, keeps_of(placed), (1, Size(400, 300), 0, 2))
+    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0), labels)[0].spot == "corner"
+
+
+@pytest.mark.rule("LABEL-LADDER")
+def test_a_label_reading_as_anothers_stays_when_every_free_spot_is_farther_from_its_own() -> None:
+    """R6897: a wide label over the next terminal, level with its own, beats a spot high above both, where its terminal looks unnamed."""
+    case = on_page((("S1", 128, 96), ("S2", 160, 96)))
+    placed = {p.sym: p for p in case.placement.pages[0].placed}
+    own, other = placed["S1"].body, placed["S2"].body
+    wide = other.x + other.w - own.x
+    spots = (Spot("over", "TL", 0, -16, "down"), Spot("high", "TL", -wide, -48, "down"))
+    annexes = [Annex(s, Size(wide, 8), None, {"R0": spots if s == "S1" else (Spot("under", "BL", 0, 8, "down"),)}) for s in placed]
+    placed["S2"] = replace(placed["S2"], body=replace(other, y=other.y - 4, h=other.h + 4))
+    labels, _, _ = place_labels(annexes, placed, keeps_of(placed), (1, Size(400, 300), 0, 2))
+    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0), labels)[0].spot == "over"
 
 
 def _runs_case(*, blocked: bool = False):

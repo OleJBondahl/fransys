@@ -120,6 +120,7 @@ class Pin:
     """Fact 1: side is the way a wire leaves; node indexes Sym.nodes; end_bias < 0 heads, > 0 feet.
 
     end_rank orders the biased ends among themselves, a smaller rank first.
+    `mating` is the id of the pin of the same symbol at its mating face, where a mated pin's stub stands; None when it has none.
     """
 
     id: str
@@ -129,6 +130,7 @@ class Pin:
     node: int
     end_bias: int = 0
     end_rank: int = 0
+    mating: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,16 +190,20 @@ class Unit:
 
 @dataclass(frozen=True, slots=True)
 class Facts:
-    """Problem facts: groups kept whole, units, series, page-free far ends, the model's required pin groups.
+    """Problem facts: groups kept whole, units, mated pins, series, page-free far ends, the model's required pin groups, connector boxes.
 
     `far_ends` has no default: a problem states its conductors (`far_ends=()` when it has none), so a missing fact is a TypeError naming the field.
     """
 
     keep_whole: tuple[frozenset[str], ...] = ()
     units: tuple[Unit, ...] = ()
+    mates: tuple[tuple[PinRef, PinRef], ...] = ()
     series: tuple[Series, ...] = ()
     far_ends: tuple[tuple[PinRef, PinRef], ...] = field(kw_only=True)
     groups: tuple[tuple[PinRef, ...], ...] = ()
+    hangs: tuple[tuple[str, str], ...] = ()  # (box id, host id): the box hangs on the host (`derive.hangs_on`)
+    mated_out: tuple[tuple[PinRef, PinRef], ...] = ()  # mate pairs with one half on the page; only `mating_stands` reads them
+    connectors: frozenset[str] = frozenset()  # connector boxes: each joins no two pins (R5572)
 
 
 @dataclass(frozen=True, slots=True)

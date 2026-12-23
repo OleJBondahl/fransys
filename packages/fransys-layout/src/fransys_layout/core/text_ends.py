@@ -14,7 +14,7 @@ from .arrow_reserve import arrow_rows, leg_fit, leg_rows
 from .band import abut as band_abut
 from .band import lane_line, lane_span, split_stand
 from .clearance import Keep, KeepKind, footprint_keeps
-from .cut_drawn import cut_splits, cut_stands
+from .cut_drawn import cut_splits, cut_stands, mate_ends, mating_stands, wire_only
 from .cut_end_rooms import pole_of
 from .errors import CoreError
 from .geometry import sized, tag_lines_of, tagged
@@ -26,7 +26,7 @@ from .sides import step_out
 from .values import Box, PinRef, RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from .arrow_reserve import ArrowEnds
     from .flow_values import CutResult, Fan
@@ -64,6 +64,8 @@ class MarkEnv:
     splits: Mapping[PinRef, bool] = field(
         default_factory=dict
     )  # a mixed pin with no free side, off every fan -> true where its wire turns at the dot
+    mating: Mapping[PinRef, PinRef] = field(default_factory=dict)
+    mates: Collection[tuple[PinRef, PinRef]] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +77,8 @@ class Stand:
     side: Side  # the side the marker's box lies on: the turn `Options.marker_facing` gives it
     band: tuple[int, int] | None = None  # the row band a pin's marker box stays in (R1333)
     span: int = 0  # the G from the arrow's lane to the last lane below it at its end: the flag stretches over it (BUNDLE-ARROW)
+    mating: bool = False
+    aside: bool = False  # True: it stands at a sibling of its end pin (`stood_at`), so the pin's own lead cannot reach it
     blocked: bool = (
         False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is REFERENCE_STOOD_BLOCKED
     )
@@ -123,6 +127,8 @@ def mark_env(cut: CutResult, placement: Placements, problem: PlacementProblem, o
         bands={pg.page: pg.bands for pg in placement.pages},
         ranks=ranks,
         columns=columns,
+        mating=mating_stands(problem),
+        mates=mate_ends(problem),
         splits=cut_splits(stands, cut),
     )
 
@@ -178,7 +184,7 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
 
     A mixed pin on a free-sided symbol stands at the pin `env.stands` names for its orientation: the end stays `pin`.
     """
-    xy = stood_at(env, pin)
+    xy = env.mating[pin] if (at_mate := pin in env.mating and kind_of(ref) is RefKind.STUB) else stood_at(env, pin)
     if (xy.sym, xy.pin) not in env.pins:
         msg = f"marks: {who(ref)} has no placed pin {xy.sym}.{xy.pin}"
         raise CoreError(msg)
@@ -192,7 +198,7 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
     stand = abut(env.options, side, x + dx, y + dy, (pin, str(kind_of(ref))))
     feet = next((p.footprint for p in env.placed.get(page, ()) if p.sym == xy.sym), None)
     band = None if feet is None else next((b for b in env.bands.get(page, ()) if b[0] <= feet.y < b[1]), None)
-    return replace(stand, band=band)
+    return replace(stand, band=band, mating=at_mate, aside=not at_mate and xy != pin)
 
 
 def _trunk_of(env: MarkEnv, fan: str, end: RefEnd, ref: Ref) -> tuple[Trunk, ...]:
@@ -284,7 +290,10 @@ def pinned_stand(env: MarkEnv, ref: Ref, end: RefEnd) -> Stand:
         case StandClass.TRUNK_END if (trunk := _end_trunk(env, (end.page, fan), end.row)) is not None and end.pin not in env.leads:
             key = (_named(ref, end), str(kind_of(ref)))
             return _own_lane_stand(env, ref, trunk, key) if bundled else _lane_stand(env, trunk, key, 0)
-    return pin_stand(env, _named(ref, end), end.page, ref)
+    pin = _named(ref, end)
+    if wire_only(pin, end.far, env.mates):
+        env = replace(env, mating={p: q for p, q in env.mating.items() if p != pin})
+    return pin_stand(env, pin, end.page, ref)
 
 
 def legless_pins(env: MarkEnv, refs: Sequence[Ref]) -> tuple[PinRef, ...]:
@@ -301,7 +310,7 @@ def legless_pins(env: MarkEnv, refs: Sequence[Ref]) -> tuple[PinRef, ...]:
 def end_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
     """Where one end of a reference stands; the rule is the reference kind's. Its box is the one for the lines its ledger end holds (R1598)."""
     if kind_of(ref) is RefKind.TAG:
-        env = replace(env, options=tagged(env.options, tag_lines_of(env.options, len(ref.ends))))
+        env = replace(env, options=tagged(env.options, tag_lines_of(env.options, len(ref.ends)), (end.pin, end.also, end.far)))
     elif end.pin is not None:
         env = replace(env, options=sized(env.options, (end.pin, str(kind_of(ref))), end.also, end.far))
     match kind_of(ref):

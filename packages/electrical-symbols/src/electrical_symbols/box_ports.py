@@ -30,6 +30,11 @@ PORT_PITCH_G = int(PORT_PITCH * G_PER_MODULE)
 NORTH, SOUTH, EAST, WEST = "n", "s", "e", "w"
 
 
+def is_connector_marking(marking: str) -> bool:
+    """Whether a printed marking names its connector before the pin (`-X1:1`)."""
+    return marking.startswith("-") and ":" in marking
+
+
 def is_generic_box(key: str) -> bool:
     """Whether the symbol `key` is the labelled-box placeholder."""
     return key == GENERIC_BOX_KEY

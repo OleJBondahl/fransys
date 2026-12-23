@@ -4,7 +4,7 @@ from .annex_values import Annex, AnnexBox, Spot
 from .clearance import own_end, through
 from .cut_ledger import stub_bundles
 from .errors import CoreError
-from .geometry import inside, marker_reach, overlaps, stub_views
+from .geometry import inside, marker_reach, overlaps, stub_views, tag_boxes
 from .jsonform import from_plain, to_plain
 from .order import order_blocks
 from .outline import outline_hull
@@ -94,6 +94,7 @@ __all__ = (
     "solve",
     "stub_bundles",
     "stub_views",
+    "tag_boxes",
     "through",
     "to_plain",
 )

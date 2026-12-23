@@ -12,21 +12,21 @@ from fransys_layout.drawing import DrawnText, DrawnWire, struck_texts
 
 from .label_fixtures import bl_first_options, on_page
 
-TAG = Box(80, 112, 16, 8)
+TAG = Box(60, 104, 16, 8)
 EDGES = {
-    "top-edge": ((64, 112), (112, 112)),
-    "bottom-edge": ((64, 120), (112, 120)),
-    "left-edge": ((80, 100), (80, 130)),
-    "right-edge": ((96, 100), (96, 130)),
+    "top-edge": ((48, 104), (96, 104)),
+    "bottom-edge": ((48, 112), (96, 112)),
+    "left-edge": ((60, 92), (60, 122)),
+    "right-edge": ((76, 92), (76, 122)),
 }
 WIRES = {
     **EDGES,
-    "through": ((64, 116), (112, 116)),
-    "corner-point": ((64, 112), (80, 112)),
-    "1-above": ((64, 111), (112, 111)),
-    "1-below": ((64, 121), (112, 121)),
-    "1-left": ((79, 100), (79, 130)),
-    "1-right": ((97, 100), (97, 130)),
+    "through": ((48, 108), (96, 108)),
+    "corner-point": ((48, 104), (60, 104)),
+    "1-above": ((48, 103), (96, 103)),
+    "1-below": ((48, 113), (96, 113)),
+    "1-left": ((59, 92), (59, 122)),
+    "1-right": ((77, 92), (77, 122)),
 }
 STRUCK = {"through"}  # an edge run is clear (layout-0472)
 

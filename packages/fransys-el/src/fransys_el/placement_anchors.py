@@ -9,7 +9,7 @@ from electrical_symbols import WIRING_GRID, marking_slot, power_symbol_key
 from fransys_layout import Direction
 from fransys_layout.core import Anchor, Box, PinRef, Pose, Side
 from fransys_layout.symbols import library_symbol, measured_slots, side_direction, turned_view
-from fransys_model.derive import drawn_stands, port_power_text
+from fransys_model.derive import port_power_text, stands_among
 from fransys_model.derive.order import functions_in_order
 from fransys_model.layout import Orientation
 
@@ -49,9 +49,9 @@ _AROUND = tuple(Direction)  # clockwise from N, so two on is the opposite
 
 def stood(model: Model, kit: SymbolKit) -> Iterator[tuple[str, str, Id[Terminal], str]]:
     """(symbol id, pin name, port, `PowerKind` value) of each pick port on a power net."""
-    power = drawn_stands(model)
     for function in cast("tuple[Id[Function], ...]", functions_in_order(model, kit)):
         pick = kit[function]
+        power = stands_among(model, pick.ports)
         for port in cast("tuple[Id[Terminal], ...]", functions_in_order(model, pick.ports)):
             if port in power:  # the pins of one symbol in model port-name order, so the fit never depends on the Id salt
                 yield symbol_key(model, function), pick.ports[port], port, power[port].value

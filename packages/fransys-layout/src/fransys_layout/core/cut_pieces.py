@@ -53,7 +53,7 @@ def joined(pairs_: Iterable[Pair]) -> UnionFind[str]:
 
 
 def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: UnionFind[str], *, linked: bool) -> list[list[PinRef]]:
-    """The placed pins of `group` in one drawn piece; a model link group also joins its pins by a row of a page (CL1, R676).
+    """The placed pins of `group` in one drawn piece; a model link or mate group also joins its pins by a row of a page (CL1, R676).
 
     A symbol's body joins nothing: each side of a terminal is its own conductor.
     """

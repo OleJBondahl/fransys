@@ -16,14 +16,14 @@ _HEAD = (
     '[footprint]\nlibrary = "Plant"\nname = "Two_Pads"\n'
 )
 _CONNECTOR = (
-    '\n[[function]]\nname = "{name}"\nkind = "connector"\nsymbol = "connector-fixed"\n'
+    '\n[[function]]\nname = "{name}"\nkind = "connector"\n'
     "ports = [\n{ports}]\n\n[function.connector]\n"
     'style = "header-2p"\npoles = 2\ngender = "male"\nmarking = "{marking}"\n'
 )
 
 
 def _port(name: str) -> str:
-    return f'    {{ name = "{name}", role = "generic", symbol_port = "in" }},\n'
+    return f'    {{ name = "{name}", role = "generic" }},\n'
 
 
 def _part(mpn: str, connectors: tuple[tuple[str, str, tuple[str, ...]], ...]) -> str:

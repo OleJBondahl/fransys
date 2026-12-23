@@ -5,7 +5,7 @@ Fixed by model-0119 (amending model-0058), an add-on contact block is an accesso
 from typing import Any
 
 import fransys as fr
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _field_designs import fc_design
 from _model_build_cover import cabinet_document
 from fransys.colours import BU
@@ -41,5 +41,10 @@ def test_the_block_prints_the_contactors_designation_and_has_no_row() -> None:
     assert item_designation(model, overload.id) != "K1"
     assert overload.id in rows
     strip = {"-X1", "1", "2", "3", "-X1:1", "-X1:2", "-X1:3"}  # the strip's run tag, its terminals' points or their full tags (STRIP-TAG-ONCE)
-    tags = {t.text for drawing in drawn_pages(model).values() for t in drawing.texts if t.kind == "TAG" and t.text not in strip}
+    tags = {
+        designation_line(t.text)
+        for drawing in drawn_pages(model).values()
+        for t in drawing.texts
+        if t.kind == "TAG" and designation_line(t.text) not in strip
+    }
     assert tags == {"-K1"}

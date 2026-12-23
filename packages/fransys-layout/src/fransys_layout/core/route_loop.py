@@ -14,8 +14,8 @@ from .cut_loss import arrowed, restood, whole, withdrawn
 from .cut_pieces import tied
 from .fallback import fallback
 from .outputs import Demand, Placements, Refused, Routes
-from .route import route_pages
-from .route_env import LostKey, lost_key
+from .route import route_pages, seat_page
+from .route_env import LostKey, Unlaid, lost_key
 from .route_fixed import Laid, fixed_wires
 from .text_markers import placed_marks
 
@@ -65,23 +65,36 @@ def plan_of(cut: CutResult, placement: Placements, problem: PlacementProblem, lo
     stood = restood(plan, down.keys(), groups, gone, cut.spec.drawn)
     lost_pins = {p for r in lost.values() for p in r.ends}
     withheld = frozenset(lost) | {lost_key(net, (pin,)) for pin, net in down.items() if pin not in lost_pins}
+    withheld |= {Unlaid(lost_key(g.net, pair)) for g in groups for pair in gone if pair[0] in g.ends}  # a withdrawn conductor lays no wire
     return Plan(replace(cut, spec=replace(cut.spec, reference_plan=(*stood, *refs))), refs, withheld, apart)
 
 
-def routed(placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options, laid: Laid) -> Routes:
-    """Stage 6 once per page, each with that page's marker and anchor keeps as obstacles."""
+def _paged(
+    placement: Placements, problem: PlacementProblem, options: Options, laid: Laid
+) -> tuple[list[tuple[Placements, Laid]], tuple[Finding, ...]]:
+    """Each page alone with what stands on it before routing, and the anchors' findings."""
     anchored, found = anchor_pages(placement, problem, options)
     leads = anchor_leads(anchored)
-    parts = [
-        route_pages(
+    paged = [
+        (
             Placements((page,), outlines=placement.outlines),
-            cut,
-            problem,
-            options,
             laid._replace(keeps=page_keeps(page, Stood(laid.markers, anchored), problem, options), leads=leads),
         )
         for page in placement.pages
     ]
+    return paged, found
+
+
+def reseated(cut: CutResult, placement: Placements, problem: PlacementProblem, options: Options, last: Round) -> tuple[AnnexBox, ...]:
+    """The labels of the `last` round, each one reading as another's moved; no round reads them back (LABEL-LADDER)."""
+    paged, _ = _paged(placement, problem, options, Laid(markers=last.markers))
+    return tuple(a for at, page in zip(paged, last.routes.pages, strict=True) for a in seat_page(at, cut, problem, options, page))
+
+
+def routed(placement: Placements, cut: CutResult, problem: PlacementProblem, options: Options, laid: Laid) -> Routes:
+    """Stage 6 once per page, each with that page's marker and anchor keeps as obstacles."""
+    paged, found = _paged(placement, problem, options, laid)
+    parts = [route_pages(one, cut, problem, options, its) for one, its in paged]
     return Routes(
         tuple(p for r in parts for p in r.pages),
         tuple(n for r in parts for n in r.failed),

@@ -194,6 +194,7 @@ def test_export_toml_holds_todays_values() -> None:
         "csv_quoting": "minimal",
         "csv_newline": "\n",
         "hide_pe": False,
+        "device_caption": False,
         "ring_out_skip": [],
     }
     assert _table("export") == expected
@@ -341,6 +342,8 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_marking": "marking",
         "head_net": "Net",
         "csv_net": "net",
+        "head_mate": "Mate",
+        "csv_mate": "mate",
         "csv_ends": "ends",
         "head_core_count": "Core count",
         "csv_core_count": "core_count",
@@ -392,7 +395,7 @@ def test_lists_toml_holds_the_ruled_lists_and_pdf_columns() -> None:
             "from_label",
             "to_label",
         ],
-        "connectors": ["marking", "net", "ends"],
+        "connectors": ["marking", "net", "mate", "ends"],
         "cores": ["core", "colour", "pair", "end_a", "end_b", "note"],
     }
 

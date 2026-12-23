@@ -133,3 +133,16 @@ def test_lanes_beside_a_shared_symbol_stand_a_text_free_keepout_and_a_gap_apart(
 def test_a_hub_is_pushed_only_where_its_keepout_overlaps_the_one_before(at: int, pushed: int) -> None:
     """R5559: hubs 16 wide on poles 16 apart only touch and stay; at 12 apart they overlap and move a gap (8) from the one before."""
     assert _clear(((), ()), [0, at], {}, [0, 1], ([(-8, 8), (-8, 8)], 8, 4)) == [0, pushed]
+
+
+@pytest.mark.rule("LANE-CLEAR")
+@pytest.mark.parametrize(("width", "apart"), [(32, 24), (48, 32)])
+def test_a_lane_that_is_only_a_wire_stands_clear_of_the_body_beside_it(width: int, apart: int) -> None:
+    """WIRE-ALONG-COIL: two shared pole pairs, a body in one lane and nothing but the wire in the other.
+
+    A body 16 wide of its axis keeps the pole pitch of 24; one 24 wide would have the wire on its edge and is given a grid more.
+    """
+    box = Box(-(width // 2), -16, width, 32)
+    syms = [poles("a", 2), poles("b", 2), refit(elem("c"), keepout=box, footprint=box)]
+    nets = [net("n0", "a.s0", "c.n"), net("n1", "c.s", "b.n0"), net("n2", "a.s1", "b.n1")]
+    assert offsets(flow_of(syms, nets), "a") == [0, apart]

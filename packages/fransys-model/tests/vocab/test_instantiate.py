@@ -31,4 +31,4 @@ def test_two_function_templates_with_one_name_are_refused() -> None:
     twin = _rekeyed(bundle.function_templates[0], "twin")
     with pytest.raises(SchemaError, match="name") as excinfo:
         _relay_with(function_templates=(*bundle.function_templates, twin))
-    assert excinfo.value.record_id == max(twin.id, bundle.function_templates[0].id)
+    assert excinfo.value.record_id == max(twin, bundle.function_templates[0], key=lambda r: r.key).id  # the second in key order

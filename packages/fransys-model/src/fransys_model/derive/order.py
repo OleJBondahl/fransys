@@ -33,9 +33,9 @@ from fransys_model.kernel import (
 )
 from fransys_model.layout import DrawingSet, FrameCell, KeepTogether, OrderHint, Page, PageBreak, layout_of, page_slice
 from fransys_model.vocab.enums import SubjectKind
-from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, terminals
+from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, mates, terminals
 from fransys_model.vocab.tables import units as units_table
-lazy from fransys_model.derive.rows_drawn import ConductorEnd
+lazy from fransys_model.derive.rows_drawn import ConductorEnd, MateEnd
 lazy from fransys_model.derive.rows_series_parallel import SeriesRowPart
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.connectivity import Conductor
@@ -82,6 +82,7 @@ __all__ = [
     "plc_rack_key",
     "plc_racks",
     "port_designation_key",
+    "port_tie_key",
     "reading_ranks",
     "series_part_key",
     "stub_far_order",
@@ -222,9 +223,15 @@ def port_groups_in_order(model: Model, groups: Iterable[Iterable[Id[Terminal]]])
     return tuple(sorted(inner, key=lambda g: tuple(terminals(model)[p].key for p in g)))
 
 
+def port_tie_key(model: Model, port: Id[Terminal]) -> tuple[NaturalKey, bool, str, AuthoringKey]:
+    """One total order of ports, with no Id: printed designation, internal side first, port name, authoring key."""
+    record = terminals(model)[port]
+    return port_designation_key(model, port), not is_internal_port(model, port), record.name, record.key
+
+
 def first_terminal_port(model: Model, terminal_ports: Iterable[Id[Terminal]]) -> Id[Terminal]:
     """The port a terminal function's tag names: the internal side first, then the port name."""
-    return min(terminal_ports, key=lambda port: (not is_internal_port(model, port), terminals(model)[port].name))
+    return min(terminal_ports, key=lambda port: port_tie_key(model, port)[1:])
 
 
 def in_designation_order(model: Model, listed: Iterable[Id[Item]]) -> tuple[Id[Item], ...]:
@@ -401,17 +408,19 @@ def placement_key(model: Model, page: Id[Page], cell: FrameCell) -> tuple[int, i
     return layout_of(model, DrawingSet)[placed.drawing_set].number, placed.number, cell.column, cell.row
 
 
-def stub_far_order(model: Model, ends: Iterable[ConductorEnd]) -> list[ConductorEnd]:
+def stub_far_order(model: Model, ends: Iterable[ConductorEnd | MateEnd]) -> list[ConductorEnd | MateEnd]:
     """A stub's ends in print order: a conductor end before a mate end (S3), the far and near ports' printed designations, then the key (R1581).
 
     The first end is the one a pin names its line and carrier by: `cut_lines` and `far_port` read it.
     """
-    return sorted(ends, key=lambda e: (port_designation_key(model, e.far), port_designation_key(model, e.port), _end_key(model, e)))
+    return sorted(
+        ends, key=lambda e: (isinstance(e, MateEnd), port_designation_key(model, e.far), port_designation_key(model, e.port), _end_key(model, e))
+    )
 
 
-def _end_key(model: Model, end: ConductorEnd) -> tuple[str, ...]:
+def _end_key(model: Model, end: ConductorEnd | MateEnd) -> tuple[str, ...]:
     """A conductor end's own key, a mate end's mate id."""
-    return conductors(model)[end.conductor].key
+    return mates(model)[end.mate].key if isinstance(end, MateEnd) else conductors(model)[end.conductor].key
 
 
 def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found: Iterable[Id[Conductor]]) -> list[Id[Conductor]]:

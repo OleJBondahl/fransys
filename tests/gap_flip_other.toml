@@ -86,8 +86,14 @@
 # KI-418, KI-420: the lamps build shows OUT_OF_PAGE
 
 
+# CBR-1 (R5273 item 3): connectors are boxes, so w03's A2 joins three boxes (CHAIN_REFUSED, MAX_NEIGHBOURS) and w09's contacts hang between two boxes
+"packages/fransys-el/tests/test_input_cards.py::test_a_card_with_its_wires_hung_under_it_has_no_crossing[w03]" = "GAP-FLIP-1702"  # KI-1702
+"packages/fransys-el/tests/test_input_cards.py::test_the_spread_interleaved_card_has_no_wire_attached_off_its_pin" = "GAP-FLIP-1680"  # KI-1680
+"packages/fransys-el/tests/test_input_cards.py::test_a_card_with_its_wires_hung_under_it_has_no_crossing[w09_interleaved]" = "GAP-FLIP-1680"  # KI-1680
+"packages/fransys-el/tests/test_placement_anchor.py::test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_pin" = "GAP-FLIP-1680"  # KI-1680
+
 # KI-744 (looks): the annex of X1:1 blocks the feed of K5 coil A1, so channels8 draws one net as a reference
 "packages/fransys-el/tests/test_ring.py::test_channels8_draws_every_net_with_a_wire" = "GAP-FLIP-1705"  # KI-744
 
-# KI-596 TAG-FREE-SIDE (R6223): panel_di16p U1-I:9 pin s's TAG stands on its own pin's wire; counted once in tests/ratchets.toml drawing_wire_over_marker
-"tests/test_rule_marker_free_side.py::test_every_marker_stands_on_a_side_no_drawn_wire_leaves_by[panel_di16p]" = "GAP-FLIP-596"
+# KI-457 (MARKER-BOX-COUNT, looks, R6591): machine_panel has 9 struck marker boxes at every salt; daily-marked, so the daily sweep runs it
+"tests/test_rule_routing_marker_boxes.py::test_no_wire_passes_through_a_marker_box[machine_panel]" = "GAP-FLIP-457"  # KI-457

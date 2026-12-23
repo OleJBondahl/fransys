@@ -38,12 +38,11 @@ voltage = [{ nom = "24 V", at = ["DC"] }]
 [[function]]
 name = "j1"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in", marking = "P01", joins = "k1.A1" },
-    { name = "2", role = "generic", symbol_port = "in", marking = "P02", joins = "k1.A2" },
-    { name = "3", role = "generic", symbol_port = "in", marking = "P03", joins = "k2.B1" },
-    { name = "4", role = "generic", symbol_port = "in", marking = "P04", joins = "k2.B2" },
+    { name = "1", role = "generic", marking = "P01", joins = "k1.A1" },
+    { name = "2", role = "generic", marking = "P02", joins = "k1.A2" },
+    { name = "3", role = "generic", marking = "P03", joins = "k2.B1" },
+    { name = "4", role = "generic", marking = "P04", joins = "k2.B2" },
 ]
 
 [function.connector]
@@ -55,10 +54,9 @@ marking = "J1"
 [[function]]
 name = "j2"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [
-    { name = "1", role = "generic", symbol_port = "in", marking = "P01", joins = "in24.L+" },
-    { name = "2", role = "generic", symbol_port = "in", marking = "P02", joins = "in24.M" },
+    { name = "1", role = "generic", marking = "P01", joins = "in24.L+" },
+    { name = "2", role = "generic", marking = "P02", joins = "in24.M" },
 ]
 
 [function.connector]

@@ -164,7 +164,9 @@ def test_a_card_box_clears_every_lane_end_by_box_gap_or_the_footprint_or_keepout
     cells = [SimpleNamespace(sym=n, orient="R0", top_pin=None, bottom_pin=None, hold=0, dy=dy) for n, dy in (("A", 0), ("B", 0), ("C", 0))]
     card = SimpleNamespace(body=Box(0, 0, 40, 10), footprint=Box(0, 0, 40, 10))
     syms = {"BOX": card, **{c.sym: None for c in cells}}
-    env: Any = SimpleNamespace(options=SimpleNamespace(wire_min=4, box_gap=8, wiring_grid=1), syms=syms, attach={"c": ("BOX",)})
+    env: Any = SimpleNamespace(
+        options=SimpleNamespace(wire_min=4, box_gap=8, wiring_grid=1), syms=syms, attach={"c": ("BOX",)}, flow=SimpleNamespace(fans=())
+    )
     pc: Any = SimpleNamespace(id="c", lanes=[[cells[0]], [cells[1], cells[2]] if above else [cells[1]]])
     g = Graph()
     home.stack_constraints(g, pc, env, {}, rigid=above)

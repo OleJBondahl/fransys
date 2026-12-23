@@ -40,10 +40,10 @@ net has it. `function_is_idle_terminal(model, function)` is `True` for a termina
 
 `port_power_kind(model, port)` returns a `PowerKind` for the wired net of a port: `SUPPLY`,
 `GROUND`, `PE` or `NONE`. A net of class `pe` is `PE`. A potential of a DC supply is `GROUND` at
-0 V and `SUPPLY` otherwise. An AC rail, a potential in no supply, no potential, or two
+0 V, unless the supply states it L- (`rail=fr.L_MINUS`), and `SUPPLY` otherwise. An AC rail, a potential in no supply, no potential, or two
 potentials on one wired net is `NONE`. So is a wired net of exactly two ports. A point-to-point
 connection is a wire; only a net of three or more ports is a rail. A PE net stays `PE`. A DC supply declares its 0 V rail (`rails={"24V": ("24", None), "0V": ("0",
-None)}`). Without it, the 0 V net gets references, not a ground symbol. `port_power_text(model, port)` gives the text a power symbol prints at a port. A declared rail prints its own name. Else it is the supply's name, else its potential, with the declaring unit's tag where several supplies feed one potential. It is `None` for `GROUND`, `PE` and `NONE` outside a declared rail.
+None)}`). Without it, the 0 V net gets references, not a ground symbol. `port_power_text(model, port)` gives the text a power symbol prints at a port. A declared rail prints its own name. Else it is the supply's name, else its potential, with the declaring unit's tag where several supplies feed one potential. Outside a declared rail it is `None` for `PE` and `NONE`, and for `GROUND` where the design has one 0 V potential.
 `is_rail_terminal(model, terminal)` is true for a terminal in a group flagged with `rail=`. A declared rail's `PowerKind` follows its conductor, not a supply.
 A flagged terminal draws as its power symbol, an unflagged one as a terminal. A pin wired to one, or to another pin on a power net, draws the rail's power symbol. No wire joins two such pins. The terminal table and connection table hold every landing and wire.
 A terminal is drawn at the pin it serves, once per page. So is a single-wire contact or a coil on a PLC output channel, with a reference back to its device. A rail symbol faces away from its box: up above a top pin, down below a bottom one.

@@ -22,6 +22,7 @@ def check_ports(entry: _toml.Table, symbol: object, path: str, line: int) -> lis
         return [_toml.finding("FUNCTION_WITHOUT_TERMINALS", path, line, "function has no ports")]
     findings: list[Finding] = []
     names_seen: set[str] = set()
+    findings.extend(_check_connector_symbol(entry, symbol, path, line))
     for port in ports:
         if type(port) is not dict:
             findings.append(_toml.finding("FIELD_TYPE", path, line, "port entry must be a table"))
@@ -31,8 +32,14 @@ def check_ports(entry: _toml.Table, symbol: object, path: str, line: int) -> lis
         if entry.get("kind") == "terminal" and port.get("role") == "pe":
             text = f"terminal port {port.get('name')!r} has role 'pe', which makes its boundary generic"
             findings.append(_toml.finding("PE_ROLE_ON_TERMINAL", path, line, text))
-        findings.extend(_check_wire_port(port, entry.get("kind"), symbol, path, line))
     return findings
+
+
+def _check_connector_symbol(entry: _toml.Table, symbol: object, path: str, line: int) -> list[Finding]:
+    """`CONNECTOR_SYMBOL_NOT_ALLOWED`: a connector draws as a box, so its function takes no `symbol`."""
+    if entry.get("kind") != "connector" or symbol is None:
+        return []
+    return [_toml.finding("CONNECTOR_SYMBOL_NOT_ALLOWED", path, line, "a connector function sets `symbol`; a connector draws as a box")]
 
 
 def _check_port(port: _toml.Table, symbol: object, names_seen: set[str], path: str, line: int) -> list[Finding]:
@@ -45,16 +52,6 @@ def _check_port(port: _toml.Table, symbol: object, names_seen: set[str], path: s
     if "symbol_port" in port and type(symbol) is not str:
         findings.append(_toml.finding("SYMBOL_TERMINAL_WITHOUT_SYMBOL", path, line, f"port {name!r} has symbol_port with no function symbol"))
     return findings
-
-
-def _check_wire_port(port: _toml.Table, kind: object, symbol: object, path: str, line: int) -> list[Finding]:
-    """`CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE`: a connector pin drawn alone binds its symbol's wire side, `in`; `out` is the mating face."""
-    bound = port.get("symbol_port")
-    if kind != "connector" or type(symbol) is not str or bound in (None, "in"):
-        return []
-    return [
-        _toml.finding("CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE", path, line, f"connector port {port.get('name')!r} has symbol_port {bound!r}, not 'in'")
-    ]
 
 
 def check_links(entry: _toml.Table, path: str, line: int) -> list[Finding]:

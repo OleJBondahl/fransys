@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from electrical_symbols import is_generic_box, marking_slot
 from fransys_layout.symbols import library_symbol
 from fransys_model.derive import (
+    box_pin_text,
     function_placements,
     hidden_pins,
     port_marking,
@@ -57,11 +58,14 @@ def declared_marks(drawings: Mapping[Id[Page], Drawing], by: Mapping[str, Mappin
 def _markings(model: Model, net: Netlist) -> Iterator[_Row]:
     """A declared marking slot whose drawn text is not `port_marking` of its port (hidden pins skipped)."""
     hidden = hidden_pins(model)
-    drawn = {(symbol.id, slot): text for part in net.pages.values() for symbol in part.drawing.symbols for slot, text in symbol.slots}
+    symbols = [symbol for part in net.pages.values() for symbol in part.drawing.symbols]
+    drawn = {(symbol.id, slot): text for symbol in symbols for slot, text in symbol.slots}
+    boxes = {symbol.id for symbol in symbols if is_generic_box(symbol.key)}
     for port, slot in net.marks.items():
         if net.ids[port] in hidden:
             continue
-        want, got = port_marking(model, net.ids[port]) or "", drawn.get((net.owners[port], slot), "")
+        text = box_pin_text if net.owners[port] in boxes else port_marking
+        want, got = text(model, net.ids[port]) or "", drawn.get((net.owners[port], slot), "")
         if want != got:
             yield (net.ids[port],), f"symbol {net.owners[port]} prints {got!r} in slot {slot} where the port is marked {want!r}"
 
@@ -70,11 +74,12 @@ def _tags(model: Model, net: Netlist) -> Iterator[_Row]:
     """A TAG text of a drawn symbol that is not `printed_tag` (a strip tag has no owner yet, N3)."""
     for page, part in net.pages.items():
         unit = page_unit(model, page)
+        boxes = {s.id for s in part.drawing.symbols if is_generic_box(s.key)}
         for text in part.drawing.texts:
             key = net.keys.get(text.owner or "")
             if getattr(text, "kind", "") != "TAG" or key is None:  # DrawnText.kind, read as in drawing_invariants
                 continue
-            want = printed_tag(model, key, unit=unit, alone=(page, text.owner) in net.alone)
+            want = printed_tag(model, key, unit=unit, alone=(page, text.owner) in net.alone, boxed=text.owner in boxes)
             if text.text != want:
                 yield (key,), f"symbol {text.owner} prints the tag {text.text!r} where the model gives {want!r}"
 

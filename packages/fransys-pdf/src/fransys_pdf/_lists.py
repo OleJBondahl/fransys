@@ -244,7 +244,7 @@ def _connector_rows_for_page(model: Model, record: DocumentRow) -> tuple[Connect
 
 def _connector_section(model: Model, row: ConnectorRow, description: str, number: int) -> str:
     """One connector: heading and table, or with no wired pin its description and one line."""
-    if not any(pin.ends or pin.net is not None for pin in row.pins):  # a wire or a net is wired
+    if not any(pin.ends or pin.net is not None or pin.mate for pin in row.pins):  # a wire, a net or a mate is wired
         return description_par(description) + (f"#par(text({literal(f'{row.designation}: no pin wired')}))\n")
     pins = list_pdf_columns(model, "connectors")
     return (

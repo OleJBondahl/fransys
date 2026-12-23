@@ -15,7 +15,7 @@ from fransys_model.derive import (
     port_power_kind,
     power_ends_split,
 )
-from fransys_model.derive.order import port_designation_key
+from fransys_model.derive.order import port_tie_key
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 
 from .drawn_lanes import sole
@@ -55,7 +55,7 @@ def _net(env: Env, ports: Sequence[Id[Terminal]], unit_of: Mapping[str, Id[Unit]
     refuse_inside_board(env, ports)
     first = net_lead(env.model, ports)  # the lead port by order text names the net, whatever order `ports` comes in (R1615)
     name = symbol_key(env.model, first)
-    pins = tuple(dict.fromkeys(drawn_pins(env, sorted(ports, key=lambda p: port_designation_key(env.model, p)))))
+    pins = tuple(dict.fromkeys(drawn_pins(env, sorted(ports, key=lambda p: port_tie_key(env.model, p)))))
     if len(pins) < _TWO_ENDS:
         return Skipped("net", name, NODE_UNDER_TWO_DRAWN_PINS)
     crosses = len({unit_of[p.sym] for p in pins}) > 1
@@ -96,6 +96,6 @@ def nets_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[Net, ...], tuple[Skipp
     ]
     found += [_net(env, ends, unit_of) for ends in wired_ends(env.model)]
     lead = net_ports(env.model)
-    nets = sorted((n for n in found if isinstance(n, Net)), key=lambda n: port_designation_key(env.model, lead[n.id]))
+    nets = sorted((n for n in found if isinstance(n, Net)), key=lambda n: port_tie_key(env.model, lead[n.id]))
     # a lone port gives None: neither a Net nor a Skipped
     return tuple(nets), in_order({n for n in found if isinstance(n, Skipped)})

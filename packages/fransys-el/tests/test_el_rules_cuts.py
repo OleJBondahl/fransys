@@ -124,4 +124,21 @@ def test_a_far_rung_adds_one_rung_per_corner_only_when_the_label_is_taller_than_
 
     step, ladder = opts.wiring_grid, lambda h, *, far: len(_ladder(Size(20, h), opts, 40, far_rung=far, beside_upright=False))
     extra = len(opts.corner_order) if adds else 0
-    assert ladder(step + over_a_step, far=True) == ladder(step + over_a_step, far=False) + extra
+    assert ladder(step + over_a_step, far=True) == 2 * len(opts.corner_order) + 3 + extra  # corners, turned pair, centred
+
+
+@pytest.mark.rule("G10-TEXT")
+@pytest.mark.parametrize("name", [pytest.param("Pump running", marks=pytest.mark.rule("DEVICE-CAPTION"), id="DEVICE-CAPTION")])
+def test_the_lines_a_device_caption_adds_find_room(tmp_path, name: str) -> None:
+    """DEVICE-CAPTION: with the option on, a tag's description and figure lines are drawn and clear of every other text."""
+    from _drawn_pages import drawn_pages
+    from _model_build_cover import unit_document
+
+    (tmp_path / "s.toml").write_text("[export]\ndevice_caption = true\n")
+    d = fr.design("demo_parts", location="CAB")
+    x = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
+    d.dc_supply("S", plus=x[1], minus=x[2], voltage=24)
+    fr.series(x[1], d.device("H1", "DEMO-LAMP-24", description=name).lamp, x[2], wire=("BU", 0.5))
+    result = fr.build(d, unit_document(d.location("CAB", "Cabinet")), settings=fr.settings(tmp_path / "s.toml"))
+    assert not {f.code for f in result.findings} & {"OVERLAP", "LABEL_NO_ROOM", "OUT_OF_PAGE"}
+    assert any(f"{name}\n24 V DC" in t.text for drawing in drawn_pages(result.model).values() for t in drawing.texts)

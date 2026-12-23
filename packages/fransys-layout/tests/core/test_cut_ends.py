@@ -7,12 +7,13 @@ from dataclasses import replace
 
 import pytest
 
-from fransys_layout.core import PinRef
+from fransys_layout.core import Facts, PinRef
 from fransys_layout.core.cut import plan_unit
 from fransys_layout.core.cut_costs import positions
 from fransys_layout.core.cut_dp import RowState
 from fransys_layout.core.cut_ends import Lanes, end_at, link_over_empty_rows, ref_pins, rows_of
 from fransys_layout.core.cut_refs import references
+from fransys_layout.core.errors import CoreError
 from fransys_layout.core.order import sym_ranks
 from fransys_layout.core.values import PlacementProblem, Ref, RefEnd, RefKind
 
@@ -48,7 +49,8 @@ def test_equal_distances_break_by_symbol_rank_then_by_pin_name() -> None:
 
 
 def test_a_two_pin_net_cut_by_a_page_gives_each_end_its_own_pin_and_row() -> None:
-    result = cut_of([side("k1", 700, 400), side("k2", 700, 400)], [net("x", "k1.e", "k2.e")])
+    wired = Facts(far_ends=((PinRef("k1", "e"), PinRef("k2", "e")),))  # a tag pair is one conductor (R6557)
+    result = cut_of([side("k1", 700, 400), side("k2", 700, 400)], [net("x", "k1.e", "k2.e")], wired)
     (tag,) = refs_of(result, RefKind.TAG)
     assert tag.ends == (
         RefEnd(1, "c:k1", PinRef("k1", "e"), 0),
@@ -104,7 +106,19 @@ def _one_page_per_position(problem: PlacementProblem) -> tuple[dict[str, Lanes],
     pos = positions(cut.seq, cut.by_id)
     pins = ref_pins(flow, pos)
     truth = [pos[a.node] for ln in flow.cross_links if ln.net == "n3" for a in ln.ends]
-    return pins, references(cut, plan, ({i: i + 1 for i in range(n)}, rows_of(plan), sym_ranks(problem)), frozenset(), pins), truth
+    return (
+        pins,
+        references(cut, plan, ({i: i + 1 for i in range(n)}, rows_of(plan), sym_ranks(problem)), frozenset(), (pins, problem.facts.far_ends)),
+        truth,
+    )
+
+
+def test_a_unit_with_no_page_plan_is_a_core_error_naming_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6619: a None plan is a layout fault of its own, not an empty plan that fails later as a KeyError."""
+    problem = ring_beside_a_tall_chain()
+    monkeypatch.setattr("fransys_layout.core.cut.pages", lambda _: None)
+    with pytest.raises(CoreError, match=f"unit {problem.unit}"):
+        plan_unit(ordered_of(problem, OPTIONS), (flow_of(problem, OPTIONS), problem, OPTIONS))
 
 
 def test_a_net_with_two_lost_links_gets_one_tag_lane_and_a_pin_on_every_end() -> None:

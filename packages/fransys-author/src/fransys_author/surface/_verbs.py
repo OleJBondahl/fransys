@@ -47,9 +47,9 @@ def parallel(*members: object) -> Parallel:
 
 
 def mate(a: Device | Fn, b: Device | Fn) -> None:
-    """Core: Plug connector `a` into connector `b`. Refused for now (`MATES_DISABLED`, an ERROR).
+    """Core: Plug connector `a` into connector `b`, in two different units; each mated pin prints its partner.
 
-    Does not take pins, strings or terminals; a device needs exactly one function. Draw the link as a cable or wires.
+    Does not take pins, strings or terminals; a device needs exactly one function. A mate inside one unit is refused (`MATES_DISABLED`).
     """
     home_of("fr.mate", handles_of((a, b)))._engine.mate(engine_handle(a, "fr.mate"), engine_handle(b, "fr.mate"))
 

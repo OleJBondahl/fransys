@@ -6,11 +6,13 @@ from typing import NamedTuple
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import build, symbol_kit
+from fransys_el.lay_out_core import set_problems
 from fransys_el.restrict import _carried, _carriers, restriction
-from fransys_el.scopes import DrawingScope, drawing_scopes, frame_titles
+from fransys_el.scopes import DrawingScope, cut_lines, drawing_scopes, frame_titles
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Facts, PinRef, Unit
@@ -147,3 +149,44 @@ def test_a_copy_pin_whose_only_conductor_stays_in_its_own_unit_carries_no_cut_ne
     scope = DrawingScope(None, None, frozenset({lone}), copies=frozenset({lone}))
     scoped = restriction(inner, scope, options=house().options, tags={}, units=dict.fromkeys(_root(problem), "v")).problem
     assert [n for n in scoped.nets if n.id == net.id] == []
+
+
+@pytest.mark.rule("CONDUCTOR-INK")
+def test_a_piece_of_one_pin_in_a_joined_net_stays_a_net_of_its_own() -> None:
+    problem = _problem()
+    net = _shared(problem)
+    k1, k2, k3 = sorted({p.sym for p in net.pins})
+    own, other = DrawingScope(None, None, frozenset({k1, k2})), DrawingScope(None, None, frozenset({k2, k3}))
+    pieces = {net.pins[0]: "alone"}
+    nets = restriction(problem, own, scopes=(own, other), options=house().options, tags={}, units=_root(problem), pieces=pieces).problem.nets
+    split = {n.id: n for n in nets if set(n.pins) <= set(net.pins)}
+    assert sorted(p for n in split.values() for p in n.pins) == sorted(p for p in net.pins if p.sym in own.symbols)
+    assert (split["alone"].pins, split["alone"].cut) == ((net.pins[0],), ())
+
+
+class _Io(NamedTuple):
+    x1: fr.TerminalStrip
+
+
+@fr.unit("demo-rail-in", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
+def _inner(u: fr.Design) -> _Io:
+    fr.series(u.device("H1", "DEMO-LAMP-24").lamp[1], u.device("H2", "DEMO-LAMP-24").lamp[2], wire=(BU, 0.5))
+    return _Io(u.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M, interface=(1,)))
+
+
+@fr.unit("demo-rail-cab", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
+def _cab(u: fr.Design) -> _Io:
+    inner = u.add(_inner, "A1")
+    fr.series(u.device("H3", "DEMO-LAMP-24").lamp[1], inner.x1[1].outer, wire=(BU, 0.5))
+    return inner
+
+
+def test_a_boundary_rail_terminal_is_never_drawn_in_its_own_units_set() -> None:
+    d = fr.design("demo_parts", location="CAB")
+    model = built(d, unit_document(d.add(_cab, "C1"))).model
+    kit = symbol_kit(model, LIBRARY)
+    problem = build(model, kit, house(), LIBRARY)[0]
+    sets = [cuts.problem.symbols for _, cuts, _ in set_problems(model, kit, problem, (house(), LIBRARY), cut_lines(model, kit))]
+    assert any("A1/X1/" in s.id for s in problem.symbols)
+    (inner,) = (syms for syms in sets if any("A1/H1/" in s.id for s in syms))
+    assert not any("A1/X1/" in s.id for s in inner)

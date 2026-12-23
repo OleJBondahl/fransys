@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _model_build_cover import cabinet_document
 from fransys.colours import RD
 
@@ -37,7 +37,7 @@ def _tags(unit: fr.UnitDef[_Io], name: str) -> set[str]:
     d = fr.design("demo_parts")
     d.add(unit, "U1")
     result = fr.build(d, cabinet_document(name))
-    return {t.text for drawing in drawn_pages(result.model).values() for t in drawing.texts if t.kind == "TAG"}
+    return {designation_line(t.text) for drawing in drawn_pages(result.model).values() for t in drawing.texts if t.kind == "TAG"}
 
 
 @pytest.mark.rule("STRIP-TAG-ONCE")

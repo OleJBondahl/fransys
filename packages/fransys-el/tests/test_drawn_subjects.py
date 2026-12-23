@@ -1,22 +1,14 @@
 """`drawn_subjects` gives a drawn symbol's lead function from the kit's picks (R468 S2)."""
 
-from typing import TYPE_CHECKING, cast
-
 import fransys as fr
 from _factory import built as built_once
 from _model_build_cover import unit_document
 from fransys.colours import BU
 from fransys_el import drawn_subjects, symbol_kit
-from fransys_el.drawn_ids import core_symbol_id
-from fransys_el.placement_ids import symbol_ids
 
 from electrical_symbols import LIBRARY
-from fransys_model.derive import function_item, item_designation, port_function
-from fransys_model.vocab.tables import functions, terminals
-
-if TYPE_CHECKING:
-    from fransys_model.kernel import Id
-    from fransys_model.vocab import Terminal
+from fransys_model.derive import function_item, item_designation
+from fransys_model.vocab.tables import functions
 
 
 def _built():
@@ -72,22 +64,3 @@ def test_a_terminal_and_a_text_owner_have_a_subject() -> None:
     owned = [t for t in texts if t.owner is not None]
     assert owned
     assert all(t.owner in subjects for t in owned)
-
-
-def test_a_pin_view_gives_the_function_of_its_port() -> None:
-    d = fr.design("demo_parts", location="EXT")
-    ext = d.location("EXT", "External")
-    d.device("K1", "DEMO-SWITCH-2P", external=True)
-    near = d.device(None, "DEMO-CONN-2P", name="p1")
-    far = d.device(None, "DEMO-CONN-2P", name="p2")
-    cable = d.cable("W1", "DEMO-CBL-4G1.5", name="c", length_m=3)
-    cable.core(1, near.x1[1], far.x1[1])
-    built = built_once(d, unit_document(ext))
-    kit = symbol_kit(built.model, LIBRARY)
-    subjects = drawn_subjects(built.model, kit)
-    pins = [k for k in symbol_ids(built.model, kit) if k in terminals(built.model)]
-    assert pins
-    assert set(subjects.values()) <= set(functions(built.model))
-    lead = symbol_ids(built.model, kit)
-    for k in pins:
-        assert subjects[core_symbol_id(lead[k])] == port_function(built.model, cast("Id[Terminal]", k))

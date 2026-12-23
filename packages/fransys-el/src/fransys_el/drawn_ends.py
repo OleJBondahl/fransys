@@ -35,8 +35,9 @@ type _Pairs = set[frozenset[str]]
 
 
 def _pairs(model: Model, net: Netlist, classes: UnionFind[str]) -> _Pairs:
-    """The class pair of each conductor of the model: the ink may join these and no other classes."""
-    return {frozenset((classes.find(near.value), classes.find(far.value))) for near, far in far_pins(model, net.ids.values())}
+    """The class pair of each conductor of the model: the ink may join these and no other classes. One inside a class joins none."""
+    ends = ((classes.find(near.value), classes.find(far.value)) for near, far in far_pins(model, net.ids.values()))
+    return {frozenset((a, b)) for a, b in ends if a != b}
 
 
 def _stands(ends: list[set[str]], pairs: _Pairs, *, read: bool, reach: set[str]) -> bool:

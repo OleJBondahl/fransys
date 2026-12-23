@@ -200,7 +200,7 @@ def test_is3_exempts_only_the_end_a_marker_unplaced_names_r449() -> None:
 
 A, B, C = PinRef("a", "e"), PinRef("b", "e"), PinRef("c", "e")
 PAGES = {"a": 1, "b": 1, "c": 1}
-NETS = ((), {A: "n", B: "n", C: "n"}, PAGES)
+NETS = ((), {A: "n", B: "n", C: "n"}, PAGES, ())
 D = PinRef("d", "e")
 
 

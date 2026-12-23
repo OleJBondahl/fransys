@@ -165,12 +165,14 @@ class ConnectorPin:
     `marking` is the port's name. `net` is the name of the declared net that lists the port,
     named as `board_netlist` names its nets; `None` when no declared net lists it.
     `ends` are the far ends of every conductor on the pin, as `far_ends` prints them.
+    `mate` is the partner pin of a mate, `None` when the pin is not mated.
     """
 
     port: Id[Terminal]
     marking: str
     net: str | None
     ends: tuple[str, ...]
+    mate: str | None = None
 
 
 @value

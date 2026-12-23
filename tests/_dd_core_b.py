@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from _dd_core import designation_of
 from _drawn_facts import symbol_subjects
-from _drawn_pages import drawn_pages, markers_in, ref_texts
+from _drawn_pages import designation_line, drawn_pages, markers_in, ref_texts
 
 if TYPE_CHECKING:
     from fransys_layout.drawing import DrawnSymbol, DrawnText
@@ -41,7 +41,7 @@ def tags_of(model: Model, name: str) -> list[tuple[Id[Any], DrawnText]]:
         (page, text)
         for page, drawing in drawn_pages(model).items()
         for text in drawing.texts
-        if text.kind == "TAG" and text.text.lstrip("-").split(":")[0] == des
+        if text.kind == "TAG" and designation_line(text.text).lstrip("-").split(":")[0] == des
     ]
 
 

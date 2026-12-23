@@ -162,10 +162,39 @@ def _clear(
             for m in moved:
                 at[m] += push
             edge = at[k] + right if edge is None else max(edge, at[k] + right)
+    at = _clear_wires(lanes, syms, order, at, (offsets, blocks, hubs, grid))
     edge = None
     for k in (k for k in order if any(hub[k])):
         at[k] += 0 if edge is None or at[k] + hub[k][0] >= edge else grid_up(edge + gap - hub[k][0] - at[k], grid)
         edge = at[k] + hub[k][1] if edge is None else max(edge, at[k] + hub[k][1])
+    return at
+
+
+def _clear_wires(
+    lanes: Sequence[Lane],
+    syms: Mapping[str, Sym],
+    order: Sequence[int],
+    start: Sequence[int],
+    held: tuple[Sequence[int], Mapping[str, list[int]], frozenset[str], int],
+) -> list[int]:
+    """Push lanes right until no lane's own body meets another lane's wire: a wire is as much in the way as a body.
+
+    A lane and every lane right of it move as one; no push parts the lanes of a pole box, which keeps their distance.
+    At any height: y is solved after the lanes, so a body and a wire that share none are parted too.
+    """
+    at, (pins, blocks, hubs, grid) = list(start), held
+    shared = hubs | blocks.keys()
+    reach = [lane_extent(syms, tuple(c for c in lane if c.sym not in shared), keepout=True) for lane in lanes]
+    for n, k in enumerate(order):
+        if any(set(b) & set(order[:n]) and set(b) & set(order[n:]) for b in blocks.values()):
+            continue
+        need = [
+            at[i] + max(reach[i][1], -reach[k][0]) + grid for i in order[:n] if pins[i] != pins[k] and max(reach[i][1], -reach[k][0]) >= at[k] - at[i]
+        ]
+        if need:
+            push = grid_up(max(need) - at[k], grid)
+            for m in order[n:]:
+                at[m] += push
     return at
 
 

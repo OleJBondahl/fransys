@@ -242,12 +242,12 @@ fix = "A `contact_changeover` port takes no `symbol_port`, since its throw roles
 page = "findings-parts"
 
 [[code]]
-code = "CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE"
+code = "CONNECTOR_SYMBOL_NOT_ALLOWED"
 severity = "ERROR"
 stage = "library load"
 who = "part author"
-cause = "A port of a `connector` function sets `symbol_port` to a port other than `in`, the wire side of its symbol."
-fix = "A connector pin binds the wire side of its symbol, so its wire end stands away from its mate marker. Write: symbol_port = \"in\""
+cause = "A function of kind `connector` sets `symbol`."
+fix = "A connector draws as a box, so its function takes no `symbol` key; drop that line. Write: kind = \"connector\""
 page = "findings-parts"
 
 [[code]]

@@ -4,7 +4,7 @@ Fixed by layout-0112's views (no new decision), a lone PLC channel with two or m
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import box_of
 from _model_build_cover import unit_document
 
 
@@ -23,7 +23,7 @@ def _build(*, hide: bool, crossed: bool) -> fr.BuildResult:
 
 def _channel_ports(result: fr.BuildResult) -> list[tuple[str, int, str]]:
     """Channel 1's ports of the module's box: its name, offset along the side and side."""
-    (box,) = (one for drawing in drawn_pages(result.model).values() for one in drawing.symbols if one.key == "generic-box")
+    box = box_of(result.model, "-K1")
     offsets, sides = dict(box.offsets), dict(box.sides)
     return [(n, offsets[n], side) for n, side in sides.items() if n.startswith("ai_1.")]
 

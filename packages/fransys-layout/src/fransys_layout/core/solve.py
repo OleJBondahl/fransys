@@ -10,11 +10,12 @@ from .blocks import assign_blocks
 from .cut import cut_pages
 from .cut_account_check import end_carriers, unaccounted
 from .fallback import announced, handed
+from .geometry import page_room
 from .order import order_blocks
 from .outline import framed
 from .outputs import CoreLayout, Marker, Placements, Routes
 from .place import place_pages
-from .route_loop import route_round
+from .route_loop import reseated, route_round
 from .row_measure import row_measures
 from .solve_steps import annotate, scored
 from .topology import build_flow
@@ -30,7 +31,9 @@ __all__ = ("solve",)
 
 def solve(problem: PlacementProblem, options: Options) -> CoreLayout:
     """`_hung`, laid again with each symbol whose row passes the page in its narrow view; a view once narrow stays (R2250)."""
-    slim: frozenset[str] = frozenset()
+    room = page_room(problem.area, options).w
+    # a symbol that alone passes the page starts narrow: no cut can make its row fit (R6647)
+    slim = frozenset(s.id for s in problem.symbols if s.narrow is not None and min(v.footprint.w for v in s.views.values()) > room)
     while True:
         laid = replace(problem, symbols=tuple(s.narrow if s.id in slim and s.narrow else s for s in problem.symbols)) if slim else problem
         layout = _hung(laid, options)
@@ -48,23 +51,30 @@ def _wide(layout: CoreLayout, problem: PlacementProblem, options: Options) -> fr
 
 
 def _hung(problem: PlacementProblem, options: Options) -> CoreLayout:
-    """The layout of `problem`, laid again while hangings miss and it gains (H12).
+    """The layout of `problem`, laid again while an anchor is refused or a one-pin lead failed, and it gains (H12).
 
-    A hanging misses when its placed box meets a body, an outline or the frame; only an anchor has a miss test so far:
-    its card's outline joins the footprint once a layout left it missing, and a layout is kept only if fewer miss.
+    A round holds the refused anchors not yet held (R6804), else all that miss. Only an anchor has a miss test. Kept only if no
+    more conductors fail (R6497) and `_score` falls (R6524).
     """
-    best, held = _solve(reserved(problem), options), frozenset[tuple[str, str]]()
+    best, held = _solve(reserved(problem, options.wiring_grid), options), frozenset[tuple[str, str]]()
+    gone = anchor_misses(best.placement, best.annotations.anchored, problem, options, best.annotations.markers)
     for _ in range(options.solve_rounds):
-        gone = anchor_misses(best.placement, best.annotations.anchored, problem, options, best.annotations.markers)
-        if not gone:
+        refused = {(a.sym, a.pin) for a, hit in gone if set(hit) - {"marker"}} - held
+        if not refused and not (gone and _score(best, gone)[0]):
             break
-        held |= {(a.sym, a.pin) for a, _ in gone}
-        again = _solve(reserved(problem, held), options)
+        held |= refused or {(a.sym, a.pin) for a, _ in gone}
+        again = _solve(reserved(problem, options.wiring_grid, held), options)
         after = anchor_misses(again.placement, again.annotations.anchored, problem, options, again.annotations.markers)
-        if len(after) >= len(gone):
+        worse = len(again.routes.failed) > len(best.routes.failed)
+        if worse or _score(again, after) >= _score(best, gone):
             break
-        best = again
+        best, gone = again, after
     return best
+
+
+def _score(layout: CoreLayout, gone: tuple[tuple[object, list[str]], ...]) -> tuple[int, int, int]:
+    """The one-pin leads of `layout` the router gave up on, the refused anchors of `gone`, and all of `gone`."""
+    return sum(len(r.ends) == 1 for r in layout.routes.failed), sum(set(hit) != {"marker"} for _, hit in gone), len(gone)
 
 
 def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
@@ -72,14 +82,15 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
 
     `widen` cuts, places, marks and routes again once. Findings run in stage order.
     """
-    problem = framed(reserved(problem), options)
+    problem = framed(reserved(problem, options.wiring_grid), options)
     flow = build_flow(problem, options)
     lists = order_blocks(assign_blocks(flow, problem, options), flow, options, problem.symbols, HOST_KEYS)
     cut = cut_pages(lists, flow, problem, options)
     placement = place_pages(cut, problem, options)
     cut, placement, rnd, problem, over = widen(cut, placement, route_round(cut, placement, problem, options), problem, options)
     markers, missed, routes = rnd.markers, rnd.missed, rnd.routes
-    notes = replace(annotate(placement, markers, problem, options), annexes=routes.labels)
+    refused = {f.page for f in over}  # a page PAGE_OVERFLOW names keeps that refusal alone (KI-1684)
+    notes = replace(annotate(placement, markers, problem, options), annexes=reseated(cut, placement, problem, options, rnd))
     found = (
         *flow.findings,
         *lists.findings,
@@ -87,8 +98,7 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         *placement.findings,
         *routes.findings,
         *over,
-        *unaccounted(cut, placement, rnd, problem),
-        *missed,
+        *(f for f in (*unaccounted(cut, placement, rnd, problem), *missed) if f.page not in refused),
         *announced((*handed(cut, placement, problem, (*cut.spec.reference_plan, *rnd.refs)), *rnd.refs), rnd.apart),
     )
     layout = CoreLayout(

@@ -94,35 +94,71 @@ def stack_constraints(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[S
             _same_symbol(g, pc, li, i, cell)
 
 
+_At = tuple[str, "Cell", "Box"]  # node, cell, body moved to its solved place
+
+
+def _meeting(pc: PlacedColumn, env: PageEnv, y: Mapping[str, int]) -> list[tuple[_At, _At]]:
+    """The cell pairs of two lanes where one's footprint meets the other's body or footprint at `y`; one lane's order is its stack's."""
+    ats = []  # (lane index, footprint, (node, cell, body))
+    for li, (lane, offset) in enumerate(zip(pc.lanes, pc.offsets, strict=True)):
+        for i, cell in enumerate(lane):
+            node, sym = cell_node(pc.id, li, i), env.syms[cell.sym]
+            dx, dy = offset - cell_anchor(sym, cell)[0], y[node]
+            body = moved(view_of(sym, cell.orient).body, dx, dy)
+            ats.append((li, moved(_footprint(env, cell), dx, dy), (node, cell, body)))
+    return [
+        (a, b)
+        for (a_lane, a_foot, a), (b_lane, b_foot, b) in combinations(ats, 2)
+        if a_lane != b_lane and a[1].sym != b[1].sym and (overlaps(a_foot, b[2]) or overlaps(b_foot, a[2]) or overlaps(a_foot, b_foot))
+    ]
+
+
+def _apart(env: PageEnv, up: Cell, down: Cell) -> int:
+    """The y from `up` to `down` that keeps wire_min and box_gap under the upper footprint."""
+    u, d = _footprint(env, up), _footprint(env, down)
+    return grid_up(u.y + u.h + env.options.wire_min + env.options.box_gap - d.y, env.options.wiring_grid)
+
+
+def _binds_itself(pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int]) -> bool:
+    """True when rigid stacks, tied by a symbol that spans lanes, hold two meeting cells too near: the keep-out could not part them."""
+    alone = Graph()
+    stack_constraints(alone, pc, env, rooms, rigid=True)
+    for li, lane in enumerate(pc.lanes):
+        for i in range(len(lane)):
+            alone.add(cell_node(pc.id, li, i))  # a lane of one cell has no edge
+    if (y := alone.solve()) is None:
+        return False
+    held = [
+        (a, b) if (a[2].y, a[0]) <= (b[2].y, b[0]) else (b, a) for a, b in _meeting(pc, env, y) if alone.uf.find(a[0])[0] == alone.uf.find(b[0])[0]
+    ]
+    near = [(up, down) for up, down in held if y[down[0]] - y[up[0]] < _apart(env, up[1], down[1])]
+    if not near:
+        return False
+    lines = [{n for n, _ in line} for al in page_aligns(env) for line in al.lines]  # levelled cells stand side by side, with no order
+    return any(not any(up[0] in line and down[0] in line for line in lines) for up, down in near)
+
+
 def _keep_out(g: Graph, pc: PlacedColumn, env: PageEnv, y: Mapping[str, int], levels: Sequence[AbstractSet[str]]) -> None:
     """A cell whose footprint meets another lane's body or footprint stands over it or under it, never on it (R4006, R4009, R4628).
 
     The side is `g`'s order (the cell that reaches the other is above), else `y`, the stacks, rows and joins solved; the upper keeps wire_min
     and box_gap below its footprint. `levels` are the node sets an alignment levels: two cells on one stand side by side, with no order.
     """
-    ats, below = [], _below(g)  # (lane index, node, cell, footprint, body), each moved to its solved place
-    for li, (lane, offset) in enumerate(zip(pc.lanes, pc.offsets, strict=True)):
-        for i, cell in enumerate(lane):
-            node, sym = cell_node(pc.id, li, i), env.syms[cell.sym]
-            dx, dy = offset - cell_anchor(sym, cell)[0], y[node]
-            ats.append((li, node, cell, moved(_footprint(env, cell), dx, dy), moved(view_of(sym, cell.orient).body, dx, dy)))
-    for (a_lane, a_node, a_cell, a_foot, a_body), (b_lane, b_node, b_cell, b_foot, b_body) in combinations(ats, 2):  # one lane's order is its stack's
-        if a_lane == b_lane or a_cell.sym == b_cell.sym or not (overlaps(a_foot, b_body) or overlaps(b_foot, a_body) or overlaps(a_foot, b_foot)):
-            continue
+    below = _below(g)
+    for (a_node, a_cell, a_body), (b_node, b_cell, b_body) in _meeting(pc, env, y):
         if any(a_node in line and b_node in line for line in levels):
             continue
         ab, ba = (g.uf.find(q)[0] in _reachable(below, g.uf.find(p)[0]) for p, q in ((a_node, b_node), (b_node, a_node)))
         a_first = ab if ab != ba else (a_body.y, a_node) <= (b_body.y, b_node)
         up_node, up_cell, down_node, down_cell = (a_node, a_cell, b_node, b_cell) if a_first else (b_node, b_cell, a_node, a_cell)
-        u, d = _footprint(env, up_cell), _footprint(env, down_cell)
-        g.after(up_node, down_node, grid_up(u.y + u.h + env.options.wire_min + env.options.box_gap - d.y, env.options.wiring_grid))
+        g.after(up_node, down_node, _apart(env, up_cell, down_cell))
         below[g.uf.find(up_node)[0]].add(g.uf.find(down_node)[0])
 
 
 def join_constraints(g: Graph, env: PageEnv) -> None:
     """A folded parallel member stands with its head pin level with the pin its head join names.
 
-    A join with no net or no head pin only stands the member level with the cell (cell tops equal).
+    A flipped column carries the head end at its foot. A join with no net or no head pin only stands the member level with the cell (cell tops equal).
     """
     for column in env.flow.columns:
         pc = env.pcs.get(column.id)
@@ -132,10 +168,12 @@ def join_constraints(g: Graph, env: PageEnv) -> None:
         for li, end in enumerate(column.heads):
             if end.is_join and end.pin is not None:
                 lane, index = where[end.pin.sym]
-                member, target = pc.lanes[li][0], pc.lanes[lane][index]
-                level = end.net is not None and member.top_pin is not None
-                shift = _pin_y(env, target, end.pin.pin) - _pin_y(env, member, member.top_pin) if level else 0
-                g.equal(cell_node(pc.id, lane, index), cell_node(pc.id, li, 0), shift)
+                at = len(pc.lanes[li]) - 1 if pc.flipped else 0
+                member, target = pc.lanes[li][at], pc.lanes[lane][index]
+                head = member.bottom_pin if pc.flipped else member.top_pin
+                level = end.net is not None and head is not None
+                shift = _pin_y(env, target, end.pin.pin) - _pin_y(env, member, head) if level else 0
+                g.equal(cell_node(pc.id, lane, index), cell_node(pc.id, li, at), shift)
 
 
 def _held(g: Graph, r: int, env: PageEnv, node: str, extent_: tuple[int, int]) -> None:
@@ -155,11 +193,24 @@ def _row_constraints(g: Graph, r: int, env: PageEnv) -> None:
     g.at_least(f"row:{r}", env.options.top_headroom)
 
 
+def _holding_lanes(env: PageEnv, pc: PlacedColumn, *, above: bool) -> Sequence[int]:
+    """The lanes that may hold the box: not one whose end cell hangs on a trunk the column's other side feeds, behind that trunk."""
+    behind: set[int] = set()
+    for fan in env.flow.fans:
+        drivers, legs = fan_roles(env, fan)
+        near, far = (drivers, legs) if above else (legs, drivers)
+        if any(a.column == pc.id for a in far):
+            ends = ((a.lane, a.cell) for a in near if a.column == pc.id)
+            behind |= {li for li, i in ends if (len(pc.lanes[li]) - 1 - i if pc.flipped else i) == (len(pc.lanes[li]) - 1 if above else 0)}
+    lanes = range(len(pc.lanes))
+    return [li for li in lanes if li not in behind] or lanes
+
+
 def _attach_y(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int], hang: tuple[bool, bool]) -> None:
     """An attached column hangs box_gap under the box's S edge, or stands over its N edge: every lane's end cell clears the box.
 
     `hang` is (above, slack): a `slack` column hangs at least that far, a trunk of a foreign fan runs between it and the box.
-    The box is held to the lane whose end cell reaches it first (lane 0 when the lanes end on one cell); the others keep at least their gap.
+    The box is held to the holding lane whose end cell reaches it first (lane 0 when they end on one cell); the others keep at least their gap.
     """
     above, slack = hang
     box = env.attach[pc.id][0]
@@ -176,7 +227,7 @@ def _attach_y(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int
     alone = Graph()
     stack_constraints(alone, pc, env, rooms, rigid=above)
     y = alone.solve() or {}
-    edge = (max if above else min)(range(len(nodes)), key=lambda li: y.get(nodes[li], 0) - shifts[li])
+    edge = (max if above else min)(_holding_lanes(env, pc, above=above), key=lambda li: y.get(nodes[li], 0) - shifts[li])
     for li, (node, shift) in enumerate(zip(nodes, shifts, strict=True)):
         if li == edge and (above or not slack):
             g.equal(box_y_node(box), node, shift)
@@ -198,7 +249,7 @@ def _row_graph(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int], free: 
     _row_constraints(g, r, env)
     for col in row.columns:
         above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == FEED_SIDE
-        stack_constraints(g, env.pcs[col], env, rooms, rigid=above and col not in loose)
+        stack_constraints(g, env.pcs[col], env, rooms, rigid=above and col not in loose and not _binds_itself(env.pcs[col], env, rooms))
         if col in env.attach:
             _attach_y(g, env.pcs[col], env, rooms, (above, col in slack or any(b.trunk for b in env.columns[col].box_pins)))
     for box in (env.blocks[b].anchor or "" for b in row.blocks if env.blocks[b].holds_box):

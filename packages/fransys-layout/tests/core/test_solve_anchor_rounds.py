@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from importlib import import_module
+from types import SimpleNamespace
 
 import pytest
 from options_fixtures import core_options
@@ -63,3 +65,35 @@ def test_a_pin_reached_only_by_an_anchored_lead_is_wired() -> None:
     wired = solve(replace(base, nets=nets), _options(0)).wired
     assert (PinRef("K1", "1"), "") in wired
     assert PinRef("K1", "1") not in {r for n in nets for r in n.pins}
+
+
+@pytest.mark.parametrize(("lost", "kept"), [(0, "second"), (1, "first")])
+def test_a_second_layout_that_loses_more_conductors_is_refused(monkeypatch: pytest.MonkeyPatch, lost: int, kept: str) -> None:
+    """It misses fewer anchors either way: a connection outranks a marker's place."""
+    solving = import_module("fransys_layout.core.solve")  # the package exports the function under this name
+    miss = (SimpleNamespace(sym="K1", pin="1"), ["body"])
+    notes = SimpleNamespace(anchored=(), markers=())
+    layouts = iter(
+        [SimpleNamespace(placement=p, annotations=notes, routes=SimpleNamespace(failed=(0,) * n)) for p, n in (("first", 0), ("second", lost))]
+    )
+    monkeypatch.setattr(solving, "_solve", lambda *_: next(layouts))
+    monkeypatch.setattr(solving, "anchor_misses", lambda placement, *_: [miss] if placement == "first" else [])
+    assert solving._hung(_problem(), _options(1)).placement == kept
+
+
+@pytest.mark.parametrize(
+    ("first", "leads", "second", "kept"),
+    [(["marker"], 0, [], "first"), (["marker"], 1, [], "second"), (["body"], 0, ["marker", "marker"], "second")],
+)
+def test_a_round_is_for_a_refused_anchor_or_a_failed_lead(
+    monkeypatch: pytest.MonkeyPatch, first: list[str], leads: int, second: list[str], kept: str
+) -> None:
+    solving = import_module("fransys_layout.core.solve")
+    misses = {name: [(SimpleNamespace(sym="K1", pin="1"), [hit]) for hit in hits] for name, hits in (("first", first), ("second", second))}
+    notes, lead = SimpleNamespace(anchored=(), markers=()), SimpleNamespace(ends=(1,))
+    layouts = iter(
+        [SimpleNamespace(placement=p, annotations=notes, routes=SimpleNamespace(failed=(lead,) * n)) for p, n in (("first", leads), ("second", 0))]
+    )
+    monkeypatch.setattr(solving, "_solve", lambda *_: next(layouts))
+    monkeypatch.setattr(solving, "anchor_misses", lambda placement, *_: misses[placement])
+    assert solving._hung(_problem(), _options(1)).placement == kept

@@ -1,12 +1,14 @@
 """The series-parallel structure of the drawn wiring, one tree per region (SERIES-PARALLEL SP1).
 
 A symbol is an edge from its input end (its N pins) to its output end (its S pins). The nets of
-one end join it to every end they meet, as one node. Rails, open ends and hubs end a region.
+one end join it to every end they meet, as one node. A connector box has one end per pin. Rails, open ends and hubs end a region.
 """
 
 lazy from collections.abc import Mapping, Sequence
 
 from fransys_model.derive.facts.drawn_closure import drawn_physical_nets
+from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.kinds import only_connectors
 from fransys_model.derive.order import series_part_key
 from fransys_model.derive.power import port_power_kind
 from fransys_model.derive.printed_power import port_power_text
@@ -45,16 +47,23 @@ def series_parallel(model: Model, ends: Ends) -> SeriesParallel:
     hubs = _hubs(model, ends, nets)
     regions: list[SeriesRow] = []
     non_series_parallel: list[tuple[str, ...]] = []
-    node, stops = _nodes(ends, nets, hubs)
-    rails = _rails_by_end(model, ends)
+    node, stops = _nodes(pins := _pin_ends(model, ends), nets, hubs)
+    rails = _rails_by_end(model, pins)
+    symbol = {pins[port][0]: ends[port][0] for port in pins}  # a box pin's leaf names its box
     for group in (part for found in _regions(_raw(node, stops), stops) for part in cut(found, stops) if len(part) > 1):
         legs = _legs(group, stops)
         part = None if _two_rails(rails, legs) else reduce_region([(u, v, leaf) for leaf, u, v in legs])
         if part is None:
-            non_series_parallel.append(tuple(leaf for leaf, _, _ in legs))
+            non_series_parallel.append(tuple(dict.fromkeys(symbol[leaf] for leaf, _, _ in legs)))
         else:
             regions.append(part if isinstance(part, SeriesRow) else SeriesRow(parts=(part,)))
     return SeriesParallel(regions=tuple(regions), non_series_parallel=tuple(non_series_parallel))
+
+
+def _pin_ends(model: Model, ends: Ends) -> dict[Id[Terminal], End]:
+    """`ends` with each pin of a connector box as an end of its own: the box joins no two pins (R5572)."""
+    boxed = {port: (f"{leaf}:{port}", side) for port, (leaf, side) in ends.items() if only_connectors(model, item_of_port(model, port))}
+    return {**ends, **boxed}
 
 
 def _wiring(model: Model, ends: Ends) -> list[Node]:

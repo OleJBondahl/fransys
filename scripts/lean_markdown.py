@@ -2,7 +2,7 @@
 
 Covers the fixed "current truth" file set only (LC4: DESIGN.md, `docs/design/*.md`, every md under
 `packages/*/docs/`, every CLAUDE.md and README, ROADMAP, `docs/contracts/` and the
-consumer guide and `website/*.md`) -- never
+consumer guide, release-note fragments and `website/*.md`) -- never
 `docs/decisions/`, `docs/specs/`, `docs/reviews/` or `docs/archive/` (history, read by id).
 
 Not a package module (loaded by file path, never imported): lives under root `scripts/`, loaded by
@@ -27,6 +27,7 @@ _PATTERNS: tuple[str, ...] = (
     "docs/ROADMAP.md",
     "docs/LAYOUT-RULES.md",
     "docs/contracts/*.md",
+    "docs/release-notes/unreleased/*.md",
     "CLAUDE.md",
     "packages/*/CLAUDE.md",
     "README.md",

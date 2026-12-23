@@ -102,15 +102,18 @@ def _bare_facts(
 
 
 def _dc_rails(
-    volts: Decimal, pins: tuple[Terminal, Terminal, Terminal | None], names: tuple[str, ...] | None
+    volts: Decimal,
+    pins: tuple[Terminal, Terminal, Terminal | None],
+    names: tuple[str, ...] | None,
+    stated: ConductorMark | None = None,
 ) -> list[tuple[SupplyRail, str | Decimal]]:
-    """Without a mid, minus is 0 V; with one, mid is 0 V and minus is -volts."""
+    """Without a mid, minus is 0 V (named by its `stated` mark, if any); with one, mid is 0 V and minus is -volts."""
     if names is not None and len(names) not in _TWO_OR_THREE:
         msg = f"names= is (plus, minus) or (plus, minus, mid), not {names!r}"
         raise AuthorError(msg)
     plus, minus, middle = pins
     label = quantity_text(volts, Unit.V.symbol, "")
-    up, down, *rest = names or ((label, _ZERO) if middle is None else (label, f"-{label}"))
+    up, down, *rest = names or ((label, _ZERO if stated is None else stated.marking) if middle is None else (label, f"-{label}"))
     mid = middle is not None
     rails: list[tuple[SupplyRail, str | Decimal]] = [
         (SupplyRail("plus", plus, up, PLUS, None, rail_row(PLUS, has_mid=mid)), volts),

@@ -19,6 +19,7 @@ from .hang_levels import raised
 from .hangings import hung_keeps
 from .outline import outline_keeps
 from .outputs import Anchored, Wire
+from .row_extent import grid_out
 from .values import Box, Finding, PinRef
 
 if TYPE_CHECKING:
@@ -148,9 +149,9 @@ def _fit(poses: Sequence[Pose], pin: tuple[int, int], taken: Sequence[Keep], fra
     return None
 
 
-def _hung(view: Turned, pin_at: tuple[int, int], rel: Box) -> Turned:
-    """The view whose footprint also holds `rel` (a box from the pin) at the pin: the one fold."""
-    box = shift(rel, *pin_at)
+def _hung(view: Turned, pin_at: tuple[int, int], rel: Box, step: int) -> Turned:
+    """The view whose footprint also holds `rel` (a box from the pin) at the pin, grown to whole `step` cells (ROW-ON-GRID, R5646): the one fold."""
+    box = shift(grid_out(rel, step), *pin_at)
     row = view.row_footprint
     return replace(
         view,
@@ -159,12 +160,12 @@ def _hung(view: Turned, pin_at: tuple[int, int], rel: Box) -> Turned:
     )
 
 
-def _joined(view: Turned, pin_at: tuple[int, int], outline: Box) -> Turned:
+def _joined(view: Turned, pin_at: tuple[int, int], outline: Box, step: int) -> Turned:
     box = shift(outline, *pin_at)
-    return replace(_hung(view, pin_at, outline), keepout=union(view.keepout, box))
+    return replace(_hung(view, pin_at, outline, step), keepout=union(view.keepout, box))
 
 
-def _anchored(syms: Mapping[str, Sym], anchors: Sequence[Anchor]) -> dict[str, Sym]:
+def _anchored(syms: Mapping[str, Sym], anchors: Sequence[Anchor], step: int) -> dict[str, Sym]:
     """Each anchor's deepest pose on a view's side joins that view's footprint in y (R392a)."""
     out = dict(syms)
     for a in anchors:
@@ -175,7 +176,7 @@ def _anchored(syms: Mapping[str, Sym], anchors: Sequence[Anchor]) -> dict[str, S
             turn = view.pins[index]
             if (deep := deepest(a, turn.side)) is not None:
                 tall = Box(view.footprint.x - turn.dx, deep.y, view.footprint.w, deep.h)
-                views[orient] = _hung(view, (turn.dx, turn.dy), tall)
+                views[orient] = _hung(view, (turn.dx, turn.dy), tall, step)
         out[a.pin.sym] = replace(sym, views=views)
     return out
 
@@ -196,11 +197,11 @@ def _pin_x(syms: Mapping[str, Sym], item: tuple[str, str, Orientation, Hanging])
     return syms[sym_id].views[orient].pins[_index(syms[sym_id], pin)].dx
 
 
-def _fold_one(sym: Sym, item: tuple[str, str, Orientation, Hanging], box: Box) -> Sym:
+def _fold_one(sym: Sym, item: tuple[str, str, Orientation, Hanging], box: Box, step: int) -> Sym:
     _, pin, orient, _ = item
     view = sym.views[orient]
     turn = view.pins[_index(sym, pin)]
-    return replace(sym, views={**sym.views, orient: _hung(view, (turn.dx, turn.dy), box)})
+    return replace(sym, views={**sym.views, orient: _hung(view, (turn.dx, turn.dy), box, step)})
 
 
 def folded(
@@ -217,18 +218,18 @@ def folded(
     for items in _flags(hangings).values():
         boxes = raised([(_pin_x(syms, i), i[3]) for i in items], grid)
         for item, box in zip(items, boxes, strict=True):
-            out[item[0]] = _fold_one(out[item[0]], item, box)
-    return _anchored(out, anchors)
+            out[item[0]] = _fold_one(out[item[0]], item, box, grid)
+    return _anchored(out, anchors, grid)
 
 
-def _sym_reserved(sym: Sym, anchors: Sequence[Anchor]) -> Sym:
+def _sym_reserved(sym: Sym, anchors: Sequence[Anchor], step: int) -> Sym:
     views = dict(sym.views)
     for anchor in anchors:
         index = _index(sym, anchor.pin.pin)
         for orient, view in views.items():
             turn = view.pins[index]
             if poses := _poses(anchor, turn.side):
-                views[orient] = _joined(view, (turn.dx, turn.dy), poses[0].outline)
+                views[orient] = _joined(view, (turn.dx, turn.dy), poses[0].outline, step)
     return replace(sym, views=views)
 
 
@@ -242,7 +243,7 @@ def _owned(problem: PlacementProblem, missed: AbstractSet[tuple[str, str]]) -> d
     return by_sym
 
 
-def reserved(problem: PlacementProblem, missed: AbstractSet[tuple[str, str]] = frozenset()) -> PlacementProblem:
+def reserved(problem: PlacementProblem, step: int, missed: AbstractSet[tuple[str, str]] = frozenset()) -> PlacementProblem:
     """The problem whose owners' views also hold their anchored outlines.
 
     A card holds only those of `missed` (owner, pin) pairs.
@@ -250,7 +251,7 @@ def reserved(problem: PlacementProblem, missed: AbstractSet[tuple[str, str]] = f
     if not problem.anchors:
         return problem
     by_sym = _owned(problem, missed)
-    syms = tuple(_sym_reserved(s, by_sym[s.id]) if s.id in by_sym else s for s in problem.symbols)
+    syms = tuple(_sym_reserved(s, by_sym[s.id], step) if s.id in by_sym else s for s in problem.symbols)
     return replace(problem, symbols=syms)
 
 

@@ -11,7 +11,7 @@ from fransys_model.vocab.tables import nodes
 from .facts.net_facts import net_potential
 from .instance_tag import unit_system_designation
 from .order_ladder import ladder_key
-from .power import net_whole_kind, port_power_kind, rail_of
+from .power import net_whole_kind, one_zero_volt, port_power_kind, rail_of
 
 __all__ = ["port_power_text"]
 
@@ -45,14 +45,14 @@ def _collides(model: Model, port: Id[Terminal], text: str | None) -> bool:
 def _printed(model: Model, text: str | None, kind: PowerKind, port: Id[Terminal]) -> str | None:
     """`text` as the symbol at `port` prints it: behind the unit tag of `rail_source_unit` where a rail of the cabinet prints `text` too (R5741).
 
-    A ground symbol prints only then.
+    Else a ground symbol prints only where the design has two or more 0 V potentials (`one_zero_volt`).
     """
     unit = rail_source_unit(model, port)
     tag = None if unit is None or not _collides(model, port, text) else unit_system_designation(model, unit)
     if text is None:
         return None
     if tag is None:
-        return text if kind is PowerKind.SUPPLY else None
+        return text if kind is PowerKind.SUPPLY or not one_zero_volt(model) else None
     return f"{text} {tag}"
 
 

@@ -10,8 +10,8 @@ from symdef import (
 )
 from symdef import text_width as symdef_text_width
 
-from electrical_symbols.box_ports import G_PER_MODULE, GENERIC_BOX_KEY, marking_slot
-from electrical_symbols.generic_box import generic_box
+from electrical_symbols.box_ports import G_PER_MODULE, GENERIC_BOX_KEY, is_connector_marking, marking_slot
+from electrical_symbols.generic_box import generic_box, with_mating_ports
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -22,7 +22,7 @@ __all__ = ["box_marking_widths", "drawn_slots", "drawn_symbol"]
 def box_marking_widths(library: Library, markings: Sequence[str]) -> tuple[int, ...]:
     """The width in G of each port's marking set 1 M high in the library font, rounded up.
 
-    `generic_box` takes these as `marking_widths`; the layout and the placer both read them here.
+    `generic_box` takes these by port name; the layout and the placer both read them here.
     """
     widths = (symdef_text_width(library.font, text, 1.0) for text in markings)
     return tuple(math.ceil(round(width, 9) * G_PER_MODULE) for width in widths)
@@ -38,13 +38,14 @@ def _box(
 ) -> Symbol:
     """A generic box: one port per row, named by its first cell, its marking the second, at its offset (G) when given."""
     names = tuple(row[0] for row in texts)
-    return generic_box(
-        names,
+    box = generic_box(
+        dict(zip(names, box_marking_widths(library, [row[1] for row in texts]), strict=True)),
         tuple(sides[n] for n in names) if sides else (),
         offsets=tuple(offsets[n] / G_PER_MODULE for n in names) if offsets else (),
-        marking_widths=box_marking_widths(library, [row[1] for row in texts]),
         turn=turn,
+        connectors=frozenset(row[0] for row in texts if is_connector_marking(row[1])),
     )
+    return with_mating_ports(box, frozenset(n for n in names if f"{n}.mate" in sides))
 
 
 def drawn_symbol(  # noqa: PLR0913 -- one keyword per fact of the box, `turn` the one R2069 adds

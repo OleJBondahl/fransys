@@ -48,12 +48,8 @@ def _placements(model, item, _function=None):
 # -- connectors and mated pairs --------------------------------------------------------
 
 
-def test_a_connector_is_one_view_per_wired_pin_and_an_idle_one_is_not_drawn() -> None:
-    """Two wired pins are two views, and a connector with no wire is absent."""
-    # UNDO: fransys_layout/engines/schematic/read/views.py:pin_views
-    #     keeps a connector as one view (no pin views)
-    # UNDO: fransys_layout/engines/schematic/read/views.py:without_idle_pins
-    #     keeps every pin (`kept = set(pin_of)`)
+def test_a_wired_connector_is_one_box_with_its_wired_pins_and_an_idle_one_is_not_drawn() -> None:
+    """Two wired pins are one box marking both, and a connector with no wire is absent."""
     parts, d, c1, grp = _design()
     wire = d.wiring(colour="BU", cross_section="0.5")
     k1 = d.item("DEMO-RLY-2CO-24", designation="K1", name="k1", at=c1, group=grp)
@@ -64,8 +60,8 @@ def test_a_connector_is_one_view_per_wired_pin_and_an_idle_one_is_not_drawn() ->
     wire(k2.fn("co_1")[14], plug[2])
     model = fr.build(parts, d.draft(), cabinet_document(c1)).model
     wired = _placements(model, "j1", "x1")
-    assert len(wired) == 2
-    assert len({p.x for p in wired}) == 2
+    (box,) = wired
+    assert sorted(slot for slot, text in box.slots if slot.startswith("marking.") and text) == ["marking.x1.1", "marking.x1.2"]
     assert _placements(model, "j7", "x1") == []
 
 

@@ -7,6 +7,7 @@ from conventions_fixtures import house
 from fransys_el.placement_kit import ProblemError
 from fransys_el.placement_syms import syms_of
 from fransys_el.scopes import sym_units
+from fransys_el.write_markings import marking_slots
 from placement_fixtures import leads, sid
 lazy from fransys_el.placement_env import Env
 
@@ -57,6 +58,16 @@ def test_generic_box_sensor_has_a_box_spec(planted: tuple[Env, tuple[Sym, ...]])
     assert sorted(sensor.box.order) == sorted(p.id for p in sensor.pins)
     assert set(sensor.views) == {"R0"}
     assert _sym(syms, sid(env.model, "Q1.element")).box is None
+
+
+def test_a_generic_box_view_has_one_text_per_marked_pin(planted: tuple[Env, tuple[Sym, ...]]) -> None:
+    """KI-1531 (R6466.5): a generic box's markings are in its view's texts, so the text stage keeps off them."""
+    env, syms = planted
+    sensor = _sym(syms, sid(env.model, "B1.sig"))
+    lead = next(f for f in leads(env.kit) if sid(env.model, "B1.sig") == env.ids[f])
+    marks = marking_slots(env.model, env.kit[lead], env.library)
+    assert marks
+    assert len(sensor.views["R0"].texts) == len(marks)
 
 
 def test_stand_pins_are_exactly_the_rail_ports(demo: tuple[Env, tuple[Sym, ...]]) -> None:

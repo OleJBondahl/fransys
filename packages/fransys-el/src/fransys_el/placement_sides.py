@@ -3,31 +3,37 @@
 Rules in order: a part's `box_side` for each pin of its function; a pass-through box's stated line/load pair; item
 functions of different V1 rank split (the first rank on N); a power pin keeps the side
 `derive.pinned_box_sides` gives; the rest take the first half in marking order on N, the
-other half on S. A bundle stays together.
+other half on S. A bundle stays together. A hung box (`hung_on`) turns all pins to face its host's.
 """
 
 from typing import TYPE_CHECKING, cast
 
-from electrical_symbols import NORTH, SOUTH
+from electrical_symbols import NORTH, SOUTH, default_order, is_generic_box
 from fransys_model.derive import (
+    box_pin_text,
     bundle_of,
     connected_ports,
+    far_pins,
+    hangs_on,
+    item_of_port,
+    item_unit,
     pinned_box_sides,
     port_function,
     side_order_key,
 )
+from fransys_model.kernel import natural_key
 
 from .placement_forms import DRAWN_FORMS
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Hashable, Mapping, Sequence
 
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function, Terminal
 
-    from .placement_kit import Pick
+    from .placement_kit import Pick, PickKey
 
-__all__ = ["box_sides", "half_split"]
+__all__ = ["box_sides", "half_split", "hung_on"]
 
 
 def _by_rank(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], str]:
@@ -71,7 +77,7 @@ def _halves(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], s
     return dict(zip(ports, half_split([p in wired for p in ports], bundles), strict=True))
 
 
-def box_sides(model: Model, pick: Pick, names: Sequence[str]) -> tuple[str, ...]:
+def _own_sides(model: Model, pick: Pick, names: Sequence[str]) -> tuple[str, ...]:
     """The side of each box port in `names` (marking order): a part's box_side or line/load pair, rank split, power, halves."""
     port_of = {name: port for port, name in pick.ports.items()}
     ports = [port_of[name] for name in names]
@@ -80,3 +86,33 @@ def box_sides(model: Model, pick: Pick, names: Sequence[str]) -> tuple[str, ...]
     free = [p for p in ports if pinned[p] is None]
     rest = split or (_halves(model, free) if len(free) == len(ports) else dict.fromkeys(free, SOUTH))
     return tuple(pinned[p] or rest[p] for p in ports)
+
+
+def hung_on(model: Model, picks: Mapping[PickKey, Pick], pick: Pick) -> PickKey | None:
+    """The key of the box pick of its own unit that `pick` hangs on (`derive.hangs_on`), or `None`."""
+    if hangs_on(model, tuple(pick.ports)) is None:
+        return None
+    far = {f for _, f in far_pins(model, tuple(pick.ports))}
+    hosts = [k for k, p in picks.items() if is_generic_box(p.key) and far <= p.ports.keys()]
+    if len(hosts) != 1:
+        return None
+    mine, theirs = (item_unit(model, item_of_port(model, next(iter(p.ports)))) for p in (pick, picks[hosts[0]]))
+    return hosts[0] if mine == theirs else None
+
+
+def box_sides(model: Model, picks: Mapping[PickKey, Pick], pick: Pick, names: Sequence[str]) -> tuple[str, ...]:
+    """The side of each box port in `names`; a hung box's pins face the host pins they are wired to, a stated side winning."""
+    host = hung_on(model, picks, pick)
+    if host is None:
+        return _own_sides(model, pick, names)
+    there = picks[host]
+    order = default_order({name: box_pin_text(model, port) for port, name in there.ports.items()}, natural_key)
+    at = dict(zip(order, _own_sides(model, there, order), strict=True))
+    faced = {at[there.ports[far]] for _, far in far_pins(model, tuple(pick.ports))}
+    if len(faced) != 1:
+        return _own_sides(model, pick, names)
+    port_of = {name: port for port, name in pick.ports.items()}
+    ports = [port_of[name] for name in names]
+    stated = pinned_box_sides(model, ports, stated_only=True)
+    facing = SOUTH if faced == {NORTH} else NORTH
+    return tuple(stated[p] or facing for p in ports)

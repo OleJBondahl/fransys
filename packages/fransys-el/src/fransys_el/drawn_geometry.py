@@ -33,12 +33,9 @@ def crooked(part: PagePart) -> list[DrawnWire]:
 
 
 def stray(part: PagePart, page: Box) -> list[str]:
-    """One member per wire vertex outside `page` (the content box)."""
+    """One member per wire vertex outside `page` (the content box) or on its edge (R751)."""
     return [
-        f"wire vertex {p}"
-        for w in part.drawing.wires
-        for p in w.points
-        if not (page.x <= p[0] <= page.x + page.w and page.y <= p[1] <= page.y + page.h)
+        f"wire vertex {p}" for w in part.drawing.wires for p in w.points if not (page.x < p[0] < page.x + page.w and page.y < p[1] < page.y + page.h)
     ]
 
 

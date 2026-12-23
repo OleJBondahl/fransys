@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _model_build_cover import printed
 from fransys_author.design import Design
 from gate_scan import load_module
@@ -28,18 +28,18 @@ def _tag_texts_by_set():
     for page, drawing in drawn_pages(model).items():
         drawing_set = sets[pages[page].drawing_set]
         name = unit_release(model, drawing_set.unit).name if drawing_set.unit else None
-        found.setdefault(name, set()).update(t.text for t in drawing.texts if t.kind == "TAG")
+        found.setdefault(name, set()).update(designation_line(t.text) for t in drawing.texts if t.kind == "TAG")
     return found
 
 
 @pytest.mark.rule("DESIGNATION-SCHEME")
 def test_the_board_units_own_set_prints_item_designations_below_its_root() -> None:
     """The board `A1` is the unit's sole root and the page states its aspects: "-K1", not
-    "=BRD-K1" or "=BRD+ER+C1-A1-K1". A pin of `X1` prints `-X1:<pin>`, the short form less the root
-    (DESIGNATION-SCHEME: one connector stays `-J1:1`); `X1` is at a harness line's end (layout-0155)."""
+    "=BRD-K1" or "=BRD+ER+C1-A1-K1". The 2-pin connector `X1` prints `-X1` in its box tag, the
+    terminal strip `X2` keeps `-X2:<pin>`; `X1` is at a harness line's end (layout-0155)."""
     tags = _tag_texts_by_set()["demo-io-board"]
     assert "-K1" in tags
-    assert {t for t in tags if t != "-K1"} == {"-X1:1", "-X1:2", "-X2:1", "-X2:2"}
+    assert {t for t in tags if t != "-K1"} == {"-X1", "-X2:1", "-X2:2"}
 
 
 @pytest.mark.rule("DESIGNATION-SCHEME")

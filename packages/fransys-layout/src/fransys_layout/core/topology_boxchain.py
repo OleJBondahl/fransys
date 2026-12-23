@@ -5,7 +5,8 @@ end. A chain is two or more boxes whose hops form a path; each box has the hop p
 neighbours (N toward the previous box, S toward the next) and no other net but an attachment to
 a column. Its order is the run of a `Series` that holds its boxes (SERIES-PARALLEL SP3), else
 from the end whose natural key sorts first; a path that faces only the other way round starts at
-its other end. Any other shape keeps today's flow: its nets are ordinary nets.
+its other end. In any other shape, two-net boxes in series still stand as runs (`_series_runs`), and
+the remaining nets are ordinary nets.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from .sym_values import Sym
     from .topology_boxtree import Given, Made
     from .topology_chains import Ends
-    from .values import Options
+    from .values import Facts, Options
 
 PAIR = 2
 MAX_NEIGHBOURS = 2
@@ -39,23 +40,70 @@ Hops = dict[Pair, list[str]]
 Runs = list[tuple[str, ...]]
 
 
-def box_chains(ends: Ends, drawn: Mapping[str, Sym], options: Options, series: Sequence[Series] = ()) -> tuple[Ends, list[LaneDraft]]:
+def box_chains(
+    ends: Ends, drawn: Mapping[str, Sym], options: Options, facts: Facts, cut: AbstractSet[str] = frozenset()
+) -> tuple[Ends, list[LaneDraft]]:
     """The ends without the hop nets, and the lanes of each column of boxes.
 
-    A column box's net to a column becomes a "chain" end.
-    `series` gives the order: a tree of exactly a component's boxes stands as its tree (SP4).
+    A column box's net to a column becomes a "chain" end, unless a third end leaves it by a cut net (no hop).
+    `facts.series` orders: a whole tree of boxes stands as its tree (SP4), the rest in `_series_runs`; a `facts.hangs` box in none.
     """
-    hops = _hops(ends)
+    loose = _unhopped(ends, facts.connectors)
+    hops = _hops(loose, cut, frozenset(box for box, _ in facts.hangs))
     lanes: list[LaneDraft] = []
     boxes: set[str] = set()
     gone: set[str] = set()
     for comp in _components(hops):
-        made = _column(comp, hops, (ends, drawn, options), series)
+        made = _column(comp, hops, (loose, drawn, options), facts.series)
         if made is not None:
             lanes += made[0]
             boxes |= set(comp)
             gone |= made[1]
+    for chain in _series_runs(hops, boxes, ends, drawn):
+        lanes.append(box_lane(chain, ends))
+        boxes |= set(chain.boxes)
+        gone |= {n for hop in chain.hops for n in hop}
     return _without_hops(ends, boxes, gone), lanes
+
+
+def _unhopped(ends: Ends, connectors: AbstractSet[str]) -> Ends:
+    """The ends with each connector box's as a through end: a net to it is no hop but an attachment (R5572)."""
+    return {n: tuple(NetEnd(e.net, e.elem, e.pin, "through") if e.pin.sym in connectors else e for e in es) for n, es in ends.items()}
+
+
+def _two_net_boxes(boxes: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym]) -> set[str]:
+    """The ones of BOXES with two netted pins, one N and one S: each has at most one box above and one below."""
+    pins: dict[str, set[str]] = defaultdict(set)
+    for e in (e for es in ends.values() for e in es if e.pin.sym in boxes):
+        pins[e.pin.sym].add(e.pin.pin)
+    sides = {DRIVE_SIDE, FEED_SIDE}
+    return {box for box, on in pins.items() if len(on) == PAIR and {p.side for p in drawn[box].pins if p.id in on} == sides}
+
+
+def _series_runs(hops: Hops, placed: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym]) -> list[BoxChain]:
+    """Each run of two or more two-net boxes in series, whatever its two ends wire; a closed loop opens before its first box."""
+    boxes = [box for comp in _components(hops) for box in comp]
+    two = _two_net_boxes(set(boxes) - placed, ends, drawn)
+    below = {
+        up: (down, nets[0])
+        for (a, b), nets in hops.items()
+        if a in two and b in two and len(nets) == 1
+        for up, down in ((a, b), (b, a))
+        if _facing(up, down, hops, ends, drawn)
+    }
+    under = {down for down, _ in below.values()}
+    out, seen = list[BoxChain](), set[str]()
+    starts = [box for box in boxes if box in below]
+    for first in [b for b in starts if b not in under] + [b for b in starts if b in under]:
+        run, nets = [first], []
+        while run[-1] in below and below[run[-1]][0] not in run:
+            down, net = below[run[-1]]
+            run.append(down)
+            nets.append((net,))
+        if first not in seen:
+            out.append(BoxChain(tuple(run), tuple(nets)))
+            seen |= set(run)
+    return out
 
 
 def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Series]) -> Made | None:
@@ -77,13 +125,13 @@ def _pair(a: str, b: str) -> Pair:
     return lo, hi
 
 
-def _hops(ends: Ends) -> Hops:
-    """Box pair to the nets that join exactly those two boxes by one pin each."""
+def _hops(ends: Ends, cut: AbstractSet[str], hung: AbstractSet[str]) -> Hops:
+    """Box pair to the nets that join exactly those two boxes by one pin each and have no cut end."""
     out: Hops = defaultdict(list)
-    for net in ends:
+    for net in (n for n in ends if n not in cut):
         es = ends[net]
         syms = [e.pin.sym for e in es]
-        if len(es) == PAIR and syms[0] != syms[1] and all(e.site == "boxpin" for e in es):
+        if len(es) == PAIR and syms[0] != syms[1] and hung.isdisjoint(syms) and all(e.site == "boxpin" for e in es):
             out[_pair(syms[0], syms[1])].append(net)
     return out
 

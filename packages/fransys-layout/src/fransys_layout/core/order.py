@@ -24,7 +24,7 @@ from .order_bare import seat_bare_cards
 from .order_search import exact_search, order_cost
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from .flow_values import Block, BlockList, FlowGraph
     from .order_bare import HostKey
@@ -39,7 +39,33 @@ MIN_SPAN = 2  # a span of one column costs nothing
 def order_blocks(blocks: BlockList, flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
     """Every block with its columns ordered, then each block with no host of its own seated (layout-0288)."""
     ordered = replace(blocks, blocks=tuple(order_columns(b, flow, options) for b in blocks.blocks))
-    return seat_bare_cards(ordered, flow, symbols, host_keys)
+    return _stand_hung(seat_bare_cards(ordered, flow, symbols, host_keys), flow, symbols)
+
+
+def _stand_hung(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym]) -> BlockList:
+    """Each hung box's card right before (over) or after (under) its host's block, in host pin order.
+
+    A card with no column has no pin edges: a hung box and its host get them, so their pins move with the wires.
+    """
+    on = [s for s in flow.stands if s.kind == "on-pins"]
+    wired = {s.box for s in on} | {s.host for s in on}
+    syms = {s.id: s for s in symbols}
+    edged = (_with_edges(b, syms) if b.anchor in wired and not b.pin_edges else b for b in unit.blocks)
+    unit = replace(unit, blocks=tuple(edged))
+    cards = {b.anchor: b for b in unit.blocks if b.anchor in {s.box for s in on}}
+    out: list[Block] = []
+    for b in unit.blocks:
+        if b.anchor not in cards:
+            mine = [s for s in on if s.host == b.anchor and s.box in cards]
+            out += [cards[s.box] for s in mine if s.over] + [b] + [cards[s.box] for s in mine if not s.over]
+    return replace(unit, blocks=tuple(out))
+
+
+def _with_edges(block: Block, symbols: Mapping[str, Sym]) -> Block:
+    """The card with each pin on the edge it is drawn on, in the box's marking order."""
+    sym = symbols[block.anchor or ""]
+    side = {p.id: p.side for p in sym.pins}
+    return replace(block, pin_edges=tuple((p, side[p]) for p in (sym.box.order if sym.box else ())))
 
 
 def order_columns(block: Block, flow: FlowGraph, options: Options) -> Block:

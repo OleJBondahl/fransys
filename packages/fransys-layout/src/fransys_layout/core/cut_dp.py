@@ -129,6 +129,11 @@ def splits_block(cut: Cut, i: int, j: int) -> bool:
     return (left or right) and not cut.loose[i]
 
 
+def mixes_tiers(cut: Cut, i: int, j: int) -> bool:
+    """True when one row would hold items of two tiers, or hung boxes of two hosts (BOX-BY-ITS-PINS)."""
+    return len({(it.tier, it.host if it.tier else None) for it in cut.seq[i : j + 1]}) > 1
+
+
 def row_size(cut: Cut, i: int, j: int) -> tuple[int, int]:
     """Width and height of items i..j in one row: the placed record of that window, else the pack modules' width and an estimated height."""
     seq = cut.seq
@@ -207,7 +212,7 @@ def rows(cut: Cut, i: int, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[d
     for j in range(i, len(cut.seq)):
         found: list[RowState] = []
         for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False):
-            if _refused(cut, s, j):
+            if splits_block(cut, s, j) or mixes_tiers(cut, s, j):
                 continue
             for prev in [base] if s == i else states[s - 1].values():
                 state = _extend(cut, (prev, s, j), fit)
@@ -215,11 +220,6 @@ def rows(cut: Cut, i: int, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[d
                     found.append(state)
         states[j] = _by_height(found)
     return states
-
-
-def _refused(cut: Cut, s: int, j: int) -> bool:
-    """A row through a whole block, or a shared lone-card row."""
-    return splits_block(cut, s, j) or (j > s and any(it.own_row for it in cut.seq[s : j + 1]))
 
 
 def _by_height(found: Sequence[RowState]) -> dict[int, RowState]:
@@ -267,13 +267,19 @@ Best = list[tuple[Cost, int, RowState | None]]
 
 
 def kept_spans(cut: Cut, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[range]:
-    """The page ends no cut may take: inside the first..last span of each kept group one page holds (KEEP-TOGETHER-PAGE)."""
-    spans = {g: [q for q, it in enumerate(cut.seq) if it.group == g] for g in dict.fromkeys(it.group for it in cut.seq if it.group)}
-    return [
-        range(a[0], a[-1])
-        for a in spans.values()
-        if not any(it.forced_break_before for it in cut.seq[a[0] + 1 : a[-1] + 1]) and rows(cut, a[0], sizes)[a[-1]]
-    ]
+    """The page ends no cut may take: inside each kept group, and each host with its hung boxes, one page holds (KEEP-TOGETHER-PAGE).
+
+    Overlapping spans merge while one page holds the merge; else the later one is loose, groups before hosts.
+    """
+    spans = [[q for q, it in enumerate(cut.seq) if it.group == g] for g in dict.fromkeys(it.group for it in cut.seq if it.group)]
+    spans += [[q for q, it in enumerate(cut.seq) if it.host == h] for h in dict.fromkeys(it.host for it in cut.seq if it.host)]
+    out: list[range] = []
+    for a in spans:
+        over = [o for o in out if a[0] < o.stop and o.start < a[-1]]
+        lo, hi = min([a[0], *(o.start for o in over)]), max([a[-1], *(o.stop for o in over)])
+        if not any(it.forced_break_before for it in cut.seq[lo + 1 : hi + 1]) and rows(cut, lo, sizes)[hi]:
+            out = [*(o for o in out if o not in over), range(lo, hi)]
+    return out
 
 
 def _relax(best: Best, i: int, states: Sequence[Mapping[int, RowState]], cut: Cut, kept: Sequence[range] = ()) -> None:

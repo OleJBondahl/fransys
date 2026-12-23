@@ -88,13 +88,12 @@ def test_the_connector_list_names_each_connector_of_the_device_behind_its_tag() 
 
 @pytest.mark.rule("DESIGNATION-SCHEME")
 def test_the_drawn_pins_of_the_device_name_the_connector() -> None:
-    """(c) `A1` has two connectors, so each pin prints `-A1-X1:1` and `-A1-X2:1`; no text reads bare `-A1`."""
-    # UNDO: fransys_model/derive/designation.py: `connector_designation` `return
-    #   printed_designation(model, item, unit=unit) + segment` -> `return printed_designation(model,
-    #   item, unit=unit)` (both boxes of `A1` read `-A1`)
-    model = _build().model
-    texts = {t.text for d in drawn_pages(model).values() for t in d.texts}
-    assert texts == {"-A1-X1:1", "-A1-X2:1", "-P1:1", "-P2:1"}
+    """(c) `A1` is one box tagged `-A1` and its part (CBA5); with two connectors each pin row names its own, `-X1:1` and `-X2:1` (CBA4)."""
+    # UNDO: fransys_model/derive/designation.py: `connector_designation` `return printed_designation(model, item, unit=unit) + segment`
+    #   -> `return printed_designation(model, item, unit=unit)` (the pin rows of `A1` read `1` and `2` twice)
+    pages = drawn_pages(_build().model).values()
+    assert {t.text for d in pages for t in d.texts} == {"-A1\nDEMO-IO-2X", "-P1\nDEMO-CONN-2P", "-P2\nDEMO-CONN-2P"}
+    assert {tuple(m for _, m in s.texts) for d in pages for s in d.symbols} == {(), ("1", "2"), ("-X1:1", "-X1:2", "-X2:1", "-X2:2")}
 
 
 @pytest.mark.rule("WHERE-WIRED")

@@ -1,0 +1,30 @@
+schema = 2
+
+# A connector whose temperature sensor pins are a function of their own.
+[part]
+mpn = "DEMO-CONN-2P-TEMP"
+manufacturer = "Demo"
+description = "Connector, 2 power pins and a temperature sensor"
+category = "connector"
+class_code = "J"
+
+[[function]]
+name = "x1"
+kind = "connector"
+ports = [
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
+]
+
+[function.connector]
+style = "header-2p"
+poles = 2
+gender = "male"
+
+[[function]]
+name = "temperature"
+kind = "sensor"
+ports = [
+    { name = "temperature_1_1", role = "generic" },
+    { name = "temperature_1_2", role = "generic" },
+]

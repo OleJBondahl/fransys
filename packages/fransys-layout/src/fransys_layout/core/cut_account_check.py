@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from fransys_model.kernel import UnionFind
 
+from .cut_drawn import mate_ends
 from .cut_ledger import standing
 from .cut_pieces import key, tied
 from .values import Carrier, Finding, PinRef, RefKind
@@ -59,6 +60,7 @@ def _carrier(
     far: PinRef,
     joined: tuple[UnionFind[str], UnionFind[str]],
     stub: tuple[Collection[str], Collection[tuple[str, PinRef]], Collection[tuple[str, PinRef]]],
+    mates: Collection[Pair],
 ) -> Carrier | None:
     wired, reffed = joined
     carried, named, lanes = stub
@@ -68,7 +70,7 @@ def _carrier(
     if reffed.find(key(near)) == reffed.find(key(far)):
         return Carrier.ARROW
     end = (root, far)
-    if root in carried or end in named or (end in lanes and (wired.find(key(far)), near) in named):
+    if (root in carried and (near, far) not in mates) or end in named or (end in lanes and (wired.find(key(far)), near) in named):
         return Carrier.STUB
     return None
 
@@ -78,6 +80,7 @@ def carriers(
     pieces: Sequence[Sequence[PinRef]],
     refs: Iterable[Ref],
     stands: tuple[Collection[PinRef], Iterable[Marker], Mapping[str, int]],
+    mates: Collection[Pair] = (),
 ) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
     """How each directed conductor end is carried at its near pin; an uncarried end is left out (`stands`: stood pins, markers, page of each symbol).
 
@@ -93,7 +96,7 @@ def carriers(
     named = {(wired.find(key(m.end)), far) for m, p in home if p == m.end for far in m.far}
     lanes = {(wired.find(key(p)), far) for m, p in home if p != m.end for far in m.far}
     stub = (carried, named, lanes)
-    carriers_ = ((near, far, _carrier(near, far, (wired, reffed), stub)) for near, far in far_ends)
+    carriers_ = ((near, far, _carrier(near, far, (wired, reffed), stub, mates)) for near, far in far_ends)
     return tuple((near, far, how) for near, far, how in carriers_ if how is not None)
 
 
@@ -102,14 +105,14 @@ def account_findings(
     pieces: Sequence[Sequence[PinRef]],
     stood: Collection[PinRef],
     markers: Sequence[Marker],
-    refs_nets: tuple[Iterable[Ref], Mapping[PinRef, str], Mapping[str, int]],
+    refs_nets: tuple[Iterable[Ref], Mapping[PinRef, str], Mapping[str, int], Collection[Pair]],
 ) -> tuple[Finding, ...]:
     """A finding per directed end that `carriers` leaves out, or that is a wire and a stub, or two stubs.
 
-    `refs_nets` is the pair references, each pin's net and each symbol's page.
+    `refs_nets` is the pair references, each pin's net, each symbol's page and the mate pairs.
     """
-    refs, net_of, page_of = refs_nets
-    how = {(n, f): c for n, f, c in carriers(far_ends, pieces, refs, (stood, markers, page_of))}
+    refs, net_of, page_of, mates = refs_nets
+    how = {(n, f): c for n, f, c in carriers(far_ends, pieces, refs, (stood, markers, page_of), mates)}
     named = Counter((p, far) for m in markers for p in (m.end, *m.also) for far in m.far)
     out = []
     for near, far in far_ends:
@@ -145,11 +148,11 @@ def unaccounted(cut: CutResult, placement: Placements, rnd: Round, problem: Plac
         pieces,
         stood,
         rnd.markers,
-        (rnd.planned, {p: n.id for n in problem.nets for p in n.pins}, where),
+        (rnd.planned, {p: n.id for n in problem.nets for p in n.pins}, where, mate_ends(problem)),
     )
 
 
 def end_carriers(cut: CutResult, placement: Placements, rnd: Round, problem: PlacementProblem) -> tuple[tuple[PinRef, PinRef, Carrier], ...]:
     """`carriers` over the finished layout: the value `CoreLayout.carriers` holds."""
     pieces, stood = _pieces(cut, placement, rnd, problem)
-    return carriers(problem.facts.far_ends, pieces, rnd.planned, (stood, rnd.markers, _where(placement)))
+    return carriers(problem.facts.far_ends, pieces, rnd.planned, (stood, rnd.markers, _where(placement)), mate_ends(problem))

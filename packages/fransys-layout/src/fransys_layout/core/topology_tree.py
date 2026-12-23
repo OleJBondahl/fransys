@@ -59,12 +59,12 @@ def tree_folds(
     series: Sequence[Series],
     ends: Ends,
     elems: Mapping[str, Elem],
-    drawn: tuple[Mapping[str, Sym], int],
+    drawn: tuple[Mapping[str, Sym], int, AbstractSet[str]],
 ) -> tuple[Ends, tuple[TreeFold, ...]]:
     """The ends without the joined lanes' poles, and one fold per joined lane, tree by tree.
 
     A tree stands so when it holds a Parallel, every leaf is a drawn single pole on no net with a through end, and each fold's ends share
-    two nets with its span's (`_folds`); every leaf under a Parallel is wired at both pins (a one-pin leaf leaves its far net unrouted).
+    two nets with its span's, none in the loose nets of `drawn` (`_folds`); a leaf under a Parallel is wired at both pins, else no tree.
     """
     poles, wired, nets = _poles(ends, elems)
     folds: list[TreeFold] = []
@@ -95,13 +95,15 @@ def _poles(ends: Ends, elems: Mapping[str, Elem]) -> tuple[dict[str, str], dict[
     return poles, {k: roles.get(k) == {"top", "bottom"} for k in poles.values()}, nets
 
 
-def _folds(tree: Series, poles: Mapping[str, str], nets: Mapping[str, set[str]], sized: tuple[Mapping[str, Sym], int], base: int) -> list[TreeFold]:
+def _folds(
+    tree: Series, poles: Mapping[str, str], nets: Mapping[str, set[str]], sized: tuple[Mapping[str, Sym], int, AbstractSet[str]], base: int
+) -> list[TreeFold]:
     """One fold per joined lane of `tree`, none unless each shares nets with its span; `base` counts the folds before it.
 
     A fold's first and last member share a net with the first and last pole of its span, two nets in all:
     a joint drawn in another set would join members on no common net, and the join would wire two nets.
     """
-    drawn, wire_min = sized
+    drawn, wire_min, loose = sized
     heights = {leaf: drawn[leaf].footprint.h for leaf in leaves_of(tree)}
     lanes = tree_lanes(tree, heights)
     holds = tuple(tree_holds(tree, heights, wire_min).items())
@@ -116,7 +118,7 @@ def _folds(tree: Series, poles: Mapping[str, str], nets: Mapping[str, set[str]],
         out.append(TreeFold(members, tuple(poles[x] for x in span), after, source, holds))
     for f in out:
         first, last = (nets.get(f.members[i], set()) & nets.get(f.span[i], set()) for i in (0, -1))
-        if not any(a != b for a in first for b in last):
+        if (first | last) & loose or not any(a != b for a in first for b in last):
             return []
     return out
 

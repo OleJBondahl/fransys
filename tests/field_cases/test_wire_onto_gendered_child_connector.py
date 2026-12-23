@@ -63,7 +63,7 @@ def test_wire_onto_a_male_header_warns(findings: tuple[fr.Finding, ...]) -> None
     fired = [f for f in findings if f.code == _CODE and "-CAB-HDR-X1" in f.message]
     assert len(fired) == 1
     assert fired[0].severity is fr.Severity.WARNING
-    assert "cable's cores at the connector's pins, with no mate" in fired[0].message
+    assert "cable's cores at the connector's pins, or mate a plug to it" in fired[0].message
     assert "mate it" not in fired[0].message
 
 

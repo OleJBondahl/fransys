@@ -127,18 +127,29 @@ def _series_path(model) -> list[int]:
 
 
 def test_the_series_draws_in_path_order_in_one_column(chain) -> None:
-    """The comms path order, not designation order: each module's box, sheet by sheet, column top down, is D1..D18 (CHAIN-COLUMN)."""
+    """The comms path order, not designation order: each module's box, sheet by sheet, column top down, is D1..D18 (CHAIN-COLUMN).
+
+    A column is the boxes of one sheet whose x spans overlap: the top box may stand indented (D1 since the parallel feed).
+    """
     facts = _port_facts(chain.model)
     number = {pid: p.number for pid, p in chain.model.tables["layout.page"].items()}
-    boxes: dict[int, tuple[int, int, int]] = {}
+    boxes: dict[int, tuple[int, int, int, int]] = {}
     for pid, drawing in chain.drawings.items():
         for s in drawing.symbols:
             match = _MODULE.match(facts[s.ports[0]][0]) if s.ports and s.key == "generic-box" else None
             if match:
-                boxes[int(match[1])] = (number[pid], s.outline.x, s.outline.y)
+                boxes[int(match[1])] = (number[pid], s.outline.x, s.outline.y, s.outline.w)
+    columns: list[tuple[int, int, int]] = []
+    for page, x, _, w in sorted(boxes.values()):
+        if columns and columns[-1][0] == page and x < columns[-1][2]:
+            columns[-1] = (page, columns[-1][1], max(columns[-1][2], x + w))
+        else:
+            columns.append((page, x, x + w))
+    column = {m: next(i for i, (p, lo, hi) in enumerate(columns) if p == b[0] and lo <= b[1] < hi) for m, b in boxes.items()}
     path = _series_path(chain.model)
     assert path == list(range(1, _N + 1))
-    assert sorted(boxes, key=lambda m: boxes[m]) == path
+    assert len(columns) > 1
+    assert sorted(boxes, key=lambda m: (column[m], boxes[m][2])) == path
 
 
 def test_consecutive_modules_share_a_sheet_or_sit_on_adjacent_sheets(placed) -> None:
@@ -154,21 +165,25 @@ def test_each_module_stands_on_one_sheet_in_one_box(placed) -> None:
 
 
 def test_each_module_box_holds_the_pins_of_all_its_functions(chain) -> None:
-    """A3's one box: its pins name the power function and the connectors it wires (P2 bites here).
+    """A3's one box: its pins name the power function and both connectors, wired or not (P2 bites here).
 
     The one-box half (a module's pins all drawn in one box) is not checked here.
-    The first module wires no IN and the last no OUT: an unwired pin is not drawn (2026-10-13).
+    A box draws every pin row of its part (R3601 Q5(a)), the first module's IN and the last one's OUT too (R5325).
     """
     facts = _port_facts(chain.model)
     held: dict[int, set[str]] = defaultdict(set)
+    modelled: dict[int, set[str]] = defaultdict(set)
+    for tag, function in facts.values():
+        if match := _MODULE.match(tag):
+            modelled[int(match[1])].add(function)
     for drawing in chain.drawings.values():
         for s in drawing.symbols:
             for port in s.ports:
                 match = _MODULE.match(facts[port][0])
                 if match:
                     held[int(match[1])].add(facts[port][1])
-    every = {m: {"pwr", "IN", "OUT"} for m in range(1, _N + 1)}
-    assert dict(held) == {**every, 1: {"pwr", "OUT"}, _N: {"pwr", "IN"}}
+    assert dict(modelled) == {m: {"pwr", "IN", "OUT"} for m in range(1, _N + 1)}
+    assert dict(held) == dict(modelled)
 
 
 def test_the_chain_draws_on_at_most_two_sheets_and_a_hop_down_a_column_is_a_wire(chain, placed) -> None:

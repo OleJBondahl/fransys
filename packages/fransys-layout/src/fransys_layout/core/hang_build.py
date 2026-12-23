@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from .anchors import deepest, folded, posed
 from .band import arrow_box, split_stand
+from .cut_drawn import mate_ends, mating_stands, wire_only
 from .geometry import shift, sized, tag_lines_of, tagged, union
 from .hang_levels import extra
 from .hangings import Hanging
@@ -16,7 +17,7 @@ from .sides import SIDE_STEP, step_out
 from .values import Box, RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Container, Iterable, Mapping
+    from collections.abc import Container, Iterable, Mapping, Sequence
 
     from .flow_values import Block
     from .pack import PlacedColumn
@@ -58,6 +59,19 @@ def _split_rel(options: Options, side: Side, pin: PinRef, end: RefEnd, *, turns:
     return union(box, shift(box, dx * grid, dy * grid))
 
 
+def _anchor_hangings(
+    problem: PlacementProblem, owners: Container[str], by_pin: Mapping[tuple[str, str], Sequence[tuple[Orientation, Side]]]
+) -> list[tuple[Key, Hanging]]:
+    """The keyed Hanging of each anchor of the `owners` symbols, per orientation of its pin."""
+    return [
+        ((anchor.pin.sym, anchor.pin.pin, orient), Hanging(anchor.pin, side, rel, "anchor"))
+        for anchor in posed(problem)
+        if anchor.pin.sym in owners
+        for orient, side in by_pin.get((anchor.pin.sym, anchor.pin.pin), ())
+        if (rel := deepest(anchor, side)) is not None
+    ]
+
+
 def page_hangings(
     refs: Iterable[Ref],
     problem: PlacementProblem,
@@ -71,23 +85,24 @@ def page_hangings(
     """
     page_no, owners, stands, splits = page
     sides = pin_sides(problem)
+    mating = mating_stands(problem)
+    mates = mate_ends(problem)
     by_pin: dict[tuple[str, str], list[tuple[Orientation, Side]]] = {}
     for (sym, pin, orient), side in sides.items():
         by_pin.setdefault((sym, pin), []).append((orient, side))
     out: dict[Key, list[Hanging]] = {}
     for end, kind, ends, ref_end in _ends(refs, page_no):
-        fit = tagged(options, tag_lines_of(options, ends)) if kind == "tag" else options
+        fit = tagged(options, tag_lines_of(options, ends), (end, ref_end.also, ref_end.far)) if kind == "tag" else options
         for orient, _ in by_pin.get((end.sym, end.pin), ()):
-            pin = stands.get(end, {}).get(orient) or end
+            pin = (
+                mating[end] if end in mating and kind == "stub" and not wire_only(end, ref_end.far, mates) else stands.get(end, {}).get(orient) or end
+            )
             at = sides[pin.sym, pin.pin, orient]
             turns = splits.get(end) if kind == "stub" and pin == end else None
             rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(options, at, end, ref_end, turns=turns)
             out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, kind))
-    for anchor in (a for a in posed(problem) if a.pin.sym in owners):
-        for orient, side in by_pin.get((anchor.pin.sym, anchor.pin.pin), ()):
-            if (rel := deepest(anchor, side)) is not None:
-                hanging = Hanging(anchor.pin, side, rel, "anchor")
-                out.setdefault((anchor.pin.sym, anchor.pin.pin, orient), []).append(hanging)
+    for key, hanging in _anchor_hangings(problem, owners, by_pin):
+        out.setdefault(key, []).append(hanging)
     return {key: tuple(hs) for key, hs in out.items()}
 
 

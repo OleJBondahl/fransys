@@ -10,6 +10,7 @@ lazy from collections.abc import Callable, Iterable, Iterator, Sequence
 from fransys_model.derive.facts.contacts import link_state
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.joins import port_joins
+from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.units import enclosing_boards, is_sole_unit_root
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
 from fransys_model.vocab.core import Function, Terminal
@@ -118,10 +119,16 @@ def link_groups(model: HasTables, select: Callable[[LinkRole], bool] = any_link)
             yield LinkGroup(link, item, first.function, (first.id, *others))
 
 
+def mate_joins(model: HasTables) -> Iterator[Sequence[Id[Terminal]]]:
+    """Yield each header join's two ports, then each mate's pairs."""
+    yield from port_joins(model)
+    yield from ((a, b) for _, a, b in mate_pairs(model))
+
+
 def board_of_ports(model: HasTables, net_ports: Iterable[Id[Terminal]]) -> Id[Item] | None:
     """The innermost board that is the whole content of its own unit and holds every port's item; `None` when none does.
 
-    The one board intersection: a declared net on it is its traces, and a net across it needs no conductor.
+    The one board intersection: traces join the pieces of a declared net on it, and a net across it needs no conductor.
     """
     common: list[Id[Item]] | None = None
     for port in net_ports:
@@ -131,8 +138,15 @@ def board_of_ports(model: HasTables, net_ports: Iterable[Id[Terminal]]) -> Id[It
 
 
 def board_nets(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
-    """The declared nets on a board that is the whole of its unit: each is the board's traces and needs no conductor."""
-    return tuple(n.ports for n in nodes(model).values() if board_of_ports(model, n.ports) is not None)
+    """The traces of each declared net on a board that is the whole of its unit: what no conductor joins.
+
+    One port of each piece its conductors join, so a net all wired has no trace.
+    """
+    wired = components((), ((c.a, c.b) for c in conductors(model).values()))
+    piece = {port: found[0] for found in wired for port in found}
+    declared = (n.ports for n in nodes(model).values() if board_of_ports(model, n.ports) is not None)
+    traces = (tuple({piece.get(port, port): port for port in ports}.values()) for ports in declared)
+    return tuple(trace for trace in traces if len(trace) > 1)
 
 
 def required_groups(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
@@ -142,7 +156,7 @@ def required_groups(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
     """
     groups: list[tuple[Id[Terminal], ...]] = [(c.a, c.b) for c in conductors(model).values()]
     groups += [g.ports for g in link_groups(model, _physical)]
-    groups += [tuple(m) for m in port_joins(model)]
+    groups += [tuple(m) for m in mate_joins(model)]
     groups += board_nets(model)
     return tuple(groups)
 
@@ -205,7 +219,7 @@ def _joins(model: Model) -> Iterator[tuple[Sequence[Id[Terminal]], LinkGroup | N
         yield (conductor.a, conductor.b), None
     for group in link_groups(model, _rail):
         yield group.ports, group
-    for pair in port_joins(model):
+    for pair in mate_joins(model):
         yield pair, None
 
 

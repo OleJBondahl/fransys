@@ -1,6 +1,4 @@
-"""Field case: a chain member's unwired pin is not drawn, whatever the profile says.
-The bug: none; the code was right and the expectation in layout-0215 was wrong (owner 2026-10-13).
-Fixed by layout-0215 (amended, owner 2026-10-13): a chain box draws the pins that are wired, whatever the profile says."""
+"""Field case: a chain box draws wired pins only when the project hides unused pins (R3601 Q5(a)); a box of two connectors labels each pin (R5288)."""
 
 from itertools import pairwise
 
@@ -26,9 +24,10 @@ def _model(*, hide: bool = False):
     with d.group("CH", "Chain"):
         mods = [d.device(f"D{i}", "DEMO-MODULE-2P-COM4") for i in range(1, 4)]
     fr.series(getattr(psu.output, "-"), mods[0].pwr.minus, wire=(BK, 1.0))
-    fr.series(getattr(psu.output, "+"), mods[2].pwr.plus, wire=(RD, 1.0))
-    for a, b in pairwise(mods):
-        fr.series(a.pwr.plus, b.pwr.minus, wire=(RD, 1.0))
+    fr.series(getattr(psu.output, "+"), mods[0].pwr.plus, wire=(RD, 1.0))
+    for a, b in pairwise(mods):  # the power passes through each module: plus to plus, minus to minus
+        fr.series(a.pwr.plus, b.pwr.plus, wire=(RD, 1.0))
+        fr.series(a.pwr.minus, b.pwr.minus, wire=(BK, 1.0))
         for pin in "1234":
             fr.series(getattr(a.OUT, pin), getattr(b.IN, pin), wire=(BK, 0.5))
     doc = unit_document(cab)
@@ -46,12 +45,23 @@ def _ports_drawn(*, hide: bool) -> dict[str, set[str]]:
     return drawn
 
 
-def test_the_house_profile_draws_no_unwired_pin_of_a_chain_member() -> None:
-    drawn = _ports_drawn(hide=False)
+def test_a_project_that_hides_unused_pins_draws_the_wired_pins_of_a_chain_member_only() -> None:
+    drawn = _ports_drawn(hide=True)
     assert any("-OUT:" in name for name in drawn["D1"])  # wired pins are drawn
     assert not [name for name in drawn["D1"] if "-IN:" in name]
     assert not [name for name in drawn["D3"] if "-OUT:" in name]
     assert any("-IN:" in name for name in drawn["D2"])
+
+
+def test_a_box_holding_two_connectors_prints_each_pin_behind_its_connector_label() -> None:
+    """DESIGNATION-SCHEME (R5288): -D2's IN.1 and OUT.1 do not both print 1; every pin text of a box is unique."""
+    for drawing in drawn_pages(_model()).values():
+        for symbol in (s for s in drawing.symbols if s.key == "generic-box"):
+            texts = [text for slot, text in symbol.slots if slot.startswith("marking.") and text]
+            assert len(texts) == len(set(texts)), texts
+            assert {t.split(":")[0] for t in texts if ":" in t} <= {"-IN", "-OUT"}
+    two = [s for d in drawn_pages(_model()).values() for s in d.symbols if s.key == "generic-box" and any(t.startswith("-OUT:") for _, t in s.slots)]
+    assert any(t.startswith("-IN:") for s in two for _, t in s.slots)
 
 
 def test_a_chain_box_prints_each_pin_as_the_part_marks_it() -> None:

@@ -56,19 +56,20 @@ MARK = Keep("", Box(64, 24, 48, 48), KeepKind.MARKER, "s", "x", PIN8)  # same ce
 ENV_MARK = replace(ENV0, placed={}, obstacles=(MARK,))
 
 
-def _mark_path(goal: tuple[int, int], own: frozenset[str]):
+def _mark_path(goal: tuple[int, int], own: frozenset[str], free: frozenset[tuple[int, int]] = frozenset()):
     grid = Occupancy(24, 12, STEP)
     _mark_fixed(ENV_MARK, grid)
-    return grid, astar(grid, Leg("x", (1, 6), goal, own=own), ENV_MARK.options)
+    return grid, astar(grid, Leg("x", (1, 6), goal, own=own, free=free), ENV_MARK.options)
 
 
-def test_the_owners_net_reaches_its_marker_port_cell() -> None:
-    assert _mark_path(PIN, frozenset({"s"}))[1][-1] == PIN
+def test_a_wire_that_ends_at_its_marker_port_cell_enters_it() -> None:
+    assert _mark_path(PIN, frozenset({"s"}), frozenset({PIN}))[1][-1] == PIN
 
 
-def test_the_owners_net_does_not_pass_through_its_marker_box() -> None:
+def test_a_passing_wire_of_the_owners_net_stays_out_of_its_marker_port_cell() -> None:
     grid, path = _mark_path((16, 6), frozenset({"s"}))
     assert path is not None
+    assert PIN not in path
     assert [c for c in path if c in grid.hard] == []
 
 

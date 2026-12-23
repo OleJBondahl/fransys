@@ -77,13 +77,13 @@ def test_route_pages_twice_gives_equal_routes(planted: PlacementProblem) -> None
 
 
 def test_every_map_of_a_routed_page_env_is_frozen(monkeypatch: pytest.MonkeyPatch) -> None:
-    """FS-2: the twelve maps of each env `route_page` reads are frozendicts, so writing one raises (`options` is not covered)."""
+    """FS-2: the eleven maps of each env `route_page` reads are frozendicts, so writing one raises (`options` is not covered)."""
     seen: list[RouteEnv] = []
     real = route_module.route_page
     monkeypatch.setattr(route_module, "route_page", lambda env, fixed: (seen.append(env), real(env, fixed))[1])
     prob, opts = link_across_box(), core_options(marker_boxes=MARKERS)
     route_pages(placed_of(prob, opts), cut_of(prob, opts), prob, opts, Laid())
-    maps = ("placed", "net_of", "net_pins", "fans", "sides", "blocked_ends", "legs", "arrowed", "leg_lines", "runs", "standing", "splits")
+    maps = ("placed", "net_of", "net_pins", "fans", "sides", "blocked_ends", "legs", "leg_lines", "runs", "standing", "splits")
     assert seen
     assert {(m, type(getattr(e, m))) for e in seen for m in maps} == {(m, frozendict) for m in maps}
     with pytest.raises(TypeError):

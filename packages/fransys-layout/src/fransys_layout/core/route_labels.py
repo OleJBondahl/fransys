@@ -11,7 +11,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .anchors import wire_keeps
-from .annex import place_labels, text_keeps
+from .annex import place_labels, reseat_labels, text_keeps
 from .errors import CoreError
 from .geometry import union
 from .outline import grown
@@ -88,3 +88,13 @@ def page_labels(env: RouteEnv, wires: Sequence[Wire]) -> tuple[tuple[AnnexBox, .
     standing = text_keeps(a for i, a in enumerate(labels) if i not in blocked)
     gaps = (_need(env, replace(a, owner=env.runs[a.owner][1].sym) if a.owner in env.runs else a) for a in (env.annexes[i] for i in blocked))
     return tuple(labels), standing, tuple(found), (*blocked.values(), *(d for d in gaps if d))
+
+
+def seated(env: RouteEnv, wires: Sequence[Wire], labels: tuple[AnnexBox, ...]) -> tuple[AnnexBox, ...]:
+    """`labels` once the page is routed: one that reads as another's moves clear of the final wires; a run's strip tag stays (LABEL-LADDER)."""
+    if not env.annexes:
+        return labels
+    keeps = (*env.ledger, *wire_keeps([*wires, *env.anchor_leads]))
+    placed = {**env.placed, **{k: p for k, (_, p) in env.runs.items()}}
+    moved = reseat_labels(env.annexes, placed, keeps, (env.area, env.options.label_gap), labels)
+    return tuple(old if a.owner in env.runs else new for a, old, new in zip(env.annexes, labels, moved, strict=True))

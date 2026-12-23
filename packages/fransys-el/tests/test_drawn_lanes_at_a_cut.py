@@ -255,7 +255,7 @@ def _marked(union: UnionFind[Any], name: str, number: int, *lanes: tuple[str, in
 def _join_both(monkeypatch: pytest.MonkeyPatch, union: UnionFind[Any], *numbered: tuple[int, tuple[str, Any, dict[str, str]]]):
     """Read the markers of the sides through `join_references` (the model's reading doubled), then their lanes."""
     ends = {(name, (0, "cell")): ((Id(kind="m", value=name), number, _GROUP, _TEXTS[number]),) for number, (name, _, _) in numbered}
-    markers = {Id(kind="m", value=name): SimpleNamespace(port=SimpleNamespace(value=f"m{name}"), star=StarKind.REF) for _, (name, _, _) in numbered}
+    markers = {Id(kind="m", value=n): SimpleNamespace(port=SimpleNamespace(value=f"m{n}"), star=StarKind.REF, pairs=()) for _, (n, *_) in numbered}
     monkeypatch.setattr(drawn_references, "reference_targets", lambda _: ends)
     monkeypatch.setattr(drawn_references, "layout_of", lambda *_: markers)
     monkeypatch.setattr(drawn_references, "_ambiguous", lambda _: [])

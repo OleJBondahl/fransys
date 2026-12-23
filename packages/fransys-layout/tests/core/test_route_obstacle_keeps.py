@@ -31,7 +31,7 @@ def _grid(*keeps: Keep) -> Occupancy:
 
 
 def _reach(net: str, own: frozenset[str]):
-    return astar(_grid(MARKER), Leg(net, (0, 4), PORT, own=own), ENV.options)
+    return astar(_grid(MARKER), Leg(net, (0, 4), PORT, own=own, free=frozenset({PORT}) if "a" in own else frozenset()), ENV.options)
 
 
 def test_a_wire_ends_at_its_own_markers_port_cell_on_the_box_edge() -> None:
@@ -46,7 +46,8 @@ def test_a_wire_of_another_net_is_blocked_from_that_cell() -> None:
 
 
 def test_the_box_is_closed_on_its_far_edge_and_owners_union_over_one_port_cell() -> None:
-    grid = _grid(MARKER._replace(port=OTHER.port), OTHER)  # both ports on cell (10, 4)
+    anchors = (MARKER._replace(port=OTHER.port), OTHER)  # both ports on cell (10, 4); a marker's port is open only to its own end (R6590)
+    grid = _grid(*(k._replace(kind=KeepKind.ANCHOR) for k in anchors))
     assert grid.hard[10, 4] == frozenset()
     assert grid.admitted == {(10, 4): {("a", "x"), ("b", "y")}}
     assert grid.hard[10, 5] == frozenset()  # the shared column away from the port cell

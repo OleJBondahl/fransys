@@ -15,7 +15,7 @@ EndKind = Literal["biased", "boxpin", "boundary", "fan", "crosslink", "join", "o
 
 BlockKind = Literal["box", "fan", "column"]
 
-Seat = Literal["none", "beside", "alone"]
+Seat = Literal["none", "beside"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -228,6 +228,17 @@ class BiasedEnd:
 
 
 @dataclass(frozen=True, slots=True)
+class Stand:
+    """Where one box that no column holds by hanging stands (BOX-BY-ITS-PINS): on its host's pins, or as a card."""
+
+    box: str
+    kind: Literal["on-pins", "card"]
+    host: str | None = None
+    over: bool = False  # the hung box stands above its host, its pins on S
+    wires: tuple[tuple[str, str], ...] = ()  # (box pin, host pin), in the box's marking order
+
+
+@dataclass(frozen=True, slots=True)
 class FlowGraph:
     """The flow after stage 2: columns, fans, cross links, biased ends, drawn."""
 
@@ -238,14 +249,15 @@ class FlowGraph:
     drawn: tuple[str, ...]
     findings: tuple[Finding, ...] = ()
     joined: frozenset[frozenset[str]] = frozenset()  # symbol pairs of lane cells with no facing pin: a cross-link joins them (layout-0482)
+    stands: tuple[Stand, ...] = ()  # one answer per box (`topology_stand.box_stands`)
 
 
 @dataclass(frozen=True, slots=True)
 class Block:
     """pin_edges maps a card's pin to the edge it uses; id is opaque, read kind and anchor.
 
-    seat: "beside" a column-less card stage 3 put after a fan block, "alone" one stage 3 gave a row
-    of its own, "none" every other block (layout-0288); stage 4 cuts no other column-less card.
+    seat: "beside" a column-less card stage 3 seated, "none" every other block (layout-0288);
+    stage 4 cuts no other column-less card.
     """
 
     id: str

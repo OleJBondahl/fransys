@@ -30,6 +30,7 @@ from .cable_end_rank import cable_end_owner, cable_end_rank
 from .core_pairs import cable_pairs
 from .designation import (
     end_outside_nested_unit,
+    port_marking,
     printed_designation,
     unit_list_context,
 )
@@ -77,15 +78,15 @@ def _cores(rows: tuple[CableRow, ...], labels: frozendict[Id[Conductor], str | N
 
 
 def _pin_marking(model: Model, port: Id[Terminal]) -> str:
-    """The label of one landed pin: a terminal's own designation, or its port's own name.
+    """The label of one landed pin: a terminal's own designation, or its port's marking.
 
     A terminal with a parent is marked by its bare `group:index`, never dashed or strip-prefixed.
-    Any other port keeps its raw port name.
+    Any other port prints as a list end (`port_marking`).
     """
     owner = item_of_port(model, port)
     if terminal_strip(model, owner) is not None:
         return own_label(model, owner)
-    return terminals(model)[port].name
+    return port_marking(model, port, list_end=True)
 
 
 def _end(model: Model, item: Id[Item], landed: list[Id[Terminal]], facts: _Facts) -> HarnessEnd:

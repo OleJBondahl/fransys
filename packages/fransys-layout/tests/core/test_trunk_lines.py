@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from fransys_layout.core import Facts, PlacementProblem
+from fransys_layout.core import Facts, PinRef, PlacementProblem
+from fransys_layout.core.flow_values import Reach
+from fransys_layout.core.route_env import lost_key
 from fransys_layout.core.route_trunk import trunk_wires
 
 from .cut_fixtures import AREA
@@ -60,3 +62,15 @@ def test_a_single_lane_fan_is_one_plain_line() -> None:
     trunk = trunk_of(env, "f:n")
     (line,) = [w for w in trunk_wires(env, trunk).wires if w.kind == "trunk"]
     assert (line.net, line.lane) == ("n", None)
+
+
+def test_a_lane_between_two_references_draws_its_line() -> None:
+    """R6663: the lane's only tap is lost and an arrow stands at each end: the line runs from one end to the other."""
+    env, trunk, _ = synthetic((0, 1, 2), [100, 124, 148], above=False)
+    pin, at = PinRef("K", "n1"), (1, trunk.fan, trunk.row)
+    held = replace(trunk, lane_ends=((100, 148),) * 3, reach=tuple(Reach(side, 1, pin, 124, x, arrowed=True) for side, x in enumerate((100, 148))))
+    both = (frozenset({1}), frozenset({1}))
+    lost = frozenset({lost_key("L1", (pin,))})
+    env = replace(env, trunks=(held,), standing={at: both}, lost=lost)
+    lines = [w.points for w in trunk_wires(env, held).wires if w.kind == "trunk" and w.lane == 1]
+    assert lines == [((100, trunk.y + STEP), (148, trunk.y + STEP))]

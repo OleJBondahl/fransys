@@ -84,6 +84,12 @@ def test_the_cell_after_a_shorter_first_branch_stands_wire_min_below_the_tallest
 def test_a_parallel_with_a_one_pin_leaf_stands_no_tree() -> None:
     """A is wired at n only, so P's far net would have no pin to join: the tree is not folded."""
     r = read([elem("A"), elem("P")], [net("a", "A.n", "P.n"), net("b", "P.s")])
-    ends, folds = tree_folds((Series((Parallel(("A", "P")),)),), r.ends_by_net, r.elems, ({}, 0))
+    ends, folds = tree_folds((Series((Parallel(("A", "P")),)),), r.ends_by_net, r.elems, ({}, 0, frozenset()))
     assert folds == ()
     assert ends == r.ends_by_net
+
+
+@pytest.mark.parametrize(("loose", "count"), [(set(), 1), ({"b"}, 0)])
+def test_a_tree_with_a_shared_net_in_loose_stands_no_tree(loose: set[str], count: int) -> None:
+    r = read([elem("A"), elem("P")], [net("a", "A.n", "P.n"), net("b", "A.s", "P.s")])
+    assert len(tree_folds((Series((Parallel(("A", "P")),)),), r.ends_by_net, r.elems, (r.syms, 8, frozenset(loose)))[1]) == count

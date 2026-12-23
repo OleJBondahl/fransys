@@ -13,7 +13,6 @@ class_code = "J"
 [[function]]
 name = "x"
 kind = "connector"
-symbol = "connector-fixed"
 ports = [{ports}]
 
 [function.connector]
@@ -24,5 +23,5 @@ gender = "{gender}"
 
 
 def part_toml(mpn: str, n: int, gender: str) -> str:
-    ports = ", ".join(f'{{ name = "{i}", role = "generic", symbol_port = "in" }}' for i in range(1, n + 1))
+    ports = ", ".join(f'{{ name = "{i}", role = "generic" }}' for i in range(1, n + 1))
     return _PART.format(mpn=mpn, ports=ports, style=f"{mpn.lower()}-{n}p", n=n, gender=gender)

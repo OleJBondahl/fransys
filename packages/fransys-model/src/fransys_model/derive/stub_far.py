@@ -10,6 +10,7 @@ from fransys_model.derive.facts.conductor_facts import is_bridge
 from fransys_model.derive.facts.units import item_root
 from fransys_model.derive.far_pins import reach
 from fransys_model.derive.indexes import build_indexes
+from fransys_model.derive.rows_drawn import MateEnd
 from fransys_model.vocab.tables import conductors, terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
@@ -40,7 +41,7 @@ def stub_far(
     by_port = build_indexes(model).conductors_by_port
     bridged = any(is_bridge(model, c) for port in near for c in by_port.get(port, ()))
     picks = reach(model, near) or ([] if bridged else reach(model, _function_ports(model, near)))
-    return tuple((p.port, p.far, _carrier(model, p.conductor)) for p in picks if not far or p.far in far)
+    return tuple((p.port, p.far, None if isinstance(p, MateEnd) else _carrier(model, p.conductor)) for p in picks if not far or p.far in far)
 
 
 def _carrier(model: Model, conductor: Id[Conductor]) -> Id[Item] | None:

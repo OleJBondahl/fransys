@@ -120,8 +120,8 @@ def test_designations_sort_by_digit_value_not_text_or_insertion() -> None:
     assert _rows(_model(plant)) == [("EXAMPLE-K", 3, ("-K1", "-K2", "-K10"))]
 
 
-def test_lines_sort_by_mpn_then_part_id() -> None:
-    """Catches the final line sort dropped or the part tie-break dropped; the lines run by first designation (OL-7), here in MPN order."""
+def test_lines_sort_by_first_designation() -> None:
+    """Catches the final line sort dropped; the lines run by first designation (OL-7), here also in MPN order."""
     plant = Plant()
     plant.item("z", part=plant.part("Z", mpn="B-1"), designation="K2")
     plant.item("a", part=plant.part("A", mpn="A-1"), designation="K1")
@@ -130,7 +130,7 @@ def test_lines_sort_by_mpn_then_part_id() -> None:
     plant.item("q", part=second, designation="K4")
     lines = bom_lines(_model(plant))
     assert [ln.mpn for ln in lines] == ["A-1", "B-1", "C-1", "C-1"]
-    assert [ln.part for ln in lines[2:]] == sorted([first, second])
+    assert [ln.part for ln in lines[2:]] == [first, second]  # by first designation, K3 then K4
 
 
 def test_a_strip_prints_once_for_all_its_terminals_and_leads_the_others() -> None:

@@ -38,7 +38,7 @@ What `location=` changes, on every call that takes it.
 
 A place sorts the lists by place and sets the `+` part of the printed designation. It does not move a cell on a drawing: `fr.series` does.
 
-`d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=)` adds one device.
+`d.device(tag, part, location=, parent=, mounted_on=, interface=, unused=, name=, description=)` adds one device. `description=` prints under the designation in the head of a box the device is drawn as, wrapped to the box. Make it a short descriptive name such as `Contactors` or `Current Sensor`. The part's catalogue description never prints there.
 `unused=` works on a boundary device and on an internal one.
 On an internal device, `unused=True` declares its unwired functions as spares. A spare is left off the page and counted in `SPARE_FUNCTIONS` (INFO). Without it, a function on no net gives `FUNCTION_NOT_WIRED` (WARNING). `d.unused(...)` is another call: it declares open boundary points of a nested unit.
 A contact block with `parent=` an operator head prints the head's tag, as `-S1:11` (guide `part-file-fields.md`).
@@ -121,8 +121,11 @@ Terminal strips, runs, bridges and power rails are on [strips.md](strips.md). `d
 
 ## Plug a connector
 
-`fr.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function. It is refused for now
-(`MATES_DISABLED`, an ERROR), and so is a harness line: draw the link as a cable or wires.
+`fr.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function, in two different units.
+Each mated pin prints its partner pin as a reference. The connector list has a Mate column.
+
+Three mates are refused (`MATES_DISABLED`): inside one unit, on a connector with two mates, on a rail pin. A wired
+pin with no partner pin is an ERROR (`MATE_PIN_MISSING`).
 
 ## Add a harness
 

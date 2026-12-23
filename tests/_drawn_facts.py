@@ -167,7 +167,7 @@ def symbol_boxes(key: str, *, poles: int = 1, orient: Orientation = "R0") -> tup
 
 def box_boxes(names: tuple[str, ...], sides: tuple[str, ...] = (), offsets: tuple[float, ...] = ()) -> tuple[Box, Box]:
     """The body and the keep-out of the generic box with ports `names`, relative to its origin."""
-    return _boxes(generic_box(names, sides, offsets, marking_widths=box_marking_widths(LIBRARY, [n.rsplit(".", 1)[-1] for n in names])))
+    return _boxes(generic_box({n: box_marking_widths(LIBRARY, [n.rsplit(".", 1)[-1]])[0] for n in names}, sides, offsets))
 
 
 def pin_turns(key: str, *, orient: Orientation = "R0"):
@@ -178,5 +178,5 @@ def pin_turns(key: str, *, orient: Orientation = "R0"):
 
 def box_pins(names: tuple[str, ...]):
     """The pins of the generic box with ports `names`, in that order."""
-    symbol = generic_box(names, marking_widths=box_marking_widths(LIBRARY, [n.rsplit(".", 1)[-1] for n in names]))
+    symbol = generic_box({n: box_marking_widths(LIBRARY, [n.rsplit(".", 1)[-1]])[0] for n in names})
     return turned_view(symbol, LIBRARY, "R0", names).pins

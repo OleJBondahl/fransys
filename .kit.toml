@@ -1,7 +1,7 @@
 # kit's project facts for this repo (kit 0.3.1, KP5: the pin is exact; the ci setup installs this version).
 kit = "0.7.2"
 state_dir = ".fransys"
-gate = "env FRANSYS_BUCKET=train just ci-cloud-log {log}"  # a landing gate takes the train's slot priority (R6305)
+gate = "env FRANSYS_BUCKET=train just ci-sweep {log}"  # a landing gate takes the train's slot priority (R6305)
 
 [land]
 regen = "just regen-landing"

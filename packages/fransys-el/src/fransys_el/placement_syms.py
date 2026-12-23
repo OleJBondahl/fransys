@@ -50,7 +50,8 @@ def _labels(env: Env, symbol: LibrarySymbol, ask: Ask, whole: Size, texts: Mappi
 def _wider(env: Env, symbol: LibrarySymbol, ask: Ask, lead: PickKey, homes: Collection[Id[Unit] | None]) -> tuple[dict[str, Size], ...]:
     """The label sizes again for a where-text page number of 2, 3, ... digits (R1883); none without a where-room."""
     one = replace(ask, orientations=())
-    texts = {"": printed_tag(env.model, lead)} | {u.value: printed_tag(env.model, lead, unit=u) for u in homes if u}
+    boxed = is_generic_box(env.kit[lead].key)
+    texts = {"": printed_tag(env.model, lead, boxed=boxed)} | {u.value: printed_tag(env.model, lead, unit=u, boxed=boxed) for u in homes if u}
     rooms = [where_room(env, function_of(env.model, lead), digits) for digits in range(2, 2 + env.conventions.options.where_digit_rounds)]
     return tuple({k: symbol_views(symbol, env.library, replace(one, text=t + room)).label for k, t in texts.items()} for room in rooms if room)
 
@@ -68,14 +69,17 @@ def _full(env: Env, symbol: LibrarySymbol, ask: Ask, lead: PickKey, homes: Colle
 def _ask(env: Env, lead: PickKey, pick: Pick, pins: tuple[Pin, ...], box: BoxSpec | None) -> Ask:
     """What symdef is asked about `lead`'s symbol drawn as `pick`: its pins, tag text and the markings."""
     function = function_of(env.model, lead)
+    marks = marking_slots(env.model, pick, env.library)
+    boxed = is_generic_box(pick.key)  # a box is measured without its markings: they are only inked (KI-1531)
     return Ask(
         BOX if box else PLAIN,
         [p.id for p in pins],
         "tag",
-        printed_tag(env.model, lead) + where_room(env, function),
+        printed_tag(env.model, lead, boxed=is_generic_box(pick.key)) + where_room(env, function),
         env.conventions.text_height,
         strip_of(env.model, function_item(env.model, function)) is not None,
-        {} if is_generic_box(pick.key) else marking_slots(env.model, pick, env.library),  # a box is measured without its markings
+        {} if boxed else marks,
+        marks if boxed else {},
     )
 
 
@@ -124,7 +128,9 @@ def _drawn(env: Env, lead: PickKey, pick: Pick, homes: Collection[Id[Unit] | Non
     return Sym(
         id=env.ids[lead],
         group=group_of(env.model, function),
-        labels=_labels(env, symbol, ask, drawn.label, {u.value: printed_tag(env.model, lead, unit=u) + room for u in homes if u}),
+        labels=_labels(
+            env, symbol, ask, drawn.label, {u.value: printed_tag(env.model, lead, unit=u, boxed=is_generic_box(pick.key)) + room for u in homes if u}
+        ),
         pins=pins,
         nodes=nodes_of(shape),
         views=drawn.views,

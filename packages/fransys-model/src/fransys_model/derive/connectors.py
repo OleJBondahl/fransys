@@ -8,18 +8,22 @@ lazy from collections.abc import Collection
 
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.unit_index import item_unit
-from fransys_model.vocab.tables import functions, items, nodes, terminals
+from fransys_model.vocab.tables import functions, items, nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Function, Item, Unit
 
 from .designation import (
     connector_designation,
+    port_marking,
     unit_list_context,
 )
-from .designation_connector import connector_ports, port_connector, same_pin
+from .designation_connector import connector_ports
+from .facts.mates import mate_pairs
+from .facts.same_pin import same_pin
 from .far_ends import far_ends
 from .indexes import build_indexes
+from .location_text import port_designation_in
 from .lookups import connector_facets, descendants, net_name, require, scope_context
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
@@ -150,7 +154,7 @@ def _pins(
 ) -> tuple[ConnectorPin, ...]:
     pins = []
     for port in connector_ports(model, connector):
-        marking = port_connector(model, port)[1] or terminals(model)[port].name
+        marking = port_marking(model, port, list_end=True)
         wired = same_pin(model, port)
         nets = [net for each in wired for net in declared.get(each, ())]
         pins.append(
@@ -159,9 +163,16 @@ def _pins(
                 marking=marking,
                 net=min(nets)[0] if nets else None,
                 ends=_pin_ends(model, wired, ctx),
+                mate=_partner(model, wired, ctx),
             )
         )
     return tuple(sorted(pins, key=lambda pin: ladder_key(model, pin.port)))
+
+
+def _partner(model: Model, ports: tuple[Id[Terminal], ...], ctx: PrintContext) -> str | None:
+    """The pin mated to one of `ports`, as this list prints it; `None` when none is mated."""
+    far = next((b for _, x, y in mate_pairs(model) for a, b in ((x, y), (y, x)) if a in ports), None)
+    return None if far is None else port_designation_in(model, far, ctx.location, unit=ctx.reading)
 
 
 def _pin_ends(

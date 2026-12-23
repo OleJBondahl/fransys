@@ -7,7 +7,9 @@ from itertools import repeat
 lazy from collections.abc import Sequence
 
 from fransys_model.derive.facts.energy_flow import takes_energy
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.indexes import build_indexes
+from fransys_model.derive.kinds import only_connectors
 from fransys_model.derive.placement_reads import function_ports
 from fransys_model.derive.potential import port_potential_current, port_potential_rank
 from fransys_model.derive.power import port_power_kind
@@ -68,12 +70,20 @@ def pinned_box_sides(model: Model, ports: Sequence[Id[Terminal]], *, stated_only
     (REFERENCE-PAIR: a straight riser for the return). Without such a pin, a box on two or more
     declared potentials has every pin that carries one on N, so a supply whose + and - are
     wired stands both on N.
+    A box whose every function is a connector has every pin on N, as a box of power pins only does.
     Ports neither decides are `None`; with `stated_only`, the power decides none and only what the part states does.
     """
     sides: dict[Id[Terminal], str | None] = dict(zip(ports, repeat(None), strict=False)) if stated_only else _power_sides(model, ports)
+    if not stated_only:
+        sides.update(_connector_sides(model, ports))
     sides.update(_flow_sides(model, ports))
     sides.update({p: s for p in ports if (s := _stated_side(model, p)) is not None})
     return sides
+
+
+def _connector_sides(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], str]:
+    """Every pin of a box whose every function is a connector, on N."""
+    return {p: "n" for p in ports if only_connectors(model, item_of_port(model, p))}
 
 
 def _power_sides(model: Model, ports: Sequence[Id[Terminal]]) -> dict[Id[Terminal], str | None]:

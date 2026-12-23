@@ -76,6 +76,21 @@ def _candidates(annexes: Sequence[Annex], owners: Mapping[str, Placed]) -> list[
     return out
 
 
+def _off(box: Box, body: Box) -> tuple[int, int]:
+    """How far `box` stands off `body`: the squared gap between them, then four times the squared distance of their centres.
+
+    The gap first: a label at the corner of a wide box is far from the box's centre and still reads as its own.
+    """
+    dx = max(body.x - box.x - box.w, box.x - body.x - body.w, 0)
+    dy = max(body.y - box.y - box.h, box.y - body.y - body.h, 0)
+    return dx**2 + dy**2, (2 * box.x + box.w - 2 * body.x - body.w) ** 2 + (2 * box.y + box.h - 2 * body.y - body.h) ** 2
+
+
+def _anothers(box: Box, own: Box, bodies: Sequence[Box]) -> bool:
+    """Whether some body in `bodies` stands nearer to `box` than `own` does: the box reads as its label (LABEL-LADDER)."""
+    return any(_off(box, b) < _off(box, own) for b in bodies)
+
+
 class Cand(NamedTuple):
     """One candidate of an annex: its spot's name, its box and whether the box is turned."""
 
@@ -254,6 +269,27 @@ def place_labels(
     rung = {i: _rung(cands[i], ink, area, (annexes[i].owner, room), placed) for i in blocked}
     asks = {i: _asks(annexes[i], placed[annexes[i].owner], rung[i]) for i in blocked}
     return labels, [_unplaced(annexes[i], page, asks[i]) for i in blocked], asks
+
+
+def reseat_labels(
+    annexes: Sequence[Annex], placed: Mapping[str, Placed], keeps: Sequence[Keep], on: tuple[Size | None, int], labels: Sequence[AnnexBox]
+) -> tuple[AnnexBox, ...]:
+    """Each label reading as another's moves to its first spot nearer its own that is free of the wires, marks and other labels.
+
+    None farther from its own body than it stands (R6897). One with no such spot stays (LABEL-LADDER). It moves no wire.
+    """
+    ink: KeepSplit = ([k for k in keeps if k.kind != KeepKind.WIRE], [k for k in keeps if k.kind == KeepKind.WIRE])
+    bodies = [placed[a.owner].body for a in annexes]
+    out, cands, moved = list(labels), _candidates(annexes, placed), True
+    while moved:  # a move frees room for an earlier label; each label moves once at most, so this ends
+        moved = False
+        for i, (spots, own) in enumerate(zip(cands, bodies, strict=True)):
+            if not _anothers(out[i].box, own, bodies):
+                continue
+            held = ([*ink[0], *(_solid(a.box) for j, a in enumerate(out) if j != i)], ink[1])
+            if got := _first([c for c in spots if _off(c.box, own)[0] <= _off(out[i].box, own)[0] and not _anothers(c.box, own, bodies)], held, on):
+                out[i], moved = replace(out[i], box=got.box, spot=got.name, turned=got.turned), True
+    return tuple(out)
 
 
 def text_keeps(labels: Iterable[AnnexBox]) -> tuple[Keep, ...]:

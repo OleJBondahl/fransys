@@ -14,7 +14,7 @@ Status: version 0.23.11, shipped only inside its workspace's GitHub release; not
 - `library.toml`: the library's settings, and its `[grid]` and `[font]`, the one home of the drawing grid and the Regular text font (es-0069).
 - `src/electrical_symbols/`: a thin Python package exposing `LIBRARY`, loaded from the bundled
   `bundle.json`. It also exposes `font_dir()`, the path to the vendored DejaVu Sans Condensed faces and their
-  licence, which the facade passes to the PDF compiler. It also exposes `generic_box(port_names)` and `GENERIC_BOX_KEY`,
+  licence, which the facade passes to the PDF compiler. It also exposes `generic_box(marking_widths)` and `GENERIC_BOX_KEY`,
   the labelled-box placeholder layout draws for a function with no symbol. And `library_version()` /
   `LIBRARY_VERSION` is the one home of the version string placements record and
   a renderer compares.
@@ -57,7 +57,6 @@ copied from the standard.
 | `circuit-breaker` | Circuit breaker | symbol |
 | `coil` | Coil, general symbol | symbol |
 | `connection-point` | Connection point | symbol |
-| `connector-fixed` | Connector, fixed portion of an assembly | symbol |
 | `contact` | Connector contact, no stated gender | symbol |
 | `contact-female` | Connector contact, female (socket) | symbol |
 | `contact-male` | Connector contact, male (plug) | symbol |

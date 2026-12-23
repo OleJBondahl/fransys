@@ -6,12 +6,14 @@ from typing import TYPE_CHECKING
 from fransys_model.derive import (
     board_of_ports,
     boundary,
+    connected_ports,
     enclosing_boards,
     far_pins,
     function_item,
     item_of_port,
     item_parents,
     port_designation,
+    port_joins,
     schematic_functions,
     unit_ids,
 )
@@ -21,11 +23,11 @@ from .kit_keys import function_of, held_ports, hidden_box_ports
 from .placement_ids import pin_names, symbol_ids, symbol_key, symbol_of
 from .placement_kit import refuse
 from .placement_spares import earthed_or_hidden_symbols, spare_leads
-from .symbol_pins import undrawn_pins
+from .symbol_kit import left_off_functions
 lazy from .kit_keys import PickKey
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from electrical_symbols import Library
     from fransys_layout.core import PinRef
@@ -72,6 +74,13 @@ def _ranks(model: Model, ids: Iterable[PickKey]) -> frozendict[PickKey, int]:
     return frozendict({k: n for n, k in enumerate(ordered)})
 
 
+def _drawn_by_header(model: Model, pins: Mapping[Id[Terminal], PinRef]) -> frozenset[Id[Terminal]]:
+    """Each unwired port whose joined header pin is wired in the same symbol: its name prints, and the wire is drawn at the header pin."""
+    wired = connected_ports(model)
+    pairs = ((a, b) for a, b in port_joins(model) if a in wired and b not in wired)
+    return frozenset(b for a, b in pairs if a in pins and b in pins and pins[a].sym == pins[b].sym)
+
+
 def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Library) -> Env:
     """The ids and pins of `kit` over `model`; `ProblemError` for a pick that does not fit."""
     ids = symbol_ids(model, kit)
@@ -91,7 +100,9 @@ def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Li
         symbol_of(kit, ids),
         pins,
         item_parents(model),
-        (undrawn_pins(model) - set(pins)) | {p for k in spare for p in held_ports(model, k)} | hidden_box_ports(model, kit),
+        frozenset(p for k in (*spare, *left_off_functions(model)) for p in held_ports(model, k))
+        | hidden_box_ports(model, kit)
+        | _drawn_by_header(model, pins),
         spare,
         _ranks(model, ids),
         frozenset(f for u in unit_ids(model) for f in boundary(model, u)),

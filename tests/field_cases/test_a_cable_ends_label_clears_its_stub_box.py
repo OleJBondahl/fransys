@@ -73,4 +73,4 @@ def test_a_motor_cabled_from_a_three_pole_overloads_strips_draws_its_bundle_stub
     assert [f.message for f in built.findings if f.code == "PLACEMENT_PROBLEM"] == []
     assert "DRAWN_READ_INCOMPLETE" not in {f.code for f in built.findings}
     stubs = [m for m in layout_of(built.model, LinkMarker).values() if len(m.pairs) == 3]  # one stub for the whole line
-    assert [(m.width, m.height, off_stub_text(built.model, m)) for m in stubs] == [(91, 48, ("-W1 → +ROOM-CS-X4",) * 3)]
+    assert [(m.width, m.height, off_stub_text(built.model, m)) for m in stubs] == [(91, 32, ("-W1 → +ROOM-CS-X4",))]

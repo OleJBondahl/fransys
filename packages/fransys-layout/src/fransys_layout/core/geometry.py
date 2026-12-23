@@ -109,18 +109,35 @@ def tag_lines_of(options: Options, ends: int) -> int:
     return options.tag_lines[ends - 1]
 
 
-def tagged(options: Options, lines: int) -> Options:
-    """`options` with the tag's boxes at any pin those of `lines` lines, one lookup of `Options.tag_table`."""
-    if lines not in options.tag_table:
-        msg = f"Options.tag_table has no box for {lines} lines; pass one for every line count of `tag_lines`"
+def tag_boxes(
+    table: Mapping[int, MarkerBoxes],
+    lines: int,
+    stub: tuple[Mapping[tuple[PinRef, PinRef], tuple[int, ...]], Mapping[tuple[int, int], Mapping[Orientation, Box]], int],
+    at: tuple[PinRef | None, Sequence[PinRef], Sequence[PinRef]],
+) -> MarkerBoxes:
+    """The one box of a tag: a line for each of its `lines` targets and each far pin out of the set, joined to those far lines' stub box.
+
+    `stub` is the lines, table and grid step of `stub_views`; `at` is the tag end's pin, the pins it also stands for and its far pins.
+    """
+    pin, also, far = at
+    if lines + len(far) not in table:
+        msg = f"Options.tag_table has no box for {lines + len(far)} lines; pass one for every line count of `tag_lines` and far pins"
         raise CoreError(msg)
-    return replace(options, marker_boxes={**options.marker_boxes, (None, "tag"): options.tag_table[lines]})
+    boxes = table[lines + len(far)]
+    views = stub_views(stub[0], stub[1], pin, also, far) if pin is not None and far else None
+    return marker_reach({o: union(b, views[o]) for o, b in boxes.drawn.items()}, stub[2]) if views else boxes
+
+
+def tagged(options: Options, lines: int, at: tuple[PinRef | None, Sequence[PinRef], Sequence[PinRef]] = (None, (), ())) -> Options:
+    """`options` with the tag's boxes at any pin: `tag_boxes` of `lines` lines and the far pins of `at`."""
+    fit = tag_boxes(options.tag_table, lines, (options.stub_lines, options.stub_table, options.wiring_grid), at)
+    return replace(options, marker_boxes={**options.marker_boxes, (None, "tag"): fit})
 
 
 def marker_box(marker: Marker, options: Options, *, drawn: bool = False) -> Box:
     """The one home of a marker's box: `marker_box_at` its origin, orientation and key, sized by its ledger end or, for a tag, its lines."""
     key = (marker.end, str(marker.kind))
-    fit = tagged(options, marker.lines) if key[1] == "tag" else sized(options, key, marker.also, marker.far)
+    fit = tagged(options, marker.lines, (marker.end, marker.also, marker.far)) if key[1] == "tag" else sized(options, key, marker.also, marker.far)
     box = (marker_drawn_at if drawn else marker_box_at)(marker.x, marker.y, fit, marker.orient, key)
     return replace(box, h=box.h + marker.span)
 

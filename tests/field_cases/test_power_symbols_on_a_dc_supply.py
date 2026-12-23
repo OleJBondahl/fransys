@@ -186,8 +186,8 @@ def test_each_cut_24v_end_is_a_bar_and_each_cut_0v_end_a_ground(main) -> None:
     # one symbol per port and page, never two at a pin
     assert len({(one.port, one.page) for one in _symbols(model)}) == len(_symbols(model))
     # the PE strip XP is a declared rail (G08-POWER): its terminals draw nothing, the motors' PE pins stand the symbols
-    # the fixture spans two sheets of schematic: its rails are bridged terminal runs (R4289), not a star of wires; R1673/R1675 gave three
-    assert len(document_facts(model)) == 2
+    # one sheet of schematic: its rails are bridged terminal runs (R4289), not a star of wires, and its cards share the last rows (R6581)
+    assert len(document_facts(model)) == 1
 
 
 def test_power_ends_print_the_net_name_and_no_hash_reference(main) -> None:
@@ -377,9 +377,11 @@ def test_an_ac_supply_draws_no_power_symbol(tmp_path, salt: str) -> None:
     assert codes["DANGLING_WIRE_END"] == 0  # the box pins of row 0 do not stretch row 1's trunk (layout-0511)
     assert codes["FUNCTION_NOT_WIRED"] == 2  # the plant's motors M1 and M2, wired nowhere; none else is left off
     same_page = [r for _, _, lay in caught for r in lay.references if r.kind.name != "STUB" and len({e.page for e in r.ends}) == 1]
-    assert same_page
-    assert all(r.kind.name == "ARROW" and len({e.row for e in r.ends}) == len(r.ends) for r in same_page)
-    assert any(s.key == "terminal" for d in drawn_pages(built.model).values() for s in d.symbols)
+    assert all(r.kind.name == "TAG" or (r.kind.name == "ARROW" and len({e.row for e in r.ends}) == len(r.ends)) for r in same_page)
+    assert sum(r.kind.name == "TAG" for r in same_page) <= codes["WIRE_AS_REFERENCE"]  # a TAG pair only for a lost route (R6506)
+    keys = {s.key for d in drawn_pages(built.model).values() for s in d.symbols}
+    assert "terminal" in keys
+    assert "junction-dot" not in keys  # R6520: no terminal hangs as a leaf, the one before the motor included (-X1:7)
 
 
 def _shape(model) -> dict[Any, Any]:

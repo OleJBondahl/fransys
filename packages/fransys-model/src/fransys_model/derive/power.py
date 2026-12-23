@@ -5,9 +5,11 @@ from fransys_model.derive.facts.conductor_facts import conductor_ends, is_bridge
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
-from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net
+from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net, net_potential
 from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
 from fransys_model.derive.facts.roles import is_pe_port
+from fransys_model.derive.facts.same_pin import same_pin
+from fransys_model.derive.facts.supply_sources import supplies_by_potential
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
@@ -21,7 +23,9 @@ _WIRE_PORTS = 2  # a physical net of this many ports is one wire, not a rail
 
 
 def _potential_kind(model: Model, potential: str) -> PowerKind:
-    """A DC rail's kind by `max_v`: 0 V ground, else supply; an AC or unsupplied one `NONE`."""
+    """A DC rail's kind: supply where any supply states it L-, else by `max_v`, 0 V ground; an AC or unsupplied one `NONE`."""
+    if any(s.rails[potential].mark is ConductorMark.L_MINUS for s in supplies_by_potential(model).get(potential, ())):
+        return PowerKind.SUPPLY
     supply = supply_of_potential(model, potential)
     if supply is None or supply.current is not Current.DC:
         return PowerKind.NONE
@@ -88,6 +92,15 @@ def _untied_rails(model: Model) -> frozendict[Id[Terminal], RailGroup]:
         if (physical := net_of(model, port)) is not None:
             found.setdefault(physical.ports[0], group)
     return frozendict(found)
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def one_zero_volt(model: Model) -> bool:
+    """Whether at most one physical net is a 0 V potential: a declared GROUND net or an `M` rail (G08-POWER)."""
+    named = ((net, net_potential(model, net.id)) for net in nodes(model).values())
+    zero = [p for net, at in named if at is not None and _potential_kind(model, at) is PowerKind.GROUND for p in net.ports]
+    zero += [p for p, group in _port_rails(model).items() if group.mark is ConductorMark.M]
+    return len({net.ports[0] for p in zero if (net := net_of(model, p)) is not None}) <= 1
 
 
 def rail_of(model: Model, port: Id[Terminal]) -> RailGroup | None:
@@ -262,7 +275,7 @@ def has_drawn_end(model: Model, port: Id[Terminal]) -> bool:
     The one reader of "this pin has a wire on the drawing": a pin with none stands no power symbol (model-0500).
     """
     drawn = drawn_conductors(model)
-    return any(c in drawn for c in build_indexes(model).conductors_by_port.get(port, ()))
+    return any(c in drawn for p in same_pin(model, port) for c in build_indexes(model).conductors_by_port.get(p, ()))
 
 
 def is_earthed_or_hidden(model: Model, port: Id[Terminal]) -> bool:

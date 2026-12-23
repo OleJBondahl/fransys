@@ -129,8 +129,8 @@ def test_a_pass_through_function_flows_whatever_else_its_box_holds() -> None:
     (item,) = (i for i in items(model).values() if i.tag is not None and i.tag.text == "T1")
     (outlet,) = (f for f in functions(model).values() if f.item == item.id and f.name == "output")
     pins = port_templates(model)
-    own = [p.template for p in terminals(model).values() if p.function == outlet.id and p.template is not None]
-    sided = {t: replace(pins[t], side=side) for t, side in zip(own, (Side.A, Side.B), strict=True)}
+    own = {p.name: p.template for p in terminals(model).values() if p.function == outlet.id and p.template is not None}
+    sided = {own[name]: replace(pins[own[name]], side=side) for name, side in (("+", Side.A), ("-", Side.B))}
     stated = replace(model, tables=model.tables | {"port_template": pins | sided})
     assert {k: v for k, v in _sides(stated, "T1").items() if k in ("+", "-")} == {"+": "n", "-": "s"}
 
@@ -159,3 +159,20 @@ def test_a_part_box_side_pins_every_pin_of_its_function_over_the_power_rule() ->
         stated = replace(model, tables=model.tables | {"function_template": tmpl | {output.template: replace(tmpl[output.template], box_side=word)}})
         found = pinned_box_sides(stated, own)
         assert set(found.values()) == {side}
+
+
+def _connector_model() -> fr.Model:
+    """J1 is a 4-pin connector alone; M1 has a connector beside a relay and a supply."""
+    d = fr.design("demo_parts")
+    with d.group("G", "Group"):
+        d.device("J1", "DEMO-CONN-4P")
+        d.device("M1", "DEMO-RELAY-MOD-2")
+    return built(d).model
+
+
+@pytest.mark.rule("BOX-SIDES")
+def test_a_box_of_connectors_only_has_every_pin_on_n() -> None:
+    """CBA6: every function a connector puts every pin on N; a connector beside another function does not."""
+    model = _connector_model()
+    assert _sides(model, "J1") == {"1": "n", "2": "n", "3": "n", "4": "n"}
+    assert _sides(model, "M1")["1"] != "n"

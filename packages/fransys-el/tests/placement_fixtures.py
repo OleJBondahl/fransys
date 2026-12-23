@@ -180,7 +180,7 @@ _SYMBOLS: dict[str, tuple[str, int, dict[str, str]]] = {
     "terminal": ("terminal", 1, {"internal": "n", "external": "s"}),
     "motor": ("motor-3ph-pe", 1, {"PE": "pe", "U": "u", "V": "v", "W": "w"}),
     "sig": ("generic-box", 1, {"1": "1", "2": "2"}),
-    "x1": ("connector-fixed", 1, {"1": "in", "2": "out"}),
+    "x1": ("generic-box", 1, {"1": "1", "2": "2"}),
     **{f"di_{n}": ("plc-channel", 1, {str(n): "in"}) for n in range(1, 17)},
 }
 

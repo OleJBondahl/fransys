@@ -1,11 +1,9 @@
-"""CORE-RING (layout-0327): a card box is one y node in stage 1, and a flipped fan swaps sides."""
+"""CORE-RING (layout-0327): a card box is one y node in stage 1, and a flipped pin takes the other side."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import Any
-
-import pytest
 
 from fransys_layout.core import CoreError
 from fransys_layout.core.flow_values import Attach, Cell, Column, End, Fan, Lane
@@ -80,15 +78,19 @@ def test_a_fan_wholly_in_flipped_columns_swaps_its_sides() -> None:
     assert fan_roles(_env(cA=True, cB=True), fan) == (fan.legs, fan.drivers)
 
 
-@pytest.mark.parametrize("flips", [{"cA": False, "cB": False}, {"cA": True, "cB": False}])
-def test_a_fan_with_an_unflipped_column_keeps_its_sides(flips: dict[str, bool]) -> None:
+def test_a_fan_in_unflipped_columns_keeps_its_sides() -> None:
     fan = _fan("f", (_at("cA", 0, "a", "o"),), (_at("cB", 0, "b", "i"),))
-    assert fan_roles(_env(**flips), fan) == (fan.drivers, fan.legs)
+    assert fan_roles(_env(cA=False, cB=False), fan) == (fan.drivers, fan.legs)
 
 
-def test_a_fan_on_a_box_pin_keeps_its_sides_in_flipped_columns() -> None:
-    fan = _fan("f", (_at(None, 0, "G", "P"),), (_at("cB", 0, "b", "i"),))
-    assert fan_roles(_env(cB=True), fan) == (fan.drivers, fan.legs)
+def test_one_flipped_column_of_a_fan_takes_the_other_side_alone() -> None:
+    fan = _fan("f", (_at("cA", 0, "a", "o"),), (_at("cB", 0, "b", "i"),))
+    assert fan_roles(_env(cA=True, cB=False), fan) == ((), (*fan.legs, *fan.drivers))
+
+
+def test_a_box_pin_never_turns_beside_a_flipped_column() -> None:
+    fan = _fan("f", (_at("cB", 0, "b", "o"),), (_at(None, 0, "G", "P"),))
+    assert fan_roles(_env(cB=True), fan) == ((), (*fan.legs, *fan.drivers))
 
 
 def test_ring_symbols_names_cells_and_boxes_and_a_ycycleerror_is_a_core_error() -> None:

@@ -1,11 +1,12 @@
 """A `SupplySystem` from `s.supply(...)`; the phase rule is the model's (`rail_phase_problem`)."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
 from fransys_model.derive import rail_phase_problem
-from fransys_model.elecdef import Current
+from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Rail, SupplySystem
 
@@ -86,10 +87,11 @@ class SupplyScope:
         current: str,
         rails: Mapping[str, tuple[str | Decimal, int | None]],
         pins: Sequence[Terminal] = (),
+        marks: Mapping[str, ConductorMark] = frozendict(),
     ) -> None:
         """Declare a supply system and its rails.
 
-        `rails` maps potential to `(max_v, phase)`; `pins` are the ports they stand on.
+        `rails` maps potential to `(max_v, phase)`; `pins` are the ports they stand on; `marks` are stated marks.
         Raises `AuthorError` on a bad value, or on `name` declared twice here with other content.
         """
         ids = [pin.id for pin in pins]
@@ -102,6 +104,7 @@ class SupplyScope:
             raise AuthorError(msg)
         kind = Current[current.upper()]
         checked = supply_rails(name, kind, rails)
+        checked = frozendict({potential: replace(rail, mark=marks.get(potential)) for potential, rail in checked.items()})
         record = SupplySystem(
             id=make_id(SupplySystem, key),
             key=key,

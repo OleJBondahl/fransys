@@ -14,6 +14,7 @@ from electrical_symbols.box_ports import (
     WIRING_GRID,
     default_order,
     default_sides,
+    is_connector_marking,
     is_generic_box,
     marking_slot,
 )
@@ -22,7 +23,7 @@ from electrical_symbols.drawn_symbol import box_marking_widths, drawn_slots, dra
 from electrical_symbols.em_heights import em_heights
 from electrical_symbols.errors import SymbolsError
 from electrical_symbols.font_files import font_dir
-from electrical_symbols.generic_box import box_pitch, generic_box
+from electrical_symbols.generic_box import box_pitch, generic_box, with_mating_ports
 from electrical_symbols.marker_keys import (
     MARKER_FACING,
     MARKER_SLOT,
@@ -83,6 +84,7 @@ __all__ = [
     "frame_border",
     "frame_strip",
     "generic_box",
+    "is_connector_marking",
     "is_generic_box",
     "is_mating_port",
     "library_version",
@@ -96,6 +98,7 @@ __all__ = [
     "slot_widths",
     "title_block",
     "title_logo",
+    "with_mating_ports",
 ]
 
 

@@ -1,7 +1,7 @@
-designation,style,pincount,gender,marking,net,ends
--A1-X2,header,4,male,1,V5,
--A1-X2,header,4,male,2,gnd,
--A1-X2,header,4,male,10,,
--A1-X2,header,4,male,A1,,
--A1-X3,header,2,female,1,V5,
--A1-X3,header,2,female,2,gnd,
+designation,style,pincount,gender,marking,net,mate,ends
+-A1-X2,header,4,male,1,V5,-P1:1,
+-A1-X2,header,4,male,2,gnd,-P1:2,
+-A1-X2,header,4,male,10,,-P1:10,
+-A1-X2,header,4,male,A1,,-P1:A1,
+-A1-X3,header,2,female,1,V5,,
+-A1-X3,header,2,female,2,gnd,,

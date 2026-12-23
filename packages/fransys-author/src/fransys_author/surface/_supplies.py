@@ -1,7 +1,7 @@
 """Surface mixin for supplies and rails: `ac_supply`, `dc_supply` and their rail handles."""
 
 from typing import TYPE_CHECKING, cast
-lazy from collections.abc import Sequence
+lazy from collections.abc import Mapping, Sequence
 lazy from decimal import Decimal
 
 from fransys_author.errors import AuthorError
@@ -38,6 +38,7 @@ def _declare(
     name: str,
     current: str,
     rails: Sequence[tuple[SupplyRail, str | Decimal]],
+    marks: Mapping[str, ConductorMark] = frozendict(),
 ) -> None:
     """Write the supply system, then one power net per rail named after its potential."""
     specs = {rail.potential: (volts, rail.phase) for rail, volts in rails}
@@ -46,9 +47,18 @@ def _declare(
         current=current,
         rails=specs,
         pins=[rail.pin for rail, _ in rails],
+        marks=marks,
     )
     for rail, _ in rails:
-        design._engine.node(rail.potential, rail.pin, cls="power", potential=rail.potential)
+        net = rail.potential
+        try:
+            design._engine.node(net, rail.pin, cls="power", potential=net)
+        except AuthorError as exc:
+            if current != "dc":
+                raise
+            msg = f"supply {name!r}: this scope already has a net {net!r} (a DC minus is named '0V' unless you name it): "
+            msg += 'give the supply its own names, e.g. names=("+24V", "0V-B"), or say rail=fr.L_MINUS where the minus is L-'
+            raise AuthorError(msg) from exc
 
 
 def _refuse_branch(design: Ledger, name: str, pins: tuple[Terminal, ...]) -> None:
@@ -83,6 +93,16 @@ def _ac_names(phases: int, names: tuple[str, ...] | None, *, has_n: bool) -> tup
         msg = f"names= is one per phase pin, then one for n: expected {len(default)}, not {names!r}"
         raise AuthorError(msg)
     return tuple(names)
+
+
+def _check_minus_rail(name: str, rail: ConductorMark, mid: Terminal | TerminalBlock | None) -> None:
+    """`rail=` takes `fr.L_MINUS` alone, and only without a mid, whose minus is L- already."""
+    if mid is not None:
+        msg = f"dc_supply {name!r}: with mid= the minus is already L-: drop rail="
+        raise AuthorError(msg)
+    if rail is not MINUS:
+        msg = f"dc_supply {name!r}: rail= takes fr.L_MINUS, which says the minus is L-; drop rail= otherwise"
+        raise AuthorError(msg)
 
 
 class Supplies:
@@ -125,11 +145,16 @@ class Supplies:
         mid: Terminal | TerminalBlock | None = None,
         voltage: str | int | Decimal | None = None,
         names: tuple[str, ...] | None = None,
+        rail: ConductorMark | None = None,
     ) -> DcSupply:
         """Declare a DC supply from `source`'s L+, L- pins and voltage, or from the pins given.
 
+        `rail=fr.L_MINUS` says the minus is L-, named `L-` unless `names=`.
+
         Does not find a pin by name: with no `source` the pins and `voltage=` are required.
         """
+        if rail is not None:
+            _check_minus_rail(name, rail, mid)
         given: dict[ConductorMark, Terminal | None] = {
             PLUS: None if plus is None else _port(self._ledger, plus),
             MINUS: None if minus is None else _port(self._ledger, minus),
@@ -142,6 +167,6 @@ class Supplies:
             label, fn = _source(self._ledger, source, given)
             _forbid_voltage(self._ledger, label, fn, voltage)
             found = _dc_facts(self._ledger, f"dc_supply {name!r}: {label}.{fn.name}", fn, given, voltage)
-        rails = _dc_rails(found[3], found[:3], names)
-        _declare(self._ledger, name, "dc", rails)
+        rails = _dc_rails(found[3], found[:3], names, rail)
+        _declare(self._ledger, name, "dc", rails, {} if rail is None else {rails[1][0].potential: rail})
         return DcSupply(name, (rail for rail, _ in rails))

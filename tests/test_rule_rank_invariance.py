@@ -134,11 +134,18 @@ def _salted(salt: str, name: str) -> list[Any]:
     return run(salt, name)
 
 
+@pytest.fixture
+def layouts(salt: str, name: str) -> tuple[list[Any], list[Any]]:
+    """The salt's layouts and the default ids', built in the fixture: the per-test CPU cap charges the body only."""
+    return _salted(salt, name), _salted("-", name)
+
+
 @pytest.mark.parametrize("name", _NAMES)
 @pytest.mark.parametrize("salt", _SALTS)
-def test_a_salt_draws_the_same_drawing_up_to_ids(salt: str, name: str) -> None:
+def test_a_salt_draws_the_same_drawing_up_to_ids(layouts: tuple[list[Any], list[Any]]) -> None:
     """Spec s3.2, R1371: each salt's layouts of every corpus build equal the default ids', with the id hashes taken out."""
-    assert _salted(salt, name) == _salted("-", name)
+    salted, default = layouts
+    assert salted == default
 
 
 @pytest.mark.salted

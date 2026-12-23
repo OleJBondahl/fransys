@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from options_fixtures import core_options
 
-from fransys_layout.core import Facts, PlacementProblem
+from fransys_layout.core import Facts, PinRef, PlacementProblem
 from fransys_layout.core.values import RefKind
 
 from .conftest import MARKERS, NO_MARKERS
@@ -19,7 +19,7 @@ def _net_across_three_pages() -> PlacementProblem:
         AREA,
         syms,
         (net("k", "y.e", "z.e"), net("m", "x.e", "z.e")),
-        facts=Facts(far_ends=()),
+        facts=Facts(far_ends=((PinRef("y", "e"), PinRef("z", "e")), (PinRef("x", "e"), PinRef("z", "e")))),  # a tag pair is one conductor (R6557)
     )
 
 

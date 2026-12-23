@@ -9,6 +9,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _drawn_pages import box_pin_rows, box_pin_texts
 from fransys.colours import BK
 
 from fransys_model import derive
@@ -75,8 +76,8 @@ def _box(u: Any) -> _J8:
 
 
 @pytest.fixture(scope="module")
-def texts() -> dict[str, list[str]]:
-    """The drawn texts of each unit's own pages."""
+def texts() -> tuple[dict[str, list[str]], Any]:
+    """The drawn texts of each unit's own pages, and the model they were drawn from."""
     root = Path(tempfile.mkdtemp())
     d = fr.design("demo_parts")
     cabinet = d.location("C1", "Cabinet")
@@ -104,11 +105,14 @@ def texts() -> dict[str, list[str]]:
         for name in names:
             if sets[page.drawing_set].unit == by_name[name]:
                 found[name] += re.findall(r">([^<>]+)</text>", svg)
-    return found
+    return found, model
 
 
 def test_a_top_level_units_pin_wired_from_outside_stays_with_its_stub(
-    texts: dict[str, list[str]],
+    texts: tuple[dict[str, list[str]], Any],
 ) -> None:
-    assert any(t.startswith("-X8:1") for t in texts["demo-conn-box"])
-    assert any("H9" in t for t in texts["demo-conn-box"])
+    """The box `-X8` draws a row for each pin of the model (R5325), and the pin wired from outside keeps its stub."""
+    found, model = texts
+    assert "-X8" in found["demo-conn-box"]
+    assert box_pin_texts(model, "-X8") == box_pin_rows(model, "X8") == ["1", "2"]
+    assert any("H9" in t for t in found["demo-conn-box"])

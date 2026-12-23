@@ -29,5 +29,5 @@ def _sides(sym: Sym) -> dict[str, str]:
 
 
 def _leads(sym: Sym, wired: Mapping[PinRef, str]) -> tuple[str, ...]:
-    """The pins of `sym` that a wire reaches, in the symbol's pin order."""
+    """The pins of `sym` that a wire or a reference reaches, in the symbol's pin order."""
     return tuple(p.id for p in sym.pins if PinRef(sym.id, p.id) in wired)

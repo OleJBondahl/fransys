@@ -7,7 +7,7 @@ Size(16, 8) and a column symbol's reach is its footprint (hard, so no stagger) u
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
 lazy from collections.abc import Sequence
@@ -20,7 +20,7 @@ from turn_fixtures import refit
 
 from fransys_layout.core import Box, Hints, Sym
 from fransys_layout.core.cut_costs import Boundary, Item, cut_cost
-from fransys_layout.core.cut_dp import Cut, _refused, _unbreakable, page_findings, pages, row_sizes
+from fransys_layout.core.cut_dp import Cut, _unbreakable, page_findings, pages, row_sizes, splits_block
 from fransys_layout.core.cut_ends import rows_of as plan_rows
 from fransys_layout.core.flow_values import Block
 lazy from fransys_layout.core.flow_values import CutResult
@@ -236,7 +236,7 @@ def _old_rows(cut: Cut, i: int) -> list[dict[int, _Old]]:
         found = [
             st
             for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False)
-            if not _refused(cut, s, j)
+            if not splits_block(cut, s, j)
             for prev in ([_Old(Fraction(0), 0, 0, i, None)] if s == i else states[s - 1].values())
             if (st := _old_extend(cut, prev, s, j, fit)) is not None
         ]
@@ -409,3 +409,24 @@ def test_a_kept_group_one_page_holds_is_not_cut_by_a_page_end() -> None:
     plain, kept = _set_cut(3, 700, (), height=400), _set_cut(3, 700, (1, 2), height=400, group=True)
     assert [(i, k) for i, k, _ in pages(plain) or []] == [(0, 1), (2, 2)]
     assert [(i, k) for i, k, _ in pages(kept) or []] == [(0, 0), (1, 2)]
+
+
+def _grouped(groups: str, height: int = 220) -> Cut:
+    """One block of `height` G per letter, one per row; a letter other than "x" is its item's kept group."""
+    cut = _set_cut(len(groups), 1200, (), height=height, group=True)
+    return replace(cut, seq=[replace(it, group=g.strip("x") or None) for it, g in zip(cut.seq, groups, strict=True)])
+
+
+def test_two_kept_groups_whose_blocks_interleave_still_plan_and_the_later_one_is_split() -> None:
+    """R6619: a page holds three rows; a's blocks 0-2 stay together, b's 1-3 cannot also, and only b is named."""
+    cut = _grouped("abab")
+    plan = pages(cut) or []
+    assert [(i, k) for i, k, _ in plan] == [(0, 2), (3, 3)]
+    assert [(f.code, f.subject) for f in page_findings(cut, plan, 1, "x")] == [("KEEP_TOGETHER_SPLIT", "b")]
+
+
+def test_interleaved_kept_groups_that_one_page_holds_move_to_it_together() -> None:
+    """R6619: the spans of a and b merge to blocks 1-4, which one page holds, so no page end falls inside them."""
+    cut = _grouped("xabab", height=180)
+    assert [(i, k) for i, k, _ in pages(cut) or []] == [(0, 0), (1, 4)]
+    assert page_findings(cut, pages(cut) or [], 1, "x") == ()

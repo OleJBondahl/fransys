@@ -4,6 +4,7 @@ lazy from collections.abc import Mapping
 
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.roles import function_channels
+from fransys_model.derive.facts.same_pin import same_pin
 from fransys_model.derive.indexes import Indexes, build_indexes
 from fransys_model.derive.order import natural_key
 from fransys_model.vocab.tables import terminals
@@ -16,9 +17,10 @@ __all__ = ["channel_label", "channel_pin_designations", "channel_requester", "pl
 def channel_pin_designations(
     model: Model, idx: Indexes, function: Id[Function], unit: Id[Unit] | None = None
 ) -> tuple[tuple[Id[Terminal], str], ...]:
-    """Each pin of `function` with its printed designation, in the PLC list's pin order."""
+    """Each pin of `function` with its printed designation, in the PLC list's pin order: that of the port of the pin that carries its wire."""
     pins = sorted(idx.ports_by_function.get(function, ()), key=lambda p: natural_key(terminals(model)[p].name))
-    return tuple((port, port_designation(model, port, unit=unit)) for port in pins)
+    carriers = (next((each for each in same_pin(model, port) if each in idx.conductors_by_port), port) for port in pins)
+    return tuple((port, port_designation(model, carrier, unit=unit)) for port, carrier in zip(pins, carriers, strict=True))
 
 
 def channel_label(model: Model, idx: Indexes, function: Id[Function]) -> str:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -38,6 +38,8 @@ class Item:
     row: int = 0  # the measured row the rise was read in
     together_key: str | None = None  # the together set that holds one of its symbols (`column_items`)
     group: str | None = None  # the kept group that holds one of its symbols (`column_items`)
+    host: str | None = None  # the host of a hung box's card, and of the host's own items (BOX-BY-ITS-PINS)
+    tier: int = 0  # -1 a box hung over its host, 1 under it, 0 everything else
 
     @property
     def together(self) -> str | None:
@@ -48,11 +50,6 @@ class Item:
     def bare(self) -> bool:
         """A seated column-less card: its column is its box, in no RowPlan.columns."""
         return self.seat != "none"
-
-    @property
-    def own_row(self) -> bool:
-        """True for a card that stands in a row of its own."""
-        return self.seat == "alone"
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,10 +79,12 @@ def column_items(
     """The unit's items over a given pack: stage 4's, or the pack stage 7 widened; `sets`: the symbol sets kept in a row, then on a page."""
     together, groups = sets
     columns = {c.id: c for c in flow.columns}
+    stands = _stand_tiers(flow)
     out: list[Item] = []
     for b in unit.blocks:
         if b.seat != "none" and not b.columns:
-            out.append(_bare_item(b, packed, _group({b.anchor}, together), _group({b.anchor}, groups)))
+            host, tier = stands.get(b.anchor, (None, 0))
+            out.append(replace(_bare_item(b, packed, _group({b.anchor}, together), _group({b.anchor}, groups)), host=host, tier=tier))
         for i, col in enumerate(b.columns):
             height = item_height(columns[col], options)
             syms = {c.sym for lane in columns[col].lanes for c in lane.cells}
@@ -100,9 +99,16 @@ def column_items(
                     seat="none",
                     together_key=_group(syms, together),
                     group=_group(syms, groups),
+                    host=stands.get(b.anchor, (None, 0))[0],
                 )
             )
     return tuple(out)
+
+
+def _stand_tiers(flow: FlowGraph) -> dict[str | None, tuple[str | None, int]]:
+    """Per hung box and per host, its (host, tier)."""
+    on = [s for s in flow.stands if s.kind == "on-pins"]
+    return {s.host: (s.host, 0) for s in on} | {s.box: (s.host, -1 if s.over else 1) for s in on}
 
 
 def _group(syms: Iterable[str | None], together: Sequence[tuple[str, frozenset[str]]]) -> str | None:

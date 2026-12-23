@@ -295,12 +295,14 @@ def test_a_trunk_ends_at_its_outermost_tap_when_a_rise_meets_it_short_of_its_tar
     reached = wire("riser", (42, 16), (42, 72))
     assert _shorn(env, [trunk, drop, reached], [rise], [reached])[0] is trunk  # control: a rise that reaches its target leaves the trunk
     fans = {name: Fan(name, ("n",), (), (), None, 1, "S") for name in ("f1", "f2")}
-    mine, other = ((0, (PinRef("p", "p"), "k")),), ((0, (PinRef("q", "q"), "k")),)
+    none, lane = frozenset[int](), frozenset({0})
     first, second = Trunk("f1", 1, 72, 42, 64, 1, 0, ((42, 64),)), Trunk("f2", 1, 120, 42, 64, 1, 1, ((42, 64),))
-    aside = replace(env, fans=fans, trunks=(first, second), arrowed={(1, "f2", 1): other})
+    aside = replace(env, fans=fans, trunks=(first, second), standing={(1, "f2", 1): (none, lane)})
     assert _shorn(aside, [trunk, risen], [rise], [risen]) == (risen,)  # a reference on another trunk of the net changes nothing
-    held = replace(env, fans=fans, trunks=(first, second), arrowed={(1, "f1", 0): mine})
+    held = replace(env, fans=fans, trunks=(first, second), standing={(1, "f1", 0): (none, lane)})
     assert _shorn(held, [trunk, risen], [rise], [risen])[0].points == ((48, 72), (64, 72))  # a reference on this trunk's end is a tap at its x
+    left = replace(env, fans=fans, trunks=(first, second), standing={(1, "f1", 0): (lane, none)})
+    assert _shorn(left, [trunk, drop, risen], [rise], [risen])[0] == trunk  # one on its left end holds the line there
     lone = _shorn(env, [trunk, risen], [rise], [risen])
     assert lone == (risen,)  # the only tap left is the rise's: no line of no length
 

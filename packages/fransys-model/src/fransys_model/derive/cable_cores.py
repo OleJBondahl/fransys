@@ -20,7 +20,7 @@ from .cable_end_rank import cable_end_owner, cable_end_rank
 from .core_pairs import cable_product
 from .designation import printed_designation, unit_list_context
 from .lookups import require
-from .order import port_designation_key
+from .order import port_tie_key
 from .report_scope import _require_unit
 from .rows import CableRow
 from .texts.context import PrintContext
@@ -54,7 +54,7 @@ def _oriented_ends(model: Model, a: Id[Terminal], b: Id[Terminal]) -> tuple[Id[T
     """
     rank_a = cable_end_rank(model, cable_end_owner(model, item_of_port(model, a)))
     rank_b = cable_end_rank(model, cable_end_owner(model, item_of_port(model, b)))
-    return (a, b) if (rank_a, port_designation_key(model, a)) <= (rank_b, port_designation_key(model, b)) else (b, a)
+    return (a, b) if (rank_a, port_tie_key(model, a)) <= (rank_b, port_tie_key(model, b)) else (b, a)
 
 
 def _colour_of(product: CableProductFacet | None, index: int) -> str:

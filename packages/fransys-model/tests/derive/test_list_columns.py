@@ -61,6 +61,7 @@ COLUMNS = {
         ("gender", "Gender", "gender"),
         ("marking", "Pin", "marking"),
         ("net", "Net", "net"),
+        ("mate", "Mate", "mate"),
         ("ends", "Ends", "ends"),
     ),
     "cables": (
@@ -105,7 +106,7 @@ PDF_COLUMNS = {
         "from_label",
         "to_label",
     ),
-    "connectors": ("marking", "net", "ends"),
+    "connectors": ("marking", "net", "mate", "ends"),
 }
 CASES = [(name, *column) for name, columns in COLUMNS.items() for column in columns]
 

@@ -1,12 +1,16 @@
 """What RANK-INVARIANCE compares in a solved layout, as plain multisets (no listing order)."""
 
 from collections import Counter
+from dataclasses import replace
 from typing import Any
 
 
 def outcome(layout: Any) -> dict[str, Any]:
-    """Pages, positions, wires, markers, tables and finding codes of a core layout."""
-    placed = Counter(repr(p) for page in layout.placement.pages for p in page.placed)
+    """Pages, positions, wires, markers, tables and finding codes of a core layout.
+
+    A symbol's text boxes are a set of ink to keep off: their order draws nothing.
+    """
+    placed = Counter(repr(replace(p, texts=tuple(sorted(p.texts, key=repr)))) for page in layout.placement.pages for p in page.placed)
     return {
         "pages": len(layout.placement.pages),
         "placed": placed,

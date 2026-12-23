@@ -18,10 +18,27 @@ if TYPE_CHECKING:
     from .sym_values import Sym
     from .values import Orientation, PlacementProblem, Ref
 
-__all__ = ("carried_pins", "column_joins", "cut_splits", "cut_stands", "stand_pins")
+__all__ = ("carried_pins", "column_joins", "cut_splits", "cut_stands", "mating_stands", "stand_pins")
 
 
 type Pair = tuple[PinRef, PinRef]
+
+
+def mate_ends(problem: PlacementProblem) -> frozenset[Pair]:
+    """Each mated pin with its partner, both ways."""
+    return frozenset((a, b) for x, y in (*problem.facts.mates, *problem.facts.mated_out) for a, b in ((x, y), (y, x)))
+
+
+def wire_only(pin: PinRef, far: Sequence[PinRef], mates: Collection[Pair]) -> bool:
+    """True for a stub that names wires and no mate: it stands on the wire side of its pin, never at the mating port."""
+    return bool(far) and not any((pin, f) in mates for f in far)
+
+
+def mating_stands(problem: PlacementProblem) -> dict[PinRef, PinRef]:
+    """Each mated pin whose symbol has a mating port and whose conductor to its mate partner is a stub: that port."""
+    port = {PinRef(s.id, q.id): PinRef(s.id, q.mating) for s in problem.symbols for q in s.pins if q.mating}
+    far = set(problem.facts.far_ends)
+    return {a: port[a] for a, b in mate_ends(problem) if a in port and (a, b) in far}
 
 
 def stand_pins(
@@ -59,13 +76,13 @@ def cut_stands(problem: PlacementProblem, cut: CutResult) -> dict[PinRef, dict[O
     return stand_pins(problem.facts.far_ends, (cut.spec.drawn, cut.flow.fans, cut.spec.carried), problem.symbols)
 
 
-def carried_pins(refs: Sequence[Ref], ink: Collection[Pair]) -> frozenset[PinRef]:
+def carried_pins(refs: Sequence[Ref], ink: Collection[Pair], mated: Collection[PinRef] = ()) -> frozenset[PinRef]:
     """The pins whose every conductor leaves by a stub standing at the pin (G06-WIRES): no trunk taps them.
 
-    A stub names each undrawn conductor of its pin, so a pair of `ink` at the pin is the one that does not leave. The cut ledger
-    computes this once (`Account.carried`); the router reads it.
+    A stub names each undrawn conductor of its pin, so a pair of `ink` there is one that stays; a `mated` pin's stub names the mate and
+    carries no wire, so it keeps its tap. Computed once (`Account.carried`).
     """
-    inked = {p for pair in ink for p in pair}
+    inked = {p for pair in ink for p in pair} | set(mated)
     return frozenset(e.pin for r in refs if r.kind is RefKind.STUB for e in r.ends if e.stand is StandClass.PIN and e.pin and e.pin not in inked)
 
 

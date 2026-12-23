@@ -4,7 +4,7 @@ Fixed by layout-0131, a pin or connector designation names something below the i
 
 import fransys as fr
 from _drawn_facts import symbol_subjects
-from _drawn_pages import drawn_pages
+from _drawn_pages import box_of, drawn_pages
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -40,6 +40,8 @@ def test_every_drawn_pin_of_the_connector_has_its_tag():
     owned = {p.value: p for p in pin}
     drawn = {owned[port]: one.page for one in symbol_subjects(model) for port in one.ports if port in owned}
     assert sorted(pin[p] for p in drawn) == [str(n) for n in range(1, 9)]
-    texts = {(one.text, page) for page, drawing in drawn_pages(model).items() for one in drawing.texts}
-    missing = sorted(pin[p] for p, page in drawn.items() if (port_designation(model, p), page) not in texts)
+    box = box_of(model, "-K4")  # the pins stand as rows of the head's box: the head designation and the row's pin text (R5325)
+    page = next(pg for pg, drawing in drawn_pages(model).items() if box in drawing.symbols)
+    printed = {("-K4" + value, page) for _, value in box.slots}
+    missing = sorted(pin[p] for p, there in drawn.items() if (port_designation(model, p), there) not in printed)
     assert missing == []

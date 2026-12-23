@@ -8,9 +8,8 @@ class_code = "J"
 [[function]]
 name = "x1"
 kind = "connector"
-symbol = "connector-fixed"
 connector = { style = "2-pin", poles = 2 }
 ports = [
-    { name = "1", role = "generic", symbol_port = "in" },
-    { name = "2", role = "generic", symbol_port = "in" },
+    { name = "1", role = "generic" },
+    { name = "2", role = "generic" },
 ]

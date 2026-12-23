@@ -12,6 +12,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .band import lane_offset
+from .clearance import KeepKind
 from .cut_pieces import joined, key
 from .flow_values import CrossLink
 from .geometry import row_of
@@ -23,12 +24,12 @@ from .route_counts import counts, demand
 from .route_env import Drawn, hard_keeps, ink_parts, lost_key, pin_point, route_envs, withheld
 from .route_fixed import Fixed, Laid, fixed_page, fixed_wires
 from .route_guard import guard, hand_rise
-from .route_labels import page_labels
+from .route_labels import page_labels, seated
 from .route_leads import lead_wires
 from .route_negotiate import Negotiated, negotiate
 from .route_runs import alone_annexes, stand_runs
 from .route_tree import mark_anchors, on_segment, tree
-from .route_trunk import Line
+from .route_trunk import Line, arrow_taps
 from .route_wires import join_wires, lane_wires, nest_jogs
 from .score_wiring import bundles
 from .values import Box, Finding
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 
     from fransys_model.kernel import UnionFind
 
+    from .annex_values import AnnexBox
     from .clearance import Keep
     from .flow_values import Attach, CutResult
     from .jog_rows import Taken
@@ -103,7 +105,7 @@ def _mark_fixed(env: RouteEnv, grid: Occupancy) -> None:
                 _admit_port(grid, (q.x, q.y), sym, nets[sym, q.pin])
     for k in env.obstacles:
         grid.mark_box(k.box, edge="closed")
-        if k.port is not None and k.net is not None:
+        if k.port is not None and k.net is not None and k.kind is not KeepKind.MARKER:  # a passing wire stays out of the box
             _admit_port(grid, k.port, k.owner, k.net)
     for net, points in env.blocked_ends.items():  # the blocked foreign port ends no wire passes (R472)
         for point in points:
@@ -203,13 +205,13 @@ def _span(env: RouteEnv, link: CrossLink) -> int:
 def _shorn(env: RouteEnv, wires: Sequence[Wire], rises: Sequence[Rise], risen: Sequence[Wire]) -> tuple[Wire, ...]:
     """A trunk ends at its outermost real tap: an end held only by a rise that met it short of its target falls back to the outermost tap left.
 
-    A reference end on the trunk's lane stands at its right end and counts as a tap there.
+    A reference end on the trunk's lane counts as a tap where it stands.
     """
     aimed = {(r.net, r.target) for r in rises} - {(w.net, w.points[-1]) for w in risen}
     taps = [(o.net, x, y) for o in wires if o.kind != "trunk" for x, y in o.points]  # a reference end on a lane line is a tap at its x
     for tr in env.trunks:
         line = Line(fan := env.fans[tr.fan], tr, fan.id if fan.bundled else fan.nets[0], env.options.wiring_grid)
-        taps += [(line.member(j), e[1], line.y_of(j)) for j, _ in env.arrowed.get((tr.page, tr.fan, tr.row), ()) if (e := tr.lane_ends[j])]
+        taps += [(line.member(j), x, line.y_of(j)) for j, x in arrow_taps(env, line)]
     out = []
     for w in wires:
         (x0, y), (x1, _) = w.points[0], w.points[-1]
@@ -264,6 +266,13 @@ def _laid_on(env: RouteEnv, problem: PlacementProblem, laid: Laid, runs: Sequenc
         anchor_leads=tuple(w for w in laid.leads if w.page == env.page),
         labels=(laid.fixed or {}).get(env.page, Fixed(Drawn())).labels,
     )
+
+
+def seat_page(at: tuple[Placements, Laid], cut: CutResult, problem: PlacementProblem, options: Options, routed: PageRoutes) -> tuple[AnnexBox, ...]:
+    """The labels of the one page `at` holds, as `routed` left it, each one reading as another's moved (`seated`)."""
+    placement, laid = at
+    env = route_envs(placement, cut, problem, options, laid.keeps)[0]
+    return seated(_laid_on(env, problem, laid, placement.pages[0].runs), routed.wires, routed.labels)
 
 
 def route_pages(

@@ -391,6 +391,16 @@ def test_a_marker_lifted_past_its_rows_band_stands_at_its_first_slot_and_asks_ro
     assert isinstance(got[1].ask, Demand)
 
 
+def test_an_n_side_stand_whose_first_slot_is_met_by_a_riser_asks_no_room() -> None:
+    """R6654: wires stacked to the page edge leave no slot; room given behind the riser only lengthens it, so the first slot stands, no ask."""
+    marker = Marker("n", RefKind.STUB, 1, 100, 200, PIN, "R270", ref=0)
+    riser = Keep("", Box(100, 160, 0, 40), KeepKind.WIRE, "f", "f")  # met by the first slot only
+    stacked = [Keep("", Box(40, y, 120, 0), KeepKind.WIRE, "f", "f") for y in range(56, 200, 8)]  # the slot off the page is clear
+    ((got, ask, *_),) = stagger([(marker, Stand(100, 200, PIN, "R270", "N"))], OPTIONS, AREA, {1: [riser, *stacked]}, {})
+    assert isinstance(got, Marker)
+    assert (got.x, got.y, ask) == (100, 200, None)
+
+
 def _pair_env() -> MarkEnv:
     pins = {("S", "p"): (1, 100, 200, "R0"), ("S", "q"): (1, 108, 200, "R0")}
     sides = {("S", "p", "R0"): "N", ("S", "q", "R0"): "N"}
@@ -595,7 +605,7 @@ def test_a_marker_fed_by_a_fixed_wire_stands_unmoved_at_its_stand_and_only_a_sta
     assert _stag([(fed, stand)], OPTIONS, AREA, {1: [through, own]}, {"n": frozenset({"n"})})[0] == fed
     assert _stag([(fed, stand)], OPTIONS, AREA, {1: [through]}, {"n": frozenset({"n"})})[0] != fed
     assert isinstance(_stag([(fed, stand)], OPTIONS, Size(1, 1), {1: [through, own]}, {"n": frozenset({"n"})})[0], Demand)
-    ctx = (OPTIONS, AREA, {1: [through, own]}, {"n": frozenset({"n"})})
+    ctx = (OPTIONS, AREA, {1: [through, own]}, ({"n": frozenset({"n"})}, frozenset()))
     assert _slot(fed, stand, 8, ctx).blocked  # MARKER-FREE-SIDE: a fed end stands blocked
     assert not stagger([(fed, stand)], OPTIONS, AREA, {1: [own]}, {"n": frozenset({"n"})})[0].blocked
 
@@ -704,7 +714,7 @@ def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_steps_past_a_foreign_wi
         return
     assert isinstance(got[0], Demand) if unfed else got[0] == stub  # fed: the Marker stands at `first`
     if case == "fed-no-slot":  # no slot is left on its side: it stands at its stand and reports
-        ctx = (OPTIONS, AREA, {1: [*wires, *fixed]}, {})
+        ctx = (OPTIONS, AREA, {1: [*wires, *fixed]}, ({}, frozenset()))
         assert _slot(stub, stand, 8, ctx).blocked
 
 
@@ -888,25 +898,50 @@ def test_a_marker_never_stands_on_a_pins_hanging_the_placement_holds() -> None:
 
 
 @pytest.mark.rule("G06-WIRES")
-def test_a_tag_with_a_foreign_trunk_under_its_pins_asks_the_room_of_the_clear_slot_past_it_and_stands() -> None:
-    """R2411, R4247: a wire blocks the first slot, room cannot move it; the ask is the reach of the clear slot past it."""
+@pytest.mark.parametrize("owner", ["other", "sibling"], ids=["foreign-trunk", "sibling-lane"])
+def test_a_tag_with_a_trunk_under_its_pins_asks_the_room_of_the_clear_slot_past_it_and_stands(owner: str) -> None:
+    """R2411, R4247, R6689: a wire, a sibling lane too, blocks the first slot, room cannot move it; the ask is the reach of the slot past it."""
     marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
     box = marker_box(marker, OPTIONS)
     trunk = Keep(
         "",
         Box(box.x - 8, box.y + box.h // 2, box.w + 16, 0),
         KeepKind.WIRE,
-        "other",
+        owner,
         None,
         None,
         ((box.x - 8, box.y + box.h // 2), (box.x + box.w + 8, box.y + box.h // 2)),
     )
     step = _stride(marker, stand, OPTIONS, [trunk], marker_box(marker, OPTIONS, drawn=True).h)  # the slot just past the trunk, not a whole step
     banded = replace(stand, band=(box.y, stand.y + box.h))  # the slot past the trunk is out of the row band: it only lacks room
-    got = stagger([(marker, banded)], OPTIONS, AREA, {1: [trunk]}, {})[0]
+    got = stagger([(marker, banded)], OPTIONS, AREA, {1: [trunk]}, {marker.net: frozenset({"sibling"})})[0]
     assert got.marker == marker
     assert got.ask is not None
     assert got.ask.room == _room(_moved(marker, banded, 1, step), banded, OPTIONS).room > _room(marker, banded, OPTIONS).room
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_slot_past_a_sibling_lane_that_a_text_holds_is_not_asked_room_for() -> None:
+    """R6728: the slot past the lane hits a text, so the room is not sized from it: the ask stays that of the first slot."""
+    marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
+    box = marker_box(marker, OPTIONS)
+    y = box.y + box.h // 2
+    lane = Keep("", Box(box.x - 8, y, box.w + 16, 0), KeepKind.WIRE, "sibling", None, None, ((box.x - 8, y), (box.x + box.w + 8, y)))
+    text = Keep("", Box(box.x, box.y - 12, box.w, 8), KeepKind.TEXT, "other")
+    banded = replace(stand, band=(box.y, stand.y + box.h))
+    got = stagger([(marker, banded)], OPTIONS, AREA, {1: [lane, text]}, {marker.net: frozenset({"sibling"})})[0]
+    assert (got.marker, got.blocked, got.ask) == (marker, True, _room(marker, banded, OPTIONS))
+
+
+@pytest.mark.rule("G06-WIRES")
+def test_a_walk_past_sibling_lanes_that_finds_no_clear_slot_keeps_the_ask_of_the_first_slot() -> None:
+    """R6728: a lane lies under every slot: the walk leaves the page, so no room is sized from it and the old answer stands."""
+    marker, stand = stand_ref(_pair_env(), _pair_ref())[0]
+    box = marker_box(marker, OPTIONS)
+    x, foot = box.x + 4, box.y + box.h - 4
+    lane = Keep("", Box(x, -AREA.h, 0, AREA.h + foot), KeepKind.WIRE, "sibling", None, None, ((x, -AREA.h), (x, foot)))
+    got = stagger([(marker, stand)], OPTIONS, AREA, {1: [lane]}, {marker.net: frozenset({"sibling"})})[0]
+    assert (got.marker, got.blocked, got.ask) == (marker, True, _room(marker, stand, OPTIONS))
 
 
 @pytest.mark.rule("G06-WIRES")
@@ -972,6 +1007,32 @@ def test_the_keeps_a_marker_clears_hold_each_symbols_slot_ink_and_no_marker_stan
     ]
 
 
+@pytest.mark.parametrize(
+    ("kind", "at", "walks"),
+    [
+        (RefKind.ARROW, StandClass.PIN, False),
+        (RefKind.COPY, StandClass.TRUNK_END, False),
+        (RefKind.TAG, StandClass.LEG, False),
+        (RefKind.COPY, StandClass.PIN, True),
+        (RefKind.STUB, StandClass.TRUNK_END, True),
+    ],
+)
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_fed_marker_on_a_marker_alone_walks_only_when_a_lead_follows_it(kind: RefKind, at: StandClass, *, walks: bool) -> None:
+    """R6683: a fed marker no lead is drawn to stands where its wire ends; one with a lead steps out past the other marker."""
+    marker = Marker(
+        "n", kind, 1, 200, 500, PIN, "R180", stand=at, lines=int(kind is RefKind.TAG), ref=0
+    )  # box west of x 200, its fixed wire from the east
+    box = marker_box(marker, OPTIONS, drawn=True)
+    feed = Keep("", Box(200, 500, 40, 0), KeepKind.WIRE, "", "n", None, ((200, 500), (240, 500)))
+    other = Keep("", box, KeepKind.MARKER, "other")
+    ctx = (OPTIONS, AREA, {1: [feed, other]}, ({"n": frozenset({"n"})}, frozenset()))
+    got = _slot(marker, Stand(200, 500, PIN, "R180", "W"), 8, ctx)
+    assert got.marker is not None
+    assert (got.marker.x < marker.x, got.blocked) == (walks, not walks)
+    assert bool(got.marker.leads) == (walks and kind is RefKind.STUB)  # a pin stand's lead is drawn from its pin (route_leads)
+
+
 def _two_stubs_of_one_net() -> list[tuple[Marker, Stand]]:
     """Two stubs of net n at different stands on different sides (no stagger group), whose first slots overlap."""
     a = Marker("n", RefKind.STUB, 1, 200, 500, PIN, "R0", ref=0)
@@ -1024,6 +1085,8 @@ def test_a_slot_or_lead_that_meets_a_foreign_wire_is_refused_for_every_marker_ki
     assert _lead_hit(lead, stand, [tee], frozenset({marker.net})) == (tee,)
     assert _lead_hit(lead, stand, [tee._replace(owner=marker.net)], frozenset({marker.net})) == ()
     assert _lead_hit(lead, stand, [along._replace(owner=marker.net)], frozenset({marker.net})) == ()
+    anchor = across._replace(box=Box(stand.x + 20, stand.y - 8, 8, 16), kind=KeepKind.ANCHOR, owner=marker.net)  # R6790: own anchors too
+    assert _lead_hit(lead, stand, [anchor], frozenset({marker.net})) == (anchor,)
 
 
 def _table() -> dict[int, MarkerBoxes]:
@@ -1052,9 +1115,12 @@ def test_a_lane_whose_own_marker_stands_at_its_end_is_no_lead_of_the_marker_that
     end = (box.x + box.w, marker.y)
     lane = Keep("", Box(end[0], end[1] - 16, 0, 16), KeepKind.WIRE, "lane", None, None, ((end[0], end[1] - 16), end))
     own = Keep("", marker_box(replace(marker, net="lane", x=end[0]), OPTIONS), KeepKind.MARKER, "lane@S.p/1,1", "lane")
-    ctx = (OPTIONS, frozenset({"lane"}))
+    ctx = (OPTIONS, frozenset({"lane"}), frozenset())
     assert _lanes(marker, stand, [lane], ctx) == (("lane", end),)
     assert _lanes(marker, stand, [lane, own], ctx) == ()
+    assert (
+        _lanes(marker, stand, [lane], (*ctx[:2], frozenset({(marker.page, "lane", end)}))) == ()
+    )  # a marker that stands there before it steps, whoever stands first
 
 
 def test_two_fallback_pairs_of_one_net_stand_markers_of_two_refs() -> None:

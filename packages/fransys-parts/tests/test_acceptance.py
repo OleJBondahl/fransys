@@ -98,13 +98,11 @@ def test_demo_library_record_counts_and_keys():
     from fransys_model.vocab import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    assert len(parts(model)) == 106  # SYMBOLS-FIRE-GAS-DOC (R6094): +3 demo parts (was 103)
-    assert len(function_templates(model)) == 271  # SYMBOLS-FIRE-GAS-DOC (R6094): was 266
-    assert len(port_templates(model)) == 563  # SYMBOLS-FIRE-GAS-DOC (R6094): was 549
+    assert len(parts(model)) == 109  # BOX-BY-ITS-PINS +2 (ctrl-26, plug-8), UNUSED-HIDDEN-BOUNDARY (R6626) +1 (was 106)
+    assert len(function_templates(model)) == 275  # BOX-BY-ITS-PINS +2, R6626 +2 (was 271)
+    assert len(port_templates(model)) == 601  # BOX-BY-ITS-PINS +34, R6626 +4 (was 563)
     assert len(internal_links(model)) == 100  # SYMBOLS-FIRE-GAS-DOC (R6094): was 99
-    assert (
-        len(model.tables["layout.symbol_choice"]) == 69
-    )  # MULTIPOLE-P1: DEMO-MCB-2P is one function, one `symbol=` (was 66); SYMBOLS-FIRE-GAS-DOC (R6094): 69, was 65; older moves: see git log
+    assert len(model.tables["layout.symbol_choice"]) == 55  # CBR-1: 14 connector `symbol=` lines gone (was 69); older moves: see git log
 
     relay = next(p for p in parts(model).values() if p.mpn == "DEMO-RLY-2CO-24")
     assert relay.key == ("part", "Demo", "DEMO-RLY-2CO-24")
@@ -524,7 +522,7 @@ def test_demo_housings_name_the_parts_they_mate_with():
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 45
+    assert SCHEMA_VERSION == 47
 
 
 def test_cable_product_cross_section_unknown_loads_as_none(tmp_path):

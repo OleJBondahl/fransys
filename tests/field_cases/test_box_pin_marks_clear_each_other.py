@@ -4,6 +4,8 @@ Fixed by layout-0572, a pin's keep-out on a box side holds its measured marking 
 
 import importlib
 import itertools
+import math
+from types import SimpleNamespace
 lazy from pathlib import Path
 
 import fransys as fr
@@ -73,6 +75,8 @@ def test_that_box_is_recut_at_most_recut_limit_times_per_call(tmp_path: Path, mo
     """R4243: the forty-pin build once made 121 and 125 attempts at a width excess no cut lowers; no `_recut` call makes more than `recut_limit`."""
     widen = importlib.import_module("fransys_layout.core.widen")
     calls, attempt, recut = [0], widen._attempt, widen._recut
+    # solve() narrows this box before the first cut (R6647); switched off here so the recut loop still meets the excess
+    monkeypatch.setattr(importlib.import_module("fransys_layout.core.solve"), "page_room", lambda *_: SimpleNamespace(w=math.inf))
     monkeypatch.setattr(widen, "_attempt", lambda *a: (calls.__setitem__(-1, calls[-1] + 1), attempt(*a))[1])
     monkeypatch.setattr(widen, "_recut", lambda *a: (calls.append(0), recut(*a))[1])
     _built(tmp_path, 20)

@@ -9,11 +9,25 @@ lazy from collections.abc import Mapping
 
 from electrical_symbols import MARKER_SLOT, MARKER_TURNED, marker_symbol
 lazy from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText
+lazy from fransys_model.derive import box_pin_text
+lazy from fransys_model.vocab.tables import functions, items, terminals
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
 
-__all__ = ["drawn_pages", "markers_in", "note", "printed_by", "reads_tag", "ref_texts", "tag_texts"]
+__all__ = [
+    "box_of",
+    "box_pin_rows",
+    "box_pin_texts",
+    "designation_line",
+    "drawn_pages",
+    "markers_in",
+    "note",
+    "printed_by",
+    "reads_tag",
+    "ref_texts",
+    "tag_texts",
+]
 
 RUN_TAG_REACH = 16  # G: a run's tag may stand this far right of the first point of its run (a tag above or below it)
 
@@ -67,15 +81,43 @@ def tag_texts(drawing: Drawing, designation: str) -> list[DrawnText]:
         left = [r for r in runs if r.box.x <= text.box.x + RUN_TAG_REACH]
         return min(left, key=lambda r: abs(text.box.x - r.box.x) + abs(text.box.y - r.box.y), default=None)
 
-    return [t for t in tags if t.text == designation] + [
-        t for t in tags if point and t.owner in ids and t.text == point and getattr(run_of(t), "text", None) == strip
+    return [t for t in tags if designation_line(t.text) == designation] + [
+        t for t in tags if point and t.owner in ids and designation_line(t.text) == point and getattr(run_of(t), "text", None) == strip
     ]
 
 
 def reads_tag(sym: DrawnSymbol, drawing: Drawing, tag: str) -> bool:
     """Whether `sym` prints `tag`: its nearest TAG text reads it, or (a strip terminal `-X1:2`) its own point text stands under the run tag `-X1`."""
     near = _nearest(sym, [t for t in drawing.texts if t.kind == "TAG" and t.text[:2] == tag[:2]])
-    return (near is not None and near.text == tag) or any(t.owner == sym.id for t in tag_texts(drawing, tag))
+    return (near is not None and designation_line(near.text) == tag) or any(t.owner == sym.id for t in tag_texts(drawing, tag))
+
+
+def designation_line(text: str) -> str:
+    """The designation a TAG text prints: its first line, the head lines after it being `tag_lines` (tests/test_box_head_lines.py)."""
+    return text.split("\n", 1)[0]
+
+
+def box_of(model: Model, designation: str) -> DrawnSymbol:
+    """The one generic box whose head prints `designation` (R5325); ValueError if none or several."""
+    (box,) = (
+        s
+        for d in drawn_pages(model).values()
+        for s in d.symbols
+        if s.key == "generic-box" and any(t.owner == s.id and t.kind == "TAG" and designation_line(t.text) == designation for t in d.texts)
+    )
+    return box
+
+
+def box_pin_texts(model: Model, designation: str) -> list[str]:
+    """The pin text of every row the box headed `designation` draws, sorted: a box names its pin rows in its slots, never in a TAG text (R5325)."""
+    heads = {t.owner for d in drawn_pages(model).values() for t in d.texts if t.kind == "TAG" and designation_line(t.text) == designation}
+    return sorted(value for d in drawn_pages(model).values() for s in d.symbols if s.id in heads for _, value in s.slots)
+
+
+def box_pin_rows(model: Model, tag: str) -> list[str]:
+    """The pin text `derive.box_pin_text` gives every port of the items tagged `tag`, sorted: the rows a box of that item must draw."""
+    tags = {i.id: i.tag.text if i.tag else None for i in items(model).values()}
+    return sorted(box_pin_text(model, p.id) for p in terminals(model).values() if tags[functions(model)[p.function].item] == tag)
 
 
 def printed_by(model: Model, key: str) -> list[tuple[str, ...]]:

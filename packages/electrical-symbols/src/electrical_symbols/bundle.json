@@ -3134,187 +3134,6 @@
       "slots": {},
       "status": "unverified"
     },
-    "connector-fixed": {
-      "anchors": [],
-      "body_box": [
-        [
-          -2,
-          -2
-        ],
-        [
-          2,
-          2
-        ]
-      ],
-      "elements": [
-        {
-          "line": [
-            [
-              0,
-              -2
-            ],
-            [
-              0,
-              0
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        },
-        {
-          "closed": true,
-          "fill": "none",
-          "polyline": [
-            [
-              -2,
-              0
-            ],
-            [
-              2,
-              0
-            ],
-            [
-              2,
-              2
-            ],
-            [
-              -2,
-              2
-            ]
-          ],
-          "style": "solid",
-          "weight": "normal"
-        }
-      ],
-      "keepout_box": [
-        [
-          -2,
-          -2
-        ],
-        [
-          2,
-          2
-        ]
-      ],
-      "kind": "symbol",
-      "lint_allow": [
-        {
-          "reason": "the mating port stands on the far edge beside the wire port out: a mated pin's stub stands at mate, a wired out stays a wire end",
-          "rule": "port-position-shared"
-        },
-        {
-          "reason": "a mating port ends its circuit at the mating face; a mate makes equal pin names conductive (model Mate), not a path of this symbol",
-          "rule": "port-isolated"
-        }
-      ],
-      "name": "Connector, fixed portion of an assembly",
-      "nodes": [
-        {
-          "ports": [
-            "in"
-          ]
-        },
-        {
-          "ports": [
-            "out"
-          ]
-        },
-        {
-          "ports": [
-            "mate"
-          ]
-        }
-      ],
-      "paths": [
-        {
-          "from": "in",
-          "kind": "conductor",
-          "through": true,
-          "to": "out"
-        }
-      ],
-      "ports": [
-        {
-          "at": [
-            0,
-            -2
-          ],
-          "description": "wire side",
-          "dir": "N",
-          "id": "in"
-        },
-        {
-          "at": [
-            0,
-            2
-          ],
-          "description": "far edge of the box",
-          "dir": "S",
-          "id": "out"
-        },
-        {
-          "at": [
-            0,
-            2
-          ],
-          "description": "mating side",
-          "dir": "S",
-          "id": "mate"
-        }
-      ],
-      "reference": {
-        "number": "connector-fixed",
-        "standard": "IEC 60617"
-      },
-      "schema": 1,
-      "slots": {
-        "marking.in": {
-          "at": [
-            0.25,
-            -1.5
-          ],
-          "box": [
-            1.5,
-            1
-          ],
-          "side": "E"
-        },
-        "marking.mate": {
-          "at": [
-            -0.25,
-            2.75
-          ],
-          "box": [
-            1.5,
-            1
-          ],
-          "side": "W"
-        },
-        "marking.out": {
-          "at": [
-            0.25,
-            2.75
-          ],
-          "box": [
-            1.5,
-            1
-          ],
-          "side": "E"
-        },
-        "tag": {
-          "at": [
-            -2.25,
-            1
-          ],
-          "box": [
-            6,
-            1
-          ],
-          "side": "W"
-        }
-      },
-      "status": "unverified"
-    },
     "contact": {
       "anchors": [],
       "body_box": [
@@ -6802,12 +6621,12 @@
       "anchors": [],
       "body_box": [
         [
-          -1,
+          -0.75,
           -2
         ],
         [
-          1,
-          1.5
+          0.75,
+          1.125
         ]
       ],
       "elements": [
@@ -6830,16 +6649,16 @@
           "fill": "none",
           "polyline": [
             [
-              -1,
+              -0.75,
               0
             ],
             [
-              1,
+              0.75,
               0
             ],
             [
               0,
-              1.5
+              1.125
             ]
           ],
           "style": "solid",
@@ -6848,12 +6667,12 @@
       ],
       "keepout_box": [
         [
-          -1,
+          -0.75,
           -2
         ],
         [
-          1,
-          1.5
+          0.75,
+          1.125
         ]
       ],
       "kind": "symbol",
@@ -10796,11 +10615,11 @@
       "anchors": [],
       "body_box": [
         [
-          -1,
+          -0.75,
           -1
         ],
         [
-          1,
+          0.75,
           1
         ]
       ],
@@ -10808,11 +10627,11 @@
         {
           "line": [
             [
-              -1,
+              -0.75,
               -1
             ],
             [
-              1,
+              0.75,
               -1
             ]
           ],
@@ -10836,11 +10655,11 @@
       ],
       "keepout_box": [
         [
-          -1,
+          -0.75,
           -1
         ],
         [
-          1,
+          0.75,
           1
         ]
       ],

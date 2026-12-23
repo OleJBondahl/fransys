@@ -12,7 +12,7 @@ import fransys_parts
 import pytest
 from _dd_core import designation_of
 from _drawn_facts import box_pins
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 from _model_build_cover import cabinet_document
 from fransys_author.design import Design
 
@@ -49,7 +49,7 @@ def _close(d, at, group, *ports) -> None:
 def _tag_at(model, name):
     """(Drawing, TAG text) of the one TAG text printing item `name`'s designation."""
     text = f"-{designation_of(model, name)}"
-    (found,) = [(d, t) for d in drawn_pages(model).values() for t in d.texts if t.kind == "TAG" and t.text == text]
+    (found,) = [(d, t) for d in drawn_pages(model).values() for t in d.texts if t.kind == "TAG" and designation_line(t.text) == text]
     return found
 
 
@@ -201,7 +201,7 @@ def test_a_module_tag_is_shown_once_on_its_box() -> None:
     #     returns `requests` unchanged
     model = _plc_modules()
     drawing, box = _box(model, "do")
-    tags = [t for t in drawing.texts if t.text == f"-{designation_of(model, 'do')}"]
+    tags = [t for t in drawing.texts if designation_line(t.text) == f"-{designation_of(model, 'do')}"]
     assert len(tags) == 1
     assert box.x <= tags[0].box.x <= box.x + 48
 

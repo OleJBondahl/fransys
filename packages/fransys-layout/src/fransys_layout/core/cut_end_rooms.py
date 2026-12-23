@@ -129,7 +129,8 @@ def arrow_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], tag_fan
     )
     tall = options.marker_facing["S"]
     tags = [
-        marker_box_at(0, 0, tagged(options, tag_lines_of(options, len(rf.ends))), tall, (e.pin, str(RefKind.TAG))).h + options.wiring_grid
+        marker_box_at(0, 0, tagged(options, tag_lines_of(options, len(rf.ends)), (e.pin, e.also, e.far)), tall, (e.pin, str(RefKind.TAG))).h
+        + options.wiring_grid
         for rf in refs
         if kind_of(rf) is RefKind.TAG and any(e.pin in pins for e in rf.ends)
         for e in rf.ends

@@ -137,3 +137,12 @@ def test_a_bundle_is_the_one_every_port_of_the_net_agrees_on(planted: tuple[Env,
     real = placement_nets.bundle_of
     monkeypatch.setattr(placement_nets, "bundle_of", lambda m, p, f: None if p == odd else real(m, p, f))
     assert next(n for n in nets_of(env, syms)[0] if n.id == net.id).bundle is None
+
+
+def test_the_order_a_net_lists_its_ports_in_does_not_choose_its_pins(planted: tuple[Env, tuple[Sym, ...]], monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6508: a terminal's two sides print one designation and a net lists them in Id order, so the side rule orders them."""
+    env, syms = planted
+    nets = nets_of(env, syms)[0]
+    real = placement_nets.drawn_physical_nets
+    monkeypatch.setattr(placement_nets, "drawn_physical_nets", lambda m: tuple(replace(n, ports=n.ports[::-1]) for n in real(m)))
+    assert nets_of(env, syms)[0] == nets

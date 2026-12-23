@@ -214,13 +214,15 @@ class MemberDraft(LaneDraft):
     ends: tuple[End, ...] = ()
 
 
-def fold_parallel(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym]) -> tuple[Ends, dict[str, tuple[str, ...]]]:
+def fold_parallel(
+    ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym], loose: AbstractSet[str]
+) -> tuple[Ends, dict[str, tuple[str, ...]]]:
     """Two or more pin pairs on the same two nets, either way up, fold into one column, a lane each.
 
     The parent keeps the nets and its chain; the members leave them, and a net left with fewer
     than two ends is dropped. Returns the thinned ends and parent key to member keys.
     """
-    folds = _parallel_groups(ends_by_net, elems, syms)
+    folds = _parallel_groups(ends_by_net, elems, syms, loose)
     members = {m for ms in folds.values() for m in ms}
     out: Ends = {}
     for net, ends in ends_by_net.items():
@@ -240,11 +242,11 @@ def _nets_by_role(ends_by_net: Ends) -> dict[str, dict[str, str]]:
     return on
 
 
-def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym]) -> dict[str, tuple[str, ...]]:
+def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym], loose: AbstractSet[str]) -> dict[str, tuple[str, ...]]:
     """Group the pin pairs of one-element symbols by their unordered pair of nets.
 
     Out of scope: a longer series run, pin pairs of one multi-pair symbol, and a group whose net
-    carries a hub (a through end): the fan draws that.
+    carries a hub (a through end: the fan draws that) or is in `loose`.
     """
     on = _nets_by_role(ends_by_net)
     per_sym = Counter(e.sym for e in elems.values())
@@ -254,7 +256,7 @@ def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping
             by_pair[frozenset(on[key].values())].append(key)
     out: dict[str, tuple[str, ...]] = {}
     for pair, keys in by_pair.items():
-        if len(keys) >= PAIR and not any(e.site == "through" for n in pair for e in ends_by_net[n]):
+        if len(keys) >= PAIR and not pair & loose and not any(e.site == "through" for n in pair for e in ends_by_net[n]):
             parent = _pick_parent(keys, pair, ends_by_net, elems, syms)
             out[parent] = tuple(k for k in keys if k != parent)
     return out

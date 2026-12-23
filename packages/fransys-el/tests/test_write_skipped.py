@@ -3,6 +3,7 @@
 import pytest
 from fransys_el import ProblemError, skipped_findings
 from fransys_el.drawn_identity import net_text
+from fransys_el.placement_nets import net_ports
 from fransys_el.placement_skips import (
     FUNCTION_WITHOUT_SYMBOL,
     NODE_UNDER_TWO_DRAWN_PINS,
@@ -23,8 +24,10 @@ from fransys_model.vocab import functions, terminals
 )
 def test_a_function_without_symbol_is_an_error_and_a_net_under_two_pins_an_error(unsymbolled, lone) -> None:
     model = planted_model()
-    function = next(iter(functions(model)))
-    port = next(iter(terminals(model)))
+    by_name = {port_designation(model, p): p for p in terminals(model)}
+    named = by_name["-K1:A1"]
+    function = terminals(model)[named].function
+    port = net_ports(model)[net_text(model, named)]  # the finding names the net's lead port
     found = skipped_findings(
         model,
         [

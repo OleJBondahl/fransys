@@ -34,11 +34,10 @@ def _check_size(rec: LinkMarker, owner: str, kind: str) -> None:
 
 def _check_marker_stub(rec: LinkMarker) -> None:
     kind = "layout.link_marker"
-    is_off = rec.star is StarKind.OFF
     if rec.facing is None:
         _refuse(rec, kind, "a link marker always stores its facing")
-    if bool(rec.pairs) != is_off:
-        _refuse(rec, kind, "a link marker's pairs are set exactly when it is an off stub")
+    if rec.star is StarKind.OFF and not rec.pairs:
+        _refuse(rec, kind, "an off stub names its far ports in pairs")
     if rec.pairs and rec.pairs[0].port != rec.port:
         _refuse(rec, kind, "a link marker's first pair starts at its port")
 
@@ -113,8 +112,8 @@ class LinkMarker:
     a `BRANCH` at the reference. The reader's text is rendered from the partner, and the
     severed net is the physical net of `port`; neither is stored. `width`/`height` are the
     reserved box's size in G, never re-measured. `star` is the star point drawn, or `None`.
-    `pairs` (each conductor, a `MarkerPair` with its own carrier, its own first) are set only on an off stub; `far` is the first
-    pair's. `facing`, the side the box sits out from the port, is set on every marker and never re-derived.
+    `pairs` (each conductor, a `MarkerPair` with its own carrier, its own first) are set on an off stub and on a tag that names
+    far ports; `far` is the first pair's. `facing`, the side the box sits out from the port, is set on every marker and never re-derived.
     """
 
     id: Id[LinkMarker]

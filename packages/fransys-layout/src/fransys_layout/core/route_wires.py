@@ -196,12 +196,15 @@ def join_wires(env: RouteEnv, col: Column) -> Drawn:
 
 
 def _rows(env: RouteEnv, key: tuple[int, int, bool, int], count: int) -> list[int]:
-    """The y of each bend row a stair may take, nearest the pins first: between them, or beyond the two pins that face away from it."""
+    """The y of each bend row a stair may take, nearest the pins first: between them, or beyond the two pins that face away from it.
+
+    Beyond them a row keeps one step inside the content box, as an A* lane does (G09-PAGE).
+    """
     y0, y1, _, side = key
     grid, area = env.options.wiring_grid, env.area
     if side == 0:
         return [y0 + grid * (r + 1) for r in range(stair_room(y0, y1, grid))]
-    reach = count if area is None else (area.h - y1 if side > 0 else y0) // grid
+    reach = count if area is None else (area.h - y1 if side > 0 else y0) // grid - 1
     return [(y1 if side > 0 else y0) + side * grid * (r + 1) for r in range(reach)]
 
 

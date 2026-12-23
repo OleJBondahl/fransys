@@ -8,7 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
 
 from fransys_model.derive import function_moves
 from fransys_model.vocab.tables import functions
@@ -95,7 +95,7 @@ def _tagged(result: fr.BuildResult, device: str) -> list[tuple[Any, Drawing, Dra
     found = []
     for pid, d in drawn_pages(result.model).items():
         for text in d.texts:
-            if text.kind == "TAG" and text.text.endswith(f"-{device}"):
+            if text.kind == "TAG" and designation_line(text.text).endswith(f"-{device}"):
                 near = min(
                     (s for s in d.symbols if s.key not in _NOT_TAGGED),
                     key=lambda s: abs(s.x - text.box.x) + abs(s.y - text.box.y),

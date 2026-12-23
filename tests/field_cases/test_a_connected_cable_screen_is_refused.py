@@ -11,24 +11,28 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _screened(*, connect: bool) -> fr.BuildResult:
+def _screened(*, connect: bool, far: str = "") -> fr.BuildResult:
     """A 2x2x0.75 instrument cable (cores 1-4 conductors, 5 and 6 pair screens) with every conductor wired."""
     d = fr.design("demo_parts", location="CAB")
     d.location("CAB", "Cabinet")
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
-    x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 8)
+    x2 = d.terminal_strip("X2", "DEMO-TB-2.5", 8, pe="DEMO-TB-PE-2.5")
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=5)
     for n in range(1, 5):
         w1.core(n, x1[n], x2[n])
     if connect:
         w1.core(5, x1.run("PE", 1)[1])
+    if far:
+        w1.core(5, x1[5], x2.run("PE", 1)[1] if far == "PE" else x2[5])
     return fr.build(d)
 
 
 @pytest.mark.rule("G06-WIRES")
-@pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-SCREEN-CONNECTION"), id="REFUSE-SCREEN-CONNECTION")])
-def test_a_connected_screen_is_refused_and_write_raises(_rule: None, tmp_path: Path) -> None:
-    result = _screened(connect=True)
+@pytest.mark.parametrize(
+    "far", [pytest.param("", marks=pytest.mark.rule("REFUSE-SCREEN-CONNECTION"), id="REFUSE-SCREEN-CONNECTION"), "PE", "terminal"]
+)
+def test_a_connected_screen_is_refused_and_write_raises(far: str, tmp_path: Path) -> None:
+    result = _screened(connect=not far, far=far)
     expect_codes(result, "SCREEN_DISABLED")
     with pytest.raises(fr.BuildFailedError):
         fr.write(result, tmp_path / "out")

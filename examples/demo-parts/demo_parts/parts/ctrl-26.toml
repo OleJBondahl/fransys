@@ -1,0 +1,45 @@
+schema = 2
+
+[part]
+mpn = "DEMO-CTRL-26"
+manufacturer = "Demo"
+description = "Controller with a 26-pin output connector"
+category = "connector"
+class_code = "K"
+
+[[function]]
+name = "out"
+kind = "connector"
+ports = [
+    { name = "OUT01", role = "generic" },
+    { name = "OUT02", role = "generic" },
+    { name = "OUT03", role = "generic" },
+    { name = "OUT04", role = "generic" },
+    { name = "OUT05", role = "generic" },
+    { name = "OUT06", role = "generic" },
+    { name = "OUT07", role = "generic" },
+    { name = "OUT08", role = "generic" },
+    { name = "OUT09", role = "generic" },
+    { name = "OUT10", role = "generic" },
+    { name = "OUT11", role = "generic" },
+    { name = "OUT12", role = "generic" },
+    { name = "OUT13", role = "generic" },
+    { name = "OUT14", role = "generic" },
+    { name = "OUT15", role = "generic" },
+    { name = "OUT16", role = "generic" },
+    { name = "OUT17", role = "generic" },
+    { name = "OUT18", role = "generic" },
+    { name = "OUT19", role = "generic" },
+    { name = "OUT20", role = "generic" },
+    { name = "OUT21", role = "generic" },
+    { name = "OUT22", role = "generic" },
+    { name = "OUT23", role = "generic" },
+    { name = "OUT24", role = "generic" },
+    { name = "OUT25", role = "generic" },
+    { name = "OUT26", role = "generic" },
+]
+
+[function.connector]
+style = "header-26p"
+poles = 26
+gender = "female"

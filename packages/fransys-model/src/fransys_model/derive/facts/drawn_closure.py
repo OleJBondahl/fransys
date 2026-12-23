@@ -9,6 +9,7 @@ from fransys_model.derive.facts.closure import PhysicalNet, _physical, board_net
 from fransys_model.derive.facts.components import components
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.junctions import junction_at
+from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.order import port_groups_in_order
@@ -37,7 +38,7 @@ def drawn_groups(model: Model) -> tuple[tuple[Id[Terminal], ...], ...]:
     groups, wires, drawn = required_groups(model), tuple(conductors(model)), drawn_conductors(model)
     by_port = build_indexes(model).conductors_by_port
     kept = (*(g for g, c in zip(groups, wires, strict=False) if c in drawn), *groups[len(wires) :])
-    traces = set(board_nets(model))
+    traces = {*board_nets(model), *((a, b) for _, a, b in mate_pairs(model))}  # a mate is drawn though no conductor ends in it
     found = (g for g in kept if (g in traces or any(c in drawn for p in g for c in by_port.get(p, ()))) and not _all_rail(model, g))
     at_pins = ((g, tuple(dict.fromkeys(junction_at(model, p) for p in g))) for g in found)
     return port_groups_in_order(model, (pins for g, pins in at_pins if pins == g or len(pins) > 1))
@@ -69,7 +70,8 @@ def drawn_pieces(model: Model, ports: Iterable[Id[Terminal]], joins: Iterable[Se
     holds at one point (a symbol's node, a bridge). A port nothing reaches is a piece alone.
     """
     held = frozenset(ports)
-    inside = (tuple(p for p in g if p in held) for g in _wired(model))
+    mates = {frozenset((a, b)) for _, a, b in mate_pairs(model)}
+    inside = (tuple(p for p in g if p in held) for g in _wired(model) if frozenset(g) not in mates)
     return tuple(piece for piece in (tuple(p for p in found if p in held) for found in components(held, (*inside, *joins))) if piece)
 
 

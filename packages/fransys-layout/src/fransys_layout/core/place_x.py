@@ -12,6 +12,7 @@ from .rowspec import one_row
 from .values import Finding, g_text
 
 if TYPE_CHECKING:
+    from .flow_values import Stand
     from .pack_row import RowSpec
     from .place_env import PageEnv
 
@@ -41,12 +42,30 @@ def _wider(env: PageEnv, index: int, overflow: int) -> Finding:
     )
 
 
+def _joined(env: PageEnv) -> dict[int, list[Stand]]:
+    """Per row index, the hung boxes it holds or hangs on it: a hung row is solved with its host's row."""
+    at = {env.blocks[b].anchor: i for i, row in enumerate(env.plan.rows) for b in row.blocks if env.blocks[b].holds_box}
+    out: dict[int, list[Stand]] = {}
+    for s in env.flow.stands:
+        if s.kind == "on-pins" and s.box in at and s.host in at:
+            out.setdefault(at[s.host], []).append(s)
+    return out
+
+
 def place_x(env: PageEnv) -> tuple[dict[str, int], tuple[Finding, ...]]:
     """The x of every node of the page and a finding per row past the page; never raises."""
     x: dict[str, int] = {}
     findings: list[Finding] = []
-    for index, spec in enumerate(row_specs(env)):
-        row_x, overflow = solve_row(spec, env.problem.area.w)
+    specs, hung = row_specs(env), _joined(env)
+    row_of = {env.blocks[b].anchor: i for i, row in enumerate(env.plan.rows) for b in row.blocks if env.blocks[b].holds_box}
+    moved = {row_of[s.box] for stands in hung.values() for s in stands}
+    for index, spec in enumerate(specs):
+        if index in moved:
+            continue
+        stands = hung.get(index, [])
+        held = {row_of[s.box] for s in stands}
+        rows = [row for i, row in enumerate(specs) if i in held]
+        row_x, overflow = solve_row(spec, env.problem.area.w, (rows, stands))
         x.update(row_x)
         if overflow > 0:
             findings.append(_wider(env, index, overflow))

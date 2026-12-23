@@ -108,6 +108,7 @@ csv_encoding = "utf-8"  # a CSV file's encoding; "utf-8-sig" opens in Excel with
 csv_quoting = "minimal"  # minimal, all, nonnumeric or none
 csv_newline = "\n"  # ends a CSV line
 hide_pe = false  # true leaves off every drawing sheet every PE-net conductor, every unflagged PE terminal it reaches and the PE symbols on device pins; the lists keep them
+device_caption = false  # true prints under a designation the authored description and the rating of a protection, coil or load
 ring_out_skip = []  # document presets ("system") whose documents get no ring-out sheet; every other PDF document gets one
 
 # The columns each list prints, in order: the row `field`, and the `[words]` keys of its PDF
@@ -259,7 +260,7 @@ csv = "csv_description"
 
 
 [lists.connectors]
-pdf_columns = ["marking", "net", "ends"]
+pdf_columns = ["marking", "net", "mate", "ends"]
 
 [[lists.connectors.columns]]
 field = "designation"
@@ -290,6 +291,11 @@ csv = "csv_marking"
 field = "net"
 pdf = "head_net"
 csv = "csv_net"
+
+[[lists.connectors.columns]]
+field = "mate"
+pdf = "head_mate"
+csv = "csv_mate"
 
 [[lists.connectors.columns]]
 field = "ends"
@@ -555,7 +561,9 @@ head_gender = "Gender"
 csv_gender = "gender"
 csv_marking = "marking"
 head_net = "Net"
+head_mate = "Mate"
 csv_net = "net"
+csv_mate = "mate"
 csv_ends = "ends"
 head_core_count = "Core count"
 csv_core_count = "core_count"

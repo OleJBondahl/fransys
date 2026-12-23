@@ -9,7 +9,7 @@ from typing import Any
 
 import fransys_parts
 import pytest
-from _drawn_pages import drawn_pages, markers_in
+from _drawn_pages import designation_line, drawn_pages, markers_in
 from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from _no_power_net import assert_no_power_net
@@ -50,7 +50,9 @@ def _terminal_tags(model) -> dict[str, tuple[Any, ...]]:
     """The strip index of each terminal (the tag's last part) -> (page id, tag box, symbol)."""
     found = {}
     for page, drawing in drawn_pages(model).items():
-        tags = [t for t in drawing.texts if t.kind == "TAG" and t.owner and t.text.rsplit(":", 1)[-1].isdigit()]  # its point, or `-X1:3` alone
+        tags = [
+            t for t in drawing.texts if t.kind == "TAG" and t.owner and designation_line(t.text).rsplit(":", 1)[-1].isdigit()
+        ]  # its point, or `-X1:3` alone
         terminals = [s for s in drawing.symbols if s.key == "terminal"]
         for tag in tags:
             found[tag.text.rsplit(":", 1)[-1]] = (page, tag.box, terminals)
@@ -108,7 +110,12 @@ def test_a_chain_split_over_two_pages_draws_every_terminal_once_and_marks_the_li
     model = result.model
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
     pages = drawn_pages(model)
-    tags = [t.text.rsplit(":", 1)[-1] for d in pages.values() for t in d.texts if t.kind == "TAG" and t.owner and t.text.rsplit(":", 1)[-1].isdigit()]
+    tags = [
+        designation_line(t.text).rsplit(":", 1)[-1]
+        for d in pages.values()
+        for t in d.texts
+        if t.kind == "TAG" and t.owner and designation_line(t.text).rsplit(":", 1)[-1].isdigit()
+    ]
     assert sorted(tags) == sorted(str(k) for k in range(1, 241))
     assert len(pages) == 2
     markers = layout_of(model, LinkMarker)

@@ -58,8 +58,10 @@
 "test_a_wide_bank_of_relays_fed_from_a_controllers_pins_builds.py::test_a_chained_bank_of_ten_routes_its_fan" = "GAP-FLIP-1691"  # KI-569 TIL-FAN-LOST (R1497, R5393): the K2/K6/K10 fan is lost to a reference pair
 "test_a_system_of_four_relay_banks_leaves_no_head_off_its_legs.py::test_no_controllers_head_stands_on_a_page_with_fewer_of_its_legs" = "GAP-FLIP-1008"  # KI-1008 HEAD-OFF-LEGS-SYSTEM (R5158, R5716): four controller heads each off their legs
 
+# CBR-1 (R5273 item 3): w09's source box A1 now holds its X1 pins and the contacts hang between two boxes; the foot pins and the fan columns moved (KI-1680)
+"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_a_cards_foot_pins_stand_under_its_head_pins_in_both_shapes[interleaved]" = "GAP-FLIP-1680"  # KI-1680
+"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_interleaved_groups_hang_six_straight_drops_under_pins_in_order" = "GAP-FLIP-1680"  # KI-1680
+"test_an_input_card_prints_its_pins_in_marking_order_whatever_its_partners_order.py::test_the_fan_columns_stand_in_pin_order_and_cross_no_more_than_before_the_pins_moved" = "GAP-FLIP-1680"  # KI-1680
+"test_a_relays_poles_stand_in_the_order_of_the_card_pins_they_feed.py::test_the_poles_stand_in_the_order_of_the_pins_they_feed_and_no_wire_crosses" = "GAP-FLIP-1701"  # KI-1701 POLE-ORDER-BOX (R5420): relay poles stand 1, 3, 2 on the box path, looks
 
 "test_a_cut_stub_names_its_far_end_with_page_and_cell.py::test_every_cut_stub_line_ends_with_the_page_and_cell_of_its_far_end" = "GAP-FLIP-1075"  # KI-1075 STUB-WHERE: a cut stub names its far end without page and cell (R5820)
-# KI-1713 HEADER-PIN-READERS (R6487): the PLC list reads the role port only, so a wire on the header pin leaves wired_to empty
-"test_a_header_wired_through_role_ports_lists_its_far_ends.py::test_the_plc_list_names_the_far_ends_of_a_header_wired_on_its_pins[joins]" = "GAP-FLIP-1713"  # KI-1713
-"test_a_header_wired_through_role_ports_lists_its_far_ends.py::test_the_plc_list_names_the_far_ends_of_a_header_wired_on_its_pins[connector]" = "GAP-FLIP-1713"  # KI-1713

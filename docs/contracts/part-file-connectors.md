@@ -15,8 +15,7 @@ each one under its own `[[function]]` entry, never in one top-level table. Maps 
 [[function]]
 name = "x1"
 kind = "connector"
-symbol = "connector-fixed"
-ports = [{ name = "1", role = "generic", symbol_port = "in" }, { name = "2", role = "generic", symbol_port = "out" }]
+ports = [{ name = "1", role = "generic" }, { name = "2", role = "generic" }]
 
 [function.connector]
 style = "header-2p"
@@ -46,7 +45,7 @@ connector sharing `1` collide. The lint and the build ask the same segment rule
 A port of a connector function may carry `joins = "<function>.<port>"`. It names a port of another function of the same part (parts-0017).
 
 ```toml title="parts/<name>.toml"
-{ name = "1", role = "generic", symbol_port = "in", joins = "k1.A1" }
+{ name = "1", role = "generic", joins = "k1.A1" }
 ```
 
 The header ports are named by position, `"1"` to `"n"`, and the printed pin text goes in `marking`. The join is stored once, on the header port's template. It is a connection with no conductor: net closure puts both ports on one net.

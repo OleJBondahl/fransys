@@ -23,6 +23,11 @@ plus the voltage and `minus` is minus the voltage. `names=(plus, minus, mid)` re
 
 Two 0 V rails are two supplies.
 
+State `rail=fr.L_MINUS` where the minus is a negative conductor, not a zero-volt reference, as on a
+battery string. Its pins then draw the supply symbol, not the ground symbol, with the rail's name.
+The name is `L-` unless `names=` gives one. A ground symbol is nameless only where the design has one 0 V potential;
+with two or more each prints its name.
+
 A nested unit's declaration of a supply name its container also declares is not a source.
 
 `d.ac_supply(name, voltage, *phases, n=None, names=None)` declares an AC supply on one or three phase pins in

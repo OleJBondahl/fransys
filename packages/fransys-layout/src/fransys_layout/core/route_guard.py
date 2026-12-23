@@ -35,6 +35,16 @@ def _in_hard(env: RouteEnv, wire: Wire, net: str, keeps: Sequence[Keep]) -> tupl
     )
 
 
+def _over_tip(env: RouteEnv, wire: Wire) -> bool:
+    """Whether a wire passes a placed pin it does not end on and gets no dot at: el's WIRE_OVER_TERMINAL_TIP.
+
+    `page_junctions` dots a passed pin of the wire's own key, so a trunk or a stacked drop passes those as before.
+    """
+    own, ends = set(env.net_pins.get(wire.net, ())), (wire.points[0], wire.points[-1])
+    tips = [(q.x, q.y) for sym, p in env.placed.items() for q in p.pin_xy if (q.x, q.y) not in ends and PinRef(sym, q.pin) not in own]
+    return any(on_segment(t, a, b) for a, b in pairwise(wire.points) for t in tips)
+
+
 def _snap(end: XY, toward: XY, step: int) -> XY:
     """The wiring-grid point nearest `end` on its straight run toward `toward`."""
     (x, y), (tx, ty) = end, toward
@@ -107,7 +117,7 @@ def _meets(
     hits = _in_hard(env, wire, net, hard)
     if wire.kind != "routed":
         hits = tuple(k for k in hits if k.kind in (KeepKind.BODY, KeepKind.ANCHOR))
-    return bool(grid.conflicts(net, wire.points)) or bool(hits)
+    return bool(grid.conflicts(net, wire.points)) or bool(hits) or _over_tip(env, wire)
 
 
 def _settle(
@@ -244,7 +254,13 @@ def guard(env: RouteEnv, grid: Occupancy, drawn: Drawn, first: str = "trunk") ->
     """
     hard, wires = hard_keeps(env), drawn.wires
     kept, stuck = _settled(env, grid, drawn, hard, first)
-    still = [i for i in stuck if _meets(env, grid, wires[i], net_of_key(wires[i].net), hard)]
+    walls = tuple(k for k in hard if k.kind in (KeepKind.BODY, KeepKind.ANCHOR))
+    doomed = {i: wires[i] for i in stuck if wires[i].kind != "trunk" and _in_hard(env, wires[i], net_of_key(wires[i].net), walls)}
+    for w in doomed.values():
+        grid.unmark_wire(net_of_key(w.net), w.points)  # it can never stand, so it blocks no other while they are tested (R6524)
+    still = [i for i in stuck if i in doomed or _meets(env, grid, wires[i], net_of_key(wires[i].net), hard)]
+    for w in doomed.values():
+        grid.mark_wire(net_of_key(w.net), w.points)
     trunk_of = {j: i for i, w in enumerate(wires) if w.kind == "trunk" for j in _taps(drawn, w)[0]}
     handed = {i: t for i in dict.fromkeys(trunk_of.get(s, s) for s in still) if (t := _hand(env, drawn, i))}
     gone = {j for t in handed.values() for j in t.taps}

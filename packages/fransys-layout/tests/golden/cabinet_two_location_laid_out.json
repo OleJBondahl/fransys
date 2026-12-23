@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 45,
+  "schema_version": 47,
   "tables": {
     "aspect_node": [
       {

@@ -60,7 +60,7 @@ far_rung = false
 beside_upright = false  # rung 12: the tag upright beside the body, along its wire
 
 [layout.label.group.terminal]
-far_rung = true  # tags one strip pitch apart overlap: one more rung at each corner, a label height out
+far_rung = true  # tags one strip pitch apart overlap: one more rung a label height out; corners above and below, not level as a device's (R6643)
 
 [layout.label.special.point_text]
 beside_upright = true  # a strip terminal's point text with no room at its corners (owner 2026-11-20)

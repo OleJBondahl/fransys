@@ -33,10 +33,9 @@ def marker_text(model: Model, marker: LinkMarker) -> str:
     marker). Each target prints once, in reading order, one line each up to two positions; past
     two, one line names the first target and `+k`, k the other distinct targets (no `+k` when
     there is one; `marker_targets.target_lines`). A plain severed pair, a star reference with
-    its branches, a split or apart pair (two mutual branches, no reference) and a reference
-    merged with an off stub (named by at least one branch) are the four shapes
-    `_reference_group` covers. A pure off stub that no branch names keeps its own text,
-    unprefixed and unnumbered.
+    its branches and a split or apart pair (two mutual branches, no reference) are the three
+    shapes `_reference_group` covers. An off stub keeps its own text, unprefixed and unnumbered;
+    a tag that names far pins out of the set prints them after its targets (TAG-NAMES-FAR-END).
     """
     return "\n".join(line for line, _ in _own_text(model, marker))
 
@@ -64,8 +63,7 @@ def _own_text(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | 
         positions.append(_marker_position(model, marker, end))
         first.setdefault(positions[-1], end)
     lines: list[tuple[str, LinkMarker | None]] = list(zip(target_lines(reference_number(model, marker), positions), first.values(), strict=False))
-    # the merged stub's own text, last, unprefixed
-    return [*lines, *_stub_lines(model, marker)] if marker.star is StarKind.OFF else lines
+    return [*lines, *_stub_lines(model, marker)] if marker.pairs else lines  # a tag's far pins out of the set, last, unprefixed
 
 
 def _stub_lines(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | None]]:
@@ -80,16 +78,14 @@ def _reference_group(
 ) -> tuple[LinkMarker, ...] | None:
     """Every end of `marker`'s own reference net, `marker` included; `None` for a pure stub.
 
-    Shapes: severed pair, star with branches, split pair, reference merged with an off stub.
-    A pure off stub (`star is OFF`, no branches) is never counted as a reference.
+    Shapes: severed pair, star with branches, split pair. An off stub (`star is OFF`) is never counted as a reference.
     """
     if marker.star is None:
         return (marker, markers[marker.partner])
     if marker.star is StarKind.REF:
         return (marker, *branches_of.get(marker.id, ()))
     if marker.star is StarKind.OFF:
-        branches = branches_of.get(marker.id, ())
-        return (marker, *branches) if branches else None
+        return None
     hub = markers[marker.partner]  # BRANCH: partner is the hub, or another BRANCH
     if hub.star is StarKind.BRANCH:
         return (marker, hub)
@@ -98,7 +94,7 @@ def _reference_group(
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _branches_of(model: Model) -> Mapping[Id[LinkMarker], tuple[LinkMarker, ...]]:
-    """Every `BRANCH` marker, grouped by the hub (a `REF` or a merged `OFF`) its `partner` names.
+    """Every `BRANCH` marker, grouped by the `REF` hub its `partner` names.
 
     Built once per model digest: `_reference_group` and `reference_number` both read
     this by key instead of scanning every marker each time they need one hub's branches.
@@ -159,7 +155,7 @@ def _reference_groups(
     groups: list[tuple[LinkMarker, ...]] = []
     for marker in markers.values():
         star = marker.star.value if marker.star else ""
-        if not heads_group(star, marker.side.value, named=marker.id in branches_of):
+        if not heads_group(star, marker.side.value):
             continue
         group = _reference_group(marker, markers, branches_of)
         if group is not None:

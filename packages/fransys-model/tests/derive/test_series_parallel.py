@@ -24,6 +24,7 @@ _SIDES = {
     "in_1": Side.N,
     "in_2": Side.N,
     "out": Side.S,
+    "x1": Side.N,  # a connector box: every pin on one side
     "A": Side.N,
     "B": Side.S,
     "1": Side.N,
@@ -62,7 +63,7 @@ def plants() -> dict[str, fr.Model]:
     """One model per plant: the I3 plant, a control circuit, a hub and a non-series-parallel region."""
     found = {}
     authors = (("i3", _i3), ("control", _control), ("hub", _hub), ("region", _region))
-    for name, author in (*authors, ("pair", _pair), ("rails", _rails), ("two_rails", _two_rails), ("rail_open", _rail_open)):
+    for name, author in (*authors, ("pair", _pair), ("rails", _rails), ("two_rails", _two_rails), ("rail_open", _rail_open), ("box", _box)):
         d = fr.design("demo_parts")
         d.location("L0", "Workshop")
         with d.group("G", "Group"):
@@ -148,6 +149,17 @@ def _rail_open(d: fr.Design) -> None:
     h1, h2, h3 = (d.device(t, "DEMO-LAMP-24", location=_l0(d)).lamp for t in ("H1", "H2", "H3"))
     for a, b in ((getattr(psu.output, "+"), h1[1]), (h1[2], h2[2]), (getattr(psu.output, "+"), h3[1]), (h3[2], getattr(psu.output, "-"))):
         _wire(d, a, b)
+
+
+def _box(d: fr.Design) -> None:
+    """Four lamps, each on its own pin of one connector, their other ends wired together; K1 and K2 span the pins inside."""
+    x = d.device("X1", "DEMO-HSG-4F", location=_l0(d), contacts="DEMO-CRIMP-F")
+    lamps = [d.device(f"H{n}", "DEMO-LAMP-24", location=_l0(d)).lamp for n in range(1, 5)]
+    for n, lamp in enumerate(lamps, 1):
+        _wire(d, x.x1[n], lamp[1])
+    fr.series(*(lamp[2] for lamp in lamps), wire=(BU, 0.5))
+    for t, a, b in (("K1", 1, 2), ("K2", 3, 4)):
+        fr.series(x.x1[a], d.device(t, "DEMO-LAMP-24", location=_l0(d)).lamp, x.x1[b], wire=(BU, 0.5))
 
 
 def _region(d: fr.Design) -> None:
@@ -251,3 +263,15 @@ def test_a_fan_whose_legs_end_on_distinct_open_nets_is_cut_where_the_legs_part()
     hubs = [("X1", 0, 3), *((f"V{k}", 3, 10 + k) for k in range(1, 4))]
     assert cut(hubs, {11, 12, 13}) == [[hubs[0]], *([leg] for leg in hubs[1:])]  # each foot is a net of a hub
     assert cut([("X1", 0, 3), ("V1", 3, None), ("V2", 3, None)], set()) == [[("X1", 0, 3), ("V1", 3, None), ("V2", 3, None)]]
+
+
+@pytest.mark.rule("SERIES-PARALLEL")
+def test_a_connector_box_joins_no_two_pins(plants) -> None:
+    """Catches the box's pins read as one end: no leaf per pin of X1, and K1 and K2, each across two pins, fall out."""
+    found = series_parallel(plants["box"], _ends(plants["box"], {"H1", "H2", "H3", "H4", "K1", "K2", "X1"}))
+    assert sorted(_symbols(SeriesRow(parts=found.regions))) == ["H1", "H2", "H3", "H4", "K1", "K2", *["X1"] * 4]  # one end per pin
+
+
+def _symbols(part: SeriesRow | ParallelRow | str) -> list[str]:
+    """The symbol of every leaf in one series-parallel part; a box pin's leaf `X1:<port>` is its box's."""
+    return [part.split(":")[0]] if isinstance(part, str) else [leaf for inner in part.parts for leaf in _symbols(inner)]

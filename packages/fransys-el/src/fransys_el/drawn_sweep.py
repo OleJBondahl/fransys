@@ -6,7 +6,7 @@ from .drawing_invariants import drawing_invariant_findings
 from .drawn_nets import not_drawn_findings
 from .drawn_pairs import dangling_findings, loop_findings
 from .drawn_places import places_of
-from .drawn_power import power_findings
+from .drawn_power import power_findings, power_touches
 from .drawn_printed import printed_findings
 from .drawn_rails import rail_findings
 from .drawn_references import reference_findings
@@ -29,6 +29,7 @@ def drawing_sweep(model: Model, net: Netlist) -> tuple[Finding, ...]:
         *short_findings(net, model, places),
         *ink_findings(net, places),
         *power_findings(net, model),
+        *power_touches(net, model, places),
         *rail_findings(net, model),
         *printed_findings(model, net),
         *loop_findings(net),

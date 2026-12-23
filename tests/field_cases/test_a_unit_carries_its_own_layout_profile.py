@@ -6,7 +6,9 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import designation_line, drawn_pages
+
+from fransys_model.vocab.tables import functions, items
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,21 +64,23 @@ def _build(
     return fr.build(d, *documents)
 
 
-def _pin_tags(model: Any, prefix: str) -> list[str]:
-    """The pin part of every tag under `prefix` (`-U9-`) that the layout draws, lower case.
-
-    The unit's own document prints `-U9-p1`, a container's `-U1-U9-p1` (DESIGNATION-DRAWN).
-    """
-    tags = (t.text.removeprefix("-U1") for d in drawn_pages(model).values() for t in d.texts if t.kind == "TAG")
-    return sorted({t.removeprefix(prefix).lower() for t in tags if t.startswith(prefix)})
-
-
 def _unit_drawn(result: fr.BuildResult) -> list[str]:
-    """The name of every port connector of the unit's switch that the layout draws.
+    """The name of every port connector of the unit's switch (`-U9`) that the layout draws.
 
-    A device box draws several functions: its pins name them (layout-0215, "p1.1").
+    A box names its pins in its slots, one per pin row (R5325): the box is the symbol whose head prints `-U9`.
     """
-    return sorted({name.split(":")[0] for name in _pin_tags(result.model, "-U9-")})
+    names: set[str] = set()
+    for drawing in drawn_pages(result.model).values():
+        heads = {t.owner for t in drawing.texts if t.kind == "TAG" and designation_line(t.text).removeprefix("-U1") == "-U9"}
+        names |= {slot.removeprefix("marking.").split(".")[0] for s in drawing.symbols if s.id in heads for slot, _ in s.slots}
+    return sorted(names)
+
+
+def _switch_pin_rows(result: fr.BuildResult) -> list[str]:
+    """The name of every function of the switch `-U9` in the model: the pin rows its box draws."""
+    model = result.model
+    tags = {i.id: i.tag.text if i.tag else None for i in items(model).values()}
+    return sorted(f.name for f in functions(model).values() if tags[f.item] == "U9")
 
 
 def _unit_pdf(result: fr.BuildResult, out: Path) -> bytes:
@@ -117,8 +121,8 @@ def test_the_unit_pdf_is_the_same_bytes_under_a_parent_with_another_profile(
 def test_a_parent_profile_does_not_reach_a_unit_without_one(tmp_path: Path) -> None:
     """The parent hides unused pins; the unit sets nothing, so it draws as it does alone.
 
-    The switch stands in a device chain with the lamp, and a chain box draws only its wired
-    pins whatever the profile (LONG-CHAIN LC2, owner 2026-10-13), so the idle supply is not drawn.
+    The switch is a box that draws every pin row of its part, wired or idle, whatever the profile
+    (R3601 Q5(a)); the pin rows are the model's functions of `-U9`, not the drawn tag text (R5325).
     """
     for sub in ("alone", "inside", "plain"):
         (tmp_path / sub).mkdir()
@@ -126,7 +130,7 @@ def test_a_parent_profile_does_not_reach_a_unit_without_one(tmp_path: Path) -> N
     inside = _build(tmp_path / "inside", unit_profile=None, parent={"hide_unused_pins": True}, beside=True)
     plain = _build(tmp_path / "plain", unit_profile=None, parent=None, beside=True)
     assert _unit_drawn(inside) == _unit_drawn(alone)
-    assert _unit_drawn(inside) == ["p1", "p2"]
+    assert _unit_drawn(inside) == _switch_pin_rows(inside)
     assert _unit_pdf(inside, tmp_path / "o-inside") == _unit_pdf(plain, tmp_path / "o-plain")
 
 

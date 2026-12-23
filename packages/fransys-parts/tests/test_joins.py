@@ -36,13 +36,12 @@ voltage = [{ nom = "24 V" }]
 """
 
 
-def _connector(name, ports, marking):
+def _connector(name, ports, marking, symbol=""):
     return f"""
 [[function]]
 name = "{name}"
 kind = "connector"
-symbol = "connector-fixed"
-ports = [{", ".join(ports)}]
+{symbol}ports = [{", ".join(ports)}]
 
 [function.connector]
 style = "s"
@@ -52,9 +51,9 @@ marking = "{marking}"
 """
 
 
-def _pin(name, joins=None, symbol_port="in"):
+def _pin(name, joins=None):
     tail = f', joins = "{joins}"' if joins else ""
-    return f'{{ name = "{name}", role = "generic", symbol_port = "{symbol_port}"{tail} }}'
+    return f'{{ name = "{name}", role = "generic"{tail} }}'
 
 
 def _library(tmp_path, body):
@@ -168,9 +167,9 @@ def test_a_bad_connector_key_is_an_error_finding_and_load_raises(tmp_path, conne
         fransys_parts.load_path(tmp_path)
 
 
-def test_a_connector_pin_bound_to_out_is_an_error_naming_the_wire_side(tmp_path):
-    """KI-1493: `out` of connector-fixed stands at its mating face, so a wire end there meets the mate marker."""
-    root = _library(tmp_path, _connector("j1", [_pin("1"), _pin("2", symbol_port="out")], "J1"))
-    found = _codes(root)["CONNECTOR_TERMINAL_NOT_ON_WIRE_SIDE"]
+def test_a_connector_function_with_a_symbol_is_an_error_naming_the_key_to_drop(tmp_path):
+    """CBR-1 Q2: a connector draws as a box, so `symbol =` on it is refused at load."""
+    root = _library(tmp_path, _connector("j1", [_pin("1"), _pin("2")], "J1", symbol='symbol = "x"\n'))
+    found = _codes(root)["CONNECTOR_SYMBOL_NOT_ALLOWED"]
     assert found.severity is Severity.ERROR
-    assert "'out'" in found.message
+    assert "drop that line" in found.fix

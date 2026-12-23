@@ -9,6 +9,7 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core.series_values import Parallel, Series
+from fransys_layout.core.values import CutEnd, PinRef
 
 from .blocks_fixtures import box_sym
 from .chain_fixtures import backward_path, facing_chain, link_box, tall_chain
@@ -77,10 +78,7 @@ def _refused(prob: PlacementProblem) -> None:
 
 
 def test_a_wiring_that_is_no_column_is_refused() -> None:
-    """A ring, a box joined to three boxes, a trunk to a third box (h1k2 reaches B3) and pins that all face south are refused."""
-    boxes = [link_box(f"R{i}", 1) for i in (1, 2, 3)]
-    nets = [net("a", "R1.o1", "R2.i1"), net("b", "R2.o1", "R3.i1"), net("c", "R3.o1", "R1.i1")]
-    _refused(problem(boxes, nets))
+    """A box joined to three boxes, a trunk to a third box (h1k2 reaches B3) and pins that all face south are refused."""
     boxes = [link_box("B1", 1, first=True), link_box("B2", 2)]
     boxes += [link_box("B3", 1, last=True), link_box("B4", 1, last=True)]
     nets = [net("a", "B1.o1", "B2.i1"), net("b", "B2.o1", "B3.i1"), net("c", "B2.o2", "B4.i1")]
@@ -89,6 +87,23 @@ def test_a_wiring_that_is_no_column_is_refused() -> None:
     nets = tuple(net("h1k2", "B1.o2", "B2.i2", "B3.i2") if n.id == "h1k2" else n for n in prob.nets)
     _refused(replace(prob, nets=nets))
     _refused(chain_shape())
+
+
+@pytest.mark.rule("CHAIN-COLUMN")
+def test_a_closed_loop_of_two_net_boxes_opens_before_its_first_box() -> None:
+    boxes = [link_box(f"R{i}", 1) for i in (1, 2, 3)]
+    nets = [net("a", "R1.o1", "R2.i1"), net("b", "R2.o1", "R3.i1"), net("c", "R3.o1", "R1.i1")]
+    assert [c.sym for c in flow_of(problem(boxes, nets)).columns[0].lanes[0].cells] == ["R1", "R2", "R3"]
+
+
+@pytest.mark.rule("CHAIN-COLUMN")
+def test_a_run_whose_end_net_is_cut_stands_as_one_column() -> None:
+    boxes = [link_box(f"R{i}", 1) for i in (1, 2, 3, 4)]
+    nets = [net("a", "R1.o1", "R2.i1"), net("b", "R2.o1", "R3.i1")]
+    nets.append(net("c", "R3.o1", "R4.i1", cut=(CutEnd(PinRef("R3", "o1"), "L"),)))
+    nets.append(net("d", "R1.i1", cut=(CutEnd(PinRef("R1", "i1"), "L"),)))
+    nets.append(net("e", "R4.o1"))
+    assert [c.sym for c in flow_of(problem(boxes, nets)).columns[0].lanes[0].cells] == ["R1", "R2", "R3"]
 
 
 @pytest.mark.rule("CHAIN-COLUMN")

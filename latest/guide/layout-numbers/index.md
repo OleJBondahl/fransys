@@ -13,6 +13,7 @@ A document's sheet is set for the whole build with `fr.settings(paper=...)` and 
 
 | keyword | house value | what it does | effect on the drawing | when to change it |
 |---|---|---|---|---|
+| `connector_view` | `fr.ConnectorView.BOX` | `PINS` draws every connector as single pins, one contact per wired or mated pin; a `fr.layout.connector_view` hint wins over it. | Connectors stand in their circuits, not as boxes. | A project that draws connectors pin by pin. |
 | `hide_unused_pins` | `False` | Hide a box-drawn pin with no conductor, and a function with none, on drawings only; the finding FUNCTION_NOT_WIRED stays (the option hides, it never silences; declare real spares with `unused=`). | Drawings are shorter; every list still shows every pin. Off, every pin of a box draws. | An interface with many unused pins. |
 
 ## Grid pitch and printed sizes

@@ -27,8 +27,8 @@ def board_netlist(model: Model, board: Id[Item]) -> BoardNetlist
 
 `board`'s parts, footprints and nets as one `BoardNetlist`.
 
-Parts are the footprinted descendants of `board`. Nets join its internal conductors and its
-declared nets, never `Mate`s; part designations are relative to `board`.
+Parts: footprinted descendants. Nets: its conductors (without a carrier, written in its unit
+or below) and declared nets, never `Mate`s; part designations are relative to `board`.
 
 Args:
     model: The model to read.

@@ -20,6 +20,14 @@ code's findings-row URL.
 `findings` hold raw messages: the text describes each once, under one `CODE (severity):`
 head with its subjects.
 
+### FransysError
+
+```python title="Signature"
+class FransysError
+```
+
+A bad argument to a facade call: a wrong type (`TypeError`) or a bad value (`ValueError`).
+
 ### FreezeError
 
 ```python title="Signature"

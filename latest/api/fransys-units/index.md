@@ -10,12 +10,12 @@ The `fr` names that [Write a unit](../../guide/units/index.md) covers.
 class Device
 ```
 
-One device: `Q1`. A function by name (`Q1.coil`), a pin by `[ ]` (`Q1[2]`, `Q1["A1"]`).
+One device: `Q1`. A function by name (`Q1.coil`); a pin is on its function (`Q1.main[2]`).
 
 `K` is the names it accepts and `R` what a name gives: any and `Fn` by default; none on `TypedDevice`, whose stub names them;
 a pin on `BoxDevice`, which is then a `Device[Any, Terminal]`, not a bare `Device`.
 
-Does not guess: an unknown function or pin raises and lists the candidates.
+Does not have pins of its own, a box with no part aside: the refusal names the function spelling.
 
 ### Run
 

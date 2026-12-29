@@ -12,7 +12,7 @@ The `fr.*` functions are in `keywords-output.md`, the handle methods and layout 
 |---|---|---|---|
 | `designation` | required | The printed tag, with no lowercase letter. `None` numbers the device from its class code and needs `name=`. | `d.device("Q1", P.Q)` |
 | [`part`](../parts/index.md#the-typed-parts-module) | required | A part class or an MPN string. `None` makes an `external=True` box of `terminals=`, with no BOM line. | `d.device("Q1", "DEMO-MCB-3P")` |
-| [`terminals`](../authoring/index.md#name-a-place-and-a-group-block) | `None` | Names the terminals of a part-less box (`part=None`); each is an attribute too, `ext.U` as `ext["U"]`. | `d.device("A1", None, terminals=("1", "2"), external=True)` |
+| [`terminals`](../authoring/index.md#name-a-place-and-a-group-block) | `None` | Names the terminals of a part-less box (`part=None`); each is an attribute (`ext.U`), and a number is `ext[1]`; `ext["U"]` is refused. | `d.device("A1", None, terminals=("1", "2"), external=True)` |
 | [`location`](../authoring/index.md#name-a-place-and-a-group-block) | `...` | Where the device stands. | `d.device("Q1", P.Q, location=hold)` |
 | [`parent`](../part-file-fields/index.md#an-accessory-in-its-holder) | `None` | The device, strip or cable that holds this one; an accessory prints its holder's designation. | `d.device("J1", P.HSG, parent=k1)` |
 | `name` | `None` | The key a released number holds to. Needed when `designation=None`. | `d.device(None, P.Q, name="main-breaker")` |
@@ -22,7 +22,7 @@ The `fr.*` functions are in `keywords-output.md`, the handle methods and layout 
 | `description` | `''` | Designation-list text in place of the part's description. It also prints in a box head, under the designation, wrapped to the box: keep it a short descriptive name such as `Contactors` or `Current Sensor`. The part's catalogue description never prints in a box head. With `[export] device_caption` it prints under every symbol's designation. | `d.device("Q1", P.Q, description="Pump breaker")` |
 | `position` | `None` | The physical order within the parent, such as a PLC module's slot. | `d.device("A2", P.DI8, parent=rack, position=2)` |
 | `installed` | `True` | `False` keeps the device in drawings but drops it from the BOM. | `d.device("Q9", P.Q, installed=False)` |
-| [`external`](../authoring/index.md#name-a-place-and-a-group-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings mark it dashed "(by others)". | `d.device("M1", P.MOTOR, external=True)` |
+| [`external`](../authoring/index.md#name-a-place-and-a-group-block) | `False` | `True` marks the device as supplied by others: no BOM line, and drawings draw it like any other. | `d.device("M1", P.MOTOR, external=True)` |
 | [`contacts`](../parts/index.md#add-crimp-contacts) | `None` | Fits a contact part in every pin of a housing, or a pin-to-part mapping for mixed contacts. | `d.device("P1", P.HSG, parent=w1, contacts="DEMO-CRIMP-M")` |
 
 ## `d.terminal_strip`
@@ -77,8 +77,8 @@ listed twice are refused; see `units.md`, which holds the worked example.
 | keyword | default | effect | example |
 |---|---|---|---|
 | `name` | required | The supply's name. Its rails are `ac.L1` and so on. | `d.ac_supply("230V", 230, x0[1], n=x0[2])` |
-| [`voltage`](../supplies/index.md#declare-a-dc-or-ac-supply) | required | Each phase's RMS voltage to the star point. | `d.ac_supply("400V", 400, q1["L1"], q1["L2"], q1["L3"])` |
-| [`n`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | The neutral pin. A series joins N only where an element has a pole. | `n=q1["N"]` |
+| [`voltage`](../supplies/index.md#declare-a-dc-or-ac-supply) | required | Each phase's RMS voltage to the star point. | `d.ac_supply("400V", 400, q1.main.L1, q1.main.L2, q1.main.L3)` |
+| [`n`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | The neutral pin. A series joins N only where an element has a pole. | `n=q1.main.N` |
 | [`names`](../supplies/index.md#declare-a-dc-or-ac-supply) | `None` | Renames the potentials: one name per phase pin, then one for `n`. The rails keep their names. | `names=("A", "B", "C")` |
 
 ## `d.dc_supply`
@@ -113,7 +113,7 @@ A group block that holds only a connection draws nothing of its own. Put the dev
 
 ## `d.harness`
 
-A harness is refused today with the ERROR `MATES_DISABLED` until it returns; the table gives the call's signature, not its availability.
+A harness inside a unit is refused today with the ERROR `MATES_DISABLED`; a harness of the design itself is drawn and listed.
 
 | keyword | default | effect | example |
 |---|---|---|---|
@@ -143,8 +143,8 @@ The `fr.*` calls that connect things are in [keywords-connections.md](../keyword
 | [`number`](../authoring/index.md#title-block-revision) | required | The drawing number, printed in the title block. | `number="DC-1"` |
 | [`customer`](../authoring/index.md#title-block-revision) | required | The customer, printed in the title block. | `customer="Demo Ltd"` |
 | `revision` | required | The current revision, an integer from 1; its date is the matching `d.revision` entry's. | `revision=2` |
-| [`author`](../documents/index.md#presets-cover-and-notes-text) | required | The author, printed in the Author cell. | `author="AB"` |
-| [`notice`](../documents/index.md#presets-cover-and-notes-text) | `None` | Not accepted: passing it raises `AuthorError`. Use `fr.document(notice=)`. | `fr.document(preset, None, cover=c, notice="...")` |
+| [`author`](../documents/index.md#name-pages-cover-and-notes-text) | required | The author, printed in the Author cell. | `author="AB"` |
+| [`notice`](../documents/index.md#name-pages-cover-and-notes-text) | `None` | Not accepted: passing it raises `AuthorError`. Use `fr.document(notice=)`. | `fr.document(preset, None, cover=c, notice="...")` |
 | `version` | `1` | The project's release version, which `d.revision` entries take by default. Set it before any `d.revision`. | `version=2` |
 
 ## `d.revision`

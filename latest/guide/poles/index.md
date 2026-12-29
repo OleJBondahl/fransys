@@ -4,6 +4,8 @@ This page teaches how pole counts decide what a series wires: the width of a ser
 
 Needs: devices and a supply ([Authoring a design](../authoring/index.md), [Supplies](../supplies/index.md)).
 
+The word pole carries the meaning the Terms page gives it: https://fransys.bondahl.no/X.Y.Z/rules/terms/index.md, at your version.
+
 ## The circuit in words
 
 A three-phase motor takes three conductors, one on each of L1, L2 and L3. A lamp takes one, and a coil takes its two ends. A breaker, a contactor and the motor each have as many poles as conductors that pass through them. A series wires each pole to the pole of the next element. When the counts differ, it raises and names both.

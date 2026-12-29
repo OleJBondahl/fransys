@@ -49,9 +49,9 @@ An accessory takes its holder's designation, no number of its own.
 
 `external=True` marks an item supplied by others. Every call that makes an item takes it: `d.device`,
 `d.terminal_strip` and `d.cable`. The item has no BOM line. A strip's terminals are external
-with it; a cable's conductors carry no flag. Every drawing marks it: dashed boxes with "(by others)", dashed outlines round schematic symbols.
+with it; a cable's conductors carry no flag. Schematic pages frame its symbols with a solid, untitled outline. Cable drawings and block diagrams draw it like any other. Only a by-others cable's heading says "by others".
 
-An external device or strip may take `None` for its part, when only its terminal names are known. It needs a tag. A part-less device names its terminals with `terminals=`. A part-less strip offers only `.outer`: see `detail.md`, "Equipment others supply".
+An external device or strip may take `None` for its part, when only its terminal names are known. It needs a tag. A part-less device names its terminals with `terminals=`, and a device with a part takes none. A part is an MPN string or a part class (its `mpn`, else its key). A part-less strip offers only `.outer`: see `detail.md`, "Equipment others supply".
 
 ```python title="design.py"
 # easy: group block
@@ -88,7 +88,7 @@ with d.group("RUN", "Pump run"):
 `getattr(dev, f"DI{n}")` is the one spelling for a computed name. A name the device lacks raises an
 error that `hasattr` reads as absent.
 
-A device with one function and a marked pin is read the short way: `h1[1]`.
+A pin is always reached through its function: `h1.lamp[1]`.
 
 ### A place inside a place
 
@@ -104,10 +104,9 @@ A device has functions, and a function has pins. Both are plain attributes and b
 marking the part lacks raises and lists the choices. The vocabulary is the electrotechnical one: a
 make contact closes when its coil is on, a break contact opens, a line conductor is `L1`.
 
-A printed marking that is not a Python name has two spellings. `dev["XLA+"]` reaches any device pin by its
-printed marking. `dev.XLA_plus` reaches a function or a pin named `XLA+`: `+` gives `_plus`, `-` gives `_minus`,
+A printed marking that is not a Python name is read by its Python name. `dev.XLA_plus` reaches a function, and `dev.coil.XLA_plus` a pin, named `XLA+`: `+` gives `_plus`, `-` gives `_minus`,
 any other non-word character `_`, and a leading digit gets `P_`, so `24V+` is `P_24V_plus` and the pin `1/L1`
-is `P_1_L1`. `getattr(dev, "24V+")` reaches the raw name.
+is `P_1_L1`. On a part-less box the pin is on the device: `ext.P_24V_plus`.
 
 ## Wiring and cables
 
@@ -122,12 +121,12 @@ Terminal strips, runs, bridges and power rails are on [strips.md](../strips/inde
 `fr.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function, in two different units.
 Each mated pin prints its partner pin as a reference. The connector list has a Mate column.
 
-Three mates are refused (`MATES_DISABLED`): inside one unit, on a connector with two mates, on a rail pin. A wired
+Two mates are refused (`MATES_DISABLED`): inside one unit, on a connector with two mates. A wired
 pin with no partner pin is an ERROR (`MATE_PIN_MISSING`).
 
 ## Add a harness
 
-A harness (`d.harness`) is refused for now with `MATES_DISABLED`, an ERROR, as a cable screen is with `SCREEN_DISABLED`: its drawing has no correctness guarantee yet. Use a cable.
+A harness (`d.harness`) holds its plugs (`parent=`), its cables and the single wires between its plugs. The `SYSTEM` document draws it on a harness page. It lists the wires in the core list and `cores.csv`. A single wire has no core number, and its size stands with its colour. A design whose documents draw it nowhere gives the WARNING `HARNESS_NOT_DRAWN`. Its wires are not in the wire list, and it has no BOM line of its own. A harness inside a unit is refused for now with `MATES_DISABLED`, an ERROR.
 
 ## PLC channels
 
@@ -137,6 +136,21 @@ Requesting, naming and numbering PLC channels are in [plc-channels.md](../plc-ch
 
 `d.project(title=, number=, customer=, ...)` fills the title block and `d.revision(1, date=, text=)`
 adds a history line. Both are optional.
+
+## Bad values
+
+A value that cannot be meant raises `fr.AuthorError` where you write it. Each of these is refused.
+
+- A wire size or `length_m` of 0 or less.
+- A strip `count` below 1, or a negative `position`.
+- A blank name or title-block text.
+- A text where a tuple of names belongs, as in `terminals="AB"`.
+- A handle of another `fr.design` in `parent=` or `mounted_on=`.
+- A part that is no terminal on a strip.
+- `d.unused` on a nested unit's point that is no interface point of it.
+
+Two faults are findings at build. A date that names no calendar day is `REVISION_DATE_FORMAT`.
+A history entry higher than the current revision and after it by date, then number, is `REVISION_AFTER_CURRENT`.
 
 ## Related
 

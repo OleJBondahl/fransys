@@ -36,6 +36,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `locations_in_order` | locations of a unit's drawing sets |
 | `natural_key` | a printed text in natural order |
 | `order_hint_key` | an authored order hint by its authoring key |
+| `parallel_order` | a parallel group's ports: one place together, then designation |
 | `pin_rungs` | a pin's L2 and L3: marking, then authoring key |
 | `placement_key` | a placement: drawing set, page, frame cell |
 | `plc_channel_key` | a PLC channel in the PLC list |
@@ -48,7 +49,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `port_tie_key` | a port: designation, internal side first, name, authoring key |
 | `reading_ranks` | keys by their `(y, x)` place |
 | `series_part_key` | a part of a parallel by its first symbol key |
-| `stub_far_order` | a stub's far ends |
+| `stub_far_order` | a reference's far ends |
 | `terminal_first` | a wire's ends with its first terminal end moved to the front |
 | `throw_key` | a throw at its common, by marking |
 | `unit_designation_key` | a unit by its instance designation |

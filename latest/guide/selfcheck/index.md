@@ -24,8 +24,8 @@ Needs: a design written with the method in [Design a circuit the way an engineer
 8. No device is wired to itself, and no series starts and ends on one connection point.
 9. Poles match: a three-phase load takes all three phases, and a coil takes both its ends.
 10. One function block per circuit. A location is a place, never a circuit.
-11. No refused feature is used: a mate, a harness or a connected cable screen. A build refuses
-    each with an ERROR (findings-validators.md).
+11. No refused feature is used: a mate, a harness inside a unit or a connected cable screen. A build
+    refuses each with an ERROR (findings-validators.md).
 
 ## Related
 

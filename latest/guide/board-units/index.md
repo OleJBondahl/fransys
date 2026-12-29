@@ -60,8 +60,8 @@ def cabinet(c):
     io2 = c.add(board, "U2")
     p1 = c.device("P1", "DEMO-CONN-2P")
     p2 = c.device("P2", "DEMO-CONN-2P")
-    c.cable("W1", "DEMO-CBL-4G1.5").core(1, p1[1], io1.X1[1])
-    c.cable("W2", "DEMO-CBL-4G1.5").core(1, p2[1], io2.X1[1])
+    c.cable("W1", "DEMO-CBL-4G1.5").core(1, p1.x1[1], io1.X1.x1[1])
+    c.cable("W2", "DEMO-CBL-4G1.5").core(1, p2.x1[1], io2.X1.x1[1])
     return Cabinet()
 
 
@@ -106,7 +106,7 @@ class Cabinet(NamedTuple):
 def cabinet(c):
     for n in (1, 2):
         io = c.add(board, f"U{n}")
-        c.cable(f"W{n}", "DEMO-CBL-4G1.5").core(1, c.device(f"P{n}", "DEMO-CONN-2P")[1], io.X1[1])
+        c.cable(f"W{n}", "DEMO-CBL-4G1.5").core(1, c.device(f"P{n}", "DEMO-CONN-2P").x1[1], io.X1.x1[1])
     return Cabinet()
 
 
@@ -126,7 +126,7 @@ A loop of boards takes a tag for each instance, and a `name=` is the identity it
     by="AB",
 )
 def numbered_board(d):
-    return Io(d.device("X1", "DEMO-CONN-2P", interface=True))
+    return Io(d.device("X1", "DEMO-CONN-2P", interface=True, unused=True))
 
 
 @fr.unit(

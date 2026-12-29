@@ -43,6 +43,7 @@ Use `item_location` when a list needs an item's place and the place may be inher
 
 ## Part records
 
+- `fr.elecdef.ActuatorKind` is what operates a part's contacts; a part file states `push`, `mushroom`, `turn` or `position` (`operated_by`).
 - `fr.elecdef.Block` is the base of every block; it refuses a figure of the wrong kind at construction.
 - `fr.elecdef.ConductorMark` is a phase, the neutral, a DC pole, the mid point or protective earth.
 - `fr.elecdef.TerminationPoint` is one connection point: technology, conductor range, strip length and torque.

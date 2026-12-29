@@ -4,14 +4,6 @@ The `fr` names that [Handle methods and layout hints](../../guide/keywords-handl
 
 ## Classes
 
-### AuthorError
-
-```python title="Signature"
-class AuthorError
-```
-
-A design mistake, caught at the call or, for a layout hint, at build.
-
 ### Layout
 
 ```python title="Signature"

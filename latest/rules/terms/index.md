@@ -38,3 +38,5 @@ Each term below is defined in our own words. A word in a definition that links h
 | PE | PE is the protective earth [conductor](#conductor), which joins exposed metal parts to earth so that a fault current can flow and trip a protective device. |  |
 | Cable | A cable is an assembly of insulated [core](#core)s inside one sheath, run between devices or units and listed as one item. |  |
 | Core | A core is one insulated [conductor](#conductor) inside a [cable](#cable), identified by its colour or number. |  |
+| Pole | A pole is one [conductor](#conductor) path through a function of a device, so a three-phase [circuit breaker](#circuit-breaker) has three. |  |
+| Terminal | A terminal is the part of a device or a [terminal strip](#terminal-strip) where an outside [conductor](#conductor) is fastened, such as under a screw clamp. | IEV 151-12-12 |

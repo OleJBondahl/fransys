@@ -4,6 +4,14 @@ The `fr` names that [Authoring a design](../../guide/authoring/index.md) covers.
 
 ## Classes
 
+### AuthorError
+
+```python title="Signature"
+class AuthorError
+```
+
+A design mistake, caught at the call or, for a layout hint, at build.
+
 ### Design
 
 ```python title="Signature"

@@ -42,7 +42,7 @@ core call can write is a gap in Fransys: report it with its smallest shape.
 
 ## Tasks
 
-Each task has one spelling. `P` is a generated parts module or an MPN string; `BU` and `BN` come
+Each task has one spelling: the drawing reads the fact you write, parts stand as sold, and a finding names the hint. `P` is a generated parts module or an MPN string; `BU` and `BN` come
 from `fransys.colours`.
 
 `demo_parts` installs separately, at the same release as `fransys`: `demo-parts @ git+https://github.com/OleJBondahl/fransys@vX.Y.Z#subdirectory=examples/demo-parts`.
@@ -52,6 +52,7 @@ from `fransys.colours`.
 | load a library, start a design | `d = fr.design("demo_parts")` | parts.md, Loading a library |
 | load a library, no design | `fr.parts(*names)` | parts.md |
 | lint a library | `fr.lint(*names)` | parts.md, Linting a library |
+| add a symbol of your own | `[symbols]` `folder = "symbols"` in the settings file | own-symbols.md |
 | name a place | `hold = d.location("HOLD", text)`, then `location=hold` | authoring.md, name a place |
 | name a group block | `with d.group("M1", text):` | authoring.md, name a group block |
 | add a device | `d.device("Q1", P.X, location=, parent=, mounted_on=)` | authoring.md, add a device |
@@ -79,7 +80,7 @@ from `fransys.colours`.
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.terminals` | detail.md, W1.core |
 | plug a connector | `fr.mate(plug, connector)`, across two units | authoring.md, plug a connector |
-| add a harness | refused for now (`MATES_DISABLED`): use a cable | authoring.md |
+| add a harness | `d.harness`, at the top level; inside a unit it is refused for now | authoring.md |
 | group PLC modules in a rack | `d.rack` | plc-channels.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | plc-channels.md, request a PLC channel |
 | wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | plc-channels.md, how channels are numbered |
@@ -92,7 +93,7 @@ from `fransys.colours`.
 | declare an internal device's spare functions | `d.device("AI1", P.X, unused=True)`: left off the page, counted in SPARE_FUNCTIONS | authoring.md, name a group block |
 | build the model | `fr.build(d, *documents)` | build.md |
 | set the paper or a consumer's settings for a build | `s = fr.settings("fransys.toml", paper={fr.PageKind.BLOCK_DIAGRAM: "A2"})`, then `fr.build(d, settings=s)` | settings.md |
-| add a document | `fr.document(preset, subject, cover=)` | documents.md |
+| add a document | `fr.document(name, covers, pages=, cover=)` | documents.md |
 | all findings of a build | `fr.check(result)` | build.md, `fr.check` sees more |
 | a readable report of them | `fr.report(result)` | build.md, `fr.report` |
 | write exports | `fr.write(result, out_dir)` | build.md |
@@ -114,6 +115,7 @@ from `fransys.colours`.
 - `selfcheck.md`: the list to read a design against, before and after you build it.
 - `parts.md`: loading and linting a part library, the typed parts module and crimp contacts.
 - `part-file-fields.md`: the fields a part file states, one section each, and what it cannot state.
+- `own-symbols.md`: your own symbols, drawn or built from a library symbol, in a `[symbols]` folder.
 - `part-names.md`: how to name a part's functions: by role, then by kind, with one worked part file per shape.
 - `authoring.md`: places, functions and devices.
 - `strips.md`: terminal strips, bridges and power rails.
@@ -159,6 +161,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.28.md`: what 0.28.0 changes: a pin of a device with a part is reached through its function, and `fr.layout.sheet` replaces two layout verbs.
 - `moving-to-0.27.md`: what 0.27.0 changes: `fr.mate` builds again between two units.
 - `moving-to-0.26.md`: the names and pin spellings 0.26.0 renames or removes.
 - `moving-to-0.25.md`: the names that left `fr.derive` in 0.25.0.

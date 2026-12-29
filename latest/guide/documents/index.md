@@ -6,22 +6,26 @@ the model does the rest at layout and write time.
 
 Needs: a design ([Authoring a design](../authoring/index.md)).
 
-## Presets, cover and notes text
+## Name, pages, cover and notes text
 
-`fr.document(preset, subject, cover=..., logo=None, notice="")` takes a
-`fr.DocumentPreset` (`CABINET_SCHEMATIC` or `SYSTEM`), which fixes the deliverable's page kinds.
-`cover` is a required path to a Markdown file, read verbatim and stored on the model; any number of documents may share one cover path. A
+`fr.document(name, covers, pages=..., cover=None, logo=None, notice="")` takes the file's name,
+what the document covers and its page kinds. `name` is the PDF's file name and the document's key;
+two documents with one name are refused. `covers` is a unit, a location or `None` for the whole
+system (see [Subjects](#subjects)). `pages` is a tuple of `fr.PageKind`; the order in the PDF is
+fixed: the cover, the drawings, then the notes, the index and the lists. A list page with no rows
+is left out.
+`cover` is a path to a Markdown file, required when `pages` holds `COVER` and refused when it does not. It is read verbatim and stored on the model; any number of documents may share one cover path. A
 missing `cover` is a `FileNotFoundError` naming the path. A file beside it, named the cover's
 stem plus `.notes.md`, is read automatically when present and becomes the document's notes
 page. There is no separate `notes` parameter. A missing notes file is not an error; it just
-means no notes page. `logo` is an optional path to an SVG for the title block's logo cell, read the same way; leaving it out (the
+means no notes page. `cover` and `logo` take a `pathlib.Path`; `logo` is an optional SVG for the title block's logo cell, read the same way; leaving it out (the
 default) leaves that cell empty. `notice` is the text of the title block's IP notice cell, printed
 on every page of that document; `""` (the default) leaves the cell empty. On A3 the cell is about 92 mm wide and holds about 370 characters at the label size. A longer notice gives `TITLE_BLOCK_NOTICE_OVERFLOW`. Customer and Author are narrower than with no notice. A unit released alone
 needs no `d.project` for either; its Author cell prints `created` of the unit's current revision, a project document's the project's `author`. `d.project(notice=...)` raises: the notice moved here.
 
-The page kinds each preset holds, in the order of the PDF: the cover, the drawings, then the notes, the index and the lists. The cover starts on page 1, and the drawings start after its last page: a long revision table continues on further cover pages.
+Fransys names no audience and no default PDF: you declare every one. Two common sets of pages:
 
-| page kind | `CABINET_SCHEMATIC` | `SYSTEM` |
+| page kind | a cabinet | the whole system |
 |---|---|---|
 | `COVER` | yes | yes |
 | `BLOCK_DIAGRAM` | no | yes |
@@ -36,9 +40,11 @@ The page kinds each preset holds, in the order of the PDF: the cover, the drawin
 | `CORE_LIST` | no | yes |
 | `PARTS_LIST` | yes | yes |
 
-`CORE_LIST` is the `SYSTEM` document's core list, after the cable list: one table per cable the document draws, headed by its designation, with one row per core, spares included. Each row holds the core, its colour, its pair, and the device and pin at each end (a core on a terminal prints the terminal). It prints the rows `cores.csv` writes. A document that draws no cable gets no page and one `DOCUMENT_EMPTY_LIST` INFO.
+`CORE_LIST` is the core list, after the cable list. It has one table per cable the document draws, headed by its designation, with one row per core, spares included. Each row holds the core, its colour, its pair, and the device and pin at each end (a core on a terminal prints the terminal). Then comes one table per harness with single wires. Each wire row has no core number, its colour and size, and both ends. It prints the rows `cores.csv` writes. A document that draws no cable and no harness wire gets no page and one `DOCUMENT_EMPTY_LIST` INFO.
 
-Every preset also takes `PageKind.PAGE_INDEX`, a "Pages" page after the notes that lists each
+The cover starts on page 1, and the drawings start after its last page: a long revision table continues on further cover pages.
+
+`PageKind.PAGE_INDEX` is a "Pages" page after the notes that lists each
 drawing page with its title and its PDF page. It prints from two pages. The PDF is navigable and
 prints the same. Cross references and Pages rows are invisible links. The outline lists pages and
 devices. A page has one number: its place in its PDF, counted from 1 with the cover as page 1. Every reference,
@@ -82,7 +88,9 @@ cover = Path("cabinet.md")
 cover.write_text("# Cabinet\n", encoding="utf-8")
 Path("cabinet.notes.md").write_text("Site notes for the installer.\n", encoding="utf-8")
 
-cabinet_document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "terminal-cabinet", cover=cover)
+K = fr.PageKind
+cabinet_pages = (K.COVER, K.SCHEMATIC, K.NOTES, K.PAGE_INDEX, K.PLC_LIST, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+cabinet_document = fr.document("terminal-cabinet", "terminal-cabinet", pages=cabinet_pages, cover=cover)
 result = fr.build(d, cabinet_document)
 findings = fr.check(result)
 assert not [f for f in findings if f.severity in (fr.Severity.ERROR, fr.Severity.WARNING)]
@@ -129,6 +137,21 @@ Not supported (each gives `MARKDOWN_UNSUPPORTED` naming the construct and the li
 The cover and the notes use the same subset. The check reads the stored text, so the error appears in `fr.check(result)`,
 not when the file is read, and `fr.write` raises on it. An earlier build ERROR stops layout and hides this check.
 
+## Title block field widths
+
+A title block field longer than its cell is cut and gives `TITLE_BLOCK_TEXT_OVERFLOW`; so does a `[words]` label. The limit is the cell's width, not a character count. The table is for A3 at the default text heights.
+
+"Always fits" counts capital W; "typical" counts mixed running text. Customer and author have two cells: without and with a notice.
+
+| field | width mm | always fits | typical |
+|---|---|---|---|
+| title (bold) | 218 / 169 | 64 / 49 | 120 / 93 |
+| number, scope | 53 | 17 | 33 |
+| revision, revision date | 33 | 10 | 20 |
+| customer | 58 / 43 | 19 / 14 | 36 / 26 |
+| author | 58 / 24 | 19 / 7 | 36 / 14 |
+| page title | 98 | 32 | 61 |
+
 ## Subjects
 
 A document's `subject` is a unit or a place where units stand. It is one of:
@@ -159,13 +182,13 @@ def board(u):
 
 d2 = fr.design("demo_parts")
 d2.add(board, "U1")
-board_document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", cover=cover)
+board_document = fr.document("demo-io-board", "demo-io-board", pages=cabinet_pages, cover=cover)
 board_result = fr.build(d2, board_document)
 assert not [f for f in fr.check(board_result) if f.severity is fr.Severity.ERROR]
-assert any(p.name == "demo-io-board-v1.1.pdf" for p in fr.write(board_result, Path("out1")))
+assert any(p.name == "demo-io-board.pdf" for p in fr.write(board_result, Path("out1")))
 ```
 
-The PDF is named after the unit and its release, `demo-io-board-v1.1.pdf`.
+The PDF is named by the document, `demo-io-board.pdf`.
 A unit placed several times gets its PDF the same way, from a build of the unit alone: the set `fr.write(result, out_dir, unit="demo-io-board")` writes for it holds lists only.
 
 What `d.add` returned names its instance, so a document can follow the instance rather than the release name:
@@ -173,12 +196,12 @@ What `d.add` returned names its instance, so a document can follow the instance 
 ```python title="design.py"
 d3 = fr.design("demo_parts")
 placed = d3.add(board, "U1")
-placed_document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, placed, cover=cover)
+placed_document = fr.document("demo-io-board-U1", placed, pages=cabinet_pages, cover=cover)
 placed_result = fr.build(d3, placed_document)
 assert not [f for f in fr.check(placed_result) if f.severity is fr.Severity.ERROR]
 ```
 
-A release added more than once resolves by name to no single unit. Name each instance by what `d.add` returned. Each placement writes its own PDF, `<release>-v<V>.<R>-<tag>.pdf`; the unit's own PDF stays `<release>-v<V>.<R>.pdf`.
+A release added more than once resolves by name to no single unit. Name each instance by what `d.add` returned, and give each placement's document its own name.
 
 ## Which document prints a set
 
@@ -186,13 +209,13 @@ A drawing set holds the items of one place. A by-others device is one authored w
 because a unit's strips feed it.
 
 A set of by-others items prints on the document for its place. Without one it prints on the system document, which
-is `fr.DocumentPreset.SYSTEM`: a system document takes `None` or a unit as its subject. With a unit, its block diagram and cable list show that unit's own cables. Its heading and the where-texts into it name the project title (d.project).
-`fr.derive.document_reading(model, document)` returns the reading a document draws: `(unit,)`, `(None,)` for the system, or `()` for none. Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
+covers `None`, the whole system. A document that covers a unit, with `BLOCK_DIAGRAM` or `CABLE_LIST` in its pages, shows that unit's own cables. The system document's heading and the where-texts into it name the project title (d.project).
+`fr.derive.document_reading(model, document)` returns the reading a document draws: `(unit,)`, `(None,)` for the system, `(document,)` for a system document that keeps named parts, or `()` for none. Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
 
 A set of your own devices outside a unit prints on the unit whose strips feed it. A set that no document prints is `UNPRINTED_SET`.
 
 A unit's own set prints on the unit's document, else on the nearest documented unit above it. It never prints on the system document, which shows a unit as its boundary only.
-A unit with no document of its own gives `UNPRINTED_SET`, unless you place it with `d.add(unit, "U1", from_release=True)`: its own release then prints its interior, and the system document shows its boundary.
+A unit with no document of its own gives `UNPRINTED_SET`, unless you place it with `d.add(unit, "U1", from_release=True)`: its own release then prints its interior, and the system document shows its boundary. A wire from such a unit is drawn on the page of the place its pins stand in; where no document prints that page, the build gives `CONNECTION_NOT_DRAWN`.
 `fr.release` of a unit with no document is refused with `RELEASE_UNIT_UNPRINTED`, and a placed unit with no stored release with `RELEASE_NESTED_UNRELEASED`.
 
 A by-others item at the place of an own device that a unit feeds stays on that unit's PDF.
@@ -203,26 +226,26 @@ A reference into the system document names the design's title.
 
 The terminal, PLC, connector, wire-label and designation lists flow in two columns. The cable list and the parts list take the full width. A row never splits. A table that reaches a column foot continues in the next column or page under its heading with " (cont.)". A split leaves at least two rows on each side, else the table moves whole. A long token breaks only at a hyphen or a slash. The cover's revision table stands one padding above the title block.
 
-The connector list prints one table per connector, headed by its designation and the item's description, with a row per pin: Pin, Net, Mate and Ends. The `CABINET_SCHEMATIC` preset carries it. A pin no wire inside the unit reaches is not drawn on the unit's own pages, and its row in the connector table is where it shows. A cabinet document with no connector reports an INFO `DOCUMENT_EMPTY_LIST`, as it does for terminals.
+The connector list prints one table per connector, headed by its designation and the item's description, with a row per pin: Pin, Net, Mate and Ends. It prints with `PageKind.CONNECTOR_LIST`. A pin no wire inside the unit reaches is not drawn on the unit's own pages, and its row in the connector table is where it shows. A cabinet document with no connector reports an INFO `DOCUMENT_EMPTY_LIST`, as it does for terminals.
 
 ## Cable drawings
 
-A `HARNESS_DRAWING` page draws each cable as one block, and a harness of two or more cables as one block around its cables. A block has its end boxes with their pins, a box per cable with its heading, and one wire per core. A core whose two ends stand in one row is a short link at that row. Two cores on one pin stand side by side in the pin's cell. A harness whose cables interleave is not drawn yet. A document that shows it stops with
-`DOCUMENT_NO_DRAWINGS`.
+A `HARNESS_DRAWING` page draws each cable as one block, and a harness as one block around its cables and single wires. A block has its end boxes with their pins, a box per cable with its heading, and one wire per core. A core whose two ends stand in one row is a short link at that row. Two cores on one pin stand side by side in the pin's cell. A cable's block wider than the page is drawn in equal parts, one under another. A harness whose cables interleave is not drawn yet, and a harness block wider than the page is not split. A document that shows either stops with
+`DOCUMENT_NO_DRAWINGS`, whose message says to split the harness.
 
 A `TERMINAL_LIST` page lists the terminal strips of each unit and location. A document whose design has no unit and no location lists nothing, so declare a unit or a location to get the page.
 
 ## Block diagrams
 
 A `BLOCK_DIAGRAM` page draws a reading as boxes joined by one line per cable. The line carries the
-cable's designation, and a tab names the strip or connector it lands on. The `SYSTEM` preset
-carries the page after the notes: its boxes are the top-level units and items, its lines the
-top-level cables. A `CABINET_SCHEMATIC` document does not carry it. A reading with no cable line
+cable's designation, and a tab names the strip or connector it lands on. A system document
+with `BLOCK_DIAGRAM` carries the page after the notes: its boxes are the top-level units and items, its lines the
+top-level cables.  A reading with no cable line
 gets no page.
 
 The page is A2 landscape, 594 x 420 mm, with a 12 x 8 frame; the other pages keep the
 document's sheet. A diagram wider than one sheet continues on the next, and a line cut between
-sheets ends in a marker naming the other sheet. A kept page whose diagram cannot be drawn stops the
+sheets ends in a reference naming the other sheet. A kept page whose diagram cannot be drawn stops the
 export with `DOCUMENT_NO_DRAWINGS`.
 
 ## One PDF is one drawing

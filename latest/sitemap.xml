@@ -1,315 +1,348 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/derive-other-classes/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/derive-other-classes/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/derive-other-constants/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/derive-other-constants/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/derive-other-functions/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/derive-other-functions/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/derive-reading-records/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/derive-reading-records/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-authoring/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-authoring/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-build/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-build/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-detail/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-detail/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-documents/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-index/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-index/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-keywords-connections/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-keywords-connections/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-keywords-handles/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-keywords-handles/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-keywords-output/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-keywords-output/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-keywords/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-keywords/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-other/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-parts/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-own-symbols/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-reading-records/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-parts/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-reading-rows/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-reading-records/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-release-baseline/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-reading-rows/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-series/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-release-baseline/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-settings/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-series/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-strips/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-settings/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/api/fransys-units/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-strips/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/contracts/part-file-connectors/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/api/fransys-units/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/contracts/part-file/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/contracts/part-file-connectors/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/examples/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/contracts/part-file/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/examples/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/AGENTS/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/authoring/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/AGENTS/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/board-units/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/authoring/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/build/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/board-units/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/cables/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/build/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/detail/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/cables/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/documents/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/detail/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/drawing/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/documents/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/earth/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/drawing/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/engineer/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/earth/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/examples/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/engineer/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-build/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/examples/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-kicad/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-build/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-parts/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-kicad/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-pdf/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-parts/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-release/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-pdf/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-render/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-release/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-validators/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-render/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings-wires/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-validators/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/findings/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings-wires/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/get-started/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/findings/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/keywords-connections/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/get-started/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/keywords-design/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/keywords-connections/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/keywords-handles/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/keywords-design/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/keywords-output/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/keywords-handles/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/keywords/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/keywords-output/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/kicad/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/keywords/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/layout-numbers/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/kicad/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.22/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/layout-numbers/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.23/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.22/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.24/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.23/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.25/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.24/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.26/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.25/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/moving-to-0.27/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.26/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/new-in-0.23/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.27/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/ordering/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/moving-to-0.28/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/overview/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/new-in-0.23/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/part-file-fields/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/ordering/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/part-names/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/overview/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/parts/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/own-symbols/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/plc-channels/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/part-file-fields/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/poles/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/part-names/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/readability/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/parts/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/reading-records/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/plc-channels/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/reading-rows/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/poles/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/reading/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/readability/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/release-baseline/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/reading-records/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/selfcheck/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/reading-rows/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/series/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/reading/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/settings/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/release-baseline/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/strips/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/selfcheck/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/supplies/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/series/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/tweak-a-drawing/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/settings/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/guide/units/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/strips/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/roadmap/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/supplies/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/box-by-its-pins/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/tweak-a-drawing/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/connector-box/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/guide/units/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g01-connected/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/roadmap/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g02-symbol-data/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/accounted/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g03-circuit-tree/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/consumer-symbols/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g04-flow-down/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/frame/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g05-pin-line/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/joints/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g06-wires/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/list/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g07-bundles/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/look/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g08-power/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/measured/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g09-page/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/named/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g10-text/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/nets/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g11-names/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/once/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g12-unit-scope/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/one-net/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/g13-lists-and-views/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/page/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/lone-strip-seat/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/parallel-loop-order/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/node-names-one-net/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/part-true/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/pin-pitch-own/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/power/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/placement/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/reference-side/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/rules/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/reference-true/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/terms/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/refused/</loc>
       </url>
       <url>
-        <loc>https://fransys.bondahl.no/0.27.2/rules/wire-list-rows/</loc>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/room-before-overlap/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/rules/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/same-bytes/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/source-first/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/straight/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/terminal-table/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/terms/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/text/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/true/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/view/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/where-wired/</loc>
+      </url>
+      <url>
+        <loc>https://fransys.bondahl.no/0.28.0/rules/words/</loc>
       </url>
 </urlset>

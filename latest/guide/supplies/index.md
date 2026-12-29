@@ -30,10 +30,8 @@ A nested unit's declaration of a supply name its container also declares is not 
 
 `d.ac_supply(name, voltage, *phases, n=None, names=None)` declares an AC supply on one or three phase pins in
 phase order. Its rails are `ac.L1`, plus `ac.L2` and `ac.L3` for three phases. On three phases `voltage` is each phase's RMS to the star point: 230 for a 400 V supply. A pin's side and order
-on a rail come from the supply you declare. A rail draws its power symbol only when declared. A fused
-branch or a second source of one voltage is not a supply: make it a strip with a `description`, or
-wire it point to point. `ac_supply` on a fuse's pins raises "a fused branch is not a supply".
-A branch from the common feed is a second series; one looped at the line screws starts at its line pins (`index.md`).
+on a rail come from the supply you declare. A rail draws its power symbol only when declared. A second source of one voltage is not a supply: make it a strip with a `description`, or
+wire it point to point. A branch from the common feed is a second series; one looped at the line screws starts at its line pins (`index.md`).
 
 ```python title="design.py"
 import fransys as fr
@@ -46,15 +44,6 @@ dc = d.dc_supply("24VDC", plus=x1[1], minus=x1[2], voltage=24)
 ```
 
 ## The wrong way an agent writes it
-
-A fuse or a breaker feeds a branch. It does not source one. An agent that sees a pin with a voltage on it declares it as the supply:
-
-```text title="wrong: a breaker pin as the supply"
-q0 = d.device("Q0", "DEMO-MCB-3P")
-d.ac_supply("230V", 230, q0.element[1])
-```
-
-The call raises: `a fused branch is not a supply`. Declare the supply on the source, here the terminals that feed `Q0`, and start the branch as a second series from the common feed.
 
 A load wired to a supply pole with nothing wired to the return builds and draws the load open at its return. End every series on the supply's other pole: `fr.series(dc.plus, h1.lamp, dc.minus, wire=(BU, 0.75))`.
 

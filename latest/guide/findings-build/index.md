@@ -38,6 +38,7 @@ Codes the build, `release` and the library load emit when no model check names t
 | Code | Severity | Stage | Who acts | Meaning | Fix |
 | --- | --- | --- | --- | --- | --- |
 | DESIGNATION_NEW_IN_REVISION | INFO | build, release | note | A new untagged item or unit instance took the next free number in a later revision. | Nothing is wrong; tag it if its number must stay fixed. |
+| DESIGNATION_OLD_NAME_TAKEN | WARNING | build, release | consumer | A new designation prints exactly what an earlier release held as one name that is no legal label today. | Give <subject> its own designation; add name=<value> only if it is the same device. Write: d.device(<tag>, <mpn>) |
 
 ## Stage `validators`
 

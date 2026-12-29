@@ -5,16 +5,16 @@ Layout draws the structure you author and invents none. This page says what layo
 ## How layout reads the model
 
 - **Function blocks.** `with d.group("P1", "Pump 1"):` groups the devices made inside it. Layout packs whole blocks onto pages, left to right, in order, and never reorders them to fill a gap. A block wider than a page is split between columns. `fr.layout.order` sets the order.
-- **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, link markers and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, at the first block of a group given `fr.layout.break_before`, or at the end of a drawing set.
+- **Page ends.** A page holds the blocks whose widths sum to the content width, 1312 grid units on the house A3 sheet. A column's width is the room it took when placed: symbols, pin labels, cross-page references and the column gap. Read how many pages a build took from `fr.readability(result)` (`fill_percent` of each page), not from positions. A page ends at the first block that does not fit, where the groups of one `fr.layout.sheet` call begin or end, or at the end of a drawing set.
 - **Current paths.** Layout finds a current path where each net between two devices holds exactly two poles. A pole is the pair of pins a symbol passes current through, such as a coil or one contact. The path stands as one column, top to bottom, with straight wires. A net of three or more poles ends a path.
 - **How to author a path.** Author each path with `fr.series`. `fr.series(a, b, c, wire=...)` wires every hop pole to pole, so its elements form a path.
-- **Block edges end a path.** A path never crosses from one group block into the next. When the two blocks land on different pages, the wire between them is cut into a marker pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block.
-- **Tall paths.** A path taller than the page continues at the top of the next column, on the same sheet while there is room, then on the next sheet. The wire across each cut becomes a marker pair. The path keeps its order, and nothing runs off the page.
+- **Block edges end a path.** A path never crosses from one group block into the next. When the two blocks land on different pages, the wire between them is cut into a reference pair. Keep each circuit inside one block. A device with two or more functions can split across blocks, a coil here and a contact there. A function of such a device, written in another block's `fr.series`, draws in that block.
+- **Tall paths.** A path taller than the page continues at the top of the next column, on the same sheet while there is room, then on the next sheet. The wire across each cut becomes a reference pair. The path keeps its order, and nothing runs off the page.
 - **Coils on PLC channels.** A coil that a PLC channel drives stands under that channel's pin, always, whatever the row spacing. A column too tall for the page continues as tall paths do.
 - **Box pins in marking order.** A box prints its pins in marking order, whatever order its wired partners stand in, and the columns hung under it follow those pins.
-- **Device chains.** Some devices draw no symbol of their own, such as modules with an IN and an OUT connector. When such devices in one block are wired hop to hop, each wire alone, they form a chain. Each device then draws as one box with its wired pins only, and the chain stands as one column. A box's top pins face the device above and its bottom pins the device below, so each hop's wires run straight down. A chain starts at its end that sorts first by designation. A ring opens at its device that sorts first, and the wire that closes the ring becomes a marker pair.
-- **Supplies.** A declared DC supply (`d.dc_supply`) draws a power symbol at each pin on its rails, with no wire or marker. `d.ac_supply` keeps AC rails as terminals, drawn at each pin they feed. An undeclared rail is a plain net: wires and link markers.
-- **Markers.** A marker pair stands where one wire's two ends land on different pages. A net of three or more ports that is not drawn as wires gets one marker per port. A terminal is drawn at each of its wires instead. A net reference is filled with one of eight colours; every reference of the same net in the PDF has the same colour, and the text is the reference.
+- **Device chains.** Some devices draw no symbol of their own, such as modules with an IN and an OUT connector. When such devices in one block are wired hop to hop, each wire alone, they form a chain. Each device then draws as one box with its wired pins only, and the chain stands as one column. A box's top pins face the device above and its bottom pins the device below, so each hop's wires run straight down. A chain starts at its end that sorts first by designation. A ring opens at its device that sorts first, and the wire that closes the ring becomes a reference pair.
+- **Supplies.** A declared DC supply (`d.dc_supply`) draws a power symbol at each pin on its rails, with no wire or reference. `d.ac_supply` keeps AC rails as terminals, drawn at each pin they feed. An undeclared rail is a plain net: wires and cross-page references.
+- **References.** A reference pair stands where one wire's two ends land on different pages. A net of three or more ports that is not drawn as wires gets one reference per port. A terminal is drawn at each of its wires instead. A net reference is filled with one of eight colours; every reference of the same net in the PDF has the same colour, and the text is the reference.
 - **Nothing connected, nothing drawn.** A symbol with nothing connected is not drawn; its list holds it.
 - **An actuator on every contact.** Every contact of a manually operated device draws its own actuator symbol.
 - **Flat designs.** A design of devices joined by point-to-point `fr.series` calls is drawn from its nets alone. Circuits that share no net fill pages one after the other. One large connected circuit with no declared supply piles onto a single page and overflows it. Declare the supply and write each path as a series (see `detail.md`).
@@ -58,7 +58,7 @@ def draw(body, top=None):
     d.add(cabinet, "U1")
     if top:
         top(d)
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
+    doc = fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
     result = fr.build(d, doc)
     return [f.code for f in fr.check(result)], len(result.drawings)
 ```
@@ -90,11 +90,11 @@ fed, _ = draw(relays)
 
 Write the circuits with the method in `engineer.md` first. Layout stands a path's elements in series order, with the first terminal on top and the last at the bottom.
 
-1. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them, and a function with no conductor still warns FUNCTION_NOT_WIRED unless it is declared `unused=`: the option hides, it never silences.
+1. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them, and a function with no conductor still warns FUNCTION_NOT_WIRED unless it is declared `unused=`: the option hides, it never silences. A device by others (`external=True`) always leaves them off.
 2. A terminal that only the parent wires is left off the unit's own pages; its table lists it.
 3. Build, then read `fr.check(result)`. `findings-render.md` lists the layout findings and their fixes.
 
-Take each consumer's terminal inside the consumer's own block, since a terminal joins the block it is first taken in. A terminal shared by blocks adds no marker.
+Take each consumer's terminal inside the consumer's own block, since a terminal joins the block it is first taken in. A terminal shared by blocks adds no reference.
 
 ## Printed sizes and grid pitch
 
@@ -122,8 +122,7 @@ Each hint advises the layout and invents nothing. Every name below is in `fr.lay
 | You want | Tool | What it does to the drawing |
 | --- | --- | --- |
 | This order | `fr.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
-| A new page | `fr.layout.break_before(g)` | Starts a page at `g`. The layout places the rest. See [Tweak a drawing](../tweak-a-drawing/index.md). |
-| A group on one page | `fr.layout.keep_together(g1, g2)` | Keeps each group on one page when one page holds it. See [Tweak a drawing](../tweak-a-drawing/index.md). |
+| Circuits on pages of their own | `fr.layout.sheet(g1, g2)` | The groups stand together on a run of pages no other group enters. See [Tweak a drawing](../tweak-a-drawing/index.md). |
 
 `fr.series` is a wiring call, not a layout hint, so it has no row.
 
@@ -148,7 +147,7 @@ def drawn(body):
 
     d = fr.design("demo_parts")
     d.add(cabinet, "U1")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
+    doc = fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
     result = fr.build(d, doc)
     names = {f"{i.kind}:{i.value}": fr.derive.item_designation(result.model, i) for i in fr.derive.items(result.model)}
     pages = [
@@ -174,8 +173,8 @@ def blocks(c, hint=None, count=3):
 assert drawn(blocks)[0] == [["F1", "F2", "F3"]]
 ordered, _ = drawn(lambda c: blocks(c, lambda hints, g: hints.order(g["F3"], g["F1"])))
 assert ordered == [["F2", "F3", "F1"]]
-broken, _ = drawn(lambda c: blocks(c, lambda hints, g: hints.break_before(g["F2"])))
-assert broken == [["F1"], ["F2", "F3"]]
+sheeted, _ = drawn(lambda c: blocks(c, lambda hints, g: hints.sheet(g["F2"])))
+assert sheeted == [["F1"], ["F2"], ["F3"]]
 ```
 
 ## What overrides what

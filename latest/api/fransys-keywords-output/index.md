@@ -71,20 +71,18 @@ Does not write files; does not guess a release by likeness.
 ### document
 
 ```python title="Signature"
-def document(preset: DocumentPreset, subject: object, *, cover: Path, logo: Path | None=None, notice: str='') -> Draft
+def document(name: str, covers: object, *, pages: tuple[PageKind, ...], cover: Path | None=None, logo: Path | None=None, notice: str='') -> Draft
 ```
 
-Output: author a document record from a preset, a subject and a cover file.
+Output: author a document record from a name, what it covers, its pages and a cover file.
 
-Returns a `Draft`.
-
-Reads `cover` (a missing file raises `FileNotFoundError`) and the optional `<stem>.notes.md`
-beside it (absent: no notes page); `logo` is an optional SVG for the title block (missing
-raises); `notice` is the title block's IP notice
-text. Texts are stored in the record. `subject` is what `d.location(...)` returns, a
-unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset, which also takes a unit);
-any other value raises `TypeError`. Key: the cover stem, preset and subject, so documents
-may share a cover path.
+Returns a `Draft`. `name` is the file's name and the document's key: two documents with one name
+are refused. `covers` is what `d.location(...)` returns, a unit release name (`str`), a unit
+Scope or `d.add` result, a unit or location `Id`, or `None` (the whole system).
+`cover` is required when `pages` holds `COVER` and refused when it does not; its optional
+`<stem>.notes.md` gives the NOTES page. Reads both (a missing cover raises `FileNotFoundError`)
+and the optional `logo` SVG for the title block; `notice` is the title block's IP notice.
+A `str` path, a `pages` that is no tuple of `PageKind` or a logo that is no SVG raises `FransysError`.
 
 Does not build, render or read files at render time; has no `notes` argument.
 
@@ -116,6 +114,17 @@ Each root resolves as in `parts`; findings come library by library, in the order
 the part file and line already in the message. Zero libraries give `()`.
 
 Does not build a model, load a library into a Draft or raise on findings.
+
+### origin
+
+```python title="Signature"
+def origin(result: BuildResult, text: str) -> tuple[Origin, ...]
+```
+
+Read: the source lines behind a `data-item`, `data-function`, `data-group` or `data-port` value of a page SVG.
+
+The record's line, then for a port its net's wiring lines. Other text raises `FransysError`.
+Does not take a designation or a drawn `id`, and writes nothing.
 
 ### parts
 
@@ -272,14 +281,14 @@ def write(result: BuildResult, out_dir: Path, *, unit: object=None, intermediate
 Output: write a built model's exports into `out_dir` and return their paths, the system set sorted, then each unit's.
 
 Writes CSV reports, WAGO XML, overview HTML, one PDF per document and, if `[export] reports` names
-`ring_out`, one `.xlsx` for each document with drawings, less `[export] ring_out_skip`;
+`ring_out`, one `.xlsx` for each document with drawings;
 `unit=` restricts them to that unit's own set (no `overview.html`); without it each unit's own set is also
 written into `units/<unit>/`. Intermediates (SVGs, netlists, `.typ`
 sources) go only to `intermediates`, if given. `releases` is a release root as `release`'s
-`into`: with a stored release of the system there, `overview.html` marks what changed since it
-(the release at the model's revision, else the previous one); `None` marks nothing. Any
-`ERROR` in `check(result)` raises `BuildFailedError`, writes no export, and removes the exports
-an earlier `write` left in `out_dir` and `out_dir/data`; no escape hatch.
+`into`: with a stored release of the system there, `overview.html` marks what changed since it.
+`out_dir/.fransys-written` lists what the write made; the next one deletes exactly those files.
+With no list, nothing is deleted and a `UserWarning` names other export-like files. Any `ERROR`
+in `check(result)` raises `BuildFailedError`, writes no export and deletes the listed ones.
 Also raises `ExportNameClashError`, `TypeError` or `ValueError` for a bad `unit`.
 
-Does not write when `check` finds an ERROR; does not touch files in `out_dir` it does not own.
+Does not delete or overwrite a file in `out_dir` that its list does not name (`FransysError`).

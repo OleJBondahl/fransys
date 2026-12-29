@@ -126,7 +126,7 @@ from pathlib import Path
 
 def built(design, cabinet):
     Path("cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    sheets = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=Path("cover.md"))
+    sheets = fr.document("cabinet", cabinet, pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
     result = fr.build(design, sheets)
     assert not [f for f in result.findings if f.severity is fr.Severity.ERROR], fr.report(result)
     return result

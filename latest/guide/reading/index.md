@@ -32,8 +32,8 @@ instance is of. It is the one reader of a unit's release facts.
 `no_conductor_at(model, port)` is `True` when no conductor (wire, bridge, cable core
 or link) ends at `port`. Unlike `unconnected_ports`, a declared net does not count.
 
-`port_is_unused(model, port)` is `True` when no conductor ends at `port` and no declared
-net has it. `function_is_idle_terminal(model, function)` is `True` for a terminal no wire in its drawing reaches.
+`port_is_unused(model, port)` reads the whole connector pin of `port`. It is `True` when no
+conductor, declared net or mate is on any of its ports, and no join names `port`. `function_is_idle_terminal(model, function)` is `True` for a terminal no wire in its drawing reaches.
 `function_scopes(model, function)` returns the `(unit, place)` sets that draw `function`: its own, then each set holding a copy of a terminal.
 
 `port_power_kind(model, port)` returns a `PowerKind` for the wired net of a port: `SUPPLY`,
@@ -117,8 +117,8 @@ d = fr.design("demo_parts")
 housing = d.device("X10", "DEMO-CONN-2P")
 cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=2)
 loose = d.device("X11", "DEMO-CONN-2P")
-cable.core(BN, housing[1], loose[1])
-cable.core(BK, loose[2], d.add(power_tap, "U1").P1[1])
+cable.core(BN, housing.x1[1], loose.x1[1])
+cable.core(BK, loose.x1[2], d.add(power_tap, "U1").P1.x1[1])
 
 supply = d.device("G1", "DEMO-PSU-24")
 dc = d.dc_supply("main", supply)

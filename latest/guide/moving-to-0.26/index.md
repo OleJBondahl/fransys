@@ -22,7 +22,7 @@ A function handle takes an integer in brackets and a name as an attribute. A str
 | `g1.output["+"]` | `getattr(g1.output, "+")` |
 | `m1.motor["PE"]` | `m1.motor.PE` |
 
-A device handle still takes a string: `g1["+"]` stays. The `Item` and `Fn` handles of `fransys_author` take the same rule as a function handle.
+The `Item` and `Fn` handles of `fransys_author` take the same rule as a function handle.
 
 ```python title="design.py"
 import fransys as fr
@@ -40,7 +40,6 @@ pins = (
     f2.element.N1,
     getattr(g1.output, "+"),
     m1.motor.PE,
-    g1["+"],
 )
 ```
 

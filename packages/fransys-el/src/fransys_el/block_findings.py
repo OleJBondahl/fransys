@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from fransys_model.derive.cable_drawing import block_cables, block_wires, core_texts, drawn_pins, row_links
-from fransys_model.kernel import ModelError, render_id
+from fransys_model.kernel import render_id
 
 from .drawn_finding import drawn_finding
 
@@ -27,7 +27,7 @@ class _Wire:
     """One core or single wire as a row says it or as the block draws it.
 
     `cable` is None for a single wire; `ends` holds its ports in drawn ends. A row link reaches no cable box:
-    its `text` names its cable (R4157), so the row's text is compared with the drawn one; other rows have none.
+    its `text` names its cable (R4157), or is the single wire's own, so the row's text is compared with the drawn one.
     """
 
     cable: Id[Any] | None
@@ -50,16 +50,13 @@ def _rows(model: Model, block: PlacedBlock) -> dict[Id[Any], _Wire]:
     seen = {pin.port for end in block.ends if not end.blank for pin in drawn_pins(model, subject, end.item, unit)}
     links = set(row_links(model, subject, unit))
     texts = core_texts(model, subject, unit)
-    wires = block_wires(model, subject, unit)
-    if stray := [wire for wire in wires if wire.conductor in links]:
-        msg = f"row link {render_id(stray[0].conductor)} has no cable: a row link is always a cable core (model-0166); put the wire in a cable"
-        raise ModelError(msg)
-    rows = [(cable.cable, core) for cable in block_cables(model, subject, unit) for core in cable.cores] + [(None, wire) for wire in wires]
+    cores = [(cable.cable, core) for cable in block_cables(model, subject, unit) for core in cable.cores]
+    wires = [(None, wire) for wire in block_wires(model, subject, unit)]
     return {
         row.conductor: _Wire(
             cable, tuple(port for port in (row.end_a, row.end_b) if port in seen), texts[row.conductor] if row.conductor in links else None
         )
-        for cable, row in rows
+        for cable, row in (*cores, *wires)
     }
 
 

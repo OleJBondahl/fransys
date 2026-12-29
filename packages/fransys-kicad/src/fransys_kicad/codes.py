@@ -13,15 +13,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-kicad",
     ),
     CodeInfo(
-        code="NODE_SINGLE_TERMINAL",
-        severity=Severity.INFO,
-        stage="kicad",
-        who="note",
-        cause="A KiCad netlist net has one pin.",
-        fix="Nothing is wrong; wire a second end only if one was meant.",
-        page="findings-kicad",
-    ),
-    CodeInfo(
         code="NODE_WITHOUT_COMPONENT",
         severity=Severity.ERROR,
         stage="kicad",
@@ -68,15 +59,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="Two board parts share one reference designation in the KiCad netlist.",
         fix=("Give each part a distinct tag, which sets its designation. Write: d.device(<tag>, <mpn>)"),
-        page="findings-kicad",
-    ),
-    CodeInfo(
-        code="UNCONNECTED_TERMINAL",
-        severity=Severity.INFO,
-        stage="kicad",
-        who="note",
-        cause="A pin of a board part is in no net in the KiCad netlist.",
-        fix="Usually nothing to fix unless a connection was meant.",
         page="findings-kicad",
     ),
 )

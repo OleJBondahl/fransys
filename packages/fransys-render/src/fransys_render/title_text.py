@@ -10,7 +10,7 @@ import symdef
 from symdef import Weight
 
 from electrical_symbols import LIBRARY
-from fransys_model.derive import FieldOverflow, TitleBlockOverflow, TitleBlockStrings
+from fransys_model.derive import TitleBlockOverflow, TitleBlockStrings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -164,30 +164,24 @@ def title_block_strings(
     """
     notice_width_mm, notice_capacity = notice
     printed: dict[str, str] = {}
-    unfit = []
     for slot in (cell for cell in text.labels if cell != _COUNTER_CELL):
         shorter = fields.page_title_shorter if slot == "page_title" else ()
-        base, ok, shown = field_printed(
+        printed[slot] = field_printed(
             getattr(fields, slot),
             ellipsis=text.ellipsis,
             room_mm=rooms[slot],
             size_mm=sizes.body,
             bold=slot == "title",
             shorter=shorter,
-        )
-        printed[slot] = shown
-        if not ok:
-            unfit.append(FieldOverflow(field=slot, shown=base))
+        )[2]
     wrapped = notice_lines(fields.notice, width_mm=notice_width_mm, font_mm=sizes.label)
     return TitleBlockStrings(
         printed=frozendict(printed),
         notice=wrapped[:notice_capacity],
-        unfit=tuple(unfit),
-        notice_unfit=notice_unfit(fields.notice, width_mm=notice_width_mm, font_mm=sizes.label, capacity=notice_capacity),
     )
 
 
-def _misses(form: FieldForms, rooms: Mapping[str, float], body_mm: float) -> TitleBlockOverflow | None:
+def _misses(form: FieldForms, rooms: Mapping[str, float], sizes: Sizes) -> TitleBlockOverflow | None:
     """The overflow of one field's text (`form.forms`: the preferred, then shorter ones), or `None`.
 
     A field whose cell the `[title_block]` record leaves out prints nowhere and overflows nowhere.
@@ -197,7 +191,7 @@ def _misses(form: FieldForms, rooms: Mapping[str, float], body_mm: float) -> Tit
     base, ok = one_line_field(
         form.forms[0],
         width_mm=rooms[form.field],
-        size_mm=body_mm,
+        size_mm=sizes.label if form.field.startswith("label.") else sizes.body,
         bold=form.field == "title",
         shorter=form.forms[1:],
     )
@@ -206,8 +200,9 @@ def _misses(form: FieldForms, rooms: Mapping[str, float], body_mm: float) -> Tit
 
 def title_block_overflows(forms: tuple[FieldForms, ...], sheets: DocumentSheets, rooms: Mapping[str, float]) -> tuple[TitleBlockOverflow, ...]:
     """The fields that miss their cell: `forms` is `derive.title_block_forms`."""
-    printed = {cell: rooms[cell] for cell in sheets.title_text.labels if cell in rooms}
-    found = (_misses(form, printed, sheets.sizes.body) for form in forms)
+    slots = (slot for cell in sheets.title_text.labels for slot in (cell, f"label.{cell}"))
+    printed = {slot: rooms[slot] for slot in slots if slot in rooms}
+    found = (_misses(form, printed, sheets.sizes) for form in forms)
     return tuple(item for item in found if item is not None)
 
 

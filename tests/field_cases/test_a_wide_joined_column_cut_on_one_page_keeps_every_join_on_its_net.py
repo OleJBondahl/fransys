@@ -13,7 +13,7 @@ _WIRE = (colours.BU, 0.5)
 
 
 def test_a_wide_joined_column_cut_on_one_page_keeps_every_join_on_its_net() -> None:
-    """Every conductor of the chained A1 and A2 pins is accounted for."""
+    """Every conductor of the chained A1 and A2 pins is accounted for, and no tag stands on a wire of its pin (R6537)."""
     d = fr.design("demo_parts", location="CAB")
     d.project(title="Marker", number="P-1", customer="Example Co", revision=1, author="OJB")
     d.revision(1, date="2026-10-02", text="First issue", created="XX")
@@ -29,5 +29,6 @@ def test_a_wide_joined_column_cut_on_one_page_keeps_every_join_on_its_net() -> N
     for pin in ("A2", "A1"):
         for a, b in pairwise(getattr(r.coil, pin) for r in relays):
             fr.series(a, b, wire=_WIRE)
-    found = [f for f in fr.build(d, cabinet_document(cab)).findings if f.code == "CONNECTION_NOT_ACCOUNTED"]
-    assert not found, f"{len(found)} CONNECTION_NOT_ACCOUNTED"
+    built = fr.build(d, cabinet_document(cab))
+    found = [f.code for f in fr.check(built) if f.code in ("CONNECTION_NOT_ACCOUNTED", "WIRE_OVER_REFERENCE")]
+    assert not found, f"{len(found)} {sorted(set(found))}"

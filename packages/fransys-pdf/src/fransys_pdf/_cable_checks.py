@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
     cable_block_sizes,
+    printed_designation,
 )
+from fransys_model.derive.cable_drawing import cable_block_key, drawn_blocks
 from fransys_model.derive.drawing_text import content_extent
 
 from ._drawings import block_missing_keys
@@ -24,6 +26,11 @@ if TYPE_CHECKING:
     type CableSizes = Mapping[str, tuple[int, int]]  # (width, height) in G
 
 
+def _block_names(model: Model) -> dict[str, str]:
+    """Each drawn block's key to the designation its harness or cable prints."""
+    return {cable_block_key(unit, subject): printed_designation(model, subject, unit=unit) for unit, subject in drawn_blocks(model)}
+
+
 def _too_big_messages(model: Model, blocks: tuple[CableBlockRef, ...], laid: CableSizes, body_mm: tuple[float, float]) -> list[str]:
     """One message per block wider or taller than the document's page body.
 
@@ -31,6 +38,7 @@ def _too_big_messages(model: Model, blocks: tuple[CableBlockRef, ...], laid: Cab
     """
     width_mm, height_mm = (Decimal(str(mm)) for mm in body_mm)
     sizes = cable_block_sizes(model, laid)
+    names = _block_names(model)
     messages = []
     for block in blocks:
         found = sizes.get(block.key)
@@ -39,7 +47,8 @@ def _too_big_messages(model: Model, blocks: tuple[CableBlockRef, ...], laid: Cab
         per_division = found.mm_per_division
         room = (content_extent(width_mm, per_division), content_extent(height_mm, per_division))
         if found.width > room[0] or found.height > room[1]:
-            messages.append(f"HARNESS_DRAWING: block {block.key} is {found.width} x {found.height} G, the page body holds {room[0]} x {room[1]} G")
+            size = f"{found.width} x {found.height} G, the page body holds {room[0]} x {room[1]} G"
+            messages.append(f"HARNESS_DRAWING: block {names[block.key]} is {size}: split it over two d.harness(...) calls")
     return messages
 
 
@@ -49,5 +58,6 @@ def harness_block_messages(
     """The `HARNESS_DRAWING` messages of `blocks` with no SVG or too big for the page body `body_mm`."""
     messages = []
     if missing := block_missing_keys(blocks, svgs):
-        messages.append(f"HARNESS_DRAWING: missing drawing for {', '.join(missing)}")
+        names = _block_names(model)
+        messages.append(f"HARNESS_DRAWING: missing drawing for {', '.join(names[key] for key in missing)}")
     return messages + _too_big_messages(model, blocks, laid, body_mm)

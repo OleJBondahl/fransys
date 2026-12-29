@@ -37,8 +37,8 @@ def circuit() -> None:
     F1 = d.device("F1", P.DEMO_OVERLOAD_3P)
     S1 = d.device("S1", P.DEMO_PB_NC)
 """
-GOOD = """    fr.series(Q0[2], K1.main[1], wire=(colours.BK, 2.5))
-    fr.series(F1.main[2], K1[3], wire=("BK", 2.5))
+GOOD = """    fr.series(Q0.element[2], K1.main[1], wire=(colours.BK, 2.5))
+    fr.series(F1.main[2], K1.main[3], wire=("BK", 2.5))
     fr.series(S1.sw.A, F1.aux[95], wire=("BU", 0.75))
     fr.series(K1.coil.A1, S1.sw["B"], wire=("BU", 0.75))
 """
@@ -49,12 +49,12 @@ MARKED = """    k = d.device("K9", P.DEMO_CTR_1P_MARKED)
 """
 PLANTS = {
     "good": GOOD,
-    "bad_pin": f'{GOOD}    fr.series(Q0[7], K1.main[1], wire=("BK", 2.5))\n',
-    "bad_function": f'{GOOD}    fr.series(F1.mian[2], K1[3], wire=("BK", 2.5))\n',
+    "bad_pin": f'{GOOD}    fr.series(Q0.element[7], K1.main[1], wire=("BK", 2.5))\n',
+    "bad_function": f'{GOOD}    fr.series(F1.mian[2], K1.main[3], wire=("BK", 2.5))\n',
     "bad_part": f'{GOOD}    d.device("Q9", P.MCB_9P)\n',
-    "good_marked_pins": MARKED + WIRE.format("k.main.P_1_L1", "psu.P_24V1"),
-    "bad_marked_pin": MARKED + WIRE.format("k.main.P_1_L2", "psu.P_24V1"),
-    "bad_marked_device_pin": MARKED + WIRE.format("k.main.P_1_L1", "psu.P_24V2"),
+    "good_marked_pins": MARKED + WIRE.format("k.main.P_1_L1", "psu.output.P_24V1"),
+    "bad_marked_pin": MARKED + WIRE.format("k.main.P_1_L2", "psu.output.P_24V1"),
+    "bad_marked_device_pin": MARKED + WIRE.format("k.main.P_1_L1", "psu.P_24V1"),
     "good_unit": ADDED,
     "bad_field": f"{ADDED}    cab.L11\n",
     "good_interface": ('    d.device("K2", P.DEMO_CTR_3P_24, interface=("main",), unused=("aux",))\n'),

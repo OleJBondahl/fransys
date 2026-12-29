@@ -2,7 +2,7 @@
 
 `page_title_forms` is the one source: `drawing_text.page_title` returns its first text, and the
 PDF frame prints the first one that fits its cell. The source of the entries, first match: the
-texts of the page's own blocks (`page_title_groups`); the designations of the items it draws
+texts of the page's own blocks (`page_title_groups`; a sheet's `title` for its groups); the designations of the items it draws
 (`page_designations`).
 The forms shorten from the joined entries to "first to last" (one unit only) and "first and n
 more" (layout-0268).
@@ -10,6 +10,7 @@ more" (layout-0268).
 
 from fransys_model.layout import (
     DrawingSet,
+    GroupSheet,
     Page,
     Shown,
     layout_of,
@@ -76,10 +77,11 @@ def _block_entries(model: Model, page: Page) -> tuple[tuple[str, Id[Unit] | None
     """
     nodes = aspect_nodes(model)
     set_unit = set_context(layout_of(model, DrawingSet)[page.drawing_set])
+    titles = {group: sheet.title for sheet in layout_of(model, GroupSheet).values() if sheet.title for group in sheet.groups}
     found: dict[str, Id[Unit] | None] = {}
     for group in function_groups_in_order(model, {one.group for one in page_title_groups(model, page)}):
         nested = None if set_unit is None else _nested_unit(model, set_unit, group)
-        text, unit = (nodes[group].description, None) if nested is None else (unit_label(model, nested), nested)
+        text, unit = (titles.get(group, nodes[group].description), None) if nested is None else (unit_label(model, nested), nested)
         found[text] = found.pop(text, unit)  # one label under two unit prefixes stands where its last key does (PAGE-TITLE-ORDER)
     return tuple(found.items())
 

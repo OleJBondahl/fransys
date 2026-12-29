@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from fransys_el import symbol_kit
 from placement_fixtures import leads
 lazy from fransys_el.placement_kit import Pick
@@ -25,7 +26,10 @@ _PINS = ("CH01-", "CH02-", "CH03-")
 
 def _build() -> Model:
     d = fr.design("demo_parts")
-    d.device("A1", None, terminals=_PINS, external=True)
+    card = d.device("A1", None, terminals=_PINS, external=True)
+    strip = d.terminal_strip("X1", "DEMO-TB-2.5", len(_PINS))
+    for n, pin in enumerate(_PINS, start=1):  # by others: only the terminals in use are drawn
+        fr.series(getattr(card, pin), strip[n].inner, wire=("BU", 0.5))
     d.device("B1", "DEMO-PROX-PNP")
     return built(d).model
 
@@ -67,7 +71,7 @@ def _b1_pins(*, hide: bool) -> set[str]:
     if hide:
         d.layout.profile(hide_unused_pins=True)
     sensor = d.device("B1", "DEMO-PROX-PNP")
-    fr.series(sensor.power[1], d.device("P1", "DEMO-LAMP-24")[1])
+    fr.series(sensor.power[1], d.device("P1", "DEMO-LAMP-24").lamp[1])
     result = built(d)
     tag = {f.id: getattr(items(result.model)[f.item].tag, "text", None) for f in functions(result.model).values()}
     picks = {tag[f]: p for f, p in leads(symbol_kit(result.model, LIBRARY)).items() if p.key == GENERIC_BOX_KEY}
@@ -100,6 +104,8 @@ def test_a_hiding_unit_draws_its_idle_interface_boundary_without_a_placement_pro
     d.add(_idle_box, "U1")
     cover = tmp_path / "c.md"
     cover.write_text("# C\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = built(d, fr.document(preset, "demo-idle-red", cover=cover), fr.document(preset, cabinet, cover=cover))
+    preset = CABINET_PAGES
+    result = built(
+        d, fr.document("demo-idle-red", "demo-idle-red", pages=preset, cover=cover), fr.document("cabinet", cabinet, pages=preset, cover=cover)
+    )
     assert "PLACEMENT_PROBLEM" not in {f.code for f in result.findings}

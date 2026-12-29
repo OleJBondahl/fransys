@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts, tag_texts
+from _model_build_cover import CABINET_PAGES
 from annex_tag_spy import ink_boxes, tags_with_annexes
 from cross_unit_fixtures import Cross, cross_load, cross_src
 
@@ -58,9 +59,9 @@ def _build(tmp_path: Path) -> fr.BuildResult:
             fr.series(terminal.outer, getattr(lamp.lamp, pole), wire=("RD", 0.75))
     (tmp_path / "own.md").write_text("# Rail box\n", encoding="utf-8")
     (tmp_path / "box.md").write_text("# Container\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-rail-box", cover=tmp_path / "own.md")
-    return fr.build(d, own, fr.document(preset, cabinet, cover=tmp_path / "box.md"))
+    preset = CABINET_PAGES
+    own = fr.document("demo-rail-box", "demo-rail-box", pages=preset, cover=tmp_path / "own.md")
+    return fr.build(d, own, fr.document("cabinet", cabinet, pages=preset, cover=tmp_path / "box.md"))
 
 
 def _set_unit_names(model: Any) -> dict[Any, str | None]:
@@ -182,7 +183,7 @@ def _build_receiver(tmp_path: Path, *, bonded: bool, unit: Any = _gnd_source) ->
     d.location("C1", "Cabinet")
     top = d.add(_gnd_top(bonded=bonded, unit=unit), "U1")
     (tmp_path / "cover.md").write_text("# Cover\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, top, cover=tmp_path / "cover.md"))
+    return fr.build(d, fr.document("top", top, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
 
 
 def _ground_texts(model: Any) -> set[str]:
@@ -257,11 +258,11 @@ def _not_drawn(tmp_path: Path) -> fr.BuildResult:
     one, two = d.add(cross_src, "U1", location=None), d.add(cross_load, "U2", location=None)
     for end in (1, 2):
         fr.series(one.strip[end].outer, two.strip[end].outer, wire=("RD", 0.5))
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
+    preset = CABINET_PAGES
     for name in ("cross-src", "cross-load", "plant"):
         (tmp_path / f"{name}.md").write_text("# Unit\n", encoding="utf-8")
-    docs = [fr.document(preset, f"demo-{n}", cover=tmp_path / f"{n}.md") for n in ("cross-src", "cross-load")]
-    return fr.build(d, *docs, fr.document(preset, plant, cover=tmp_path / "plant.md"))
+    docs = [fr.document(f"demo-{n}", f"demo-{n}", pages=preset, cover=tmp_path / f"{n}.md") for n in ("cross-src", "cross-load")]
+    return fr.build(d, *docs, fr.document("plant", plant, pages=preset, cover=tmp_path / "plant.md"))
 
 
 def test_a_wire_between_two_units_unflagged_strips_with_a_bare_ground_at_each_end_draws_every_end(tmp_path: Path) -> None:
@@ -292,5 +293,5 @@ def test_bare_grounds_of_one_unit_with_no_flagged_0v_rail_are_one_piece_and_no_c
     d.location("PLANT", "Plant room")
     d.add(_bare_grounds, "U1", location=None)
     (tmp_path / "u.md").write_text("# Unit\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-bare-grounds", cover=tmp_path / "u.md"))
+    result = fr.build(d, fr.document("demo-bare-grounds", "demo-bare-grounds", pages=CABINET_PAGES, cover=tmp_path / "u.md"))
     assert [f for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []

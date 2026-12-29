@@ -33,15 +33,15 @@ def _design(case: str) -> tuple[fr.Design, fr.Draft]:
         else:
             plug = d.device("P1", "DEMO-HSG-4F")
             other = d.device("P2", "DEMO-HSG-4F") if case == "two plugs" else plug
-            d.cable("W1", "DEMO-CBL-3X0.34", length_m=1).core(1, first, plug[1])
-            d.cable("W2", "DEMO-CBL-3X0.34", length_m=1).core(1, last, other[2])
+            d.cable("W1", "DEMO-CBL-3X0.34", length_m=1).core(1, first, plug.x1[1])
+            d.cable("W2", "DEMO-CBL-3X0.34", length_m=1).core(1, last, other.x1[2])
         if case == "three-end nets":
             sense = d.device("M1", "DEMO-HSG-4F")
-            d.cable("W3", "DEMO-CBL-3X0.34", length_m=1).core(1, first, sense[1])
-            d.cable("W4", "DEMO-CBL-3X0.34", length_m=1).core(1, last, sense[2])
+            d.cable("W3", "DEMO-CBL-3X0.34", length_m=1).core(1, first, sense.x1[1])
+            d.cable("W4", "DEMO-CBL-3X0.34", length_m=1).core(1, last, sense.x1[2])
         if case == "mid tap":
             tap = d.device("T1", "DEMO-HSG-4F")
-            d.cable("W5", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[1].cell, "+"), tap[1])
+            d.cable("W5", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[1].cell, "+"), tap.x1[1])
     return d, cabinet_document(cab)
 
 

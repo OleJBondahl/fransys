@@ -6,13 +6,12 @@ import pytest
 from plant import Plant
 
 from fransys_model.checks.connectivity import (
-    NODE_SHORTED,
     NODE_UNREALISED,
     check_connectivity,
 )
 from fransys_model.derive import net_of
 from fransys_model.elecdef import LinkKind
-from fransys_model.kernel import Finding, Id, Severity, make_id
+from fransys_model.kernel import Finding, Id, make_id
 from fransys_model.vocab.connectivity import Node
 from fransys_model.vocab.enums import NetClass
 
@@ -112,46 +111,3 @@ def test_a_partly_wired_declared_net_still_warns() -> None:
     _net_over(plant, a, b, c)
     plant.wire(a, b, key="w")
     assert len(_of(plant, NODE_UNREALISED)) == 1
-
-
-# ---- NODE_SHORTED and NODE_POTENTIAL_CONFLICT -----------------------------------------------
-
-
-# ---- the shape of the result --------------------------------------------------------------
-
-
-def _wired_pair(name_a: str | None, name_b: str | None) -> Plant:
-    plant = Plant()
-    a, b, c, d = (plant.pin(name, "f", "1") for name in "abcd")
-    plant.net("net-a", (a, b), name=name_a)
-    plant.net("net-b", (c, d), name=name_b)
-    plant.wire(a, c, key="bridge")
-    return plant
-
-
-def test_two_unnamed_declared_nets_joined_are_still_shorted() -> None:
-    assert len(_of(_wired_pair(None, None), NODE_SHORTED)) == 1
-    assert len(_of(_wired_pair("BUS", None), NODE_SHORTED)) == 1
-
-
-@pytest.mark.rule("NODE-NAMES-ONE-NET")
-def test_two_differently_named_supplies_on_one_physical_net_are_shorted_naming_both() -> None:
-    """R1973: a printed name is never dropped; two names on one physical net are NODE_SHORTED, one shared name is one intent."""
-    (found,) = _of(_wired_pair("24V", "P24"), NODE_SHORTED)
-    assert found.severity is Severity.ERROR
-    assert "24V" in found.message
-    assert "P24" in found.message
-    assert _of(_wired_pair("24V", "24V"), NODE_SHORTED) == []
-
-
-@pytest.mark.rule("NODE-NAMES-ONE-NET")
-def test_a_bond_to_pe_is_no_short_but_two_live_nets_with_pe_still_are() -> None:
-    plant = Plant()
-    a, b, c, d, e, f = (plant.pin(name, "f", "1") for name in "abcdef")
-    plant.net("n", (a, b), name="N")
-    plant.net("pe", (c, d), name="PE", net_class=NetClass.PE)
-    plant.wire(a, c, key="bond")
-    assert _of(plant, NODE_SHORTED) == []
-    plant.net("l", (e, f), name="L1")
-    plant.wire(a, e, key="meet")
-    assert len(_of(plant, NODE_SHORTED)) == 1

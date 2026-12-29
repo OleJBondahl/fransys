@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 from _field_designs import fc_design, written_pdf
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,5 +46,5 @@ def test_the_write_completes_when_a_replica_names_a_stand_on_another_page(tmp_pa
     d.location("C1", "Cabinet")
     d.add(_outer, "U2")
     (tmp_path / "o.md").write_text("# Outer\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-rail-outer", cover=tmp_path / "o.md"))
+    result = fr.build(d, fr.document("demo-rail-outer", "demo-rail-outer", pages=CABINET_PAGES, cover=tmp_path / "o.md"))
     assert written_pdf(result, tmp_path).exists()

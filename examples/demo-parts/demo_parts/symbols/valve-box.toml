@@ -1,0 +1,24 @@
+schema = 1
+name = "Valve, drawn as a box"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "own", number = "valve-box" }
+
+ports = [
+  { id = "a", at = [0, -2], dir = "N" },
+  { id = "b", at = [2, -2], dir = "N" },
+]
+
+elements = [
+  { polyline = [[-2, -2], [2, -2], [2, 2], [-2, 2]], closed = true },
+]
+
+lint_allow = [
+  { rule = "through-missing", reason = "a valve coil ends its connections at the box; none continues across it" },
+  { rule = "port-isolated", reason = "no path of this symbol joins its two ports" },
+]
+
+[slots]
+tag         = { at = [-2.5, 0], side = "W", box = [6, 1] }
+"marking.a" = { at = [0.25, -1.25], side = "E", box = [0.5, 1] }
+"marking.b" = { at = [2.75, -1.75], side = "S", box = [1, 0.5], turn = true }

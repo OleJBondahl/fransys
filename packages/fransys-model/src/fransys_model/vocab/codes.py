@@ -8,8 +8,7 @@ from . import codes_drawn, codes_structure, codes_wiring, codes_wiring_more
 
 ORDER_GROUP_DRAWS_NOTHING: Final[str] = "ORDER_GROUP_DRAWS_NOTHING"
 ORDER_HINT_CYCLE: Final[str] = "ORDER_HINT_CYCLE"
-KEEP_TOGETHER_GROUP_DRAWS_NOTHING: Final[str] = "KEEP_TOGETHER_GROUP_DRAWS_NOTHING"
-PAGE_BREAK_GROUP_DRAWS_NOTHING: Final[str] = "PAGE_BREAK_GROUP_DRAWS_NOTHING"
+SHEET_GROUP_DRAWS_NOTHING: Final[str] = "SHEET_GROUP_DRAWS_NOTHING"
 
 _OWN: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -160,29 +159,15 @@ _OWN: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code=PAGE_BREAK_GROUP_DRAWS_NOTHING,
+        code=SHEET_GROUP_DRAWS_NOTHING,
         severity=Severity.ERROR,
         stage="build",
         who="consumer",
         cause=(
-            "A `fr.layout.break_before` hint names a group in which no function is drawn: its devices are drawn in another group "
+            "A `fr.layout.sheet` call names a group in which no function is drawn: its devices are drawn in another group "
             "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
         ),
-        fix=("Break before the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.break_before(lamps)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code=KEEP_TOGETHER_GROUP_DRAWS_NOTHING,
-        severity=Severity.ERROR,
-        stage="build",
-        who="consumer",
-        cause=(
-            "A `fr.layout.keep_together` hint names a group in which no function is drawn: its devices are drawn in another group "
-            "(a series written there draws them there) or it holds none. The message names the group and where its members are drawn."
-        ),
-        fix=(
-            "Keep together the group the message names as the one its members are drawn in, or drop the hint. Write: fr.layout.keep_together(lamps)"
-        ),
+        fix=("Sheet the group the message names as the one its members are drawn in, or drop the call. Write: fr.layout.sheet(lamps)"),
         page="findings-validators",
     ),
     CodeInfo(
@@ -210,6 +195,15 @@ _OWN: tuple[CodeInfo, ...] = (
         who="note",
         cause="A new untagged item or unit instance took the next free number in a later revision.",
         fix="Nothing is wrong; tag it if its number must stay fixed.",
+        page="findings-build",
+    ),
+    CodeInfo(
+        code="DESIGNATION_OLD_NAME_TAKEN",
+        severity=Severity.WARNING,
+        stage="build, release",
+        who="consumer",
+        cause="A new designation prints exactly what an earlier release held as one name that is no legal label today.",
+        fix="Give {subject} its own designation; add name={value} only if it is the same device. Write: d.device(<tag>, <mpn>)",
         page="findings-build",
     ),
 )

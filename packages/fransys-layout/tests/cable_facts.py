@@ -45,7 +45,6 @@ def _row(side: str, ends: list[int], label: int, *, blank: bool = False) -> tupl
         built.append(
             EndFacts(
                 item=make_id(Item, (f"{side}{end}",)),
-                dashed=False,
                 blank=blank,
                 label_width=label,
                 label=f"{side}{end}",

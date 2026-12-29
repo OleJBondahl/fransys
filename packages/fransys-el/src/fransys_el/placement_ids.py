@@ -20,7 +20,7 @@ from .kit_keys import PickKey, box_ports, function_of, held_ports, is_known
 from .placement_kit import Pick, SymbolKit, refuse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Collection, Iterable
 
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Terminal
@@ -70,11 +70,14 @@ def symbol_of(kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[PickK
     return frozendict(found)
 
 
-def _check(model: Model, lead: PickKey, pick: Pick, text: str) -> None:
-    """Every port of the lead and its members is named, and nothing else is."""
-    held = box_ports if is_generic_box(pick.key) else held_ports
-    own = {p for f in (lead, *pick.members) for p in held(model, f)}
-    missing = own - set(pick.ports)
+def _check(model: Model, lead: PickKey, pick: Pick, text: str, named: Collection[Id[Terminal]]) -> None:
+    """Every port of the lead and its members is in `named`, the ports of every pick, and the pick names no other function's port."""
+    boxed = is_generic_box(pick.key)
+    keys = (function_of(model, lead) if boxed else lead, *pick.members)
+    if pick.part_of:  # a function may span parts: a part draws ports of one it does not own
+        keys = tuple(dict.fromkeys((*keys, *(function_of(model, p) for p in pick.ports))))
+    own = {p for f in keys for p in (box_ports(model, f, *keys) if boxed else held_ports(model, f))}
+    missing = own - set(named)
     if missing:
         refuse(
             f"function {text}, port {port_name(model, min(missing))!r}",
@@ -93,9 +96,10 @@ def _check(model: Model, lead: PickKey, pick: Pick, text: str) -> None:
 def pin_names(model: Model, kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[Id[Terminal], PinRef]:
     """Each port of a drawn function as the `PinRef` of its symbol and symbol port."""
     found = {}
+    named = {p for pick in kit.values() for p in pick.ports}
     for lead in functions_in_order(model, kit):
         pick = kit[lead]
-        _check(model, lead, pick, ids[lead])
+        _check(model, lead, pick, ids[lead], named)
         found.update({port: PinRef(ids[lead], name) for port, name in pick.ports.items()})
     return frozendict(found)
 

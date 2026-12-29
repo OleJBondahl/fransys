@@ -5,6 +5,7 @@ Fixed by API-FRICTION-1 F4, a series that starts on a strip and does not go on i
 from typing import NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.vocab.tables import conductors, terminals
@@ -37,7 +38,7 @@ def test_a_series_from_a_strip_to_a_function_of_its_unit_leaves_the_strip_inside
     (tmp_path / "cover.md").write_text("# Station\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_station, "U1")
-    model = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "station", cover=tmp_path / "cover.md")).model
+    model = fr.build(d, fr.document("station", "station", pages=CABINET_PAGES, cover=tmp_path / "cover.md")).model
     keys = {p.id: p.key for p in terminals(model).values()}
     ends = [{keys[w.a], keys[w.b]} for w in conductors(model).values()]
     (terminal_ends,) = [key for pair in ends for key in pair if "X1" in key and key[-1] in ("internal", "external")]

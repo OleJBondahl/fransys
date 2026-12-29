@@ -9,7 +9,7 @@ import fransys as fr
 import pytest
 from _drawn_extent import body_g, page_ink
 from _drawn_pages import drawn_pages, markers_in
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from fransys.colours import BU
 from symdef import Orientation, Weight, measure, orient, to_fragment_mm
 from test_drawn_symbols_placed_by_core import BUILDS, CASE_PARAMS
@@ -34,8 +34,8 @@ def _build():
         psu = d.device("T1", "DEMO-PSU-24")
         loads = [(d.device(f"K{i}", "DEMO-PLC-DI-2"), d.device(f"P{i}", "DEMO-LAMP-24")) for i in range(5)]
     d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
-    plus = [getattr(psu.output, "+"), *(pin for di, lamp in loads for pin in (di.di_1[1], lamp[1]))]
-    zeros = [getattr(psu.output, "-"), *(lamp["2"] for _, lamp in loads)]
+    plus = [getattr(psu.output, "+"), *(pin for di, lamp in loads for pin in (di.di_1[1], lamp.lamp[1]))]
+    zeros = [getattr(psu.output, "-"), *(lamp.lamp[2] for _, lamp in loads)]
     live = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN").run(
         "24V", -(-len(plus) // 2), bridged=True, rail=fr.L_PLUS
     )  # flagged, bridged runs hold the fans (R4289)
@@ -63,7 +63,7 @@ def _two_rails(tmp_path: Path, *, names: tuple[str, str] = ("5V", "GND5"), loads
             fr.series(p24, d.device(f"H{3 + 2 * i}", "DEMO-LAMP-24").lamp, g24, wire=(BU, 0.5))
             fr.series(p5, d.device(f"H{4 + 2 * i}", "DEMO-LAMP-24").lamp, g5, wire=(BU, 0.5))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, d.location("CAB", "Cabinet"), cover=tmp_path / "c.md"))
+    return fr.build(d, fr.document("CAB", d.location("CAB", "Cabinet"), pages=CABINET_PAGES, cover=tmp_path / "c.md"))
 
 
 def _supplies(model):

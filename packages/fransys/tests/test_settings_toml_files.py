@@ -195,7 +195,6 @@ def test_export_toml_holds_todays_values() -> None:
         "csv_newline": "\n",
         "hide_pe": False,
         "device_caption": False,
-        "ring_out_skip": [],
     }
     assert _table("export") == expected
 
@@ -229,7 +228,6 @@ def test_words_toml_holds_todays_values() -> None:
         "signal_relay_do": "DO (relay)",
         "no": "NO",
         "nc": "NC",
-        "system_document_code": "SYS",
         "title": "Title",
         "number": "Number",
         "revision": "Revision",
@@ -254,8 +252,6 @@ def test_words_toml_holds_todays_values() -> None:
         "cable_list": "Cable list",
         "core_list": "Core list",
         "parts_list": "Parts list",
-        "cabinet_schematic": "Cabinet schematic",
-        "system": "System",
         "continued": "(cont.)",
         "unknown": "unknown",
         "range_word": "to",

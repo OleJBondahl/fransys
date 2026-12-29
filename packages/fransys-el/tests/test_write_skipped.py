@@ -17,7 +17,7 @@ from fransys_model.kernel import Severity, render_id
 from fransys_model.vocab import functions, terminals
 
 
-@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.rule("ACCOUNTED")
 @pytest.mark.parametrize(
     ("unsymbolled", "lone"),
     [pytest.param(FUNCTION_WITHOUT_SYMBOL, NODE_UNDER_TWO_DRAWN_PINS, marks=pytest.mark.rule("SKIPPED-REASONS"), id="SKIPPED-REASONS")],

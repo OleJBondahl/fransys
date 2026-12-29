@@ -702,5 +702,5 @@ def test_the_case_is_not_vacuous_without_the_demand(case: str) -> None:
     cut = cut_of(prob, PLAIN)
     placement = placed_from(cut, prob, PLAIN)
     routes = routed_from(cut, prob, PLAIN)
-    _, after, _, _, _ = widen(cut, placement, Round((), (), routes, ()), prob, PLAIN)
+    _, after, _, _, _, _ = widen(cut, placement, Round((), (), routes, ()), prob, PLAIN)
     assert [g.tracks for g in after.pages[0].gaps] != [1, 2]

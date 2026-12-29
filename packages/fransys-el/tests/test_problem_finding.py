@@ -8,7 +8,7 @@ import pytest
 from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import ProblemError, build, problem_finding, symbol_kit
+from fransys_el import ProblemError, build_fitted, problem_finding, symbol_kit
 from fransys_el.placement_ids import pin_names, symbol_ids
 from fransys_el.scopes import DrawingScope
 from fransys_el.set_findings import set_without_page_findings
@@ -26,14 +26,14 @@ def test_a_kit_without_the_cards_pick_names_the_cards_function() -> None:
     d = fr.design("demo_parts")
     card = d.device("A1", None, terminals=("CH01-", "CH02-"), external=True)
     lamp = d.device("P1", "DEMO-LAMP-24")
-    fr.series(card["CH01-"], lamp.lamp[1], wire=(BU, 0.5))
-    fr.series(card["CH02-"], lamp.lamp[2], wire=(BU, 0.5))
+    fr.series(card.CH01_minus, lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(card.CH02_minus, lamp.lamp[2], wire=(BU, 0.5))
     model = built(d).model
     card_function = next(f for f in functions(model).values() if getattr(items(model)[f.item].tag, "text", None) == "A1")
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != card_function.id})
     with pytest.raises(ProblemError) as raised:
-        build(model, short, house(), LIBRARY)
+        build_fitted(model, short, house(), LIBRARY)
     finding = problem_finding(raised.value, model)
     assert finding.code == "PLACEMENT_PROBLEM"
     assert finding.severity is Severity.ERROR
@@ -81,6 +81,6 @@ def test_a_problem_error_text_names_the_designation_not_the_id() -> None:
     kit = symbol_kit(model, LIBRARY)
     short: SymbolKit = frozendict({f: p for f, p in kit.items() if f != gone.id})
     with pytest.raises(ProblemError) as raised:
-        build(model, short, house(), LIBRARY)
+        build_fitted(model, short, house(), LIBRARY)
     assert gone.id.value not in str(raised.value)
     assert "K2" in str(raised.value)

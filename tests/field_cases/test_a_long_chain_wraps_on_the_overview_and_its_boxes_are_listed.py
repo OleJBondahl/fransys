@@ -32,8 +32,8 @@ def _rs(u: fr.Design) -> _Io:
     fr.series(
         feed[1].inner, fr.parallel(*[f.element for f in fuses]), back[1].inner, wire=(RD, 1.0)
     )  # a fuse bank: every fuse a branch off the 24 V feed
-    fr.series(back[1].inner, lamp["1"], wire=(RD, 1.0))
-    fr.series(strip.run("C", 1)[1].inner, lamp["2"], wire=(RD, 1.0))
+    fr.series(back[1].inner, lamp.lamp[1], wire=(RD, 1.0))
+    fr.series(strip.run("C", 1)[1].inner, lamp.lamp[2], wire=(RD, 1.0))
     return _Io()
 
 

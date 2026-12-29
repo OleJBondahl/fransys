@@ -8,10 +8,9 @@ from typing import Any
 
 import fransys as fr
 from _build import PDF
+from _model_build_cover import SYSTEM_PAGES
 from fransys._layout_need import diagram_sheets_of
 from fransys_pdf import check
-
-from fransys_model.vocab import DocumentPreset
 
 
 def _system(tmp_path: Any) -> Any:
@@ -22,10 +21,10 @@ def _system(tmp_path: Any) -> Any:
     with d.group("F", "Field"):
         hub = d.device("M2", "DEMO-MOTOR-4KW", location=l0)
         leaf = d.device("M1", "DEMO-MOTOR-4KW", location=l0)
-    d.cable("W1", "DEMO-CBL-4G1.5", location=l0).core(1, hub["U"], leaf["U"])
+    d.cable("W1", "DEMO-CBL-4G1.5", location=l0).core(1, hub.motor.U, leaf.motor.U)
     cover = tmp_path / "cover.md"
     cover.write_text("# Cover\n", encoding="utf-8")
-    return fr.build(d, fr.document(DocumentPreset.SYSTEM, None, cover=cover))
+    return fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=cover))
 
 
 def test_a_system_document_asks_for_its_block_diagram_drawing(tmp_path):

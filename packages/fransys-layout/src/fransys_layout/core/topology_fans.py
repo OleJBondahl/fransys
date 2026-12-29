@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from .errors import CoreError
 from .flow_values import Attach, Cell, Fan
-from .sides import DRIVE_SIDE
 from .values import PinRef
 lazy from .sym_values import Sym
 
@@ -17,7 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Set as AbstractSet
 
     from .topology_elements import Elem, NetEnd
-    from .values import Orientation
+    from .values import Orientation, Side
 
 PAIR = 2
 Slot = dict[tuple[str, str], tuple["LaneDraft", str]]
@@ -65,11 +64,13 @@ def attached_pin(ends: tuple[NetEnd, ...]) -> PinRef | None:
     return None
 
 
-def _south(pins: Iterable[PinRef], syms: Mapping[str, Sym]) -> set[PinRef]:
-    return {p for p in pins if next(q.side for q in syms[p.sym].pins if q.id == p.pin) == DRIVE_SIDE}
+def _driving(pins: Iterable[PinRef], syms: Mapping[str, Sym], drive: Side) -> set[PinRef]:
+    return {p for p in pins if next(q.side for q in syms[p.sym].pins if q.id == p.pin) == drive}
 
 
-def plumbed(fans: Sequence[Fan], attached: Mapping[tuple[str, int, str], PinRef], syms: Mapping[str, Sym]) -> dict[tuple[str, int, str], PinRef]:
+def plumbed(
+    fans: Sequence[Fan], attached: Mapping[tuple[str, int, str], PinRef], syms: Mapping[str, Sym], drive: Side
+) -> dict[tuple[str, int, str], PinRef]:
     """The first load of each net of a fan with one S box-pin driver is attached to that pin, as a direct chain is (PARALLEL-FIRST-PLUMB).
 
     The first leg is the first by designation. A column that holds a box pin already is left alone, and so is a box whose S pins
@@ -79,23 +80,23 @@ def plumbed(fans: Sequence[Fan], attached: Mapping[tuple[str, int, str], PinRef]
     out: dict[tuple[str, int, str], PinRef] = {}
     for fan in fans:
         rest = [a.pin for f in fans if f is not fan for a in f.drivers if a.column is None]
-        shared = {p.sym for p in _south([*rest, *attached.values()], syms)}
+        shared = {p.sym for p in _driving([*rest, *attached.values()], syms, drive)}
         drivers = Counter(a.net for a in fan.drivers)
-        for d in (a for a in fan.drivers if a.column is None and drivers[a.net] == 1 and a.pin.sym not in shared and _south([a.pin], syms)):
+        for d in (a for a in fan.drivers if a.column is None and drivers[a.net] == 1 and a.pin.sym not in shared and _driving([a.pin], syms, drive)):
             first = next((a for a in fan.legs if a.net == d.net), None)
             if first is not None and first.column is not None and first.column not in taken and first.cell == 0:
                 out[first.column, first.lane, "head"] = d.pin
     return out
 
 
-def classify(ends: tuple[NetEnd, ...], slot: Slot, syms: Mapping[str, Sym]) -> tuple[list[Att], list[Att], list[str], bool]:
+def classify(ends: tuple[NetEnd, ...], slot: Slot, syms: Mapping[str, Sym], drive: Side) -> tuple[list[Att], list[Att], list[str], bool]:
     """Drivers drop to the trunk from above, legs hang below; an off-lane end is a cross-link."""
     drivers: list[Att] = []
     legs: list[Att] = []
     throughs = [e.elem or "" for e in ends if e.site == "through"]
     cross = False
     for e in (x for x in ends if x.site != "through"):
-        found = _att_of(e, slot, syms)
+        found = _att_of(e, slot, syms, drive)
         if found is None:
             cross = True
         else:
@@ -121,11 +122,11 @@ def own_wired(ends: tuple[NetEnd, ...]) -> list[tuple[NetEnd, NetEnd]]:
     ]
 
 
-def _att_of(end: NetEnd, slot: Slot, syms: Mapping[str, Sym]) -> tuple[bool, Att] | None:
+def _att_of(end: NetEnd, slot: Slot, syms: Mapping[str, Sym], drive: Side) -> tuple[bool, Att] | None:
     """(is a leg, the attachment) of one end, or None when it is off a lane end."""
     if end.site == "boxpin":
         side = next(p.side for p in syms[end.pin.sym].pins if p.id == end.pin.pin)
-        return side != DRIVE_SIDE, Att(None, "boxpin", end.pin)
+        return side != drive, Att(None, "boxpin", end.pin)
     hit = slot.get((end.elem or "", end.pin.pin))
     if hit is None:
         return None

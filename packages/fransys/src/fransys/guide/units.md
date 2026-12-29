@@ -121,7 +121,7 @@ def assembly(d):
 
 d = fr.design("demo_parts")
 unit = d.add(assembly, "U1")
-d.cable("W1", "DEMO-CBL-4G1.5").core(1, d.device("P1", "DEMO-CONN-2P")[1], unit.X7[1])
+d.cable("W1", "DEMO-CBL-4G1.5").core(1, d.device("P1", "DEMO-CONN-2P").x1[1], unit.X7.x1[1])
 assert not [f for f in fr.build(d).findings if f.code == "UNIT_BOUNDARY_BYPASSED"]
 ```
 
@@ -149,12 +149,12 @@ def cabinet(d: fr.Design) -> CabinetIo:
 d = fr.design("demo_parts")
 pc = d.add(cabinet, "PC")
 lamp = d.device("H1", "DEMO-LAMP-24")
-fr.series(pc.x3[1], lamp[1], wire=("RD", 2.5))
-fr.series(pc.x3[2], lamp[2], wire=("BU", 2.5))
+fr.series(pc.x3[1], lamp.lamp[1], wire=("RD", 2.5))
+fr.series(pc.x3[2], lamp.lamp[2], wire=("BU", 2.5))
 m1, m2 = d.device("U1", "DEMO-MODULE-2P-COM4"), d.device("U2", "DEMO-MODULE-2P-COM4")
-fr.series(m1.plus, m2.plus, wire=("RD", 1.5))
-d.unused(pc.x3[3], pc.x3[4], m1.minus, m2.minus)  # two boundary points and two ports left open on purpose
-assert not [f for f in fr.check(fr.build(d)) if f.code == "BOUNDARY_UNCONNECTED"]
+fr.series(m1.pwr.plus, m2.pwr.plus, wire=("RD", 1.5))
+d.unused(pc.x3[3], pc.x3[4], m1.pwr.minus, m2.pwr.minus)  # two boundary points and two ports left open on purpose
+assert len(fr.build(d).model.tables["unused_boundary"]) == 2
 ```
 
 ## Variants and revised copies
@@ -188,8 +188,8 @@ revised = board_unit("demo-io-board-r2", 2, pins="DEMO-CONN-4P")
 d = fr.design("demo_parts")
 u1 = d.add(first, "U1")
 u2 = d.add(revised, "U2")
-d.cable("W1", "DEMO-CBL-4G1.5").core(1, d.device("P1", "DEMO-CONN-2P")[1], u1.X1[1])
-d.cable("W2", "DEMO-CBL-4G1.5").core(1, d.device("P2", "DEMO-CONN-2P")[1], u2.X1[1])
+d.cable("W1", "DEMO-CBL-4G1.5").core(1, d.device("P1", "DEMO-CONN-2P").x1[1], u1.X1.x1[1])
+d.cable("W2", "DEMO-CBL-4G1.5").core(1, d.device("P2", "DEMO-CONN-2P").x1[1], u2.X1.x1[1])
 assert len(fr.derive.units(fr.build(d).model)) == 2
 ```
 
@@ -197,15 +197,8 @@ assert len(fr.derive.units(fr.build(d).model)) == 2
 
 A container reaches a unit's connector with a cable core onto its pin, `d.cable("W1", P.CBL).core(1, plug[1], io.X1[1])`.
 `fr.mate(plug, io.X1)` plugs a connector into a unit's connector: each mated pin prints its partner pin as a reference,
-and the connector list has a Mate column. A mate inside one unit is refused (`MATES_DISABLED`). A `fr.series` wire onto a male or female connector of a nested
-unit gives the warning `CONNECTOR_WIRED_WITHOUT_MATE`; a cable core onto it and a screw terminal give none.
-A connector draws as a box, as a PLC channel does. Its tag prints the designation, the interface name when it differs from the designation, the part's MPN, its description and its value, each left out when empty.
-
-A unit built alone, with nothing outside it, leaves its interface unconnected, and
-`BOUNDARY_UNCONNECTED` stays silent: an open interface is what the next integrator connects.
-The finding fires once the unit sits inside something larger and an interface device is neither
-wired nor `unused`.
-A terminal joined only by `fr.earth` counts as open too: give it `interface=False`, or earth it in the parent with `fr.earth`.
+and the connector list has a Mate column. A mate inside one unit is refused (`MATES_DISABLED`).
+A connector draws as a box, as a PLC channel does. Its tag prints the designation, its `description=`, the interface name when it differs from the designation, the part's MPN and its value, each left out when empty.
 
 Nets do not cross a unit boundary. Join across it with `fr.series(a, b, wire=...)`. A net with pins in two units that no wire joins gives
 `NODE_ACROSS_UNIT_BOUNDARY_OPEN` or `NODE_ACROSS_UNIT_BOUNDARY_JOINED`, which names the net and the boundary pin.

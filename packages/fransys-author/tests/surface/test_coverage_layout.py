@@ -66,7 +66,7 @@ def test_a_prefixed_function_name_never_reaches_a_hint(parts: Draft) -> None:
     assert {type(r).__name__ for r in d.draft().records()} == {"WiringTable"}  # only the design's own table (R5676)
 
 
-def test_the_layout_doors_hold_exactly_order_break_before_keep_together_and_profile_one_keyword() -> None:
+def test_the_layout_doors_hold_exactly_order_sheet_connector_view_and_profile_two_keywords() -> None:
     """API-022 A1: an exact allow-list, so a deleted hint added back (chain, side, ...) fails here."""
     import inspect
 
@@ -74,5 +74,5 @@ def test_the_layout_doors_hold_exactly_order_break_before_keep_together_and_prof
 
     names = {n for n, v in vars(Layout).items() if not n.startswith("_") and callable(v)}
     assert names == {"profile"}
-    assert {n for n, v in vars(type(fr.layout)).items() if not n.startswith("_") and callable(v)} == {"order", "break_before", "keep_together"}
-    assert set(inspect.signature(Layout.profile).parameters) == {"self", "hide_unused_pins"}
+    assert {n for n, v in vars(type(fr.layout)).items() if not n.startswith("_") and callable(v)} == {"order", "sheet", "connector_view"}
+    assert set(inspect.signature(Layout.profile).parameters) == {"self", "hide_unused_pins", "connector_view"}

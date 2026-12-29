@@ -83,7 +83,7 @@ def _schematic_pages(model: Model, record: Document, sheet: SheetFormat) -> list
     ]
     fallback = _fields(model, record, (schematic_title(model),))
     key = SheetKey(record.id, kind, None)
-    return [*out, SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where="", group="")]
+    return [*out, SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where=kind.name, group=kind.name)]
 
 
 def _harness_pages(model: Model, record: Document, pages: tuple[PageKind, ...], sheet: SheetFormat) -> list[SheetPage]:
@@ -94,7 +94,7 @@ def _harness_pages(model: Model, record: Document, pages: tuple[PageKind, ...], 
     if not runs:
         key = SheetKey(record.id, kind, None)
         fallback = _fields(model, record, (harness_drawing_title(model),))
-        return [SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where="", group="")]
+        return [SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where=kind.name, group=kind.name)]
     scope = subject_label(model, record.id)
     return [
         SheetPage(
@@ -119,8 +119,8 @@ def _diagram_pages(model: Model, record: Document, diagrams: tuple[DiagramSheet,
             kind=kind,
             sheet=paper,
             fields=_fields(model, record, (diagram_title(model),)),
-            where="",
-            group="",
+            where=kind.name,
+            group=kind.name,
         )
         for i, _diagram in enumerate(found)
     ]

@@ -14,11 +14,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import ConductorMark, Connector, Gender, LinkKind, OutputKind, Side, Signal, TerminalRole, Unit
+from fransys_model.elecdef import ActuatorKind, ConductorMark, Connector, Gender, LinkKind, OutputKind, Side, Signal, TerminalRole, Unit
 from fransys_model.vocab import (
     Energy,
     FunctionKind,
-    OperatedBy,
     PartCategory,
     PowerKind,
     ProtectionType,
@@ -63,13 +62,17 @@ LIBRARY_FIELDS = {
     "version": _Field(str),
     "description": _Field(str),
 }
+# The part file's `operated_by` words, the four kinds it may state of elecdef `ActuatorKind`
+OPERATED_BY_WORDS: dict[str, ActuatorKind] = {
+    kind.name.lower(): kind for kind in (ActuatorKind.PUSH, ActuatorKind.MUSHROOM, ActuatorKind.TURN, ActuatorKind.POSITION)
+}
 PART_FIELDS = {
     "mpn": _Field(str, required=False, non_empty=True),  # mpn and manufacturer go together or are both omitted (lint)
     "manufacturer": _Field(str, required=False, non_empty=True),
     "description": _Field(str),
     "category": _Field(str, enum=PartCategory),
     "class_code": _Field(str),
-    "operated_by": _Field(str, required=False, enum=OperatedBy),
+    "operated_by": _Field(str, required=False, enum=OPERATED_BY_WORDS),
     "catalogue_description": _Field(str, required=False),
     "value": _Field(str, required=False),
 }

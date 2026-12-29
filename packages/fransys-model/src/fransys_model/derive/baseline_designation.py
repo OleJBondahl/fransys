@@ -22,6 +22,7 @@ from .instance_tag import instance_name, instance_tags
 from .rows_baseline import BaselineEnd
 from .texts.context import PrintContext, Scope
 from .texts.designation_render import aspect_text
+from .unit_nodes import own_records
 
 if TYPE_CHECKING:
     from fransys_model.vocab.core import Function, Terminal
@@ -49,7 +50,7 @@ def unit_designation(model: Model, unit: Id[Unit] | None, item: Id[Item], rules:
     # Not `reference_designation(unit=unit)`'s `own_nodes` rule: that truncates both segments,
     # the wrong rule here, as it is meant for drawing inside the unit's own document set.
     ctx = PrintContext(reading=unit, scope=Scope.BELOW_COMMON)
-    return aspect_text(model, item, ctx) + _printed(model, item, unit, rules)
+    return aspect_text(own_records(model, unit), item, ctx) + _printed(model, item, unit, rules)
 
 
 def _printed(model: Model, item: Id[Item], unit: Id[Unit] | None, rules: ListingRules) -> str:

@@ -1,4 +1,4 @@
-"""PRINTED_TEXT_WRONG: each text a finished `Drawing` prints, read back against the derive function the writer calls (G01-CONNECTED).
+"""PRINTED_TEXT_WRONG: each text a finished `Drawing` prints, read back against the derive function the writer calls (NETS).
 
 Five readers, each `(model, net) -> Iterator[(subjects, message)]`: pin markings, tags, where-texts, frame titles, power potentials;
 a sixth reads the placed cable blocks, `(model, block)`: cable headings and core texts (T9).
@@ -11,18 +11,18 @@ from electrical_symbols import is_generic_box, marking_slot
 from fransys_layout.symbols import library_symbol
 from fransys_model.derive import (
     box_pin_text,
-    function_placements,
     hidden_pins,
     port_marking,
     port_power_text,
     printed_tag,
+    symbol_placements,
 )
 from fransys_model.derive.cable_drawing import block_cables, cable_heading, core_texts
 
 from .block_findings import block_reading
 from .drawn_finding import drawn_finding
 from .drawn_power import POWER_KEYS, page_unit
-from .drawn_where import where_places, where_text
+from .drawn_where import symbol_ports, tag_places
 from .kit_keys import function_of
 
 if TYPE_CHECKING:
@@ -85,13 +85,13 @@ def _tags(model: Model, net: Netlist) -> Iterator[_Row]:
 
 
 def _where(model: Model, net: Netlist) -> Iterator[_Row]:
-    """A WHERE line of a placed terminal that is not `where_text` of one of its other placements or the stand places it names (R2993)."""
-    rows = function_placements(model)
+    """A WHERE line under a placed tag that is not the line of one of its `tag_places` (R2993, R6614)."""
     for page, part in net.pages.items():
         for text in (t for t in part.drawing.texts if getattr(t, "kind", "") == "WHERE" and net.keys.get(t.owner or "") is not None):
             function = function_of(model, net.keys[text.owner or ""])
-            here = next((r for r in rows.get(function, ()) if r[0] == page), None)
-            wanted = {where_text(model, here, there) for there in where_places(model, function, page)} if here else set()
+            ports = symbol_ports(net, text.owner or "")
+            here = next((r for r in symbol_placements(model, function, ports) if r[0] == page), None)
+            wanted = {line for line, _ in tag_places(model, function, here, ports)} if here else set()
             if text.text not in wanted:
                 yield (
                     (function,),

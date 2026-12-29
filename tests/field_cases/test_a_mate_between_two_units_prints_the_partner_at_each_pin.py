@@ -12,7 +12,7 @@ from fransys.colours import BU
 
 from fransys_model.derive import connector_items, connector_rows_of, port_designation
 from fransys_model.derive.marker_text import marker_text
-from fransys_model.layout import LinkMarker, layout_of
+from fransys_model.layout import LinkMarker, PowerSymbol, layout_of
 
 
 class _One(NamedTuple):
@@ -27,7 +27,7 @@ def _wire(u: fr.Design, strip: str, device: fr.Device, pins: str) -> None:
     if pins:
         terminals = u.terminal_strip(strip, "DEMO-TB-2.5", 4)
         for pin in pins:
-            fr.series(terminals[int(pin)].outer, device[pin], wire=(BU, 0.5))
+            fr.series(terminals[int(pin)].outer, device.x1[int(pin)], wire=(BU, 0.5))
 
 
 def _board(pins: str, mpn: str = "DEMO-HSG-4M") -> fr.UnitDef[_One]:
@@ -44,7 +44,7 @@ def _box(plug_pins: str, header_pins: str, *, earthed: bool = False) -> fr.UnitD
         plug = u.device("X1", "DEMO-HSG-4F")
         _wire(u, "X10", plug, plug_pins)
         if earthed:
-            fr.earth(plug["3"], plug["4"])
+            fr.earth(plug.x1[3], plug.x1[4])
         fr.mate(plug, u.add(_board(header_pins), "U1").X)
         return _One(plug)
 
@@ -104,7 +104,7 @@ def _assert_partners(result: fr.BuildResult, *links: tuple[str, str, str, str]) 
                 assert texts == {f"-{text}:{k}"}
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("NAMED")
 @pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("MATE-PARTNER-REFERENCE"), id="MATE-PARTNER-REFERENCE")])
 @pytest.mark.parametrize(("plug", "header"), [("1234", "1234"), ("", "1234"), ("", ""), ("1234", ""), ("12", "1234")])
 def test_each_mated_pin_prints_its_partner_pin(_rule: None, plug: str, header: str) -> None:
@@ -140,9 +140,14 @@ def test_the_connector_list_names_the_mate_of_an_unwired_pin(tmp_path) -> None:
 
 
 def _rail(u: fr.Design) -> _One:
+    """Three plug pins on rails and one on a terminal, all mated to the board."""
     plug = u.device("X1", "DEMO-HSG-4F")
-    fr.series(u.terminal_strip("X9", "DEMO-TB-2.5", 1, rail=fr.L_PLUS)[1].outer, plug["1"], wire=(BU, 0.5))
-    fr.mate(plug, u.add(_board(""), "U1").X)
+    for strip_tag, rail, pins in (("X9", fr.L_PLUS, "1"), ("X8", fr.M, "24")):
+        strip = u.terminal_strip(strip_tag, "DEMO-TB-2.5", len(pins), rail=rail, bridged=len(pins) > 1)
+        for n, pin in enumerate(pins, 1):
+            fr.series(strip[n].outer, plug.x1[int(pin)], wire=(BU, 0.5))
+    _wire(u, "X10", plug, "3")
+    fr.mate(plug, u.add(_board("1234"), "U1").X)
     return _One(plug)
 
 
@@ -153,6 +158,13 @@ def _two_mates(u: fr.Design) -> _One:
     return _One(plug)
 
 
-@pytest.mark.parametrize("body", [_rail, _two_mates])
-def test_a_mate_on_a_rail_or_a_connector_on_two_mates_is_refused(body) -> None:
-    expect_codes(_built(_unit(body.__name__[1:], body)), "MATES_DISABLED")
+def test_a_mated_pin_on_a_rail_draws_its_supply_symbol_and_prints_its_partner() -> None:
+    result = _built(_unit("rail", _rail))
+    _assert_partners(result, _PLUG)
+    drawn = {port_designation(result.model, s.port) for s in layout_of(result.model, PowerSymbol).values()}
+    pins = {f"-{near}:{k}" for near in ("JB-X1", "JB-U1-J1") for k in "1234"}
+    assert drawn & pins == pins - {"-JB-X1:3", "-JB-U1-J1:3"}
+
+
+def test_a_connector_on_two_mates_is_refused() -> None:
+    expect_codes(_built(_unit("two_mates", _two_mates)), "MATES_DISABLED")

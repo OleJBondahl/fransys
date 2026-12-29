@@ -9,17 +9,16 @@ from fransys_author._power import SeriesPower
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._bare import bare_series
-from fransys_author.surface._carry import refuse_carried, refuse_repeated, series_name
+from fransys_author.surface._carry import refuse_repeated, series_name
 from fransys_author.surface._channels import take_channels
 from fransys_author.surface._detail_rows import hint_maker
-from fransys_author.surface._ends import Parallel, branches, width_of
+from fransys_author.surface._ends import branches, width_of
 from fransys_author.surface._fixed import fixed_count
 from fransys_author.surface._pairing import Ends, SeriesBridge, SeriesPart
 from fransys_author.surface._partless_end import only_last
 from fransys_author.surface._pin_tuple import is_lone_pin
 from fransys_author.surface._potential import hops, reached
 from fransys_author.surface._rows import AC_N
-from fransys_author.surface._shorts import refuse_lone_tied_poles, refuse_tied_poles
 from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._supply_rails import _Rails
 from fransys_author.surface._throws import turn_throws
@@ -29,10 +28,11 @@ from fransys_model.derive import crosses_unit, item_of_port
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
+    from fransys_author.surface._pairing import Landed
     from fransys_author.surface._potential import Hop, PortId
-    from fransys_author.wiring import Wiring
+    from fransys_author.wiring import Follows, Wiring
 
-type _Maker = Callable[[Terminal, Terminal, int], Callable[..., None]]  # the pole is the pair's index
+type _Maker = Callable[[int], tuple[Callable[..., None], Callable[..., None]]]  # by pole: one wire, a parallel group
 
 
 def _supply_width(design: Ledger, supply: _Rails, after: tuple[object, ...]) -> int:
@@ -114,14 +114,6 @@ def _entered(design: Ledger, found: list[Ends], element: object, around: tuple[o
     return found
 
 
-def _refuse_shorts(element: object, width: int, before: Ends | None) -> None:
-    """A bridged run takes every pole of the series, alone or in a parallel, and shorts them."""
-    if isinstance(element, Parallel):
-        refuse_tied_poles(element, width, before)
-    else:
-        refuse_lone_tied_poles(element, width, before)
-
-
 def _plain_ends(design: Ledger, element: object, width: int, around: tuple[object, object], *, at_edge: bool) -> list[Ends]:
     """The ends of a plain element; a bridged run at either end of the series takes one free side."""
     edge = element._edge_ends(design, width) if at_edge and isinstance(element, TerminalStrip) else None
@@ -132,7 +124,6 @@ def _resolve(design: Ledger, elements: tuple[object, ...], width: int) -> list[l
     """The ends of every element; a bridge has none and needs a plain element on each side."""
     only_last(design._pairing_facts, elements)
     refuse_repeated(elements)
-    refuse_carried(design, tuple(e for e in elements if isinstance(e, Terminal)))
     last = len(elements) - 1
     found: list[list[Ends]] = []
     for i, element in enumerate(elements):
@@ -143,24 +134,53 @@ def _resolve(design: Ledger, elements: tuple[object, ...], width: int) -> list[l
                 raise AuthorError(msg)
             found.append([])
         else:
-            _refuse_shorts(element, width, found[i - 1][0] if i and found[i - 1] else None)
             found.append(_plain_ends(design, element, width, around, at_edge=i in (0, last)))
     return found
 
 
-def _wire_hops(design: Ledger, maker: _Maker, joins: list[Hop], skip: set[PortId], node: str | None) -> set[PortId]:
-    """Wire each join a cable does not land; a common a series wired is skipped (S7).
+def _follows(landed: list[Landed], found: list[list[Ends]], members: list[PortId]) -> Follows:
+    """What a cable landed on `members`: live on the first, PE on the first with a PE port."""
+    pe_of = {one.port.id: ends.pe.id for row in found for ends in row if ends.pe for side in (ends.line, ends.load) for one in side}
+    first, pe = members[0], next((pe_of[member] for member in members if member in pe_of), None)
+    on = [(field, one) for field, one, port in landed if port in {first, pe}]
+    once = dict(on)
+    return {
+        "landed": first,
+        "cores": tuple(one for field, one in on if field == "cores"),
+        "pe": tuple(pe_of.get(member) for member in members),
+        "spare": once.get("spare"),
+        "earth": once.get("earth"),
+    }
 
-    The pins of every join, skipped or not, join the node `node` when named. Returns the port ids touched.
+
+def _wire_group(maker: _Maker, hop: Hop, skip: set[PortId], follows: partial[Follows]) -> set[PortId]:
+    """Hand each pole's port groups of a join to the loop maker, without the skipped; the ports touched."""
+    touched: set[PortId] = set()
+    for pole in range(hop.width if hop.pairs else 0):
+        for chain in hop.chains(pole):
+            sides = [kept for side in chain if (kept := [port for port in side if port.id not in skip])]
+            if sum(map(len, sides)) > 1:
+                first = chain[0][0].id  # a cable lands on the first listed member of the group beside it
+                beside = hop.b != hop.a + 1 and first not in skip
+                maker(pole)[1](sides, follows=follows([port.id for port in sides[0]]) if beside else None)
+                touched |= {port.id for side in sides for port in side}
+    return touched
+
+
+def _wire_hops(maker: _Maker, joins: list[Hop], skip: set[PortId], follows: partial[Follows]) -> set[PortId]:
+    """Wire each join, all but the pair a cable lands; a common a series wired is skipped (S7).
+
+    A join of a parallel group is handed on as its port groups, one record per pole. Returns the port ids touched.
     """
     touched: set[PortId] = set()
     for hop in joins:
-        for pole, (port_a, port_b) in enumerate(hop.pairs if hop.made else ()):
-            if not {port_a.id, port_b.id} & skip:
-                maker(port_a, port_b, pole)(port_a, port_b)
-                touched |= {port_a.id, port_b.id}
-    if node is not None:
-        design._engine.series_net(node, *(port for hop in joins if hop.made for pair in hop.pairs for port in pair))
+        if max(hop.counts) == 1:
+            for pole, (port_a, port_b) in enumerate(hop.pairs):
+                if not {port_a.id, port_b.id} & skip:
+                    maker(pole)[0](port_a, port_b)
+                    touched |= {port_a.id, port_b.id}
+            continue
+        touched |= _wire_group(maker, hop, skip, follows)
     return touched
 
 
@@ -179,24 +199,32 @@ def _read(design: Ledger, wire: WireArg, width: int) -> Wiring | RowWire | PoleW
 
 
 def _maker(design: Ledger, wire: Wiring | RowWire | PoleWire | LinkWire, *, power: SeriesPower) -> _Maker:
-    """One `(colour, size)` for all wires, one per pole, else a hint; a link kind makes links."""
+    """Per pole, what writes one wire and what writes a parallel group's: a link, a `(colour, size)`, else a hint."""
     if isinstance(wire, LinkWire):
-        return lambda _a, _b, _p: partial(design._engine.link, kind=wire.link)
+        engine = design._engine
+        return lambda _p: (partial(engine.link, kind=wire.link), partial(engine._link_loop, kind=wire.link))
     if isinstance(wire, PoleWire):
-        return lambda _a, _b, pole: wire.wirings[pole % len(wire.wirings)]  # parallel: next branch
+        return lambda pole: (wire.wirings[pole], wire.wirings[pole]._loop)
     if not isinstance(wire, RowWire):
-        return lambda _a, _b, _p: wire
+        return lambda _p: (wire, wire._loop)
     hinted = hint_maker(design, wire, power=power)
-    return lambda _a, _b, _p: hinted
+    return lambda _p: hinted
 
 
-def _land_bridges(design: Ledger, elements: tuple[object, ...], found: list[list[Ends]]) -> None:
+def _bridged_side(members: list[Ends]) -> Ends:
+    """The first listed member's ends, with the PE port of the first member that has one (R7095)."""
+    return members[0]._replace(pe=next((ends.pe for ends in members if ends.pe), None))
+
+
+def _land_bridges(design: Ledger, elements: tuple[object, ...], found: list[list[Ends]]) -> list[Landed]:
     """Hand each bridge its two neighbours and their ends, and the series' name."""
     series = series_name(elements)
+    landed: list[Landed] = []
     for i, element in enumerate(elements):
         if isinstance(element, SeriesBridge):
-            before, after = (elements[i - 1], found[i - 1][0]), (elements[i + 1], found[i + 1][0])
-            element._series_between(design, before, after, series)
+            before, after = (elements[i - 1], _bridged_side(found[i - 1])), (elements[i + 1], _bridged_side(found[i + 1]))
+            landed += element._series_between(design, before, after, series)
+    return landed
 
 
 def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, node: str | None) -> None:
@@ -208,6 +236,8 @@ def wire_series(design: Ledger, elements: tuple[object, ...], wire: WireArg, nod
     power = SeriesPower(getattr(elements[0], "_whole_supply", False), frozenset(reached(found[:1])), frozenset(reached(found)))
     design._engine._design._series.append(power)
     maker = _maker(design, _read(design, wire, width), power=power)
-    touched = _wire_hops(design, maker, joins, commons & design._wired_commons, node)
-    _land_bridges(design, elements, found)
+    landed = _land_bridges(design, elements, found)
+    touched = _wire_hops(maker, joins, commons & design._wired_commons, partial(_follows, landed, found))
+    if node is not None:  # the pins of every join, skipped or not, join the node
+        design._engine.series_net(node, *(port for hop in joins for pair in hop.pairs for port in pair))
     design._wired_commons |= commons & touched

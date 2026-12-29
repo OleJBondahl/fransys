@@ -14,10 +14,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "The cable placer found no route for the cores of one cable block between its end rows, or its boxes would cross a wire, "
             "so its drawing has no page. The subjects name the unit and the cable."
         ),
-        fix=(
-            "No call clears this: give the cable fewer cores by splitting them over two d.cable(...) calls, "
-            "or end the cores so that they do not cross, then rebuild."
-        ),
+        fix="No call clears this: split <subject> over two d.harness(...) calls, or end the cores so that they do not cross, then rebuild.",
         page="findings-render",
     ),
     CodeInfo(

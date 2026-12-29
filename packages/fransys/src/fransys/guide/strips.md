@@ -6,16 +6,19 @@ This page teaches how to add a terminal strip, take its terminals, bridge them i
 
 Needs: a design, devices and a supply ([Authoring a design](authoring.md), [Supplies](supplies.md)).
 
+The word terminal carries the meaning the Terms page gives it: https://fransys.bondahl.no/X.Y.Z/rules/terms/index.md, at your version.
+
 ## The circuit in words
 
-A pin takes one conductor, two at most. When many loads share one potential, the electrician screws a bridged strip: each load lands on its own terminal, and the bridges join the terminals. `d.terminal_strip` adds the strip, and `X1.run(label, n, bridged=True)` adds the bridged terminals of one potential.
+When many loads share one potential, the electrician screws a bridged strip: each load lands on its own terminal, and the bridges join the terminals. `d.terminal_strip` adds the strip, and `X1.run(label, n, bridged=True)` adds the bridged terminals of one potential.
 
 ## Strips and terminals
 
 `d.terminal_strip("X1", part, count, description=, pe=)` adds a terminal strip of `count` terminals,
 and `X1[3]` takes terminal 3. `pe` names the protective-earth part, and a run labelled exactly `"PE"` (`X1.run("PE", 2)`) takes it; without `pe=` that run raises. A terminal has two sides: wiring
 inside the unit reaches its inner side, a field cable its outer side. A wire or a series enters a
-strip at the right side without you saying so.
+strip at the right side without you saying so. A terminal of a nested unit's strip, named from the design that holds the unit,
+lands on its outer side. A bridge sits on a terminal's inner side, or on the only side of a part-less external terminal.
 A terminal is authored only on a strip: `d.item` of a terminal part raises, and its message names `d.terminal_strip`.
 A series that starts on a strip and goes on to a function leaves the strip on its inner side.
 One that goes on to a cable leaves it on the outer side.
@@ -112,7 +115,7 @@ for tag in ("H1", "H2", "H3"):
 
 Bridge a run instead and give each load its own terminal, as the growing bridged run above does: `fr.series(feed, lamp, back, wire=(BU, 0.75))`.
 
-A bridged run also shorts its terminals' poles. A run in a series with a three-pole load raises: `X1.run('L') takes poles 1, 2, 3: a bridged run ties its terminals, so the poles meet`. Give each pole its own run and pass one terminal of each as a tuple, `(x1.run("L1", n, bridged=True)[1], ...)`.
+A bridged run also shorts its terminals' poles. Give each pole its own run and pass one terminal of each as a tuple, `(x1.run("L1", n, bridged=True)[1], ...)`.
 
 ## Related
 

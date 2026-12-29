@@ -17,15 +17,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="SUPPLY_DIFFERS",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("Two declarations of one supply name disagree in current or rails."),
-        fix=('Declare each supply name once, or twice with identical values. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))'),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="WIRE_COLOUR_UNKNOWN",
         severity=Severity.ERROR,
         stage="validators",
@@ -67,7 +58,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="validators",
         who="consumer",
         cause="A cable screen core is connected to a pin; screen connections are refused for now.",
-        fix="Leave the screen unconnected: the cable prints as shielded. Write: w1.core(fr.colours.BN, a, b)",
+        fix="Leave the screen unconnected: the cable prints as screened. Write: w1.core(fr.colours.BN, a, b)",
         page="findings-validators",
     ),
     CodeInfo(
@@ -77,6 +68,18 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="A design declares a SYSTEM document and no Project title; the document's heading and where-texts name the title.",
         fix=('Declare the project and its title. Write: d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="OJB")'),
+        page="findings-validators",
+    ),
+    CodeInfo(
+        code="DOCUMENT_KEEP_NOT_TOP_LEVEL",
+        severity=Severity.ERROR,
+        stage="validators",
+        who="consumer",
+        cause="A SYSTEM document keeps a cable, a harness, or a unit or item that sits inside another.",
+        fix=(
+            "Keep the top-level unit that holds it; a cable or harness follows the parts at its ends. "
+            "Write: fr.document('system', None, pages=(fr.PageKind.SCHEMATIC,))"
+        ),
         page="findings-validators",
     ),
     CodeInfo(

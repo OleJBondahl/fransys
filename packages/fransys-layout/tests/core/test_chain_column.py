@@ -100,8 +100,8 @@ def test_a_closed_loop_of_two_net_boxes_opens_before_its_first_box() -> None:
 def test_a_run_whose_end_net_is_cut_stands_as_one_column() -> None:
     boxes = [link_box(f"R{i}", 1) for i in (1, 2, 3, 4)]
     nets = [net("a", "R1.o1", "R2.i1"), net("b", "R2.o1", "R3.i1")]
-    nets.append(net("c", "R3.o1", "R4.i1", cut=(CutEnd(PinRef("R3", "o1"), "L"),)))
-    nets.append(net("d", "R1.i1", cut=(CutEnd(PinRef("R1", "i1"), "L"),)))
+    nets.append(net("c", "R3.o1", "R4.i1", cut=(CutEnd(PinRef("R3", "o1")),)))
+    nets.append(net("d", "R1.i1", cut=(CutEnd(PinRef("R1", "i1")),)))
     nets.append(net("e", "R4.o1"))
     assert [c.sym for c in flow_of(problem(boxes, nets)).columns[0].lanes[0].cells] == ["R1", "R2", "R3"]
 
@@ -220,8 +220,9 @@ def _below_a_box(tail: int = 0) -> PlacementProblem:
     return _with_series(problem(boxes, nets), "B1", Parallel(("B2", "B3")), *(f"B{n}" for n in range(4, 5 + tail)))
 
 
+@pytest.mark.rule("SOURCE-FIRST")
 @pytest.mark.rule("SERIES-PARALLEL")
-@pytest.mark.parametrize("tail", [0, 24])
+@pytest.mark.parametrize("tail", [pytest.param(0, marks=pytest.mark.rule("SERIES-PARALLEL"), id="SERIES-PARALLEL"), 24])
 def test_a_parallel_of_boxes_below_a_box_stands_beside_its_span_and_every_net_is_drawn(tail: int) -> None:
     """R2399, R5: B3 stands level with B2; its head net b is a cross-link the router draws, also in a tree the cut folds."""
     prob = _below_a_box(tail)

@@ -12,11 +12,11 @@ import pypdfium2.raw as pdfium_raw
 import pytest
 import typst
 from _build import document, drawing_set, layout_page, location, model, source, unit
+from _model_build_cover import CABINET_PAGES
 
 from electrical_symbols import LIBRARY, font_dir
 from fransys_model.derive import document_sheets_of, page_reference_text
 from fransys_model.kernel import render_id
-from fransys_model.vocab import DocumentPreset
 
 _SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'
 
@@ -31,7 +31,7 @@ def _compiled(notes: str | None) -> tuple[bytes, list[str]]:
     )
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=notes,

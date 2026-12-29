@@ -16,8 +16,7 @@ lazy from .rows_sheet import SheetKey, Sizes, TitleBlockFields
 class SheetPage:
     """One page background: its key, paper and title-block fields (render draws it, pdf places it).
 
-    `group` and `where` name the page in a `TITLE_BLOCK_TEXT_OVERFLOW` message; `group` is `""`
-    for a page whose page-level fields are not checked (a diagram sheet, a no-drawings page).
+    `group` and `where` name the page in a `TITLE_BLOCK_TEXT_OVERFLOW` message.
     `index` holds the rows of a sheet index page, none on any other.
     """
 

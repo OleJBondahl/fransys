@@ -9,7 +9,8 @@ from dataclasses import replace
 
 import pytest
 from conventions_fixtures import house
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
+from fransys_el.lay_out_core import set_problems
 from fransys_el.scopes import drawing_scopes
 from kit_instances import INSTANCES
 
@@ -90,12 +91,13 @@ def _unwired(problem, scopes):
 def w07_stubs(w07):
     kit = symbol_kit(w07, LIBRARY)
     conventions = house()
-    problem, _ = build(w07, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(w07, kit, conventions, LIBRARY)
     # no far end: every crossing end stubs, as R407 has it where no wire is drawn
     problem = _unwired(problem, drawing_scopes(w07, kit))
     # the built layout's markers go, so the new ones collide with none of their ids
     bare = evolve(w07, remove=tuple(layout_of(w07, LinkMarker)), origin=Origin(file=__file__, line=0, note="w07 without its markers"))
-    written, *_ = lay_out_drawn(bare, kit, problem, conventions, LIBRARY)
+    sets = tuple(set_problems(bare, kit, problem, (conventions, LIBRARY)))
+    written, *_ = lay_out_drawn(bare, kit, sets, conventions, LIBRARY)
     stubs = [m for m in layout_of(written, LinkMarker).values() if m.star is StarKind.OFF]
     return written, stubs
 

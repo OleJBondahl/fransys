@@ -5,13 +5,13 @@ own order, and passes `DocumentRow.id` to the derive functions that take a docum
 """
 
 from fransys_model.kernel import Id, Model, value
-from fransys_model.vocab import Document, DocumentPreset, UnitRelease
+from fransys_model.vocab import Document, UnitRelease
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.tables import documents
 
 from .facts.house_settings import revision_form_of
 from .facts.revision_label import revision_label
-from .revisions import revision_history
+from .facts.revisions import revision_history
 
 __all__ = ["DocumentRow", "RevisionRow", "document_row", "document_rows", "revision_rows"]
 
@@ -20,14 +20,14 @@ __all__ = ["DocumentRow", "RevisionRow", "document_row", "document_rows", "revis
 class DocumentRow:
     """The fields of one `Document` an output reads.
 
-    `location` is the subject's id (the `SYSTEM` preset has none), `cover` and
-    `notes` the Markdown texts (`notes` is `None` when dropped) and `logo` the title block's SVG.
+    `location` is the subject's id (`None` for a unit's or the system's), `cover` and
+    `notes` the Markdown texts (`None` when dropped) and `logo` the title block's SVG.
     """
 
     id: Id[Document]
-    preset: DocumentPreset
+    name: str
     location: Id[AspectNode] | None
-    cover: str
+    cover: str | None
     notes: str | None
     logo: str | None
 
@@ -49,7 +49,7 @@ class RevisionRow:
 def _row(record: Document) -> DocumentRow:
     return DocumentRow(
         id=record.id,
-        preset=record.preset,
+        name=record.name,
         location=record.location,
         cover=record.cover,
         notes=record.notes,

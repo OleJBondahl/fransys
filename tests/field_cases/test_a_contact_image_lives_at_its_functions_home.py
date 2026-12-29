@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.layout import DrawingSet, Page, layout_of
 
@@ -41,7 +42,7 @@ def model(tmp_path_factory: pytest.TempPathFactory) -> Model:
     (root / "own.md").write_text("# Cab\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_cab, "U1")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-cab", cover=root / "own.md")).model
+    return fr.build(d, fr.document("demo-cab", "demo-cab", pages=CABINET_PAGES, cover=root / "own.md")).model
 
 
 def _symbols(model: Model, key: str) -> list[tuple[int, DrawnSymbol, Drawing]]:

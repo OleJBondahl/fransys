@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from .anchors import HELD, Stood, page_keeps
 from .arrow_reserve import arrow_rows, arrow_sides, leg_fit, leg_rows
 from .clearance import Keep, KeepKind, Own, fan_own, pin_points, room
-from .cut_drawn import cut_splits, cut_stands
+from .cut_drawn import cut_splits, cut_stands, join_pairs, pin_nets
 from .cut_pieces import joined, through
 from .errors import CoreError
 from .leg_lines import leg_feet, leg_lines
@@ -137,7 +137,7 @@ class RouteEnv:
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
     # the (left, right) poles whose lane still ends at a cut end of each trunk, once the loss withdrew its arrows (R3982)
     standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = frozendict()
-    # G06-WIRES: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
+    # JOINTS: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
     carried: frozenset[PinRef] = frozenset()
     # the mixed pins with no free side off every fan, each true where its wire turns at the dot (REF-AT-SPLIT)
     splits: Mapping[PinRef, bool] = frozendict()
@@ -158,8 +158,9 @@ def lost_key(net: str, ends: Sequence[PinRef]) -> LostKey:
 
 
 def ink_parts(env: RouteEnv) -> UnionFind[str]:
-    """The pins one drawn conductor holds: the cut's ink pairs and a cell's through pins, transitively (layout-0634)."""
-    return joined((*env.ink, *(p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))))
+    """The pins one drawn conductor holds: the cut's ink pairs, a cell's through pins and a join wire's pins, transitively (layout-0634)."""
+    cells = (p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))
+    return joined((*env.ink, *cells, *join_pairs(env.columns)))
 
 
 def pin_point(env: RouteEnv, sym: str, pin: str) -> XY | None:
@@ -277,7 +278,7 @@ def _page_env(
     options: Options,
     obstacles: Sequence[Keep],
 ) -> RouteEnv:
-    net_of = frozendict({ref: n.id for n in problem.nets for ref in n.pins})
+    net_of = frozendict(pin_nets(problem))
     net_pins = frozendict({n.id: n.pins for n in problem.nets})
     fans = frozendict({f.id: f for f in cut.flow.fans})
     referenced = frozenset(r.net for r in cut.spec.reference_plan)

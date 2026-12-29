@@ -1,6 +1,6 @@
 """Field case: a strip supplied by others is marked "by others" in the unit's own schematic, block and cable drawings.
 The bug: only the system document marked an external item, so the cabinet drawings showed the customer's strip as ours.
-Fixed by the OUTLINES rule BO1 to BO4: a dashed outline per run and one "by others" note per item and page."""
+Fixed by the OUTLINES rule BO1 to BO4: an outline per run and one "by others" note per item and page."""
 
 import tempfile
 from itertools import pairwise
@@ -12,6 +12,7 @@ from _drawn_facts import symbol_boxes
 from _drawn_pages import drawn_pages
 from _factory import folded
 from _field_designs import fc_design
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
@@ -50,11 +51,12 @@ def _built() -> fr.BuildResult:
     cab = d.location("CAB", "Cabinet")
     d.add(_ext, "U1", location=cab)
     schematic = fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC,
         "demo-ext",
+        "demo-ext",
+        pages=CABINET_PAGES,
         cover=root / "cover.md",
     )
-    looms = fr.document(fr.DocumentPreset.SYSTEM, None, cover=root / "looms.md")
+    looms = fr.document("system", None, pages=SYSTEM_PAGES, cover=root / "looms.md")
     return fr.build(d, schematic, looms)
 
 
@@ -73,7 +75,7 @@ def _symbols() -> list[tuple[Any, Any]]:
     return [(page, s) for page, drawing in drawn_pages(_built().model).items() for s in drawing.symbols]
 
 
-def test_the_strips_terminals_stand_in_dashed_outlines_with_one_note() -> None:
+def test_the_strips_terminals_stand_in_outlines_with_one_note() -> None:
     """Each terminal is inside an outline, no other symbol is, and the frame carries no note (R2127)."""
     outlines = _outline_boxes()
     assert outlines
@@ -91,11 +93,12 @@ def test_the_strips_terminals_stand_in_dashed_outlines_with_one_note() -> None:
     assert notes == []
 
 
-def test_the_cable_end_box_of_the_strip_is_dashed() -> None:
-    """In the unit's own cable block the end box of `X90` is dashed; the relays' are not."""
+def test_the_cable_end_box_of_the_strip_is_not_marked_by_others() -> None:
+    """In the unit's own cable block no end box, the strip's `X90` included, says by others."""
     laid = lay_out_cables(_built().model, LIBRARY)[0]
-    dashed = [e.dashed for b in laid.blocks.values() if b.unit is not None for e in b.ends]
-    assert dashed.count(True) == 1
+    labels = [e.label for b in laid.blocks.values() if b.unit is not None for e in b.ends]
+    assert any("X90" in label for label in labels)
+    assert not any(external_note() in label for label in labels)
 
 
 def _body(s: Any) -> Box:
@@ -173,7 +176,7 @@ def test_the_lines_along_an_outline_by_others_only_fall() -> None:
     assert len(along) <= _TIER_TWO_LINES
 
 
-def test_every_external_outline_run_is_the_dashed_by_others_frame_with_its_label() -> None:
+def test_every_external_outline_run_is_the_by_others_frame_with_its_label() -> None:
     """BY-OTHERS-P3 (R1256 O2 (c)): each run of the strip's frame is the `unit-outline-by-others` symbol with no corner text (R2127)."""
     outlines = [o for drawing in drawn_pages(_built().model).values() for o in drawing.outlines]
     assert outlines

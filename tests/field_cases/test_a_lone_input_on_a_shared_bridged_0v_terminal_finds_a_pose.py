@@ -5,6 +5,7 @@ Fixed: an attached column under a card hangs below the card's grown footprint.""
 from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK, RD, WH
 
 if TYPE_CHECKING:
@@ -43,6 +44,6 @@ def test_the_lone_input_on_the_shared_0v_terminal_finds_a_pose(tmp_path: Path) -
     d = fr.design("demo_parts")
     d.add(_unit, "U1")
     (tmp_path / "cover.md").write_text("# cover\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-placement", cover=tmp_path / "cover.md")
+    document = fr.document("fc-placement", "fc-placement", pages=CABINET_PAGES, cover=tmp_path / "cover.md")
     errors = [f.code for f in fr.build(d, document).findings if f.severity.name == "ERROR"]
     assert errors == []

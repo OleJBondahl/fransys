@@ -70,9 +70,8 @@ HEADER = """\
 # "name:module::name" = a top-level def, class or assignment named as a library `__all__` name (the
 # top-level one and every public submodule's); "enum:module::name" = an enum whose members repeat a
 # library enum's (library_twins_scan.ENUM_MIN_SHARED). Only falls; lower it in the order that deletes
-# (root-0409, LIB-ADOPT). Waiting rows: enum SignalType (8 of 9 members of elecdef.vocab.Signal) and
-# enum OperatedBy (4 of 8 of elecdef.vocab.ActuatorKind) wait for ADOPT-DES (R2650): the pass must hold
-# Levels and the model's signal rows must move onto elecdef `Signal`. The layout Orientation/Side
+# (root-0409, LIB-ADOPT). Waiting row: enum SignalType (8 of 9 members of elecdef.vocab.Signal)
+# waits for the model's signal rows to move onto elecdef `Signal`. The layout Orientation/Side
 # rows wait for piece LIBRARY-TWIN-ORIENT (R3821 C3).
 # Pole (fransys_model/derive/rows_poles.py) and elecdef.pins.Pole have different shapes and stay two types; the
 # Fransys Pole is line plus pins, built from links in poles_by_links. Layout Side waits with LIBRARY-TWIN-ORIENT.
@@ -178,8 +177,7 @@ HOMES = {
     "Digital input channel": "fransys_wago.signals",
     "ORDER_HINT_CYCLE": "fransys_model.vocab.codes",
     "ORDER_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
-    "PAGE_BREAK_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
-    "KEEP_TOGETHER_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
+    "SHEET_GROUP_DRAWS_NOTHING": "fransys_model.vocab.codes",
     "marking.": "electrical_symbols.box_ports",
 }
 
@@ -241,9 +239,10 @@ LAYOUT_FOR_INPUTS = frozenset(
         "SheetFormat",
         "Profile",
         "OrderHint",
-        "PageBreak",
-        "KeepTogether",
+        "GroupSheet",
         "SymbolChoice",
+        "ConnectorView",
+        "ConnectorViewHint",
     ]
 )
 INPUTS = frozenset(["fransys_author", "fransys_parts"])
@@ -312,7 +311,7 @@ def _id_kind_reads(tree: ast.AST) -> set[int]:
     return skipped
 
 
-DRAWING_READS = frozenset(["DrawnText", "DrawnWire", "SlotText"])
+DRAWING_READS = frozenset(["DrawnOutline", "DrawnSymbol", "DrawnText", "DrawnWire", "SlotText"])
 
 
 def _is_read_annotation(node: ast.expr | None) -> bool:
@@ -1089,9 +1088,10 @@ def test_an_enum_sharing_two_members_is_no_twin(tmp_path, monkeypatch):
     assert not [k for k in _fake_library(tmp_path, monkeypatch, src) if k.startswith("enum:")]
 
 
-def test_the_widened_gate_reports_the_adopt_des_enum():
+def test_the_widened_gate_no_longer_reports_the_adopt_des_enum():
     sites = library_twins()
-    assert "enum:fransys_model.vocab.enums::OperatedBy" in sites
+    assert "enum:fransys_model.vocab.enums::OperatedBy" not in sites
+    assert "name:fransys.pipeline::check" in sites
 
 
 def test_the_library_twin_gate_catches_a_re_added_enum(tmp_path, monkeypatch):
@@ -1690,5 +1690,52 @@ def test_no_item_unit_read_outside_item_unit():
     assert not found, f"read `item_unit(model, id)` (fransys_model.derive.facts.unit_index): {found}"
 
 
+def _refdef_parse_uses(tree: ast.AST) -> list[int]:
+    """Lines that use `refdef.parse`, however `refdef` or the model's door to it is imported."""
+    imports = [(getattr(n, "module", "") or "", a) for n in ast.walk(tree) if isinstance(n, ast.Import | ast.ImportFrom) for a in n.names]
+    modules = {a.asname or a.name for _, a in imports if a.name.split(".")[-1] == "refdef"}
+    names = {a.asname or a.name for m, a in imports if a.name == "parse" and "refdef" in m.split(".")}
+    used: list[ast.expr] = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in names]
+    used += [n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "parse" and ast.unparse(n.value) in modules]
+    return [n.lineno for n in used]
+
+
+def test_refdef_parse_has_one_caller():
+    """R6482: an authored tag is parsed in one place, `derive.label_refusal`."""
+    found = [m for m, p in src_modules() for _ in _refdef_parse_uses(ast.parse(p.read_text()))]
+    assert found == ["fransys_model.derive.instance_tag"], f"refdef.parse has one caller: {found}"
+
+
+def test_the_refdef_parse_gate_can_fail():
+    for head, call in (("from fransys_model.refdef import parse as p", "p"), ("from refdef import parse", "parse")):
+        assert _refdef_parse_uses(ast.parse(f"{head}\n{call}('-K1')")) == [2]
+    for head, door in (("from fransys_model import refdef", "refdef"), ("import refdef as r", "r")):
+        assert _refdef_parse_uses(ast.parse(f"{head}\n{door}.parse('-K1')")) == [2]
+
+
 def test_the_unit_gate_can_fail():
     assert _item_unit_reads(ast.parse("a = items(m)[i].unit\nb = items(m).get(i).unit\nc = level.unit\nd = items(m)[i].key\n")) == [1, 2]
+
+
+def _card_edge_literals(tree: ast.AST, module: str) -> list[tuple[str, int]]:
+    """Each module constant of the layout or el packages typed as a card-edge side: `"N"`, `"S"` or a tuple of them."""
+    if not isinstance(tree, ast.Module) or module.split(".", maxsplit=1)[0] not in ("fransys_layout", "fransys_el"):
+        return []
+    found = []
+    for node in (n for n in tree.body if isinstance(n, ast.Assign | ast.AnnAssign) and n.value is not None):
+        values = node.value.elts if isinstance(node.value, ast.Tuple | ast.List) else [node.value]
+        if values and all(isinstance(v, ast.Constant) and v.value in ("N", "S") for v in values):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            found.append((", ".join(ast.unparse(t) for t in targets), node.lineno))
+    return found
+
+
+def test_the_card_edges_are_typed_in_layout_toml_only():
+    assert scan_tree(_card_edge_literals) == {}
+
+
+def test_the_card_edge_gate_catches_a_typed_edge():
+    source = 'DRIVE: str = "S"\n_NORTH, _SOUTH = "N", "S"\nEDGE = ("N", "S")\nEAST = "E"\ndef f():\n    side = "S"\n'
+    got = scan(_card_edge_literals, source, "fransys_el.x")
+    assert list(got.values()) == [[1], [2], [3]]
+    assert scan(_card_edge_literals, source, "fransys_render.x") == {}

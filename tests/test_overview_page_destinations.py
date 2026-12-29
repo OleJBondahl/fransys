@@ -44,7 +44,7 @@ def test_every_link_of_the_page_lands_on_the_drawing_page_it_names(
     result, out, page = built
     pages = _pages_of(result, _cabinet_node(result))
     by_label = {page_reference_text(result.model, p): p for p in pages}
-    links = [(link, text) for link, text in _links(page) if "-C1.pdf#" in link]  # the labels repeat in each document's PDF
+    links = [(link, text) for link, text in _links(page) if "cabinet.pdf#" in link]  # the labels repeat in each document's PDF
     assert len(links) > 5
     for link, text in links:
         name, label = (unquote(part) for part in link.split("#nameddest=", 1))

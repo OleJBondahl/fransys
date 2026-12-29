@@ -1,4 +1,4 @@
-"""KiCad-side ERC, reported as findings."""
+"""What would make the KiCad netlist wrong, reported as findings."""
 
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final
@@ -19,25 +19,11 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
 PART_WITHOUT_FOOTPRINT: Final[str] = "PART_WITHOUT_FOOTPRINT"
-NODE_SINGLE_TERMINAL: Final[str] = "NODE_SINGLE_TERMINAL"
 NODE_WITHOUT_COMPONENT: Final[str] = "NODE_WITHOUT_COMPONENT"
 REFERENCE_DUPLICATE: Final[str] = "REFERENCE_DUPLICATE"
 NODE_NAME_DUPLICATE: Final[str] = "NODE_NAME_DUPLICATE"
 PAD_ON_MULTIPLE_NODES: Final[str] = "PAD_ON_MULTIPLE_NODES"
-UNCONNECTED_TERMINAL: Final[str] = "UNCONNECTED_TERMINAL"
 TERMINAL_ID_COLLISION: Final[str] = "TERMINAL_ID_COLLISION"
-
-
-def _single_pin(nets: tuple[PinNet, ...]) -> list[Finding]:
-    return [
-        finding(
-            NODE_SINGLE_TERMINAL,
-            (net.pins[0].port,),
-            f"net {net.name} has one pin, {pin_text(net.pins[0])}",
-        )
-        for net in nets
-        if len(net.pins) == 1
-    ]
 
 
 def _without_footprint(model: Model, rows: BoardNetlist) -> list[Finding]:
@@ -127,15 +113,11 @@ def _pin_id_collision(model: Model, part_pins: tuple[NetlistPin, ...]) -> list[F
     return [_collision(model, first, other) for first, *rest in by_pad.values() for other in rest]
 
 
-def _unconnected_pin(unconnected: tuple[NetlistPin, ...]) -> list[Finding]:
-    return [finding(UNCONNECTED_TERMINAL, (pin.port,), f"pin {pin_text(pin)} is in no net") for pin in unconnected]
-
-
 def check(model: Model, board: ItemId) -> tuple[Finding, ...]:
     """Run KiCad's import-time rule checks on one board; findings sorted by code, subjects, text.
 
     The rules read what `netlist` writes and repeat nothing the model's validators report. The
-    seven codes and what is not checked are in the package README.
+    six codes and what is not checked are in the package README.
 
     Args:
         model: A frozen, numbered model.
@@ -152,12 +134,10 @@ def check(model: Model, board: ItemId) -> tuple[Finding, ...]:
     nets = pins.nets
     found = [
         *_without_footprint(model, rows),
-        *_single_pin(nets),
         *_without_component(rows, nets),
         *_reference_duplicate(rows),
         *_net_name_duplicate(nets),
         *_pad_on_multiple_nets(nets),
         *_pin_id_collision(model, pins.part_pins),
-        *_unconnected_pin(pins.unconnected),
     ]
     return findings_sorted(found)

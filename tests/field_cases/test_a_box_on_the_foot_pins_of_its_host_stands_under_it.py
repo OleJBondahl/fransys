@@ -12,8 +12,8 @@ def _fill(d: fr.Design) -> None:
     with d.group("G2", "Plugs"):
         for i in range(3):
             j = d.device(f"J{i + 1}", "DEMO-CONN-2P")
-            fr.series(g.signal[3 + 2 * i], j[1], wire=WIRE)
-            fr.series(j[2], g.signal[4 + 2 * i], wire=WIRE)
+            fr.series(g.signal[3 + 2 * i], j.x1[1], wire=WIRE)
+            fr.series(j.x1[2], g.signal[4 + 2 * i], wire=WIRE)
     d.unused(g.signal[9], g.supply[1], g.supply[2])
 
 

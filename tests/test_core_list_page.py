@@ -3,11 +3,10 @@
 import fransys as fr
 import pypdfium2
 from _field_shared import relay_cab
-from _model_build_cover import system_document, unit_document
+from _model_build_cover import SYSTEM_PAGES, system_document, unit_document
 from fransys_pdf._lists import document_core_rows
 
 from fransys_model.derive import document_row
-from fransys_model.vocab import DocumentPreset
 from fransys_model.vocab.tables import documents
 
 _CABLES = 12  # more cables than one page holds, so the list runs onto a second page
@@ -23,7 +22,7 @@ def _many_cables(root):
         cable = d.cable(f"W{n + 1}", "DEMO-CBL-4G1.5", length_m=5)
         cable.core(1, strip[4 * n + 1], d.device(f"H{n + 1}", "DEMO-PSU-24-PE").input.L)
         cable.spare(2, at=strip[4 * n + 2])
-    written = fr.write(fr.build(d, fr.document(DocumentPreset.SYSTEM, None, cover=root / "cover.md")), root)
+    written = fr.write(fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=root / "cover.md")), root)
     (pdf,) = [p for p in written if p.suffix == ".pdf"]
     return pdf
 
@@ -35,9 +34,9 @@ def test_the_core_list_scopes_to_the_cables_its_document_draws():
     d.revision(1, date="2026-01-01", text="first", created="AB")
     d.add(relay_cab, "U1", location=d.location("CAB", "Cabinet"))
     model = fr.build(d, unit_document("demo-cab"), system_document()).model
-    by_preset = {doc.preset: document_row(model, i) for i, doc in documents(model).items()}
-    assert document_core_rows(model, by_preset[DocumentPreset.SYSTEM]) == ()
-    assert [(r.cable, r.core) for r in document_core_rows(model, by_preset[DocumentPreset.CABINET_SCHEMATIC])] == [("-W1", 1), ("-W1", 2)]
+    by_name = {doc.name: document_row(model, i) for i, doc in documents(model).items()}
+    assert document_core_rows(model, by_name["system"]) == ()
+    assert [(r.cable, r.core) for r in document_core_rows(model, by_name["demo-cab"])] == [("-W1", 1), ("-W1", 2)]
 
 
 def test_the_compiled_core_list_keeps_every_cable_and_its_ink_in_the_page(tmp_path):

@@ -120,7 +120,6 @@ def test_no_pe_part_on_the_strip_earths_the_cores_near_end(lib: Draft) -> None:
     fr.series(q1.main, x1, d.cable("W1", FOUR), m1, wire=WIRE)
     assert sorted(core_ends(d)) == [1, 2, 3]
     assert list(open_core_at(d)) == [4]
-    assert len(d._ledger._carried) == 1
 
 
 def test_a_gnye_core_with_a_neighbour_that_has_no_pe_earths_the_cores_near_end(

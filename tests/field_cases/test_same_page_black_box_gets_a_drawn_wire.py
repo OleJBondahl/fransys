@@ -1,12 +1,13 @@
 """Field case: a lamp and a unit's black box in one sub-place, a boundary strip X1 wired to the lamp, shown together on one page.
 The bug: no black box is drawn for U1 on the place's page, so the wire to H1 is cut into a stub `<- -U1-X1:SIG:1` instead of a real wire.
-Fixed: a drawn wire joins them; a G01-CONNECTED case (`test_connected[SAME-PAGE-BLACK-BOX-WIRE]`)."""
+Fixed: a drawn wire joins them; a NETS case (`test_connected[SAME-PAGE-BLACK-BOX-WIRE]`)."""
 
 from typing import NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
 from _drawn_pages import drawn_pages, markers_in, ref_texts
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import set_context
 from fransys_model.layout import DrawingSet, Page, layout_of
@@ -36,8 +37,12 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     fr.series(io.out.outer, lamp.lamp[1], wire=("WH", 0.75))
     fr.series(io.back.outer, lamp.lamp[2], wire=("BK", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, fr.document(preset, room, cover=tmp_path / "r.md"), fr.document(preset, "demo-sub-box", cover=tmp_path / "r.md"))
+    preset = CABINET_PAGES
+    return fr.build(
+        d,
+        fr.document("room", room, pages=preset, cover=tmp_path / "r.md"),
+        fr.document("demo-sub-box", "demo-sub-box", pages=preset, cover=tmp_path / "r.md"),
+    )
 
 
 def test_a_same_page_black_box_is_joined_by_a_drawn_wire_and_no_stub(tmp_path: Path) -> None:

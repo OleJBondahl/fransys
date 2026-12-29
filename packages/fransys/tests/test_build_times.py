@@ -9,13 +9,14 @@ import json
 
 import fransys as fr
 import pytest
-from fransys import DocumentPreset
+from _model_build_cover import CABINET_PAGES
 from fransys._times import BuildTimes, StepTime
 from fransys_author.design import Design
 
 _BUILD_STEPS = [
     "merge and freeze",
     "numbering",
+    "parallel loops",
     "wire rows",
     "PLC allocation",
     "numbering findings",
@@ -49,7 +50,7 @@ def built(tmp_path_factory):
     parts, d, c1 = _design()
     cover = tmp_path_factory.mktemp("cover") / "cover.md"
     cover.write_text("# Times\n", encoding="utf-8")
-    document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return parts, d, document, fr.build(parts, d.draft(), document)
 
 

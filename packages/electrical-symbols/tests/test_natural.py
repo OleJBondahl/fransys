@@ -10,7 +10,6 @@ from electrical_symbols import G_PER_MODULE, LIBRARY, Natural, natural
 STRETCHABLE = [
     "cable-head",
     "diagram-box",
-    "diagram-box-by-others",
     "card",
     "unit-outline",
     "unit-outline-by-others",
@@ -22,7 +21,6 @@ SS5 = [
     *ROWS,
     "cable-head",
     "diagram-box",
-    "diagram-box-by-others",
     "card",
     "reference-marker",
     "unit-outline",

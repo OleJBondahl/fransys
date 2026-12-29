@@ -14,6 +14,7 @@ from _drawn_facts import (
 )
 from _drawn_pages import drawn_pages
 from _factory import folded
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 from fransys_el.placement_nets import net_ports
 
@@ -33,7 +34,7 @@ def _model():
     fr.series(k.aux[13], lamp.lamp[1], wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
 
 
 def test_a_placed_symbol_has_its_tag_function_page_and_set() -> None:
@@ -85,7 +86,7 @@ def _item_box_build() -> fr.BuildResult:
     fr.series(getattr(m1.out, "+"), live[1].outer, wire=(BU, 1.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
 
 
 def test_an_item_box_is_found_by_the_items_printed_designation() -> None:

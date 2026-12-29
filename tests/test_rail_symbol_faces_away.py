@@ -5,6 +5,7 @@ ground hangs below (R0). A PLC input module has both of its power pins on its to
 """
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys_author.design import Design
 
 from fransys_model.layout import Orientation, PowerSymbol, layout_of
@@ -30,7 +31,7 @@ def _records(tmp_path, part: str, pins: tuple[str, str]) -> list[PowerSymbol]:
         d.node(rail, *(t.outer for t in terminals), cls="power", potential=rail)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
     model = fr.build(parts, d.draft(), doc).model
     return list(layout_of(model, PowerSymbol).values())
 

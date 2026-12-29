@@ -117,11 +117,10 @@ def _two_heights() -> PlacementProblem:
     return PlacementProblem(AREA, (box_sym(2), *coils), tuple(nets), facts=Facts(far_ends=conductors(nets)))
 
 
-def test_a_row_group_that_contradicts_a_stack_is_dropped_with_the_finding() -> None:
-    """Both coils hang box_gap under the box, so their origins differ; level would break that."""
+def test_two_cells_rigid_to_each_other_at_two_heights_are_asked_no_level() -> None:
+    """R6960: both coils hang box_gap under the box, rigid to each other at two heights, so no Align is asked and none dropped."""
     env, y, findings = solved(_two_heights())
-    assert [(f.code, f.subject, f.page) for f in findings] == [("ALIGN_DROPPED", "G, row 0", env.plan.page)]
-    assert "row group G" in findings[0].text
+    assert findings == ()
     box = env.syms["A1"].body
     for col in ("c:k1", "c:k2"):
         pc = env.pcs[col]
@@ -204,7 +203,7 @@ def test_a_foreign_clearance_the_classes_refuse_loosens_the_trunk_that_holds_its
         "_settle": lambda *_: (frozenset(), ()),
         "_y_graph": graph,
         "clear_foreign": clear,
-        "page_aligns": lambda _env: (),
+        "page_aligns": lambda _env, _graph: (),
         "_loosened": lambda *_: (),
     }.items():
         monkeypatch.setattr(home, name, value)
@@ -266,7 +265,7 @@ def _keep_out_page(monkeypatch, grown: int, a_body: Box, edges: tuple[tuple[str,
     monkeypatch.setattr(home, "_steps", lambda *_: {})
     monkeypatch.setattr(home, "_settle", lambda *_: (frozenset(), frozenset()))
     monkeypatch.setattr(home, "clear_foreign", lambda *_: frozenset())
-    monkeypatch.setattr(home, "page_aligns", lambda _env: [])
+    monkeypatch.setattr(home, "page_aligns", lambda _env, _graph: [])
     monkeypatch.setattr(home, "_trunked", lambda _env: [])
     monkeypatch.setattr(home, "trunk_levels", lambda *_: frozenset())
     monkeypatch.setattr(home, "_loosened", lambda *_: ())
@@ -359,7 +358,7 @@ def test_the_foreign_clearance_reads_the_y_a_level_draws_the_page_at(monkeypatch
     base = g.solve() or {}
     assert base[cell] - base[trunk] == 50
     mate = Align("mate", "P", (((cell, 0), (pin, 0)),))
-    monkeypatch.setattr(foreign, "page_aligns", lambda _env: (mate,))
+    monkeypatch.setattr(foreign, "page_aligns", lambda _env, _graph: (mate,))
     monkeypatch.setattr(foreign, "_pushes", lambda _env, _x, y, _span, _held: [(trunk, cell, 10)] if y[cell] - y[trunk] < 10 else [])
     pushed = foreign.clear_foreign(g, SimpleNamespace(), {}, [SimpleNamespace(fan="f", row=0)])  # ty: ignore[invalid-argument-type] stubbed stages never read the env
     assert pushed == {cell}
@@ -376,7 +375,7 @@ def test_the_y_graph_runs_the_keep_out_on_each_placed_column_with_the_solved_ord
     assert all(y and all(isinstance(v, int) for v in y.values()) for _, y in seen)
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("STRAIGHT")
 @pytest.mark.parametrize(
     "case",
     [

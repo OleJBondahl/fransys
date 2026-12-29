@@ -24,7 +24,6 @@ def _stub(end: PlacedEnd, y: int, *, top: bool) -> PlacedEnd:
     return PlacedEnd(
         item=end.item,
         top=top,
-        dashed=False,
         blank=True,
         label=end.label,
         x=end.x,

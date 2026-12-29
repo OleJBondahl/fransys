@@ -27,8 +27,8 @@ def _layout():
     fr.series(ctrl.supply_field.F24V1, live[1].outer, wire=(BU, 0.5))
     fr.series(ctrl.supply_field.FGND1, zero[1].outer, wire=(BU, 0.5))
     for k in range(1, 5):
-        fr.series(first[str(k)], ctrl.X1[k], wire=(BU, 0.5))
-        fr.series(second[str(k)], ctrl.X1[k + 4], wire=(BU, 0.5))
+        fr.series(first.x1[k], ctrl.X1[k], wire=(BU, 0.5))
+        fr.series(second.x1[k], ctrl.X1[k + 4], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab)).model
 
 

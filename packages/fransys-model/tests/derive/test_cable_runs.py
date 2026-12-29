@@ -23,3 +23,9 @@ def test_all_part_less_one_run_headed_no_part():
     runs = cable_runs([_block("n1", ""), _block("n2", "")])
     assert [run.heading for run in runs] == [NO_PART]
     assert runs[0].blocks == (_block("n1", ""), _block("n2", ""))
+
+
+def test_harnesses_alone_head_the_part_less_run_by_name() -> None:
+    harness, cable = CableBlockRef(key="h", mpn="", line="", name="-W1"), CableBlockRef(key="c", mpn="", line="")
+    assert [run.heading for run in cable_runs([harness])] == ["-W1"]
+    assert [run.heading for run in cable_runs([harness, cable])] == [NO_PART]

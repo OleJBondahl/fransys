@@ -68,7 +68,7 @@ def widest_target_line(model: Model, count: int, columns: int, rows: int, digit:
 
     `count` is the build's symbol count, `columns` and `rows` the highest frame column and row,
     `digit` the widest digit the caller measured. Layout sizes a marker box with it before the pages exist.
-    No scope prefix leads it: every end of a reference stands in one drawing set, which one document prints (`far_prefix` is `""`).
+    No scope prefix leads it: every end of a reference stands in one drawing set, which one document prints.
     """
     refs, labels = _widest_cells(model, columns, rows, digit)
     wide = _wide_page(model, count, digit)

@@ -40,7 +40,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from electrical_symbols import Library
-    from fransys_layout.core import PinRef
     from fransys_layout.drawing import Drawing, DrawnSymbol
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import LinkMarker
@@ -48,7 +47,7 @@ if TYPE_CHECKING:
 
     from .placement_kit import PickKey, SymbolKit
 
-__all__ = ["Netlist", "PagePart", "drawn_netlist", "pin_owner", "with_lines"]
+__all__ = ["Netlist", "PagePart", "drawn_netlist", "pin_owner"]
 
 XY = tuple[int, int]
 DOT = "junction-dot"
@@ -83,8 +82,6 @@ class Netlist:
     library: Library
     joins: tuple[tuple[Id[Terminal], Id[Terminal]], ...] = ()
     live: frozenset[object] = frozenset()
-    lined: frozendict[str, str] = field(default_factory=frozendict)
-    stub_lines: frozenset[tuple[Id[Page], str]] = frozenset()
     home: frozendict[str, frozenset[Id[Page]]] = field(default_factory=frozendict)
     owners: frozendict[str, str] = field(default_factory=frozendict)
     texted: frozenset[str] = frozenset()
@@ -249,20 +246,3 @@ def drawn_netlist(
     _link(found)
     join_power(found, model)
     return replace(found, live=frozenset(union.find((page, at)) for page, part in pages.items() for at in part.nodes))
-
-
-def with_lines(net: Netlist, model: Model, kit: SymbolKit, lines: Mapping[PinRef, str]) -> Netlist:
-    """`net` with each port's `cut_lines` line, and the lines a marker naming far ports stands on (R481, R754.3)."""
-    line_of = {(core_symbol_id(ref.sym), ref.pin): line for ref, line in lines.items()}
-    lined = {
-        **net.lined,
-        **{port.value: line_of[sid, pin] for sid, pins in pin_owner(model, kit).items() for pin, port in pins.items() if (sid, pin) in line_of},
-    }
-    stubbed = net.stub_lines | {
-        (r.page, lined[pair.port.value])
-        for k, r in net.records.items()
-        if net.markers.get(k) is not None
-        for pair in r.pairs
-        if pair.port.value in lined
-    }
-    return replace(net, lined=frozendict(lined), stub_lines=frozenset(stubbed))

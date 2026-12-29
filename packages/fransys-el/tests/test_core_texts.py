@@ -13,7 +13,7 @@ from _factory import built as built_once
 from _model_build_cover import cabinet_document
 from conventions_fixtures import house
 from fransys import colours
-from fransys_el import build
+from fransys_el import build_fitted
 from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_markers import ARROW, KINDS, marker_boxes_value
 from ring_cases import bank_model, box_kit, built, channels_model
@@ -157,10 +157,10 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
 
 def test_the_channels_23_page_draws_its_reference_boxes(channels23) -> None:
     """Measured: channels 23 is the smallest with 2+ markers, its cut card sending S columns that share a net with kept N ones to
-    later pages. The core makes 39 markers and the writer draws 34 boxes: markers at one pin share a box, a line each (R1581).
-    Since R6643 a device tag stands level with its body; the written page has two boxes and no connection fewer than with 36."""
+    later pages. The core makes 37 markers and the writer draws 34 boxes: since R6537 a tag at a pin with no free side leaves by a dot.
+    Markers at one pin share a box, a line each (R1581)."""
     page = channels23
-    assert len(page[2].annotations.markers) == 39
+    assert len(page[2].annotations.markers) == 37
     assert len(_drawn_markers(page)) == 34
 
 
@@ -175,21 +175,21 @@ def test_a_marker_carries_the_tint_of_its_reference_number(fixture) -> None:
 
 
 def test_the_nets_of_the_channels_23_page_that_draw_markers_have_one_tint_each(channels23) -> None:
-    """Each of the 17 nets that draw numbered markers (16 before R1693) carries one tint on both; two arrows are the stubs layout-0527 keeps."""
+    """Each of the 17 nets that draw numbered markers (18 before R7176) carries one tint on both; two arrows are the stubs layout-0527 keeps."""
     tints: dict[str, set[str | None]] = {}
     for s in _drawn_markers(channels23):
         tints.setdefault(dict(s.slots)["ref"].partition("-")[0], set()).add(s.tint)
     nets = {n: t for n, t in tints.items() if n.startswith("#")}
     assert sorted(nets, key=lambda n: int(n[1:])) == [f"#{i}" for i in range(1, 18)]
     assert all(len(t) == 1 and None not in t for t in nets.values())
-    assert [t for n, t in tints.items() if n not in nets] == []  # the two untinted arrows of layout-0527 now carry #17 (R1693)
+    assert [t for n, t in tints.items() if n not in nets] == []  # the two untinted arrows of layout-0527 now carry a number (R1693)
 
 
 def test_a_stub_text_wider_than_the_plain_flag_gets_a_fitted_box_for_the_core_to_reserve() -> None:
     """Without a fitted box a long text keeps the plain box and its flag leaves its page (R318)."""
     model = channels_model(21)
     kit = box_kit(model)
-    problem, _ = build(model, kit, house(), LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, house(), LIBRARY)
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
     boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY), pins, stub_bundles(problem))
     plain = boxes[None, "stub"].footprint

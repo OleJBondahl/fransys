@@ -59,11 +59,11 @@ def test_a_member_with_its_pins_the_other_way_up_is_turned() -> None:
     assert turned == [("a", "R0", "n"), ("b", "R180", "s")]
 
 
-def test_the_parent_is_no_child_item_then_shares_an_item_with_the_chain_then_sorts_first() -> None:
+def test_the_parent_shares_an_item_with_the_chain_then_is_the_builders_first() -> None:
     nets = [net("x", "a.n", "b.n"), net("y", "a.s", "b.s")]
     assert lanes_of(flow_of([elem("a"), elem("b")], nets)) == [[["a"], ["b"]]]
-    child = [replace(elem("a"), child_of="b"), elem("b")]
-    assert lanes_of(flow_of(child, nets)) == [[["b"], ["a"]]]
+    ranked = [replace(elem("a"), rank=1), elem("b")]
+    assert lanes_of(flow_of(ranked, nets)) == [[["b"], ["a"]]]
     syms = [
         elem("src", stand_n="SUPPLY"),
         replace(elem("a"), item="S1"),

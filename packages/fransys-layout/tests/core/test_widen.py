@@ -29,7 +29,7 @@ from .place_fixtures import card_with_coils, wide_row
 from .widen_fixtures import gap_width
 
 PLAIN = core_options(
-    marker_boxes=MARKERS,
+    marker_boxes=frozendict(MARKERS),
 )
 
 
@@ -172,7 +172,7 @@ def test_an_annex_owner_s_block_grows_by_the_annex_height_in_its_measure_and_its
     cut = cut_of(prob, PLAIN)
     card = next(b for b in cut.blocks.blocks if b.holds_box)
     assert card.anchor is not None
-    annexed = replace(prob, annexes=(Annex(card.anchor, Size(40, 16), None, {"R0": (Spot("TL", "TL", 0, -16, "up"),)}),))
+    annexed = replace(prob, annexes=(Annex(card.anchor, Size(40, 16), None, frozendict({"R0": (Spot("TL", "TL", 0, -16, "up"),)})),))
     bare = measured_of(cut, placed_from(cut, prob, PLAIN), routed_from(cut, prob, PLAIN), prob, PLAIN)
     held_ = measured_of(cut, placed_from(cut, annexed, PLAIN), routed_from(cut, annexed, PLAIN), annexed, PLAIN)
     assert held_.arrows[card.anchor].y == 16
@@ -195,7 +195,9 @@ def test_a_fold_piece_is_placed_within_the_page_room_with_the_tags_it_places() -
 def wide_annex_columns(width: int) -> PlacementProblem:
     """three_columns() with one annex a symbol, beside its body at the top right, `width` wide: it fits only once the gap is that wide."""
     prob = three_columns()
-    return replace(prob, annexes=tuple(Annex(s.id, Size(width, 8), None, {"R0": (Spot("TR", "TR", 0, 0, "down"),)}) for s in prob.symbols))
+    return replace(
+        prob, annexes=tuple(Annex(s.id, Size(width, 8), None, frozendict({"R0": (Spot("TR", "TR", 0, 0, "down"),)})) for s in prob.symbols)
+    )
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -211,7 +213,7 @@ def edge_column_annexes() -> PlacementProblem:
     """three_columns() with a 100-wide box a symbol, first at its left (outside the page for the first column), then at its right."""
     prob = three_columns()
     spots = (Spot("TL", "TL", -100, 0, "down"), Spot("TR", "TR", 0, 0, "down"))
-    return replace(prob, annexes=tuple(Annex(s.id, Size(100, 8), None, {"R0": spots}) for s in prob.symbols))
+    return replace(prob, annexes=tuple(Annex(s.id, Size(100, 8), None, frozendict({"R0": spots})) for s in prob.symbols))
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -226,7 +228,7 @@ def stacked_column_annexes() -> PlacementProblem:
     """One column of two elements; the lower one has a 60-high box above it, where the upper one stands."""
     names = ["a0", "a1"]
     prob = PlacementProblem(AREA, tuple(elem(n) for n in names), tuple(chain(names, prefix="a0")), facts=Facts(far_ends=()))
-    return replace(prob, annexes=(Annex("a1", Size(16, 60), None, {"R0": (Spot("TR", "TR", 0, -60, "down", 8),)}),))
+    return replace(prob, annexes=(Annex("a1", Size(16, 60), None, frozendict({"R0": (Spot("TR", "TR", 0, -60, "down", 8),)})),))
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -258,7 +260,7 @@ def test_block_reserves_hold_only_the_stub_box_below_the_row_content_on_a_card_a
         for prob in (card_with_coils(), three_columns()):
             first = next(b for b in cut_of(prob, PLAIN).blocks.blocks)
             pin = PinRef(first.anchor or "a", "out")
-            options = replace(PLAIN, stub_lines={(pin, far): (2,)}, stub_table={(2, 1): {"R0": Box(0, -8, 71, box_h)}})
+            options = replace(PLAIN, stub_lines=frozendict({(pin, far): (2,)}), stub_table=frozendict({(2, 1): {"R0": Box(0, -8, 71, box_h)}}))
             cut = cut_of(prob, options)
             fan = Fan("f", ("n",), (Attach(None if first.holds_box else first.columns[0], 0, 0, pin, net="n"),), (), None, 2, "S")
             refs = (

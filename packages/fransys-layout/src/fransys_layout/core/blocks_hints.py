@@ -1,4 +1,4 @@
-"""Stage 2 authored hints: order_pairs, a stable local move on the unit's list, then break_before.
+"""Stage 2 authored hints: order_pairs, a stable local move on the unit's list, then the sheets.
 
 A hint name is a group, a symbol id or a card's
 anchor box (`Hints`): never a block id, which is opaque (layout-0269, layout-0279).
@@ -8,41 +8,49 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .blocks_members import Env
-    from .flow_values import Block
+    from .flow_values import Block, Column
     from .values import Hints, Options, PlacementProblem
 
 Names = Mapping[str, frozenset[str]]
 Pair = tuple[str, str]
 
 
-def block_names(block: Block, env: Env) -> frozenset[str]:
+def block_names(block: Block, columns: Mapping[str, Column]) -> frozenset[str]:
     """What a hint may call a block: its group, its anchor box, or a symbol in its columns."""
-    cells = (c.sym for col in block.columns for ln in env.columns[col].lanes for c in ln.cells)
+    cells = (c.sym for col in block.columns for ln in columns[col].lanes for c in ln.cells)
     return frozenset(n for n in (block.group, block.anchor, *cells) if n)
 
 
 def apply_hints(blocks: Sequence[Block], hints: Hints, env: Env) -> list[Block]:
-    """The blocks after `order_pairs`, the first block of each `break_before` group starting a page (PAGE-BREAK-HINT)."""
-    names = {b.id: block_names(b, env) for b in blocks}
-    out = order_pairs(blocks, hints.order_pairs, names)
-    firsts = {next((b.id for b in out if group in names[b.id]), None) for group in hints.break_before}
-    return [replace(b, forced_break_before=True) if b.id in firsts else b for b in out]
+    """The blocks after `order_pairs`; the sheets are gathered later, on the cut's final block list (`gather_sheets`)."""
+    return order_pairs(blocks, hints.order_pairs, {b.id: block_names(b, env.columns) for b in blocks})
+
+
+def sheet_of(block: Block, sheets: Sequence[tuple[str, ...]]) -> tuple[str, ...] | None:
+    """The sheet that names the block's group, if any: the one membership the gathering and the cut read."""
+    return next((sheet for sheet in sheets if block.group in sheet), None)
+
+
+def gather_sheets(blocks: Sequence[Block], sheets: Sequence[tuple[str, ...]]) -> list[Block]:
+    """Each sheet's blocks together at its first, a page break wherever the sheet changes (SHEET-HINT)."""
+    runs: dict[object, list[Block]] = {}
+    for i, block in enumerate(blocks):
+        runs.setdefault(sheet_of(block, sheets) or i, []).append(block)
+    out = [block for run in runs.values() for block in run]
+    changed = {b.id for a, b in pairwise(out) if sheet_of(a, sheets) != sheet_of(b, sheets)}
+    return [replace(b, forced_break_before=True) if b.id in changed else b for b in out]
 
 
 def together_sets(problem: PlacementProblem, options: Options) -> tuple[tuple[str, frozenset[str]], ...]:
     """The symbol sets the cut keeps in one row: the unit frames (K1-BOX-SPLIT-ROW)."""
     return problem.hints.frames if options.outline else ()
-
-
-def kept_groups(problem: PlacementProblem) -> tuple[tuple[str, frozenset[str]], ...]:
-    """The symbol sets the cut keeps on one page: each `keep_together` group (KEEP-TOGETHER-PAGE)."""
-    return tuple((g, frozenset(s.id for s in problem.symbols if s.group == g)) for g in problem.hints.keep_together)
 
 
 def order_pairs(blocks: Sequence[Block], pairs: Sequence[Pair], names: Names) -> list[Block]:

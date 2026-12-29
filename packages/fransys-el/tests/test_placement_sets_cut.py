@@ -9,10 +9,10 @@ from _factory import built
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.lay_out_core import set_problems
 from fransys_el.restrict import _carried, _carriers, restriction
-from fransys_el.scopes import DrawingScope, cut_lines, drawing_scopes, frame_titles
+from fransys_el.scopes import DrawingScope, drawing_scopes, frame_titles
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import Facts, PinRef, Unit
@@ -31,7 +31,7 @@ def _problem():
     fr.series(second.coil.A2, zero[2].outer, wire=(BU, 0.5))
     fr.series(third.coil.A2, zero[3].outer, wire=(BU, 0.5))
     model = built(d).model
-    return build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)[0]
+    return build_fitted(model, symbol_kit(model, LIBRARY), house(), LIBRARY)[1][0]
 
 
 def _root(problem):
@@ -44,7 +44,7 @@ def _shared(problem):
 
 
 def _scoped(problem, ids):
-    return restriction(problem, DrawingScope(None, None, frozenset(ids)), options=house().options, tags={}, units=_root(problem)).problem
+    return restriction(problem, DrawingScope(None, None, frozenset(ids)), options=house().options, tags={}, units=_root(problem), inner=()).problem
 
 
 def test_a_net_cut_to_two_symbols_one_symbol_or_none_keeps_its_in_set_pins_and_marks_them_cut() -> None:
@@ -70,7 +70,7 @@ def test_a_net_cut_with_three_in_set_pins_names_one_carrier_the_first() -> None:
     assert _carriers(pins, (), ()) == (PinRef("K1", "1"),)
 
 
-@pytest.mark.rule("G12-UNIT-SCOPE")
+@pytest.mark.rule("VIEW")
 @pytest.mark.parametrize(
     "boundary",
     [pytest.param("K2", marks=pytest.mark.rule("UNIT-CUT-CARRIERS"), id="UNIT-CUT-CARRIERS"), "K3"],
@@ -93,7 +93,7 @@ def test_a_scopes_frames_reach_the_restricted_problems_hints_whole_or_cut() -> N
     for ids in ([s.id for s in problem.symbols], cut):
         assert (
             restriction(
-                problem, DrawingScope(None, None, frozenset(ids), frames=frames), options=house().options, tags={}, units=_root(problem)
+                problem, DrawingScope(None, None, frozenset(ids), frames=frames), options=house().options, tags={}, units=_root(problem), inner=()
             ).problem.hints.frames
             == frames
         )
@@ -103,7 +103,7 @@ def test_an_own_edge_boundary_pin_with_an_in_unit_wire_keeps_its_far_end_in_anot
     """el-0108: the wire inside the unit does not carry the conductor that leaves it, so the cut still sees the far end and stubs the pin."""
     x, k, h = PinRef("X", "in"), PinRef("K", "in"), PinRef("H", "in")
     facts = Facts(units=(Unit("u", None, (x,)),), far_ends=((x, k), (x, h)))
-    kept = _carried(facts, DrawingScope(None, None, frozenset({"X", "K"})), frozenset({"H"}), {"X": "u", "K": "u", "H": "v"}).far_ends
+    kept = _carried(facts, DrawingScope(None, None, frozenset({"X", "K"})), frozenset({"H"}), ((), {}), {}).far_ends
     assert kept == ((x, k), (x, h))
 
 
@@ -147,7 +147,7 @@ def test_a_copy_pin_whose_only_conductor_stays_in_its_own_unit_carries_no_cut_ne
     far = next(p for p in net.pins if p.sym == rest[0])
     inner = replace(problem, facts=replace(problem.facts, far_ends=((pin, far),)))
     scope = DrawingScope(None, None, frozenset({lone}), copies=frozenset({lone}))
-    scoped = restriction(inner, scope, options=house().options, tags={}, units=dict.fromkeys(_root(problem), "v")).problem
+    scoped = restriction(inner, scope, options=house().options, tags={}, units=dict.fromkeys(_root(problem), "v"), inner={pin, far}).problem
     assert [n for n in scoped.nets if n.id == net.id] == []
 
 
@@ -158,7 +158,9 @@ def test_a_piece_of_one_pin_in_a_joined_net_stays_a_net_of_its_own() -> None:
     k1, k2, k3 = sorted({p.sym for p in net.pins})
     own, other = DrawingScope(None, None, frozenset({k1, k2})), DrawingScope(None, None, frozenset({k2, k3}))
     pieces = {net.pins[0]: "alone"}
-    nets = restriction(problem, own, scopes=(own, other), options=house().options, tags={}, units=_root(problem), pieces=pieces).problem.nets
+    nets = restriction(
+        problem, own, scopes=(own, other), options=house().options, tags={}, units=_root(problem), pieces=pieces, inner=()
+    ).problem.nets
     split = {n.id: n for n in nets if set(n.pins) <= set(net.pins)}
     assert sorted(p for n in split.values() for p in n.pins) == sorted(p for p in net.pins if p.sym in own.symbols)
     assert (split["alone"].pins, split["alone"].cut) == ((net.pins[0],), ())
@@ -185,8 +187,8 @@ def test_a_boundary_rail_terminal_is_never_drawn_in_its_own_units_set() -> None:
     d = fr.design("demo_parts", location="CAB")
     model = built(d, unit_document(d.add(_cab, "C1"))).model
     kit = symbol_kit(model, LIBRARY)
-    problem = build(model, kit, house(), LIBRARY)[0]
-    sets = [cuts.problem.symbols for _, cuts, _ in set_problems(model, kit, problem, (house(), LIBRARY), cut_lines(model, kit))]
+    problem = build_fitted(model, kit, house(), LIBRARY)[1][0]
+    sets = [cuts.problem.symbols for _, cuts, _ in set_problems(model, kit, problem, (house(), LIBRARY))]
     assert any("A1/X1/" in s.id for s in problem.symbols)
     (inner,) = (syms for syms in sets if any("A1/H1/" in s.id for s in syms))
     assert not any("A1/X1/" in s.id for s in inner)

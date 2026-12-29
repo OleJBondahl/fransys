@@ -6,12 +6,11 @@ from typing import TYPE_CHECKING
 
 from .band import split_stand
 from .errors import CoreError
-from .geometry import marker_box, sized
+from .geometry import fitted, marker_box
 from .outputs import Wire
 from .ref_kind import pin_led
 from .route_env import Drawn, pin_point
 from .sides import SIDE_STEP, step_out
-from .values import RefKind
 
 if TYPE_CHECKING:
     from .outputs import Marker
@@ -30,17 +29,13 @@ def _near(env: RouteEnv, m: Marker, start: XY, step: tuple[int, int]) -> XY | No
 def _stands(env: RouteEnv, pin: PinRef, start: XY, side: Side) -> list[tuple[XY, ...]]:
     """The points of the wire from `pin` to the near edge of each of its pin-stand markers' boxes on its line.
 
-    A stub at a split pin bends at its corner, its wire from the pin so a turn at the dot leaves no bare end (REF-AT-SPLIT).
+    A marker at a split pin bends at its corner, its wire from the pin so a turn at the dot leaves no bare end (REF-AT-SPLIT).
     An arrow has its own wire; a marker of another stand class is no pin stand (layout-0544).
     """
     out: list[tuple[XY, ...]] = []
     for m in (m for m in env.markers if m.end == pin and pin_led(m.kind, m.stand)):
         key = (pin, str(m.kind))
-        corner = (
-            split_stand(sized(env.options, key, m.also, m.far), side, key, turns=False)[0]
-            if env.splits.get(pin) is False and m.kind is RefKind.STUB
-            else None
-        )
+        corner = split_stand(fitted(env.options, m), side, key, turns=False)[0] if env.splits.get(pin) is False else None
         beyond = start if corner is None else (start[0] + corner[0], start[1] + corner[1])
         if (near := _near(env, m, beyond, SIDE_STEP[side])) is not None:
             out.append((start, near) if corner is None else (start, step_out(side, *start, env.options.wiring_grid), beyond, near))
@@ -57,7 +52,7 @@ def _stepped(env: RouteEnv) -> list[Wire]:
         step = ((m.x > start[0]) - (m.x < start[0]), (m.y > start[1]) - (m.y < start[1]))
         for net, end in m.leads:
             if (stop := _near(env, m, end, step)) is None:
-                msg = f"marker {m.net} at pin {m.end.sym}.{m.end.pin} stepped out from {end} but its box does not lie ahead: no lead can join them"
+                msg = f"reference {m.net} at pin {m.end.sym}.{m.end.pin} stepped out from {end} but its box does not lie ahead: no lead can join them"
                 raise CoreError(msg)
             out.append(Wire(net, env.page, (end, stop), "straight"))
     return out

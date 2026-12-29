@@ -1,5 +1,5 @@
 """Field case: a cabinet unit's four-way strip where terminals 1 and 2 reach outside and 3 and 4 wire only inside the cabinet.
-The bug: `interface=(1, 2)` marked every terminal as boundary, so 3 and 4 printed BOUNDARY_UNCONNECTED.
+The bug: `interface=(1, 2)` marked every terminal as boundary, so 3 and 4 were reported as open boundaries.
 Fixed by author-0038, a strip's tuple marks its named terminals."""
 
 from typing import Any, NamedTuple
@@ -7,6 +7,8 @@ from typing import Any, NamedTuple
 import fransys as fr
 from _expected_codes import expect_codes
 from fransys.colours import BK, BU
+
+from fransys_model import derive
 
 
 class _Io(NamedTuple):
@@ -36,7 +38,9 @@ def _built(*, wire_inside: bool = False) -> fr.BuildResult:
 
 
 def test_a_strip_marks_only_the_named_terminals_as_boundary() -> None:
-    assert "BOUNDARY_UNCONNECTED" not in {f.code for f in _built().findings}
+    model = _built().model
+    (unit,) = derive.units(model)
+    assert len(derive.boundary(model, unit)) == 2
 
 
 def test_a_container_wiring_an_inside_terminal_is_bypassed() -> None:

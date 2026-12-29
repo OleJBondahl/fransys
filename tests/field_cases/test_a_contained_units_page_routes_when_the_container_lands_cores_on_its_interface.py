@@ -7,6 +7,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 from _field_designs import fc_unit
+from _model_build_cover import CABINET_PAGES, subject_name
 from fransys.colours import WH
 
 N = 7
@@ -27,9 +28,9 @@ def _u1(d: fr.Design) -> _Out:
 
 def _findings(d: fr.Design, root: Path, *rooms: object) -> list[fr.Finding]:
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    docs = [fr.document(preset, _u1.name, cover=root / "c.md")]
-    docs += [fr.document(preset, room, cover=root / "c.md") for room in rooms]
+    preset = CABINET_PAGES
+    docs = [fr.document(subject_name(_u1.name), _u1.name, pages=preset, cover=root / "c.md")]
+    docs += [fr.document(subject_name(room), room, pages=preset, cover=root / "c.md") for room in rooms]
     return list(fr.build(d, *docs).findings)
 
 
@@ -47,7 +48,7 @@ def _container() -> tuple[fr.Design, object]:
     for k in range(0, N, 4):  # the demo cable has 4 cores
         w = d.cable(f"W{k // 4 + 1}", "DEMO-CBL-4G1.5", external=True)
         for core, n in enumerate(range(k + 1, min(k + 4, N) + 1), start=1):
-            w.core(core, ext[str(n)], u.T[n])
+            w.core(core, ext[n], u.T[n])
     return d, room
 
 

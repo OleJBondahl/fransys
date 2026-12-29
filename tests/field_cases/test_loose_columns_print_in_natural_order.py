@@ -36,8 +36,8 @@ def _lamp_build() -> fr.BuildResult:
         fr.series(getattr(psu.output, "-"), minus[1].inner, wire=(BU, 0.5))
         for point, tag in enumerate(("H10", "H1", "H2"), start=2):
             lamp = d.device(tag, "DEMO-LAMP-24")
-            fr.series(plus[point].inner, lamp["1"], wire=(BU, 0.5))
-            fr.series(minus[point].inner, lamp["2"], wire=(BU, 0.5))
+            fr.series(plus[point].inner, lamp.lamp[1], wire=(BU, 0.5))
+            fr.series(minus[point].inner, lamp.lamp[2], wire=(BU, 0.5))
     return _build(d)
 
 

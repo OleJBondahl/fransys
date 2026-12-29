@@ -22,7 +22,7 @@ def built() -> fr.BuildResult:
         with d.group(tag, f"Cable {tag}"):
             near = d.device(f"A{tag}", _PLUG, location=l0)
             far = d.device(f"B{tag}", _PLUG, location=l0)
-            d.cable(tag, _CABLE, name=f"cable{tag}", location=l0).core(1, near[1], far[1])
+            d.cable(tag, _CABLE, name=f"cable{tag}", location=l0).core(1, near.x1[1], far.x1[1])
     return fr.build(d)
 
 

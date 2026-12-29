@@ -29,8 +29,8 @@ def _plant(d, arm: tuple[Any, ...]) -> None:
     names = None if live is None else (live, zero)
     d.dc_supply("CONTROL", psu, names=names)
     for rail, members in (
-        (getattr(psu.output, "+"), [lamp["1"] for lamp in lamps]),
-        (getattr(psu.output, "-"), [lamp["2"] for lamp in lamps]),
+        (getattr(psu.output, "+"), [lamp.lamp[1] for lamp in lamps]),
+        (getattr(psu.output, "-"), [lamp.lamp[2] for lamp in lamps]),
     ):
         fr.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
 

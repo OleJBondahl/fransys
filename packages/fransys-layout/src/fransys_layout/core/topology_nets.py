@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from .flow_values import Attach, CrossLink, Fan
 from .net_keys import is_lone_cut
-from .sides import DRIVE_SIDE
 from .topology_fans import PAIR, Att, FanDraft, LaneDraft, Slot, attached_pin, classify, deal, own_wired, plumbed, resolve, turn_foot_hub
 from .values import Finding, PinRef
 
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
     from .sym_values import Sym
     from .topology_chains import Link
     from .topology_elements import Elem, NetEnd
-    from .values import Bundle, Orientation
+    from .values import Bundle, Orientation, Side
 
 MIN_ATTS = 2
 
@@ -40,6 +39,7 @@ class FanEnv:
     cut: frozenset[str] = frozenset()  # nets with an end outside the set: a bundled one fans alone
     tag_across: bool = False  # Options.tag_across_body: a pin on the other side of the column's body is a tag pair
     flip_turn: Orientation = field(kw_only=True)  # Options.flip_turn: the turn of a flipped cell
+    drive: Side = field(kw_only=True)  # the foot of Options.card_edges: a box pin on it drives its net (R2761)
 
 
 def fans_of(
@@ -60,7 +60,7 @@ def fans_of(
             cross.extend(_net_cross(net, ends, parts, env))
     fans = tuple(_fan(_merged(key, items, one_side=env.one_side)) for key, items in parts.items())
     wires, attached, found = _links(cross, attached, held, env)
-    return fans, wires, attached | plumbed(fans, attached, env.syms), found
+    return fans, wires, attached | plumbed(fans, attached, env.syms, env.drive), found
 
 
 def _attach(
@@ -81,7 +81,7 @@ def _attach(
     elem = env.elems[through[0].elem or ""]
     lane = env.slot[elem.key, elem.n_pin or ""][0]
     first, other = others
-    if first not in boxes or (other in boxes and _side(env.syms, first.pin) != DRIVE_SIDE):  # a box pin holds the column, the driving one
+    if first not in boxes or (other in boxes and _side(env.syms, first.pin) != env.drive):  # a box pin holds the column, the driving one
         first, other = other, first
     foot = replace(through[0], pin=PinRef(elem.sym, elem.s_pin or ""))
     return (lane.column, lane.index, "head"), first.pin, [(net, [foot, other], ())]
@@ -200,7 +200,7 @@ def _facing(ends: Sequence[NetEnd], elems: Mapping[str, Elem]) -> dict[str, str]
 def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> bool:
     """Deal one net into its fan with its lane index (a bundle shares a fan); False: cross-link."""
     own = {id(e): e.pin for e, _ in own_wired(ends)}  # an own-wired end is joined to its mate, never a trunk attachment
-    drivers, legs, throughs, is_cross = classify(tuple(e for e in ends if id(e) not in own), env.slot, env.syms)
+    drivers, legs, throughs, is_cross = classify(tuple(e for e in ends if id(e) not in own), env.slot, env.syms, env.drive)
     bundle = env.bundle_of.get(net)
     # R499: the one cut end of a bundled net is a lane of its bundle's fan
     alone = bundle is not None and is_lone_cut(is_cut=net in env.cut, pin_count=len(ends))

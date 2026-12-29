@@ -39,9 +39,9 @@ def _feed() -> fr.Design:
     q = d.device("Q1", _MCB)
     motors = [d.device(f"M{n}", _MOTOR) for n in (1, 2, 3)]
     for load, pin in _PHASES:
-        fr.series(getattr(q.element, load), motors[0][pin], wire=_WIRE)
+        fr.series(getattr(q.element, load), getattr(motors[0].motor, pin), wire=_WIRE)
         for near, far in pairwise(motors):
-            fr.series(near[pin], far[pin], wire=_WIRE)
+            fr.series(getattr(near.motor, pin), getattr(far.motor, pin), wire=_WIRE)
     return d
 
 
@@ -90,7 +90,7 @@ def test_a_feed_through_in_line_terminals_stays_one_trunk() -> None:
     x = d.terminal_strip("X2", "DEMO-TB-2.5-TWIN")
     for number, (load, pin) in enumerate(_PHASES, 1):
         fr.series(getattr(q.element, load), x[number].inner, wire=_WIRE)
-        fr.series(x[number].inner, m[pin], wire=_WIRE)
+        fr.series(x[number].inner, getattr(m.motor, pin), wire=_WIRE)
     model = built_once(d).model
     (trunk,) = {_lane(model, "Q1", load)[0] for load, _ in _PHASES}
     assert [_lane(model, "M1", pin) for _, pin in _PHASES] == [(trunk, n) for n in range(3)]
@@ -155,9 +155,9 @@ def test_nets_that_part_partway_are_one_bundle_over_the_span_they_share() -> Non
     d = fr.design("demo_parts")
     q = d.device("Q1", _MCB)
     m1, m2 = d.device("M1", _MOTOR), d.device("M2", _MOTOR)
-    fr.series(q.element[2], m1["U"], wire=_WIRE)
-    fr.series(q.element[4], m1["V"], wire=_WIRE)
-    fr.series(q.element[6], m2["W"], wire=_WIRE)
+    fr.series(q.element[2], m1.motor.U, wire=_WIRE)
+    fr.series(q.element[4], m1.motor.V, wire=_WIRE)
+    fr.series(q.element[6], m2.motor.W, wire=_WIRE)
     model = built_once(d).model
     lanes = [_lane(model, "Q1", pin) for pin in ("2", "4", "6")]
     assert [pole for _, pole in lanes] == [0, 1, 2]
@@ -169,8 +169,8 @@ def test_a_function_with_no_declared_pole_link_forms_no_pole_bundle() -> None:
     """A 4-pin connector declares no pole link: its pins pair no poles, so nets from pins 1 and 3 do not bundle."""
     d = fr.design("demo_parts")
     a, b = d.device("X1", "DEMO-CONN-4P"), d.device("X3", "DEMO-CONN-4P")
-    fr.series(a[1], b[1], wire=_WIRE)
-    fr.series(a[3], b[3], wire=_WIRE)
+    fr.series(a.x1[1], b.x1[1], wire=_WIRE)
+    fr.series(a.x1[3], b.x1[3], wire=_WIRE)
     model = built_once(d).model
     assert bundle_of(model, _port(model, "X1", "1")) is None
     assert bundle_of(model, _port(model, "X1", "3")) is None
@@ -182,12 +182,12 @@ def _cabled(*, second_cable_shares_a_net: bool) -> fr.Model:
     d = fr.design("demo_parts")
     j1, j2, j3 = (d.device(tag, "DEMO-HSG-4F", contacts="DEMO-CRIMP-F") for tag in ("X1", "X3", "X4"))
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    w1.core(1, j1[1], j2[1])
-    w1.core(2, j1[2], j2[2])
+    w1.core(1, j1.x1[1], j2.x1[1])
+    w1.core(2, j1.x1[2], j2.x1[2])
     if second_cable_shares_a_net:
         w2 = d.cable("W2", "DEMO-CBL-4G1.5", length_m=1)
-        w2.core(1, j1[1], j3[1])
-        w2.core(2, j1[3], j3[3])
+        w2.core(1, j1.x1[1], j3.x1[1])
+        w2.core(2, j1.x1[3], j3.x1[3])
     return built_once(d).model
 
 

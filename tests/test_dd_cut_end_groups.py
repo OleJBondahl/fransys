@@ -9,6 +9,7 @@ from typing import Any
 import fransys_parts
 from _dd_core import pages_of, set_of
 from _dd_core_b import markers
+from _drawn_pages import drawn_pages
 from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
@@ -57,11 +58,9 @@ def _top_level_page_of(model, name: str):
 
 
 def test_a_net_over_a_boundary_functions_replica_page_builds_and_is_cut_there() -> None:
-    """Base: passes ("passes unchanged"). 0 ERROR; the net's pair stands in the top-level set on
-    `h`'s page and on `f`'s replica page, naming each other."""
-    # UNDO: fransys_layout/stages/references/cuts.py `_cuts`, the
-    #   net-group loop: `pairwise(pages)` -> `pairwise(pages[:1])` (no cut
-    #   of a group at all; the pair on `f`'s page is gone)
+    """0 ERROR; the top-level page wires `k.2` to `f`'s pin cell with no marker (R6179), and ua's inner wire
+    `f.2`-`g.2` leaves no stub there (R1542, R6212); ua's own page keeps its stub naming `k`."""
+    # UNDO: fransys_el/scopes.py `_filed`: `faces = frozenset()` (the pin cell stubs `-X2:2` on the top page)
     result = _build()
     model = result.model
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
@@ -69,9 +68,6 @@ def test_a_net_over_a_boundary_functions_replica_page_builds_and_is_cut_there() 
     assert f_page == h_page  # R1702: the top-level set is one page, both ends stand on it
     assert [f.code for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []
     assert all(pages_of(model, name) for name in ("f", "g", "h"))  # every port is covered in some set
-    on_page = {page: [m for p, m in markers(model) if p == page] for page in (f_page, h_page)}
-    assert on_page[h_page]  # the net's owner marker on `h`'s page
-    assert on_page[f_page]  # and its user marker on `f`'s replica page
-    # g stands in the unit's own set: the net's pair is in the top-level set only
-    assert all(set_of(model, page).unit is None for page in on_page)
-    assert not set(pages_of(model, "g")) & set(on_page)
+    ((page, stub),) = markers(model)  # the top-level page holds none
+    assert stub.net in {w.net for w in drawn_pages(model)[h_page].wires}
+    assert set_of(model, page).unit is not None

@@ -12,6 +12,17 @@ from typing import Any, NamedTuple
 import fransys as fr
 from fransys.colours import BK, BU
 
+CABINET_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.PLC_LIST,
+    fr.PageKind.TERMINAL_LIST,
+    fr.PageKind.CONNECTOR_LIST,
+    fr.PageKind.PARTS_LIST,
+)
+
 VALVES = 16
 STARTERS = 3
 VALVE_BREAKER = 8  # the tag number of the valve group's breaker: no fan breaker takes it
@@ -123,4 +134,4 @@ def design() -> tuple[fr.Design, fr.Draft]:
     d.add(skid, "U1")
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Skid\n", encoding="utf-8")
-    return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-skid", cover=cover)
+    return d, fr.document("demo-skid", "demo-skid", pages=CABINET_PAGES, cover=cover)

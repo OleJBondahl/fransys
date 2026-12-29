@@ -37,8 +37,8 @@ def _build() -> list[Any]:
     fr.series(dc.plus, s1.brk, fr.parallel(s2.make, q1.aux), f1.aux, q1.coil, dc.minus)
     fr.series(dc.plus, k1.co_1.make, k2.coil, dc.minus)
     fr.series(k1.co_1.brk, s2.brk, wire={fr.DC_SUPPLY: (WH, 0.5)})
-    fr.series(s2.brk[62], h1["1"])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
-    fr.series(h1["2"], k2.coil.A2)  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
+    fr.series(s2.brk[62], h1.lamp[1])  # the branch ends on a lamp, not on the ground: closed at rest it would short 24 V to 0 V
+    fr.series(h1.lamp[2], k2.coil.A2)  # a pin takes two conductors: the third ground leg ends on K2:A2, which stands for -G1:-
     return list(fr.derive.wire_rows(built(d).model))
 
 
@@ -74,11 +74,11 @@ def test_a_power_path_reaches_the_motor_on_the_same_phase_colours() -> None:
 def test_a_control_path_takes_supply_potential_at_the_rails_and_control_between() -> None:
     rows = _build()
     _check(rows, "G1:+", "S1:61", RD, 0.75)
-    for a, b in (("S1:62", "S2:53"), ("S2:53", "Q1:13")):  # WM1: the NC at rest keeps the 24 V rail up to the open NO
+    for a, b in (("S1:62", "Q1:13"), ("Q1:13", "S2:53")):  # WM1: the NC at rest keeps the 24 V rail up to the open NOs, -Q1 first (R4297)
         _check(rows, a, b, RD, 0.75)
     for a, b in (
         ("S2:54", "Q1:14"),
-        ("Q1:14", "F1:95"),
+        ("S2:54", "F1:95"),
         ("F1:96", "Q1:A1"),
     ):
         _check(rows, a, b, WH, 0.75)

@@ -24,31 +24,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="BOUNDARY_UNCONNECTED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A unit's boundary function is not connected across the unit nor declared unused.",
-        fix=(
-            "Wire each boundary function across the unit, or declare it unused on purpose: "
-            'inside the unit for its own fact, d.device("X2", "DEMO-CONN-2P", interface=True, unused=True); '
-            "in the design that adds it for a point it leaves to another carrier. Write: d.unused(pc.x3[3], pc.x4_1)"
-        ),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="CONNECTOR_WIRED_WITHOUT_MATE",
-        severity=Severity.WARNING,
-        stage="validators",
-        who="consumer",
-        cause=(
-            "A conductor from outside a nested unit lands directly on its boundary connector, "
-            "whose part gender is male or female (genderless or unstated passes)."
-        ),
-        fix=("End a cable's cores at the connector's pins. Write: d.cable(\"W1\", P.CBL).core(1, plug[1], connector[1])"),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="DOCUMENT_UNIT_UNRESOLVED",
         severity=Severity.ERROR,
         stage="validators",
@@ -57,7 +32,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         fix=(
             "Document each placement with what `d.add` returned; the unit's own PDF comes from its "
             "release write. Write: "
-            'fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, placed, cover=Path("cover.md"))'
+            'fr.document("cab", placed, pages=(fr.PageKind.SCHEMATIC,))'
         ),
         page="findings-validators",
     ),
@@ -135,7 +110,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A mate inside one unit, on a function that holds two mates or on a rail pin, or a harness line, is refused for now.",
+        cause="A mate inside one unit, on a function that holds two mates, or a harness inside a unit, is refused for now.",
         fix='Mate across two units, or use a cable. Write: d.cable("W1", P.CBL)',
         page="findings-validators",
     ),
@@ -146,6 +121,15 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=("One item is placed more than once in the same aspect (function, location or product)."),
         fix=('Place each item once in each aspect. Write: a1 = d.location("A1", "Field"), then d.device("X1", "DEMO-CONN-2P", location=a1)'),
+        page="findings-validators",
+    ),
+    CodeInfo(
+        code="REVISION_AFTER_CURRENT",
+        severity=Severity.ERROR,
+        stage="validators",
+        who="consumer",
+        cause="A `Revision` history entry is higher than its unit's (or the project's) current revision and dated after it.",
+        fix=('Make that revision the current one, or delete the entry. Write: d.revision(1, date="2026-01-01", text="first", created="AB")'),
         page="findings-validators",
     ),
     CodeInfo(
@@ -162,7 +146,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A revision entry's date is not in `YYYY-MM-DD` format.",
+        cause="A revision entry's date is not in `YYYY-MM-DD` format, or names no calendar day.",
         fix=('Write each revision date as YYYY-MM-DD. Write: d.revision(1, date="2026-01-01", text="first", created="AB")'),
         page="findings-validators",
     ),
@@ -173,15 +157,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause="A revision entry has no `created` (author initials).",
         fix=('Give each revision entry its author\'s initials in `created`. Write: d.revision(1, date="2026-01-01", text="first", created="AB")'),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="SCALING_RANGE_INVALID",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A channel's engineering or raw range has its low value at or above its high value.",
-        fix='Write the low value first, below the high value. Write: fn.plc(fr.AI, "level").scale("%", raw=(4, 20), eng=("0", "100"))',
         page="findings-validators",
     ),
     CodeInfo(

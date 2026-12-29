@@ -21,7 +21,7 @@ def _pole_to_breaker(d, s1) -> None:
     zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
     rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
     d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
-    fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))
+    fr.series(f2.element[2], zero[1].outer, wire=(BU, 0.75))
 
 
 def _pole_to_relay(d, s1) -> None:
@@ -75,6 +75,6 @@ def test_pole_one_of_a_one_pole_function_is_the_function() -> None:
         zero = d.terminal_strip("X1", "DEMO-TB-2.5", 1, rail=fr.M)
         rail = d.terminal_strip("X24", "DEMO-TB-2.5", 1)
         d.dc_supply("PS1", plus=rail[1], minus=zero[1], voltage=24)
-        fr.series(f2["2"], zero[1].outer, wire=(BU, 0.75))
+        fr.series(f2.element[2], zero[1].outer, wire=(BU, 0.75))
 
     assert frozenset(("-S1:2", "-F2:1")) in wire_ends(_design(build))

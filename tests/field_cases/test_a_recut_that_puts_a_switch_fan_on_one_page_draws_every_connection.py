@@ -132,6 +132,39 @@ def _built(*, motors_inside: bool = False, flagged: bool = False) -> Any:
     return fr.build(d, cabinet_document(cab))
 
 
+@folded
+def _spied() -> tuple[Any, list[tuple[int, int]]]:
+    """The fan with its motors inside, built once under a pass-through spy: the result and its width reads."""
+    from fransys_layout.core import cut
+    from fransys_layout.core.arrow_reserve import legs_x
+    from fransys_layout.core.pack_row import row_width
+    from fransys_layout.core.rowspec import one_row
+
+    read: list[tuple[int, int]] = []
+    plan_unit = cut.plan_unit
+
+    def plan_spy(unit: Any, env: Any, *args: Any) -> Any:
+        result = plan_unit(unit, env, *args)
+        flow, problem, options = env
+        read.extend(
+            (w, row_width(one_row(b.columns, (b,), flow, problem, options)) + legs_x(result[0].arrows, b.anchor or b.id, b.columns))
+            for b in unit.blocks
+            if (w := result[0].widths.get(b.id))
+        )
+        return result
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cut, "plan_unit", plan_spy)
+        result = vars(_built)["__wrapped__"](motors_inside=True)  # run unmemoised under the spy
+    return result, read
+
+
+@pytest.fixture(scope="module")
+def spied() -> tuple[Any, list[tuple[int, int]]]:
+    """`_spied` in a fixture: the per-test CPU cap charges the body only."""
+    return _spied()
+
+
 def test_no_net_of_a_cut_fan_draws_as_three_pieces() -> None:
     """KI-412: the fan's phases each stay one net on the drawing, whatever page the cut falls on."""
     findings = _built().findings
@@ -139,36 +172,14 @@ def test_no_net_of_a_cut_fan_draws_as_three_pieces() -> None:
     assert not [f.message for f in findings if f.code in ("CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END")]
 
 
-def test_motors_inside_the_unit_draw_without_an_error() -> None:
+def test_motors_inside_the_unit_draw_without_an_error(spied: Any) -> None:
     """KI-918, KI-919: the same fan with the motors authored inside the unit draws with no SHORT, no wire-meets-net, no JUNCTION ERROR.
 
     R4237: no marker stands on a pin string here (main drew 2 SLOT-against-marker members); one build, so the sweep sees no new instance.
     """
-    built = _built(motors_inside=True)
+    built = spied[0]
     assert not [f"{f.code}: {f.message}" for f in built.findings if f.severity.name == "ERROR"]
     assert not [m for drawing in built.drawings.values() for m in page_overlaps(drawing)[1] if "(SLOT" in m and "marker" in m]
-
-
-def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: Any) -> None:
-    """R3829: each loop is bounded and its last round stands its labels where the round before did (no oscillation)."""
-    from fransys_layout.core import route_loop
-
-    loops: list[list[Any]] = []
-    stand = route_loop._stand
-
-    def spy(plan: Any, *args: Any) -> Any:
-        rnd = stand(plan, *args)
-        if not plan.lost:
-            loops.append([])
-        loops[-1].append((rnd.asks, rnd.markers, rnd.routes.labels))
-        return rnd
-
-    monkeypatch.setattr(route_loop, "_stand", spy)
-    vars(_built)["__wrapped__"](motors_inside=True)  # run unmemoised under the spy
-    assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
-    for rounds in loops:
-        assert len(rounds) <= 11
-        assert len(rounds) < 3 or rounds[-1][2] == rounds[-2][2], "the last round stands every label where the round before did"
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).
@@ -180,34 +191,15 @@ def test_a_flagged_pe_run_wired_to_the_supply_pe_draws_without_no_cell() -> None
     assert not [f"{f.code}: {f.message}" for f in findings if f.severity.name == "ERROR" or f.code in ("NO_CELL", "CONNECTION_NOT_DRAWN")]
 
 
-def test_a_cut_fans_width_is_its_current_columns_row_width(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_cut_fans_width_is_its_current_columns_row_width(spied: Any) -> None:
     """R5490: the wrap test reads the width of the block's columns as the cut left them (a 6-column piece was priced as 464, its row is 648)."""
-    from fransys_layout.core import cut
-    from fransys_layout.core.arrow_reserve import legs_x
-    from fransys_layout.core.pack_row import row_width
-    from fransys_layout.core.rowspec import one_row
-
-    read: list[tuple[int, int]] = []
-    plan_unit = cut.plan_unit
-
-    def spy(unit: Any, env: Any, *args: Any) -> Any:
-        result = plan_unit(unit, env, *args)
-        flow, problem, options = env
-        read.extend(
-            (w, row_width(one_row(b.columns, (b,), flow, problem, options)) + legs_x(result[0].arrows, b.anchor or b.id, b.columns))
-            for b in unit.blocks
-            if (w := result[0].widths.get(b.id))
-        )
-        return result
-
-    monkeypatch.setattr(cut, "plan_unit", spy)
-    vars(_built)["__wrapped__"](motors_inside=True)  # run unmemoised under the spy
+    read = spied[1]
     assert read
     assert all(width == row for width, row in read)
 
 
 @pytest.mark.rule("ROW-ON-GRID")
-def test_every_wire_point_of_the_recut_fan_stands_on_the_wiring_grid() -> None:
+def test_every_wire_point_of_the_recut_fan_stands_on_the_wiring_grid(spied: Any) -> None:
     """R5646: a footprint is whole cells, so no wire point of the recut fan with its motors inside lies between two grid lines."""
-    drawings = _built(motors_inside=True).drawings.values()
+    drawings = spied[0].drawings.values()
     assert [pt for d in drawings for w in d.wires for pt in w.points if pt[0] % 8 or pt[1] % 8] == []

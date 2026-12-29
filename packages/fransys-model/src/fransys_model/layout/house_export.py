@@ -29,7 +29,6 @@ class ExportForm:
     `csv_quoting` is the name of a `csv` quoting mode: minimal, all, nonnumeric or none.
     `hide_pe` leaves the PE rail off the drawing sheets (lists keep it).
     `device_caption` prints a device's authored description and rating under its designation.
-    `ring_out_skip` lists the `DocumentPreset` values whose documents get no ring-out sheet.
     """
 
     id: Id[ExportForm]
@@ -46,5 +45,4 @@ class ExportForm:
     csv_newline: str
     hide_pe: bool
     device_caption: bool
-    ring_out_skip: tuple[str, ...]
     ext: frozendict[str, Value] = frozendict()

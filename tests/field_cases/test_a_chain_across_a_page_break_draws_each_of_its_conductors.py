@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 from _core_solves import caught_solves
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,14 +40,14 @@ def test_a_chain_across_a_page_break_draws_each_of_its_conductors(tmp_path: Path
     with d.group("C", "Next box"):
         a4 = d.device("A4", None, terminals=("P", "M"), external=True)
     with d.group("W", "Wiring"):
-        fr.series(a2["M"], k3.coil.A2)
-        fr.series(k3.coil.A2, a1["M"])
-        fr.series(a1["M"], a4["M"])
-        fr.series(a1["P"], k3.coil.A1)
-    fr.layout.break_before(second)
+        fr.series(a2.M, k3.coil.A2)
+        fr.series(k3.coil.A2, a1.M)
+        fr.series(a1.M, a4.M)
+        fr.series(a1.P, k3.coil.A1)
+    fr.layout.sheet(second)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    document = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
 
     _, caught = caught_solves(lambda: fr.build(d, document))
 

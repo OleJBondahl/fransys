@@ -11,10 +11,10 @@ import pytest
 import symdef
 from _drawn_hand import netlist, swept
 from _factory import salted
-from _model_build_cover import cabinet_document
+from _model_build_cover import CABINET_PAGES, cabinet_document
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import build, lay_out_drawn
+from fransys_el import build_fitted, lay_out_drawn
 from fransys_el.drawing_invariants import drawing_invariant_findings, page_overlaps
 from fransys_el.drawn_identity import ink_of, inked
 from fransys_el.drawn_netlist import _part, drawn_netlist
@@ -117,8 +117,8 @@ def test_a_text_beyond_or_touching_the_content_box_edge_raises_out_of_page(box):
 def _laid_bank(count):
     model = bank_model(count)
     conventions, kit = house(), box_kit(model)
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    _, found, drawn = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
+    _, found, drawn = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     return found, drawn, model, kit
 
 
@@ -197,6 +197,22 @@ def _marker_codes(*wires: tuple[Any, ...], dots: tuple[Any, ...] = (), body: boo
     return [f.code for f in swept(drawing_invariant_findings, net)]
 
 
+@pytest.mark.parametrize(
+    ("kind", "box", "found"),
+    [
+        ("TAG", Box(10, 8, 6, 2), ["TEXT_HIDES_TEXT"]),  # bottom edge on the marker's top edge
+        ("TAG", Box(16, 10, 6, 2), ["TEXT_HIDES_TEXT"]),  # left edge on its right edge
+        ("TAG", Box(16, 14, 6, 2), []),  # a corner only
+        ("TAG", Box(10, 7, 6, 2), []),
+        ("WHERE", Box(10, 8, 6, 2), []),
+    ],
+)
+def test_a_tag_sharing_an_edge_with_a_marker_box_raises_text_hides_text(kind, box, found):
+    """R7161: the marker's stroke would cover the letters; MARKER's box is (10, 10, 6, 4)."""
+    text = DrawnText("-K1", box, kind, "NW")
+    assert [c for c in _codes(_drawing(MARKER, texts=(text,))) if c == "TEXT_HIDES_TEXT"] == found
+
+
 def test_a_wire_ending_inside_a_marker_box_raises_wire_over_marker_alone():
     assert _marker_codes(((1, 11), (12, 11))) == ["WIRE_OVER_REFERENCE"]
 
@@ -247,7 +263,7 @@ def _body_codes(*wires: tuple[Any, ...], key: str = "coil") -> list[str]:
 
 
 @pytest.mark.rule("LABEL-LADDER")
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 @pytest.mark.parametrize(
     "end",
     [pytest.param(30, marks=pytest.mark.rule("WIRE-NEVER-THROUGH-BODY"), id="WIRE-NEVER-THROUGH-BODY"), 60],
@@ -275,6 +291,14 @@ def test_a_diagonal_wire_through_a_body_a_marker_or_a_text_raises_its_finding():
     assert _codes({PAGE: drawing}) == ["OVERLAP", "WIRE_NOT_ORTHOGONAL"]
 
 
+@pytest.mark.parametrize(
+    "points",
+    [((1, 20), (20, 20), (20, 1)), ((60, 20), (40, 20), (40, 1)), ((1, 30), (20, 30), (20, 60)), ((60, 30), (40, 30), (40, 60))],
+)
+def test_a_wire_bending_on_a_bodys_corner_raises_overlap(points):
+    assert _body_codes(points) == ["OVERLAP"]
+
+
 def test_a_wire_ending_inside_an_ordinary_body_not_at_its_pin_raises_overlap():
     assert _body_codes(((1, 25), (30, 25)), key="k-a") == ["OVERLAP"]
 
@@ -286,7 +310,7 @@ def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
     return page_overlaps(_drawing(body, dot)[PAGE], {"P": pin_at})[0]
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 @pytest.mark.parametrize(
     "pin",
     [pytest.param((5, 0), marks=pytest.mark.rule("DOT-OVER-MARKER"), id="DOT-OVER-MARKER")],
@@ -300,7 +324,7 @@ def test_a_dot_off_the_pin_point_or_on_another_symbols_pin_still_overlaps():
     assert _dot_page((5, 5), (7, 7)) == ["terminal / junction-dot"]
 
 
-@pytest.mark.rule("G10-TEXT")
+@pytest.mark.rule("TEXT")
 @pytest.mark.parametrize("code", [pytest.param("WHERE_TEXT_FAR", marks=pytest.mark.rule("WHERE-TEXT-PITCH"), id="WHERE-TEXT-PITCH")])
 def test_a_where_line_more_than_one_pitch_off_its_stack_raises_where_text_far(code):
     """WHERE-TEXT-PITCH: a where line stands within one `line_pitch` of the line before it, else WHERE_TEXT_FAR; two extents is no longer near."""
@@ -310,6 +334,10 @@ def test_a_where_line_more_than_one_pitch_off_its_stack_raises_where_text_far(co
     assert _codes(_drawing(texts=(tag, on))) == []
     assert _codes(_drawing(texts=(tag, off))) == [code]
     assert _codes(_drawing(texts=(tag, far))) == [code]
+    boxed = replace(tag, text="-X1\nwide\nHDR", box=Box(10, 10, 8, 3 * pitch))
+    under, inked = (DrawnText("p2", Box(10, 10 + lines * pitch, 8, 2), "WHERE", "NW", "x") for lines in (3, 4))
+    assert _codes(_drawing(texts=(boxed, under))) == []
+    assert _codes(_drawing(texts=(boxed, inked))) == [code]
 
 
 def test_a_wire_from_its_own_pin_across_its_own_body_raises_overlap_and_one_leaving_the_pin_outward_is_clear():
@@ -452,7 +480,7 @@ def test_a_tags_drawn_box_is_the_block_placement_sized_for_its_lines(tmp_path):
     fr.series(resistor.resistor[1], relay.coil.A1, wire=(BU, 0.5))
     fr.series(resistor.resistor[2], relay.coil.A2, wire=(BU, 0.5))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     tags = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "TAG"]
     assert any("\n" in t.text for t in tags)
     for t in tags:

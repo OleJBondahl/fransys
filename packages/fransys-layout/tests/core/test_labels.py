@@ -3,21 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import AnnexBox, Box, Size
 from fransys_layout.core.anchors import HELD, Stood, anchor_leads, page_keeps
-from fransys_layout.core.annex import place_labels, reseat_labels, spot_box
+from fransys_layout.core.annex import crowded, place_labels, reseat_labels, spot_box, stood_at
 from fransys_layout.core.annex_values import Annex, Spot
 from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.geometry import inside, overlaps, shift, union
-from fransys_layout.core.outline import framed, unit_hulls
+from fransys_layout.core.geometry import around, inside, overlaps, shift, union
+from fransys_layout.core.outline import FRAME_HALF, framed, unit_hulls
 from fransys_layout.core.outputs import Anchored, Demand, Outline, Placements, StripRun
-from fransys_layout.core.route_labels import roomed
+from fransys_layout.core.route_labels import roomed, seated, stood_again
 from fransys_layout.core.route_runs import alone_annexes, named, stand_runs
 from fransys_layout.core.values import Finding, Hints, OutlineRoom
 from fransys_layout.core.widen import route_round
@@ -44,10 +45,10 @@ from .test_invariants import (
     check_one_label,
     free,
 )
-from .text_fixtures import PLANTS
+from .text_fixtures import PLANTS, tag_chain
 
 if TYPE_CHECKING:
-    from fransys_layout.core.outputs import Placed
+    from fransys_layout.core.outputs import CoreLayout, Placed
 
 OPTIONS = core_options(
     marker_boxes=MARKERS,
@@ -188,15 +189,15 @@ def test_the_dense_page_reports_text_overlap_and_is_repeatable() -> None:
     assert dense().run() == first
 
 
-def test_corner_order_bl_only_leaves_one_neighbour_to_the_turned_rungs() -> None:
-    """With one corner the neighbours collide there; the turned rungs (5, 6, 11) take the label that cannot stand (R1849)."""
-    case = on_page((("S1", 88, 96), ("S2", 64, 96)))  # S2 beside S1, on S1's level BL box
+def test_a_spot_that_reads_as_its_owners_goes_first_among_those_no_farther_off() -> None:
+    """R7164: S1's level BL box stands nearer S2's body, so S1 takes the spot under its own, which is no farther off."""
+    case = on_page((("S1", 88, 96), ("S2", 60, 96)))  # S2 beside S1, on S1's level BL box
     only = core_options(
         corner_order=("BL",),
         marker_boxes=MARKERS,
     )
     _, labels, findings = _corners(case, only)
-    assert any(label.turned for label in labels)
+    assert labels[0].box == Box(80, 113, 16, 8)
     assert findings == ()
 
 
@@ -287,7 +288,7 @@ def test_a_blocked_label_demands_the_rung_only_its_frame_blocks_not_one_a_wire_o
     ]  # a solid on near, a frame edge on far
     _, _, asks = place_labels([annex], placed, keeps, (1, Size(400, 300), 0, 2))
     here = placed["S1"]
-    assert asks[0].box == Box(here.body.x - here.x, here.body.y + here.body.h + 40 - here.y, 16, 8)
+    assert asks[0].box == around(Box(here.body.x - here.x, here.body.y + here.body.h + 40 - here.y, 16, 8), FRAME_HALF)
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -362,7 +363,26 @@ def test_a_wide_box_between_narrow_neighbours_keeps_its_tag_top_left() -> None:
     spots = (Spot("corner", "TL", 0, -8, "down"), Spot("middle", "TL", 40, -8, "down"))
     annexes = [Annex(s, Size(16, 8), None, {"R0": spots if s == "S1" else (Spot("under", "BL", 0, 0, "down"),)}) for s in placed]
     labels, _, _ = place_labels(annexes, placed, keeps_of(placed), (1, Size(400, 300), 0, 2))
-    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0), labels)[0].spot == "corner"
+    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0, ()), labels)[0].spot == "corner"
+
+
+@pytest.mark.rule("LABEL-LADDER")
+def test_a_runs_tag_never_moves_so_no_label_takes_its_spot() -> None:
+    """R6878: S's one spot of its own is where the tag of run T stands, so S stays too."""
+    placed = {p.sym: p for p in on_page((("S", 128, 96), ("T", 64, 96))).placement.pages[0].placed}
+    placed = {k: replace(p, body=Box(16 if k == "T" else 116, 80, 16, 16)) for k, p in placed.items()}
+    tag, label = AnnexBox("T", 1, Box(96, 84, 16, 8), "far"), AnnexBox("S", 1, Box(36, 84, 16, 8), "far")
+    spots = {"T": (Spot("own", "TL", 0, -16, "down"),), "S": (Spot("near", "TL", -20, 4, "down"),)}
+    env: Any = SimpleNamespace(
+        annexes=[Annex(k, Size(16, 8), None, {"R0": v}) for k, v in spots.items()],
+        ledger=keeps_of(placed),
+        anchor_leads=(),
+        placed={"S": placed["S"]},
+        runs={"T": ("T1", placed["T"])},
+        area=Size(400, 300),
+        options=SimpleNamespace(label_gap=0),
+    )
+    assert seated(env, (), (tag, label)) == (tag, label)
 
 
 @pytest.mark.rule("LABEL-LADDER")
@@ -376,7 +396,41 @@ def test_a_label_reading_as_anothers_stays_when_every_free_spot_is_farther_from_
     annexes = [Annex(s, Size(wide, 8), None, {"R0": spots if s == "S1" else (Spot("under", "BL", 0, 8, "down"),)}) for s in placed]
     placed["S2"] = replace(placed["S2"], body=replace(other, y=other.y - 4, h=other.h + 4))
     labels, _, _ = place_labels(annexes, placed, keeps_of(placed), (1, Size(400, 300), 0, 2))
-    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0), labels)[0].spot == "over"
+    assert reseat_labels(annexes, placed, keeps_of(placed), (Size(400, 300), 0, ()), labels)[0].spot == "over"
+
+
+@pytest.mark.rule("LABEL-LADDER")
+@pytest.mark.parametrize(
+    ("height", "on_rung", "asked"),
+    [(300, KeepKind.TEXT, ["S1"]), (6, KeepKind.TEXT, []), (300, KeepKind.KEEPOUT, ["S1"])],
+    ids=["rung-fits", "rung-taller-than-the-content-box", "rung-in-a-neighbours-keepout"],
+)
+def test_a_label_still_reading_as_anothers_asks_for_its_column_rung(height: int, on_rung: KeepKind, asked: list[str]) -> None:
+    """R7164: a keep stands on S1's column rung and the recut moves it; a rung taller than the content box is not asked."""
+    placed = {p.sym: p for p in on_page((("S1", 128, 96), ("S2", 152, 96))).placement.pages[0].placed}
+    spots = (Spot("far", "TL", 24, -10, "down"), Spot("column", "TL", 0, -8, "down", column=True))
+    annexes = [Annex("S1", Size(16, 8), None, {"R0": spots}), Annex("S2", Size(16, 8), None, {"R0": (Spot("under", "BL", 0, 8, "down"),)})]
+    keeps = [*keeps_of(placed), Keep("", Box(120, 72, 16, 8), on_rung, "")]
+    labels = [AnnexBox("S1", 1, Box(144, 70, 16, 8), "far"), AnnexBox("S2", 1, Box(144, 120, 16, 8), "under")]
+    assert [d.owner for d in crowded(annexes, placed, keeps, (Size(400, height), 0, ()), labels)] == asked
+
+
+@pytest.mark.rule("LABEL-LADDER")
+@pytest.mark.parametrize(
+    ("first", "wired", "stands"),
+    [("over", False, "over"), ("right", True, "right"), ("right", False, "under")],
+    ids=["owners-pick-kept", "no-owners-spot-a-gap-off", "owners-spot-a-gap-off-taken"],
+)
+def test_only_a_pick_reading_as_anothers_moves_and_only_to_a_spot_a_gap_off(first: str, stands: str, *, wired: bool) -> None:
+    """R7201: `over` is S1's own, a text within the gap of it; `right` reads as S2's; the wire runs within the gap of `under`."""
+    placed = {p.sym: p for p in on_page((("S1", 128, 96), ("S2", 152, 96))).placement.pages[0].placed}
+    spots = {"over": Spot("over", "TL", 0, -10, "down"), "right": Spot("right", "TL", 20, 40, "down")}
+    own = (spots[first], Spot("under", "BL", 0, 2, "down"))
+    annexes = [Annex("S1", Size(16, 8), None, {"R0": own}), Annex("S2", Size(16, 8), None, {"R0": (Spot("away", "BL", 0, 80, "down"),)})]
+    wire = Keep("", Box(112, 126, 18, 0), KeepKind.WIRE, "n1", ends=((112, 126), (130, 126)))
+    keeps = [*keeps_of(placed, [Box(120, 60, 16, 4)]), *((wire,) if wired else ())]
+    labels, _, _ = place_labels(annexes, placed, keeps, (1, Size(400, 300), 8, 2))
+    assert labels[0].spot == stands
 
 
 def _runs_case(*, blocked: bool = False):
@@ -509,3 +563,35 @@ def test_a_blocked_label_stands_at_the_candidate_only_a_marker_blocks_so_the_nex
     (label,), found, _ = place_labels([annex], placed, ink, (1, Size(400, 300), 0, 2))
     assert [f.code for f in found] == ["LABEL_NO_ROOM"]
     assert label.box == far
+
+
+def test_a_grown_label_stands_again_alone_unless_it_meets_something() -> None:
+    """R6802: a layout whose tag grows keeps its symbols and wires with the tag at the same rung; one that grows onto something gives None."""
+    opts = bl_first_options()
+    problem = with_annexes(tag_chain(), opts)
+    layout = pipeline_fixtures.solved_of(problem, opts)
+    box = layout.annotations.annexes[-1]
+    annex = next(a for a in problem.annexes if a.owner == box.owner)
+
+    def sized(size: Size) -> CoreLayout | None:
+        wider = tuple(replace(a, size=size) if a is annex else a for a in problem.annexes)
+        return stood_again(layout, problem, replace(problem, annexes=wider), opts)
+
+    grown = sized(Size(annex.size.w, annex.size.h + 8))
+    assert grown is not None
+    assert (grown.placement, grown.routes) == (layout.placement, layout.routes)
+    assert grown.annotations.annexes[-1].box.h == box.box.h + 8
+    assert sized(Size(annex.size.w, problem.area.h * 2)) is None  # it leaves the content box
+
+
+def test_a_grown_label_that_meets_a_wire_does_not_stand_again() -> None:
+    opts = bl_first_options()
+    case = lone()
+    annex = with_annexes(case.problem, opts).annexes[0]
+    wider = replace(annex, size=Size(annex.size.w + 32, annex.size.h))
+    (at,), _ = case.run(opts)
+    placed = case.placement.pages[0].placed[0]
+    past = Box(at.box.x + at.box.w + 8, at.box.y - 8, 0, at.box.h + 16)  # a wire just past the label's right edge
+    wire = Keep("", past, KeepKind.WIRE, "n1", ends=((past.x, past.y), (past.x, past.y + past.h)))
+    assert stood_at((annex, wider), placed, at, (), case.problem.area) is not None
+    assert stood_at((annex, wider), placed, at, (wire,), case.problem.area) is None

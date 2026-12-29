@@ -1,4 +1,4 @@
-"""Stage 4's references and findings on hand-built problems: copies, P3, stubs, tall, spilled.
+"""Stage 4's references and findings on hand-built problems: copies, stubs, tall, spilled.
 
 A page holds 1280 x 822 G inside the 16 G margins. Sizes are in G; the designation label is
 Size(16, 8) everywhere (cut_fixtures).
@@ -33,7 +33,7 @@ from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_account_check import carriers
 from fransys_layout.core.cut_ends import lane_ends
-from fransys_layout.core.cut_ledger import _merged, _pole_carried, account
+from fransys_layout.core.cut_ledger import _merged, account
 from fransys_layout.core.cut_loss import arrowed, restood, whole, withdrawn
 from fransys_layout.core.cut_pieces import fan_pins
 from fransys_layout.core.cut_refs import _column_pin, across, star_of, with_copies
@@ -65,14 +65,8 @@ def test_a_free_sided_hub_is_copied_onto_the_other_page_of_its_fan() -> None:
         (1, [("c:k1",)]),
         (2, [("c:k2", "c:k3")]),
     ]
-    assert result.spec.reference_plan == (Ref("feed", RefKind.COPY, (RefEnd(2, "c:k1", PinRef("k2", "n")),), 0),)
-    (finding,) = result.spec.findings
-    assert (finding.code, finding.page, finding.subject) == (
-        "HEAD_OFF_LEGS",
-        1,
-        "f:feed",
-    )  # one leg with the head, two on page 2
-    assert finding.text.startswith("f:feed")
+    end = RefEnd(2, "c:k1", PinRef("k2", "n"), stand=StandClass.TRUNK_END)
+    assert result.spec.reference_plan == (Ref("feed", RefKind.COPY, (end,), 0),)
 
 
 def no_pin_holds_two_ends_of_one_net(refs: tuple[Ref, ...] | list[Ref]) -> bool:
@@ -194,21 +188,18 @@ def test_a_copy_has_one_end_for_each_page_beyond_the_hubs_own() -> None:
             0,
         ),
     )
-    assert result.spec.findings == ()  # every page holds one leg: the head's page holds no fewer
 
 
-def test_the_p3_check_is_silent_when_the_head_page_holds_the_most_legs() -> None:
+def test_a_bank_with_the_head_beside_most_legs_takes_one_copy() -> None:
     syms = [free("t0"), elem("k1", 500, 400), elem("k2", 500, 400), elem("k3", 900, 400)]
     result = cut_of(syms, [FEED], HUB_FACTS)
     assert page_of(result) == {"c:k1": 1, "c:k2": 1, "c:k3": 2}
     assert [r.kind for r in result.spec.reference_plan] == ["copy"]
-    assert result.spec.findings == ()
 
 
-@pytest.mark.rule("G09-PAGE")
-@pytest.mark.parametrize("code", [pytest.param("HEAD_OFF_LEGS", marks=pytest.mark.rule("FAN-HEAD-WITH-LEGS"), id="FAN-HEAD-WITH-LEGS")])
-def test_a_fan_headed_by_a_driver_keeps_its_arrow_and_gets_the_finding(code: str) -> None:
-    """No hub on the trunk: nothing to copy, the page cut stays an arrow pair, P3 still reports."""
+@pytest.mark.rule("PAGE")
+def test_a_fan_headed_by_a_driver_keeps_its_arrow() -> None:
+    """No hub on the trunk: nothing to copy, the page cut stays an arrow pair."""
     syms = [elem("d0", 500, 400), elem("k1", 700, 400), elem("k2", 600, 400), elem("k3", 600, 400)]
     result = cut_of(syms, [net("feed", "d0.s", "k1.n", "k2.n", "k3.n")])
     assert page_of(result) == {"c:d0": 1, "c:k1": 1, "c:k2": 2, "c:k3": 2}
@@ -220,7 +211,6 @@ def test_a_fan_headed_by_a_driver_keeps_its_arrow_and_gets_the_finding(code: str
             0,
         ),
     )
-    assert [(f.code, f.page, f.subject) for f in result.spec.findings] == [(code, 1, "f:feed")]
 
 
 @pytest.mark.rule("PAGE-CUT")
@@ -295,7 +285,7 @@ def test_the_pin_ends_of_one_nets_stubs_stand_in_one_stub_and_the_stubs_of_two_n
     assert _merged([stub("n", a), stub("n", b), stub("m", c)]) == [Ref("n", RefKind.STUB, (RefEnd(1, None, a), RefEnd(1, None, b)), 0), stub("m", c)]
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("REFERENCE-SIDE")
 @pytest.mark.parametrize(
     "case",
     [
@@ -324,7 +314,7 @@ def test_a_copied_hub_end_on_a_page_cut_keeps_one_stub_per_pin_for_its_conductor
     )  # the hub's own conductors
     result = cut_of(syms, [net("feed", *hub_pins("t0"), "k1.n", "k2.n", "k3.n", crosses_unit=True)], facts)
     (copy,) = refs_of(result, "copy")
-    assert copy.ends == (RefEnd(2, "c:k1", PinRef("k2", "n")),)
+    assert copy.ends == (RefEnd(2, "c:k1", PinRef("k2", "n"), stand=StandClass.TRUNK_END),)
     assert [(e.pin, e.also) for r in refs_of(result, "stub") for e in r.ends] == [(PinRef("k2", "n"), ()), (PinRef("k3", "n"), ())]  # a leg each
 
 
@@ -434,11 +424,19 @@ def spilled_of(result: CutResult) -> tuple[list[str], list[str]]:
     return card, [c for b in unit.blocks if b.kind == "column" for c in b.columns]
 
 
-def test_each_spilled_column_gets_one_tag_to_its_box_pin() -> None:
+def test_spilled_columns_that_fit_the_cards_page_stand_beside_it_with_no_tag() -> None:
     result = overfull(32)
+    _card, spilled = spilled_of(result)
+    assert set(spilled) <= set(page_of(result))
+    assert set(page_of(result).values()) == {1}
+    assert list(result.spec.reference_plan) == []
+
+
+def test_each_spilled_column_on_a_later_page_gets_one_tag_to_its_box_pin() -> None:
+    result = overfull(320)
     card, spilled = spilled_of(result)
     assert spilled
-    first, second = result.spec.pages  # PAGE-CUT: the overfull card is cut, the spill is page 2
+    first, second = result.spec.pages  # PAGE-CUT: the card fills page 1, the spill is page 2
     assert any(set(card) <= set(row.columns) for row in first.rows)  # the card is never cut
     assert {c for row in second.rows for c in row.columns} == set(spilled)
     expected = [
@@ -623,17 +621,12 @@ def test_a_cut_end_pin_keeps_its_same_page_neighbour_wire() -> None:
     assert got.refs == ()
 
 
-def _line_case(*lines: str):
-    """One conductor to outside per symbol x, y, ..., each lone net cut at its pin on the given harness line."""
-    syms = [side(n, 100, 100) for n in "xyz"[: len(lines)]]
-    nets = [replace(net(f"m{i}", f"{s.id}.e"), cut=(CutEnd(PinRef(s.id, "e"), line),)) for i, (s, line) in enumerate(zip(syms, lines, strict=True))]
-    return _account(syms, nets, _wired(*((PinRef(s.id, "e"), PinRef("out", s.id)) for s in syms)))
-
-
-def test_cut_pins_of_one_line_or_of_no_line_each_end_in_their_own_stub() -> None:
-    """R1151: a line pin whose lead stops short is not covered; no pin rides on a neighbour's stub."""
-    assert [r.net for r in _line_case("W3/X1", "W3/X1", "W3/X1").refs] == ["m0", "m1", "m2"]
-    assert [r.net for r in _line_case("W3/X1", "W4/X1", "").refs] == ["m0", "m1", "m2"]
+def test_cut_pins_each_end_in_their_own_stub() -> None:
+    """R1151: one conductor to outside per symbol, each lone net cut at its pin: no pin rides on a neighbour's stub."""
+    syms = [side(n, 100, 100) for n in "xyz"]
+    nets = [replace(net(f"m{i}", f"{s.id}.e"), cut=(CutEnd(PinRef(s.id, "e")),)) for i, s in enumerate(syms)]
+    got = _account(syms, nets, _wired(*((PinRef(s.id, "e"), PinRef("out", s.id)) for s in syms)))
+    assert [r.net for r in got.refs] == ["m0", "m1", "m2"]
 
 
 def test_a_required_pin_that_is_on_no_net_raises_naming_it() -> None:
@@ -705,7 +698,7 @@ def test_a_fan_pin_drawn_to_every_far_end_keeps_no_stub_and_no_leg() -> None:
 
 
 def test_a_pin_is_carried_only_when_every_conductor_leaves_by_a_stub_at_it() -> None:
-    """G06-WIRES: a stub at the pin carries it; a pair of ink at the pin, or a copy standing there, does not."""
+    """JOINTS: a stub at the pin carries it; a pair of ink at the pin, or a copy standing there, does not."""
     from fransys_layout.core.cut_drawn import carried_pins
 
     x, y = PinRef("x", "e"), PinRef("y", "e")
@@ -996,18 +989,8 @@ def test_a_trunk_end_stub_stands_at_the_fans_trunk_in_its_own_row_not_the_first_
 
 def test_a_bundled_stub_whose_pole_has_no_lane_end_raises_naming_the_stub_and_the_pole() -> None:
     env, ref, ends = _stub_env(((498, 498), None))
-    with pytest.raises(CoreError, match=r"pole 1 of the bundle has no lane end for the stub at s1.p"):
+    with pytest.raises(CoreError, match=r"pole 1 of the bundle has no lane end for the reference at s1.p"):
         pinned_stand(env, replace(ref, net="n1"), ends[1])
-
-
-@pytest.mark.parametrize("pole", [0, 1, 2])
-def test_one_pole_has_one_end_at_a_cut_a_pole_an_arrow_end_stands_for_takes_no_stub(pole: int) -> None:
-    """R3484: of a bundle's poles at a cut end, the lead's own stub stays; each other pole an arrow end stands for is carried, not stubbed."""
-    pins = [PinRef(f"s{k}", "p") for k in range(3)]
-    fan = Fan("f", ("n0", "n1", "n2"), tuple(Attach("c", 0, k, pins[k], k, net=f"n{k}") for k in range(3)), (), None, 3, "S")
-    arrow = Ref("f", RefKind.ARROW, (RefEnd(1, "c", PinRef("a", "x"), 0, StandClass.PIN, also=(pins[1], pins[2])),), 0)
-    plan = PagePlan(1, (RowPlan(("c",), ()),), ())
-    assert _pole_carried(fan, pins[pole], (plan, 0), [arrow]) == (pole != 0)  # the arrow's lead is pole 0: its end is the lane's own
 
 
 @pytest.mark.parametrize(("rank_k10", "rank_k9", "named"), [(0, 1, "k10"), (1, 0, "k9")])
@@ -1370,7 +1353,7 @@ def test_a_link_and_a_lone_loss_of_one_pin_set_stay_two_groups() -> None:
     assert len(_loss_joined([(link, True), (Refused("n", (j,)), False)])) == 1
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_a_stood_pin_carries_its_wires_and_never_its_mate() -> None:
     """GROUND-NET-LOST: a power symbol at a mated pin draws the pin's wire; only a marker that names the partner draws the mate."""
     pin, wired, partner = _pins("abc")

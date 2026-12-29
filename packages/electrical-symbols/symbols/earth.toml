@@ -21,4 +21,4 @@ elements = [
 
 [slots]
 tag             = { at = [-2, 0],      side = "W", box = [6, 1] }
-"marking.earth" = { at = [0.25, -1.5], side = "E", box = [1.5, 1] }
+"marking.earth" = { at = [0, 2], side = "S", box = [2, 1] }

@@ -86,11 +86,12 @@ def keep_whole(env: Env) -> tuple[tuple[frozenset[str], ...], tuple[Skipped, ...
 
 def units_of(env: Env) -> tuple[Unit, ...]:
     """Fact 12: each unit with its parent and its boundary pins, in natural order of id."""
+    attempted = set(drawn_functions(env.model))  # a black-box board's inner function has no pin to draw
     return tuple(
         Unit(
             u.value,
             next((p.value for p in unit_chain(env.model, u)[1:2]), None),  # the parent id text, `None` at the top
-            drawn_pins(env, unit_boundary_pins(env.model, u)),
+            drawn_pins(env, [p for p in unit_boundary_pins(env.model, u) if function_of(env.model, p) in attempted]),
         )
         for u in unit_ids(env.model)
     )
@@ -138,9 +139,13 @@ def _part(part: SeriesRowPart) -> SeriesPart:
     return Series(parts) if isinstance(part, SeriesRow) else Parallel(parts)
 
 
+def mated_refs(env: Env) -> tuple[tuple[PinRef, PinRef], ...]:
+    """The two pins of each mate both of whose ends a symbol draws."""
+    return tuple((pin_ref(env, a), pin_ref(env, b)) for _, a, b in mate_pairs(env.model) if not env.undrawn.intersection((a, b)))
+
+
 def facts_of(env: Env, syms: Sequence[Sym]) -> tuple[Facts, tuple[Skipped, ...]]:
     """The `Facts`, and the functions the keep-whole sets lost for want of a symbol."""
-    mates = tuple((pin_ref(env, a), pin_ref(env, b)) for _, a, b in mate_pairs(env.model) if not env.undrawn.intersection((a, b)))
     sets, skipped = keep_whole(env)
     ends = _ends(env, syms)
     found = series_parallel(env.model, ends)
@@ -148,5 +153,5 @@ def facts_of(env: Env, syms: Sequence[Sym]) -> tuple[Facts, tuple[Skipped, ...]]
     far_ends = far_ends_of(env, syms)
     series = (*(Series(tuple(_part(p) for p in row.parts)) for row in found.regions), *anchored(env, syms, far_ends))
     hangs = hangs_of(env, syms)
-    facts = Facts(sets, units_of(env), series=series, far_ends=far_ends, groups=groups_of(env), hangs=hangs, mates=mates, connectors=plugs)
+    facts = Facts(sets, units_of(env), series=series, far_ends=far_ends, groups=groups_of(env), hangs=hangs, mates=mated_refs(env), connectors=plugs)
     return facts, (*skipped, *non_series_parallel_of(env, found))

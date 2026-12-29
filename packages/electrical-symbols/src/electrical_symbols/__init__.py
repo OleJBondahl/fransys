@@ -22,6 +22,7 @@ from electrical_symbols.bridge_mark import BridgePiece, bridge_mark, bridge_mark
 from electrical_symbols.drawn_symbol import box_marking_widths, drawn_slots, drawn_symbol
 from electrical_symbols.em_heights import em_heights
 from electrical_symbols.errors import SymbolsError
+from electrical_symbols.extend import extend, own_set
 from electrical_symbols.font_files import font_dir
 from electrical_symbols.generic_box import box_pitch, generic_box, with_mating_ports
 from electrical_symbols.marker_keys import (
@@ -80,6 +81,7 @@ __all__ = [
     "drawn_slots",
     "drawn_symbol",
     "em_heights",
+    "extend",
     "font_dir",
     "frame_border",
     "frame_strip",
@@ -102,9 +104,10 @@ __all__ = [
 ]
 
 
-def library_version() -> str:
+def library_version(library: Library = LIBRARY) -> str:
     """Both packages' versions, one string: `"electrical-symbols <v> / symdef <v>"`.
 
-    The one home for this string (decision D40); layout and render re-use it.
+    The one home for this string (decision D40); layout and render re-use it. A `library` that
+    `extend` added a set to appends `" + <its standard> <12 hex of its symbols' hash>"`.
     """
-    return f"electrical-symbols {LIBRARY_VERSION} / symdef {_SYMDEF_LIBRARY_VERSION}"
+    return f"electrical-symbols {LIBRARY_VERSION} / symdef {_SYMDEF_LIBRARY_VERSION}{own_set(library, LIBRARY.standard)}"

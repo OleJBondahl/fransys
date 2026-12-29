@@ -9,18 +9,19 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import reduce
-from itertools import pairwise
+from itertools import chain, pairwise
 from typing import TYPE_CHECKING, NamedTuple
 
 from .annex import text_keeps
-from .clearance import Keep, KeepKind, room
+from .clearance import WALLS, Keep, KeepKind, Own, room
 from .geometry import contains, marker_box, overlaps, shift, union
 from .hang_levels import raised
 from .hangings import hung_keeps
 from .outline import outline_keeps
 from .outputs import Anchored, Wire
 from .row_extent import grid_out
-from .values import Box, Finding, PinRef
+from .topology_elements import netted_pins
+from .values import Box, Finding, PinRef, Pose
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from .hangings import Hanging
     from .outputs import Marker, Outline, PagePlacement, Placed, Placements
     from .sym_values import Sym, Turned
-    from .values import Anchor, Options, Orientation, PlacementProblem, Pose
+    from .values import Anchor, Options, Orientation, PlacementProblem
 
 __all__ = ("anchor_misses", "anchor_pages", "reserved")
 
@@ -86,7 +87,7 @@ def _marker_keeps(page: int, markers: Sequence[Marker], options: Options) -> tup
 
 def _anchor_keeps(page: int, anchored: Sequence[Anchored], net_of: Mapping[PinRef, str]) -> tuple[Keep, ...]:
     """The page's anchor outlines as keeps, each with the net of its pin."""
-    return tuple(Keep("", o.outline, KeepKind.ANCHOR, o.sym, net_of.get(PinRef(o.sym, o.pin)), o.port) for o in anchored if o.page == page)
+    return tuple(Keep("", o.outline, KeepKind.ANCHOR, o.sym, net_of.get(PinRef(o.sym, o.pin)), o.port, pin=o.pin) for o in anchored if o.page == page)
 
 
 #: The kinds each reader of a page's keeps takes, in its order (TP1): the router's obstacles, a label's besides those, a marker's, an anchor's.
@@ -123,10 +124,9 @@ def page_keeps(
     A placer passes the kinds it keeps clear of: the router `ROUTED` (a wire crosses a frame), a marker its own frame by `own`.
     `keepout` is each symbol's slot ink (TP4); `outline` the frame edges and titles (TP3).
     """
-    net_of = {ref: n.id for n in problem.nets for ref in n.pins} if KeepKind.ANCHOR in kinds else {}
     ledger = {
         KeepKind.MARKER: lambda: _marker_keeps(page.page, stood.markers, options),
-        KeepKind.ANCHOR: lambda: _anchor_keeps(page.page, stood.anchored, net_of),
+        KeepKind.ANCHOR: lambda: _anchor_keeps(page.page, stood.anchored, netted_pins(problem)),
         KeepKind.HANGING: lambda: hung_keeps(page.hangings),
         KeepKind.FOOTPRINT: lambda: tuple(Keep("", p.footprint, KeepKind.FOOTPRINT, p.sym) for p in page.placed),
         KeepKind.BODY: lambda: tuple(Keep("", p.body, KeepKind.BODY, p.sym) for p in page.placed),
@@ -140,13 +140,27 @@ def page_keeps(
 
 
 # KI-1099: the first clear pose can sit in a neighbour pin's lane; POWER-POSE poses it clear of the lane.
-def _fit(poses: Sequence[Pose], pin: tuple[int, int], taken: Sequence[Keep], frame: Box) -> Pose | None:
-    """The first pose inside the frame meeting no keep in `taken`: the page's bodies, pins, frames, markers and the outlines posed before."""
-    for pose in poses:
-        box = shift(pose.outline, *pin)
-        if contains(frame, box) and not room(box, taken, edge="open"):
-            return pose
-    return None
+def _fit(poses: Iterable[Pose], pin: tuple[int, int], taken: Sequence[Keep], frame: Box) -> Pose | None:
+    """The first pose inside the frame meeting no keep in `taken`, one whose lead crosses no body or posed power outline first."""
+    bodies, posed = ([k for k in taken if k.kind is kind] for kind in WALLS)
+    fallback = None
+    for p in poses:
+        if not contains(frame, box := shift(p.outline, *pin)) or room(box, taken, edge="open"):
+            continue
+        ld = Box(pin[0] + min(p.port[0], 0), pin[1] + min(p.port[1], 0), abs(p.port[0]), abs(p.port[1]))
+        if not room(ld, bodies, own=Own(wire=((), {}))) and not room(ld, posed, edge="open"):
+            return p
+        fallback = fallback or p
+    return fallback
+
+
+def _further(pose: Pose, frame: Box, grid: int) -> Iterable[Pose]:
+    """`pose` stepped on along its lead by a wiring step while the frame could hold it: no ladder runs out (LADDER-OPEN)."""
+    ux, uy = ((c > 0) - (c < 0) for c in pose.port)
+    for d in range(grid, abs(ux) * frame.w + abs(uy) * frame.h, grid):
+        dx, dy = ux * d, uy * d
+        ends = (pose.origin[0] + dx, pose.origin[1] + dy), (pose.port[0] + dx, pose.port[1] + dy)
+        yield Pose(pose.turn, ends[0], shift(pose.outline, dx, dy), ends[1])
 
 
 def _hung(view: Turned, pin_at: tuple[int, int], rel: Box, step: int) -> Turned:
@@ -283,7 +297,7 @@ def anchor_pages(
         sym = syms[a.pin.sym]
         if poses := _poses(a, sym.views[at.orient].pins[_index(sym, a.pin.pin)].side):
             taken = page_keeps(page, Stood((), out, placement.outlines), problem, options, ANCHORED)
-            pose = _fit(poses, pins[a.pin], taken, _frame(problem, options))
+            pose = _fit(chain(poses, _further(poses[-1], box := _frame(problem, options), options.wiring_grid)), pins[a.pin], taken, box)
             if pose is None:
                 found.append(_unfit(a, page.page))
             out.append(_posed(a, page, at, pose or poses[0]))

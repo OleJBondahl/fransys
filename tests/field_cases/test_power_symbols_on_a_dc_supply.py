@@ -11,7 +11,7 @@ from _core_solves import caught_solves
 from _drawn_facts import box_boxes, document_facts, symbol_boxes, symbol_subjects
 from _drawn_pages import drawn_pages, markers_in, printed_by
 from _factory import salted
-from _model_build_cover import error_codes
+from _model_build_cover import CABINET_PAGES, error_codes
 from fransys.colours import BU, GNYE
 
 from electrical_symbols import power_symbol_key
@@ -44,7 +44,7 @@ def _build(tmp_path: Path, plant) -> fr.BuildResult:
     plant(d)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
     return fr.build(d, doc)
 
 
@@ -76,7 +76,7 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
     """
 
     # the AC plant stands its loads on 230 V rails: a 24 V lamp there is the wrong part
-    load_part, load_pins = ("DEMO-HEATER-24", ("+", "-")) if ac else ("DEMO-LAMP-24", ("1", "2"))
+    load_part, load_fn, load_pins = ("DEMO-HEATER-24", "load", ("+", "-")) if ac else ("DEMO-LAMP-24", "lamp", ("1", "2"))
 
     def plant(d) -> None:
         with d.group(block, "Group"):
@@ -87,11 +87,11 @@ def _dc_plant(  # noqa: PLR0913 - one keyword per plant variation, all keyword-o
             strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 10, bridged=((2, 7), (8, 10))) if ac else None
         members, zeros, gnds = [getattr(psu.output, "+")], [getattr(psu.output, "-")], [] if other is None else [getattr(other.output, "-")]
         for i, (di, lamp) in enumerate(loads_):
-            members += [di.di_1[1], lamp[load_pins[0]]]
+            members += [di.di_1[1], getattr(getattr(lamp, load_fn), load_pins[0])]
             if other is not None and i % 2:
-                gnds.append(lamp[load_pins[1]])
+                gnds.append(getattr(getattr(lamp, load_fn), load_pins[1]))
             else:
-                zeros.append(lamp[load_pins[1]])
+                zeros.append(getattr(getattr(lamp, load_fn), load_pins[1]))
         if motor_on_24:
             members.append(motors[0].motor.U)
         if strip is not None:
@@ -185,7 +185,7 @@ def test_each_cut_24v_end_is_a_bar_and_each_cut_0v_end_a_ground(main) -> None:
     # shares a wire with P4:1 and each gets its own bar (D5, ruling of 2026-10-02)
     # one symbol per port and page, never two at a pin
     assert len({(one.port, one.page) for one in _symbols(model)}) == len(_symbols(model))
-    # the PE strip XP is a declared rail (G08-POWER): its terminals draw nothing, the motors' PE pins stand the symbols
+    # the PE strip XP is a declared rail (POWER): its terminals draw nothing, the motors' PE pins stand the symbols
     # one sheet of schematic: its rails are bridged terminal runs (R4289), not a star of wires, and its cards share the last rows (R6581)
     assert len(document_facts(model)) == 1
 
@@ -343,7 +343,7 @@ def _negative_plant(d) -> None:
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3 * _LOADS)]  # cut across pages
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
     # the PSU's `+` is the 0 V mid, its `-` the -15 V rail; the strip pin is the unused +15 V
-    negative, mid = [getattr(psu.output, "-"), *(lamp["1"] for lamp in lamps)], [getattr(psu.output, "+"), *(lamp["2"] for lamp in lamps)]
+    negative, mid = [getattr(psu.output, "-"), *(lamp.lamp[1] for lamp in lamps)], [getattr(psu.output, "+"), *(lamp.lamp[2] for lamp in lamps)]
     neg_rail, mid_rail = _rail(d, "X2", "-15V", len(negative), fr.L_MINUS), _rail(d, "X3", "0V", len(mid), fr.M)
     d.dc_supply("S", plus=strip[1], mid=mid_rail[0], minus=neg_rail[0], voltage=15)
     _hub(d, neg_rail, negative)
@@ -416,7 +416,7 @@ def _adjacent_pins_plant(d) -> None:
         psu = d.device("T1", "DEMO-PSU-24")
         plc = d.device("K1", "DEMO-PLC-DI-16")
     d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
-    pins = [getattr(psu.output, "+"), *(plc[str(i)] for i in range(1, 5))]
+    pins = [getattr(psu.output, "+"), *(getattr(plc, f"di_{i}")[i] for i in range(1, 5))]
     live = _rail(d, "X2", "24V", len(pins), fr.L_PLUS)
     d.dc_supply("S", plus=live[0], minus=getattr(psu.output, "-"), voltage=24)
     _hub(d, live, pins)

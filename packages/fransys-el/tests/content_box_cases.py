@@ -12,7 +12,7 @@ from _factory import built, folded
 from _unit_outline_case import unit_outline_case_drafts
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from input_card_designs import field_case
 from ring_cases import drawn_supply_model
 
@@ -56,7 +56,7 @@ def solved(name: str) -> tuple[CoreLayout, Options]:
     model = CASES[name]()
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     chosen = drawn_options(model, kit, problem, conventions)
     return solve(problem, chosen), chosen
 
@@ -66,5 +66,5 @@ def solved_in(name: str, area: Size) -> CoreLayout:
     model = CASES[name]()
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     return solve(replace(problem, area=area), drawn_options(model, kit, problem, conventions))

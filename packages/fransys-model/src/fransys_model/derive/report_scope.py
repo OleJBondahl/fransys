@@ -11,7 +11,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Item, Unit
 
-from .lookups import board_set, require, strip_set, unit_chain
+from .lookups import board_set, lowest_common_unit, require, strip_set
 from .order import in_designation_order
 
 
@@ -66,19 +66,6 @@ def unit_boards(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
     return in_designation_order(model, boards_in(model, unit))
 
 
-def _lowest_common_unit(model: Model, a: Id[Unit] | None, b: Id[Unit] | None) -> Id[Unit] | None:
-    """The lowest unit whose subtree holds both `a` and `b`; `None` if either is `None`.
-
-    Either end with no unit at all means the conductor belongs to no unit.
-    """
-    if a is None or b is None:
-        return None
-    if a == b:
-        return a
-    chain_b = set(unit_chain(model, b))
-    return next((candidate for candidate in unit_chain(model, a) if candidate in chain_b), None)
-
-
 def _conductor_unit(model: Model, conductor: Conductor) -> Id[Unit] | None:
     """The unit `conductor` belongs to, or `None`.
 
@@ -89,7 +76,7 @@ def _conductor_unit(model: Model, conductor: Conductor) -> Id[Unit] | None:
         return item_unit(model, conductor.carrier)
     a_unit = item_unit(model, item_of_port(model, conductor.a))
     b_unit = item_unit(model, item_of_port(model, conductor.b))
-    return _lowest_common_unit(model, a_unit, b_unit)
+    return lowest_common_unit(model, a_unit, b_unit)
 
 
 def _conductor_belongs(model: Model, conductor: Conductor, unit: Id[Unit]) -> bool:

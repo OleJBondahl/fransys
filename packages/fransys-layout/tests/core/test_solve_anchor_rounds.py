@@ -1,4 +1,4 @@
-"""`solve` lays again where an anchored outline missed; `solve_rounds` bounds it (G08-POWER)."""
+"""`solve` lays again where an anchored outline missed; `solve_rounds` bounds it (POWER)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from options_fixtures import core_options
 
 from fransys_layout.core.anchors import anchor_misses
 from fransys_layout.core.outputs import Anchored, PagePlacement, Placements, Trunk
+from fransys_layout.core.route import route_page
 from fransys_layout.core.solve import solve
 from fransys_layout.core.values import Anchor, Box, PinRef, Pose
 lazy from fransys_layout.core import CoreLayout, Options, PlacementProblem
@@ -21,7 +22,7 @@ from .values_fixtures import problem
 
 def _options(rounds: int) -> Options:
     return core_options(
-        marker_boxes=MARKERS,
+        marker_boxes=frozendict(MARKERS),
         solve_rounds=rounds,
     )
 
@@ -42,12 +43,22 @@ def _misses(layout: CoreLayout) -> tuple[object, ...]:
     return anchor_misses(layout.placement, layout.annotations.anchored, _problem(), _options(0))
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_missed_outline_is_held_by_a_second_layout() -> None:
     assert _misses(_layout(3)) == ()
 
 
-@pytest.mark.rule("G08-POWER")
+def test_a_set_built_again_routes_no_page_again() -> None:
+    hung = import_module("fransys_layout.core.solve")._hung
+    _layout(3)
+    assert not route_page.cache_info().currsize  # `solve` leaves no page input behind
+    hung(_problem(), _options(3))
+    routed = route_page.cache_info().misses
+    hung(_problem(), _options(3))
+    assert route_page.cache_info().misses == routed < route_page.cache_info().hits + routed
+
+
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize(("trunk_y", "hits"), [(100, [["trunk"]]), (108, [])])
 def test_an_anchor_port_on_a_trunk_line_misses(trunk_y: int, hits: list[list[str]]) -> None:
     """A lead that ends on a foreign trunk tees onto it; one clear of every lane line does not."""
@@ -57,7 +68,7 @@ def test_an_anchor_port_on_a_trunk_line_misses(trunk_y: int, hits: list[list[str
     assert [h for _, h in got] == hits
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_pin_reached_only_by_an_anchored_lead_is_wired() -> None:
     """Its stubs draw only for a wired pin (symdef `leads`), so a stand lead must not stop short of the pin."""
     base = _problem()

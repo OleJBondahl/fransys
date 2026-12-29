@@ -9,6 +9,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from demo_designs import cabinet_design
 from fransys import _layout_core, pipeline
 from fransys_author.design import Design
@@ -29,7 +30,7 @@ def _document_build(parts: fr.Draft, cover_dir: Path, text="# Demo cabinet\n", *
     c1 = Design(parts).location("C1", "Demo cabinet")
     cover = cover_dir / "cabinet.md"
     cover.write_text(text, encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return built(parts, design.draft(), document_draft, fresh=fresh)
 
 

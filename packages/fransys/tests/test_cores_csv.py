@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import fransys as fr
 from _factory import folded
 from _field_shared import relay_cab_with_cable_list
+from _model_build_cover import SYSTEM_PAGES
 from fransys.colours import GNYE
 
 from fransys_model.vocab.tables import units as units_table
@@ -42,7 +43,7 @@ def _worked(cover: Path | None = None) -> fr.BuildResult:
     w1.spare(3, at=x1[7])
     w1.core(GNYE, pe[1], h1.input.PE)
     fr.earth(pe[1])
-    return fr.build(d, *(() if cover is None else (fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),)))
+    return fr.build(d, *(() if cover is None else (fr.document("system", None, pages=SYSTEM_PAGES, cover=cover),)))
 
 
 @folded
@@ -53,11 +54,11 @@ def _paired(cover: Path | None = None) -> fr.BuildResult:
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
     h1 = d.device("H1", "DEMO-LAMP-24")
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-    w1.core(1, x1[1], h1[1])
-    w1.core(2, x1[2], h1[2])
+    w1.core(1, x1[1], h1.lamp[1])
+    w1.core(2, x1[2], h1.lamp[2])
     w1.spare(3, at=x1[7])
     w1.spare()
-    return fr.build(d, *(() if cover is None else (fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),)))
+    return fr.build(d, *(() if cover is None else (fr.document("system", None, pages=SYSTEM_PAGES, cover=cover),)))
 
 
 def test_the_worked_example_lists_every_core_with_its_ends(tmp_path: Path) -> None:

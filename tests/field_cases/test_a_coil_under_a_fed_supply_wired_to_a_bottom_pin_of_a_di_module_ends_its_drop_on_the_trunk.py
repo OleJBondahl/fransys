@@ -26,11 +26,11 @@ def _build() -> fr.BuildResult:
         fr.series(xf[2].outer, k1.coil, dc.minus, wire=_W)
     with d.group("DI", "PLC inputs"):
         di = d.device("KE1", "DEMO-PLC-DI-16")
-        fr.series(k1.coil.A1, di["15"], wire=_W)
+        fr.series(k1.coil.A1, di.di_15[15], wire=_W)
         cv = d.device("QN1", "DEMO-ACT-4P-2SW")
-        fr.series(di["9"], cv.sw_1, wire=_W)
+        fr.series(di.di_9[9], cv.sw_1, wire=_W)
         fr.series(x2[1].outer, cv.sw_1[5], wire=_W)
-        fr.series(di["10"], cv.sw_2, wire=_W)
+        fr.series(di.di_10[10], cv.sw_2, wire=_W)
         fr.series(x2[2].outer, cv.sw_2[7], wire=_W)
     return fr.build(d, cabinet_document(cab))
 

@@ -5,8 +5,12 @@ from typing import TYPE_CHECKING, Any, cast
 lazy from collections.abc import Callable, Mapping, Sequence
 lazy from types import EllipsisType
 
+from fransys_author._keys import scoped
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Location, Terminal
+from fransys_model.derive import spliced
+from fransys_model.kernel import make_id
+from fransys_model.vocab import Boundary
 
 from ._added import remember_added
 from ._boundary_names import write_boundaries
@@ -14,6 +18,7 @@ from ._unit_tags import check_add
 lazy from ._unused import UnitResult, _own
 
 if TYPE_CHECKING:
+    from fransys_author.design import Scope
     from fransys_author.handles import TerminalBlock
     from fransys_author.surface._device import Device
     from fransys_author.surface._handles import Fn
@@ -154,4 +159,10 @@ class Units:
                 self._engine.unused_port(point)
                 continue
             for fn in _own(point, f"d.unused argument {index}", None):
+                scope = cast("Scope", point._scope)
+                key = scoped(scope._prefix, "boundary", spliced(fn.key))
+                nested = scope._unit != self._engine._unit  # an own point is this design's to leave open
+                if nested and scope._design._draft.key_of(make_id(Boundary, key)) is None:
+                    msg = f"d.unused argument {index} is no interface point of its unit: name a field of the unit d.add returned"
+                    raise AuthorError(msg)
                 self._engine.unused(fn)

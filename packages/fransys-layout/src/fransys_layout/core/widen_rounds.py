@@ -37,6 +37,16 @@ def unspent(tried: Mapping[str, int], routes: Routes, options: Options) -> tuple
     return tried, [d for d in needs if tried.get(d.owner, 0) <= options.label_recut_limit]
 
 
+def in_symbol_width(demands: Iterable[Demand], placement: Placements, problem: PlacementProblem) -> list[Demand]:
+    """`demands` with each box's right edge moved by the width its owner's body lost to the solve.
+
+    A demand's box stands off the solved body; `roomed` adds it to a footprint read past the symbol's body (`geometry.box_reach`).
+    """
+    wide = {s.id: s.body.w for s in problem.symbols}
+    lost = {p.sym: wide[p.sym] - p.body.w for page in placement.pages for p in page.placed if p.orient == "R0" and wide.get(p.sym, 0) > p.body.w}
+    return [replace(d, box=replace(d.box, w=d.box.w + lost[d.owner])) if d.box and d.owner in lost else d for d in demands]
+
+
 def tagged_by(problem: PlacementProblem, lost: Iterable[Refused], apart: Iterable[Refused] = (), legless: Iterable[PinRef] = ()) -> PlacementProblem:
     """The problem whose nets hold each lost link as a tagged one (layout-0508) and each apart pair as an apart one (layout-0635).
 

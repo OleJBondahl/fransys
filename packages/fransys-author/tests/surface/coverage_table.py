@@ -63,7 +63,7 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "UnitScope.operating": dropped("internal: a supply reads its template's envelope; no surface call (API-022)"),
     "Design.draft": surface("Design.draft"),
     "Scope.order": surface("fr.layout"),
-    "Scope.break_before": surface("fr.layout"),
-    "Scope.keep_together": surface("fr.layout"),
+    "Scope.sheet": surface("fr.layout"),
+    "Scope.connector_view": surface("fr.layout"),
     "UnitScope.profile": surface("Layout.profile"),
 }

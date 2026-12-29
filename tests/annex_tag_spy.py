@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from _last_pass import last_pass
 from fransys_el import draw_layout
 
 if TYPE_CHECKING:
@@ -22,7 +23,8 @@ def tags_with_annexes(run: Callable[[], Any]) -> tuple[Any, list[tuple[Any, Any,
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(draw_layout, "_labels", spy)
-        return run(), seen
+        with last_pass(write_lists=[seen]):
+            return run(), seen
 
 
 def ink_boxes(drawings: Any, seen: list[tuple[Any, Any, Any]]) -> list[tuple[Any, Any]]:

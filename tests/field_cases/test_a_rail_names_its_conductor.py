@@ -57,7 +57,7 @@ def _neutrals_on_an_rcd_group() -> fr.BuildResult:
     return built_once(d, cabinet_document(cab))
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize(
     ("build", "label"),
     [(lambda: _lamps_on(fr.L_PLUS, "24V"), "24V"), (_neutrals_on_an_rcd_group, "N")],
@@ -104,7 +104,7 @@ def _m_rail_bonded_to_pe(settings: fr.Settings | None = None) -> fr.BuildResult:
     return built_once(d, cabinet_document(cab), settings=settings)
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_two_bonded_rails_each_print_their_own_name_at_their_own_terminal() -> None:
     """Can-fail (R5180): a name keyed on the physical net prints one rail's name at both."""
     result = _two_bonded_supply_rails()
@@ -113,7 +113,7 @@ def test_two_bonded_rails_each_print_their_own_name_at_their_own_terminal() -> N
     assert {text for symbol, text in _printed(result) if symbol == "power-supply"} == {"L+", "24V"}
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_an_m_rail_bonded_to_pe_draws_m_at_m_and_pe_at_pe() -> None:
     """Can-fail (R5180): a PE net overriding the flag draws the earth symbol on the M terminals."""
     result = _m_rail_bonded_to_pe()
@@ -123,7 +123,7 @@ def test_an_m_rail_bonded_to_pe_draws_m_at_m_and_pe_at_pe() -> None:
     assert printed_by(result.model, "protective-earth") == [("PE",)]
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_hide_pe_keeps_the_returns_of_an_m_rail_bonded_to_pe(tmp_path: Path) -> None:
     """Can-fail (R5196): an end counts as PE by its net alone, so the lamps' returns to the M strip leave the sheets."""
     toml = tmp_path / "hide.toml"
@@ -139,7 +139,7 @@ def test_a_bool_rail_is_refused_at_the_call() -> None:
         _lamps_on(rail=True, label="24V")  # ty: ignore[invalid-argument-type] -- the refused spelling, under test
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_two_unjoined_rails_printing_one_name_in_one_cabinet_are_one_finding() -> None:
     """Can-fail (RC4): an identity keyed on the rail group, not on the printed name, files nothing."""
     d = fr.design("demo_parts", location="CAB")

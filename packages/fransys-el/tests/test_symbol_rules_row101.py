@@ -24,7 +24,7 @@ def test_part_file_choice_beats_kind_choice() -> None:
     assert kit[sw.sw.id].key == "make-contact"
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize(
     ("part", "name", "key"),
     [
@@ -42,7 +42,7 @@ def test_rest_and_push_draw_push_button_break(part, name, key) -> None:
 _CONTACTS = {None: "contact", "genderless": "contact", "male": "contact-male", "female": "contact-female"}
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize(
     "gender",
     [pytest.param(None, marks=pytest.mark.rule("CONNECTOR-GENDER-SYMBOLS"), id="CONNECTOR-GENDER-SYMBOLS"), *(g.name.lower() for g in Gender)],
@@ -114,7 +114,7 @@ def _common_two_make() -> None:
     test_a_common_with_two_make_throws_picks_the_two_make_contact_and_a_changeover_keeps_its_symbol()
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("PART-TRUE")
 @pytest.mark.parametrize(
     "case",
     [

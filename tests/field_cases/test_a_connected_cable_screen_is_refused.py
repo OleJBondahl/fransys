@@ -1,5 +1,5 @@
 """Field case: a cable screen core wired to a pin is refused with SCREEN_DISABLED (R1799) and `fr.write` raises.
-Screen connections return later (KI row SCREEN-RETURN); an open screen still prints as shielded."""
+Screen connections return later (KI row SCREEN-RETURN); an open screen still prints as screened."""
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +27,7 @@ def _screened(*, connect: bool, far: str = "") -> fr.BuildResult:
     return fr.build(d)
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("REFUSED")
 @pytest.mark.parametrize(
     "far", [pytest.param("", marks=pytest.mark.rule("REFUSE-SCREEN-CONNECTION"), id="REFUSE-SCREEN-CONNECTION"), "PE", "terminal"]
 )

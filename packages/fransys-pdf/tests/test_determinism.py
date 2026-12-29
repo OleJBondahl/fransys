@@ -3,18 +3,18 @@
 from decimal import Decimal
 
 from _build import document, location, model, project, revision_entry
+from _model_build_cover import CABINET_PAGES
 from fransys_pdf._geometry import document_metadata
 from fransys_pdf._links import page_links
 
 from fransys_model.derive import SheetRow, document_row
 from fransys_model.derive.page_nav import PageAnchor, ReferenceLink
-from fransys_model.vocab import DocumentPreset
 
 
 def _metadata(*records):
     """`document_metadata` of a location document about `C1`, in the model of `records`."""
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     m = model(c1, doc, *records)
     return document_metadata(m, document_row(m, doc.id))
 

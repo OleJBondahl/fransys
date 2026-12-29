@@ -27,4 +27,4 @@ def read_findings(model: Model) -> tuple[Finding, ...]:
 
 def sheet_keys(diagrams: tuple[PlacedDiagram, ...]) -> tuple[str, ...]:
     """`diagram_sheet_key` of every sheet of `diagrams`, in the engine's order."""
-    return tuple(diagram_sheet_key(DiagramSheet(unit=d.unit, number=s.number)) for d in diagrams for s in d.sheets)
+    return tuple(diagram_sheet_key(DiagramSheet(reading=d.unit, number=s.number)) for d in diagrams for s in d.sheets)

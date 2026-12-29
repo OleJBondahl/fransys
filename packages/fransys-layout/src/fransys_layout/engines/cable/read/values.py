@@ -57,10 +57,9 @@ class PinFacts:
 
 @value
 class EndFacts:
-    """One end item: dashed (by others), blank, its label's width and its drawn pins."""
+    """One end item: blank, its label's width and its drawn pins."""
 
     item: Id[Any]
-    dashed: bool
     blank: bool
     label_width: int
     label: str
@@ -96,6 +95,7 @@ class BlockFacts:
     wires: tuple[CoreFacts, ...] = ()
     brackets: tuple[DrawnBracket, ...] = ()
     bracket_zone: PairRoom | None = None  # where the brackets stand under a box's heading; None with no bracket
+    name: str = ""  # the subject's printed designation, for a finding
 
     @property
     def bracket_room(self) -> int:

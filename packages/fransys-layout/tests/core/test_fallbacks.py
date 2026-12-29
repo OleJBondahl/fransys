@@ -15,14 +15,13 @@ import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core import PinRef
-from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.fallback import announced
 from fransys_layout.core.flow_values import Attach, CrossLink
 from fransys_layout.core.outputs import Refused
 from fransys_layout.core.route_env import lost_key
 from fransys_layout.core.solve import solve
 from fransys_layout.core.topology import _tagged
-from fransys_layout.core.values import Box, Ref, RefEnd, RefKind
+from fransys_layout.core.values import Ref, RefEnd, RefKind
 
 from .conftest import MARKERS
 from .pipeline_fixtures import cut_of, placed_from
@@ -119,7 +118,7 @@ def test_widen_hands_a_lost_link_to_the_cut_as_tagged_and_the_next_round_loses_n
     placement = placed_from(cut, prob, OPTIONS)
     first = loop_stage.route_round(cut, placement, prob, OPTIONS)
     assert [r.net for r in first.lost] == ["n3"]
-    cut2, _, rnd2, prob2, _ = widen_stage.widen(cut, placement, first, prob, OPTIONS)
+    cut2, _, rnd2, prob2, _, _ = widen_stage.widen(cut, placement, first, prob, OPTIONS)
     assert [n.tagged for n in prob2.nets if n.id == "n3"] == [(ends,)]
     assert [ln.tagged for ln in cut2.flow.cross_links if ln.net == "n3" and {a.pin for a in ln.ends} >= set(ends)] == [True]
     assert rnd2.lost == ()
@@ -138,30 +137,6 @@ def test_a_refused_carries_its_ends_by_construction() -> None:
     """LOOP-P6 ONE-DOOR (R2654): no Refused without ends reaches the loop or the fallback, so neither drops one silently."""
     with pytest.raises(TypeError):
         Refused("n")  # ty: ignore[missing-argument] the call under test: ends is required
-
-
-@pytest.mark.rule("MARKER-FREE-SIDE")
-def test_a_case_of_two_rounds_files_one_marker_stood_blocked_per_stood_marker(monkeypatch) -> None:
-    """Only the last round's markers are reported: a wall under every slot stands each marker blocked in both rounds, and each is reported once."""
-    _refusing(monkeypatch, ENDS)
-    prob = ring_beside_a_tall_chain()
-    wall = [Keep("", Box(x, y, 0, 0), KeepKind.PIN, "other") for x in range(0, prob.area.w, 8) for y in range(0, prob.area.h, 8)]
-    monkeypatch.setattr("fransys_layout.core.text_markers.pin_keeps", lambda _env: {1: wall})
-    rounds: list[int] = []
-    real = loop_stage.placed_marks
-
-    def spy(*args):
-        rounds.append(1)
-        return real(*args)
-
-    monkeypatch.setattr(loop_stage, "placed_marks", spy)
-    cut = cut_of(prob, OPTIONS)
-    rnd = loop_stage.route_round(cut, placed_from(cut, prob, OPTIONS), prob, OPTIONS)
-    stood = [f for f in rnd.missed if f.code == "REFERENCE_STOOD_BLOCKED"]
-    assert len(rounds) == 2
-    assert stood
-    assert len(stood) == len(rnd.markers)
-    assert len({(f.page, f.subject, f.text) for f in stood}) == len(stood)
 
 
 def test_a_join_the_cut_leaves_apart_is_a_reference_but_not_announced_as_a_lost_path() -> None:

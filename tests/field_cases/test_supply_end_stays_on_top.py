@@ -20,10 +20,10 @@ def _rows() -> dict[str, int]:
     wire = (BU, 0.5)
     d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("CONTROL", psu)
-    fr.series(getattr(psu.output, "+"), q2["1"], wire=wire)
-    fr.series(q2["2"], h1["1"], wire=wire)
-    fr.series(h1["2"], q1["2"], wire=wire)
-    fr.series(q1["1"], getattr(psu.output, "-"), wire=wire)
+    fr.series(getattr(psu.output, "+"), q2.element[1], wire=wire)
+    fr.series(q2.element[2], h1.lamp[1], wire=wire)
+    fr.series(h1.lamp[2], q1.element[2], wire=wire)
+    fr.series(q1.element[1], getattr(psu.output, "-"), wire=wire)
     model = fr.build(d, cabinet_document(_cabinet)).model
     return {
         designation_line(text.text).removeprefix("-"): text.box.y

@@ -8,7 +8,7 @@ import fransys_render
 import pypdfium2
 import pytest
 import typst
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from _pdf_lists import source
 from demo_designs import cabinet_design
 from fransys.colours import BU
@@ -23,12 +23,9 @@ from fransys_model.derive import (
     document_page_kinds,
     document_sheets_of,
     documents,
-    page_title,
-    pdf_page,
     position_at,
     scope_path,
 )
-from fransys_model.derive.document_sets import set_printers
 from fransys_model.derive.frame_position import row_letter
 from fransys_model.derive.marker_targets import more_text
 from fransys_model.kernel import render_id
@@ -70,7 +67,7 @@ def test_author_build_write_produces_the_cabinet_exports(tmp_path):
 
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
 
     result = fr.build(parts, d.draft(), document_draft)
     written = fr.write(result, tmp_path / "out")
@@ -161,8 +158,9 @@ def test_every_page_carries_the_frame_including_a_drawing_page(tmp_path):
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
     (tmp_path / "cabinet.notes.md").write_text("Some notes.\n", encoding="utf-8")
     document_draft = fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC,
+        "c1",
         c1,
+        pages=CABINET_PAGES,
         cover=cover,
     )
     result = fr.build(parts, design.draft(), document_draft)
@@ -217,18 +215,18 @@ def _two_documents(root):
     wire = (BU, 0.5)
     for a, b in [(getattr(psu.output, "+"), q.coil.A1), (getattr(psu.output, "-"), q.coil.A2), (getattr(psu.output, "+"), q.aux[13])]:
         fr.series(a, b, wire=wire)
-    for a, b in [(q.aux[14], lamp["1"]), (getattr(psu.output, "-"), lamp["2"]), (lamp["1"], block.make[53]), (block.make[54], lamp["2"])]:
+    for a, b in [(q.aux[14], lamp.lamp[1]), (getattr(psu.output, "-"), lamp.lamp[2]), (lamp.lamp[1], block.make[53]), (block.make[54], lamp.lamp[2])]:
         fr.series(a, b, wire=wire)
     (root / "c.md").write_text("# Docs\n", encoding="utf-8")
-    cabinet = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, fr.document(cabinet, cab, cover=root / "c.md"), fr.document(cabinet, fld, cover=root / "c.md"))
+    cabinet = CABINET_PAGES
+    return fr.build(d, fr.document("cab", cab, pages=cabinet, cover=root / "c.md"), fr.document("fld", fld, pages=cabinet, cover=root / "c.md"))
 
 
 def _pdf_texts(result, root):
     """Each document's PDF text per page, by the document's `scope_path`."""
     fr.write(result, root)
     model = result.model
-    return {scope_path(model, record.id): _pdf_page_texts(root / document_export_name(model, None, record)) for record in documents(model).values()}
+    return {scope_path(model, record.id): _pdf_page_texts(root / document_export_name(record)) for record in documents(model).values()}
 
 
 class _Io(NamedTuple):
@@ -264,20 +262,6 @@ def test_a_cited_page_is_the_pdf_page_that_holds_its_partner(tmp_path):
     cites = [(net, int(cited)) for text in pages for net, prefix, cited in _CITE.findall(text)]
     assert len(cites) >= 2, "the cut chain cites its other columns"
     assert all(f"#{net}-" in pages[cited - 1] for net, cited in cites)
-
-
-@pytest.mark.rule("PAGE-NUMBER")
-def test_a_reference_into_another_pdf_names_that_document_and_its_page(tmp_path):
-    """The contact block in the field document cites the coil in the cabinet's PDF: the far document's text, then the page that holds the coil."""
-    result = _two_documents(tmp_path)
-    model = result.model
-    texts = _pdf_texts(result, tmp_path / "out")
-    pages = layout_of(model, Page)
-    cab = next(p for p in pages.values() if scope_path(model, set_printers(model)[p.drawing_set]) == "+CAB" and p.number == 1)
-    fld = next(p for p in pages.values() if scope_path(model, set_printers(model)[p.drawing_set]) == "+FLD" and p.number == 1)
-    text = position_at(model, cab, fld, 1, "A")
-    assert text == f"+FLD p{pdf_page(model, fld)}:1A"
-    assert page_title(model, fld) in texts["+FLD"][pdf_page(model, fld) - 1]
 
 
 @pytest.mark.rule("PAGE-NUMBER")

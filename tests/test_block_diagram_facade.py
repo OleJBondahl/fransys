@@ -8,11 +8,9 @@ over a diagram that cannot be drawn is `DOCUMENT_NO_DRAWINGS`, a reading with no
 import fransys as fr
 import fransys_parts
 from _factory import folded
-from _model_build_cover import _COVER
+from _model_build_cover import _COVER, CABINET_PAGES, SYSTEM_PAGES
 from fransys_author.design import Design
 from test_units_worked_example import _PROJECT, pump_cabinet
-
-from fransys_model.vocab import DocumentPreset
 
 
 def _design(leaves: int):
@@ -36,7 +34,7 @@ def _built(leaves: int, document):
 
 
 def _system():
-    return lambda _loc: fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
+    return lambda _loc: fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER)
 
 
 @folded
@@ -78,7 +76,7 @@ def test_the_cabinets_own_document_writes_no_diagram_record_and_no_page(tmp_path
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-22", text="First issue", created="XX")
     pump_cabinet(d.scope("p"), name="C1")
-    document = fr.document(DocumentPreset.CABINET_SCHEMATIC, "demo-pump-cabinet", cover=_COVER)
+    document = fr.document("demo-pump-cabinet", "demo-pump-cabinet", pages=CABINET_PAGES, cover=_COVER)
     result = fr.build(parts, d.draft(), document)
     assert not result.diagrams.sheet_places()
     inter = tmp_path / "inter"

@@ -11,6 +11,7 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 import pytest
+from _model_build_cover import CABINET_PAGES
 from _pdf_lists import bridge_inputs
 from fransys_author.design import Design
 from fransys_pdf import _lists_terminal
@@ -55,8 +56,8 @@ def worked():
     result = fr.build(
         parts,
         draft,
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=covers / "cabinet.md"),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, pump2, cover=covers / "cabinet.md"),
+        fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=covers / "cabinet.md"),
+        fr.document("pump2", pump2, pages=CABINET_PAGES, cover=covers / "cabinet.md"),
     )
     return result, cabinet, board
 

@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 47,
+  "schema_version": 56,
   "tables": {
     "aspect_node": [
       {
@@ -33,7 +33,8 @@
           "pt01-1",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:0786219461e95233a48bb470167fb2cc",
@@ -46,7 +47,8 @@
           "w-0v",
           "k1"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:12012e5d11445f369374bcd2dc3612a6",
@@ -60,7 +62,8 @@
           "s1-1",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:5bf2858e03c45599ab7366da065a9554",
@@ -72,7 +75,8 @@
         "key": [
           "w-l2-k1"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:2b4980c886845bf3b27ce09821a792ce",
@@ -86,7 +90,8 @@
           "core",
           "1"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:0a21442ac17758478480b976d8e3b3b0",
@@ -100,7 +105,8 @@
           "core",
           "2"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:1be82875c46b5a458d4dd3fdf10b63ca",
@@ -114,7 +120,8 @@
           "wire",
           "2"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:3c848aab818e53d3a3a201a1905ed688",
@@ -127,7 +134,8 @@
           "x1",
           "jumper-l1"
         ],
-        "kind": "bridge"
+        "kind": "bridge",
+        "unit": null
       },
       {
         "a": "port:ad1ed36e746e5d85b3d8af23b0b8a2da",
@@ -141,7 +149,8 @@
           "tt01-2",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:380c9b8e477b5e3199886a626ad49fd2",
@@ -155,7 +164,8 @@
           "pt01-2",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:62c1a0fae3b8506a9a273461f421e1f0",
@@ -168,7 +178,8 @@
           "w-24v",
           "k2"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:4bdb613aa8ec5f5b8374898763758e99",
@@ -182,7 +193,8 @@
           "core",
           "1"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:1552cc4390a45d3c90951e33ad1e7b98",
@@ -196,7 +208,8 @@
           "core",
           "2"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:7847d19e15ea5a7689a753a68bf03baa",
@@ -208,7 +221,8 @@
         "key": [
           "w-l3-k2"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:1906a3524ee15a96a9ab51531753ef8c",
@@ -222,7 +236,8 @@
           "tt01-1",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:3582a7ed17425fc29277a2337012a7dc",
@@ -235,7 +250,8 @@
           "w-24v",
           "k1"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:7efec8c1add05938a43fc9c282429a18",
@@ -247,7 +263,8 @@
         "key": [
           "w-24v-in"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:d3dc47d88d6a5e19be0e3c5891130bf7",
@@ -260,7 +277,8 @@
           "w-0v",
           "k2"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:4525f35e47055adcbf58710a85f72030",
@@ -274,7 +292,8 @@
           "s1-2",
           "panel"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:3039ee1c3f61510fadf620deca612191",
@@ -288,7 +307,8 @@
           "wire",
           "1"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       }
     ],
     "facet.cable_product": [

@@ -16,8 +16,10 @@ from fransys_model.derive import (
     core_list_rows_of,
     cores_text,
     document_bom_lines,
+    document_designation_rows,
     document_scope,
     document_unit,
+    document_wire_rows,
     is_own_unit_root,
     item_description,
     list_columns,
@@ -30,7 +32,6 @@ from fransys_model.derive import (
     printed_designation,
     strip_side_headings,
     terminal_rows,
-    wire_rows,
 )
 
 from ._flow import flow_columns
@@ -52,7 +53,6 @@ if TYPE_CHECKING:
         PlcChannelRow,
         TerminalRow,
         UnitId,
-        WireRow,
     )
     from fransys_model.kernel import Model
 
@@ -138,21 +138,23 @@ def terminal_rows_for(model: Model, record: DocumentRow, strip: ItemId) -> tuple
     )
 
 
-def wire_rows_for(model: Model, record: DocumentRow) -> tuple[WireRow, ...]:
-    """The WIRE_LABEL_LIST rows of `record`'s unit, ends printed in its location's context."""
-    return wire_rows(model, unit=document_unit(model, record.id), context=record.location)
-
-
 def wire_label_list_page(model: Model, record: DocumentRow, *, share_pct: float, gutter_pct: float) -> str:
-    """The WIRE_LABEL_LIST table: every `wire`-faceted conductor, scoped to the unit."""
+    """The WIRE_LABEL_LIST table: the document's `document_wire_rows`."""
     wires = list_columns(model, "wires")
     table = _table(
         model,
         "wires",
         wires,
-        column_rows(wire_rows_for(model, record), wires),
+        column_rows(document_wire_rows(model, record.id), wires),
     )
     return flow_columns([table], share_pct=share_pct, gutter_pct=gutter_pct)
+
+
+def designation_list_page(model: Model, record: DocumentRow, *, share_pct: float, gutter_pct: float) -> str:
+    """The DESIGNATION_LIST table: the document's `document_designation_rows`."""
+    columns = list_columns(model, "designations")
+    rows = column_rows(document_designation_rows(model, record.id), columns)
+    return flow_columns([_table(model, "designations", columns, rows)], share_pct=share_pct, gutter_pct=gutter_pct)
 
 
 def document_cable_rows(model: Model, record: DocumentRow) -> tuple[CableListRow, ...]:
@@ -172,7 +174,8 @@ def cable_list_page(model: Model, record: DocumentRow) -> str:
 
 
 def document_core_rows(model: Model, record: DocumentRow) -> tuple[CoreListRow, ...]:
-    return core_list_rows_of(model, {cable.cable for cable in document_scope(model, record.id).cables})
+    scope = document_scope(model, record.id)
+    return core_list_rows_of(model, {cable.cable for cable in scope.cables}, scope.harnesses)
 
 
 def core_list_page(model: Model, record: DocumentRow) -> str:
@@ -180,7 +183,7 @@ def core_list_page(model: Model, record: DocumentRow) -> str:
     sections = []
     for number, (cable, group) in enumerate(groupby(document_core_rows(model, record), key=lambda row: row.cable)):
         cores = tuple(group)
-        split = (_carried(model, cable), f"cores{number}", tuple(core.core for core in cores))
+        split = (_carried(model, cable), f"cores{number}", tuple(object() if core.core is None else core.core for core in cores))
         sections.append(_list_heading(cable) + _table(model, "cores", columns, [tuple(getattr(c, n) for n in columns) for c in cores], split))
     return "".join(sections)
 

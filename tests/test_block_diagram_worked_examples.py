@@ -7,7 +7,7 @@ station-shaped system built from the demo parts: one tagged cabinet with no
 
 import fransys as fr
 import fransys_parts
-from _model_build_cover import _COVER, printed
+from _model_build_cover import _COVER, CABINET_PAGES, printed, subject_name
 from fransys_author.design import Design
 from test_units_worked_example import _PROJECT, _build_cabinet_own, _build_system
 
@@ -55,7 +55,7 @@ def _station(*, second_strip=False):
     w3 = d.cable("DEMO-CBL-4G1.5", designation="W3")
     w3.core(1, k1.fn("x1")[1], c1[1])
     subjects = ("demo-pump-cabinet", ext) if second_strip else ()
-    documents = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, subject, cover=_COVER) for subject in subjects]
+    documents = [fr.document(subject_name(subject), subject, pages=CABINET_PAGES, cover=_COVER) for subject in subjects]
     return fr.build(parts, *printed(d.draft()), *documents).model
 
 
@@ -72,7 +72,7 @@ def test_the_system_reading_draws_five_boxes_and_four_lines_with_their_tabs():
     assert box_lines(model, cabinet, None) == ("-U1", outline_title(model, cabinet))
     dashed = sorted(box_lines(model, box, None)[0] for box in boxes if box_dashed(model, box))
     assert len(dashed) == 2
-    assert all(text.endswith(" (by others)") for text in dashed)
+    assert not any("by others" in text for text in dashed)
     assert diagram_facts(model, None) == ()
 
 
@@ -114,8 +114,8 @@ def test_a_chain_cable_draws_only_the_pairs_its_cores_join():
     d = fr.design("demo_parts")
     j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["X4"][1], j["X5"][1])
-    cable.core(2, j["X5"][2], j["X6"][2])
+    cable.core(1, j["X4"].x1[1], j["X5"].x1[1])
+    cable.core(2, j["X5"].x1[2], j["X6"].x1[2])
     assert _pairs(fr.build(d).model) == [("-X4", "-X5"), ("-X5", "-X6")]
 
 
@@ -124,9 +124,9 @@ def test_a_star_cable_draws_one_line_per_core_from_the_hub():
     d = fr.design("demo_parts")
     j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6", "X7")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["X4"][1], j["X5"][1])
-    cable.core(2, j["X4"][2], j["X6"][1])
-    cable.core(3, j["X4"][3], j["X7"][1])
+    cable.core(1, j["X4"].x1[1], j["X5"].x1[1])
+    cable.core(2, j["X4"].x1[2], j["X6"].x1[1])
+    cable.core(3, j["X4"].x1[3], j["X7"].x1[1])
     pairs = _pairs(fr.build(d).model)
     assert len(pairs) == 3
     assert all("-X4" in pair for pair in pairs)
@@ -137,8 +137,8 @@ def test_a_two_box_cable_draws_exactly_one_line():
     d = fr.design("demo_parts")
     j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["X4"][1], j["X5"][1])
-    cable.core(2, j["X4"][2], j["X5"][2])
+    cable.core(1, j["X4"].x1[1], j["X5"].x1[1])
+    cable.core(2, j["X4"].x1[2], j["X5"].x1[2])
     assert len(_pairs(fr.build(d).model)) == 1
 
 
@@ -147,8 +147,8 @@ def test_a_cable_whose_cores_reach_two_boxes_but_join_none_files_the_one_box_fin
     d = fr.design("demo_parts")
     j = {tag: d.device(tag, "DEMO-CONN-4P") for tag in ("X4", "X5", "X6")}
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, j["X4"][1], j["X6"][1])
-    cable.core(2, j["X5"][1], j["X6"][2])
+    cable.core(1, j["X4"].x1[1], j["X6"].x1[1])
+    cable.core(2, j["X5"].x1[1], j["X6"].x1[2])
     model = fr.build(d).model
     real = block_diagram.end_box
     monkeypatch.setattr(

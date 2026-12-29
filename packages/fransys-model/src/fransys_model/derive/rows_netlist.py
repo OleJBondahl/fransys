@@ -26,8 +26,7 @@ class PinNet:
 
 @value
 class BoardPins:
-    """A board's nets with every pin resolved, every pin of its parts, and those in no net."""
+    """A board's nets with every pin resolved, and every pin of its parts."""
 
     nets: tuple[PinNet, ...]
-    unconnected: tuple[NetlistPin, ...]
     part_pins: tuple[NetlistPin, ...]

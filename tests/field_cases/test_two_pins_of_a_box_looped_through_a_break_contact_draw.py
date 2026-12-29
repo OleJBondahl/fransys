@@ -19,7 +19,7 @@ def test_the_loop_is_drawn_without_an_error(pairs: tuple[tuple[int, int], ...]) 
             j = d.device("J1", "DEMO-CONN-4P")
             k = d.device("K1", "DEMO-RLY-2CO-24")
             for (a, b), contact in zip(pairs, (k.co_1, k.co_2), strict=False):
-                fr.series(j[a], contact.brk, j[b])
+                fr.series(j.x1[a], contact.brk, j.x1[b])
 
     result = build(fill)
     assert not [f.code for f in fr.check(result) if f.severity.name == "ERROR"]

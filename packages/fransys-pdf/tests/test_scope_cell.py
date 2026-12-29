@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _build import document, location, model, project
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from connector_builders import make_connector
 from options_fixtures import core_options
 from plant import Plant
@@ -17,7 +18,6 @@ from fransys_layout.core.cut import cut_pages
 from fransys_model.derive import documents, port_designation, scope_path
 from fransys_model.derive.order import in_place_order, natural_key
 from fransys_model.kernel import make_id
-from fransys_model.vocab import DocumentPreset
 from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
 from fransys_model.vocab.templates import FunctionTemplate, TerminalTemplate
 
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 def _doc(subject):
-    return document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=subject, cover="# Cover")
+    return document("d1", pages=CABINET_PAGES, subject=subject, cover="# Cover")
 
 
 def test_a_sub_place_page_prints_the_full_path_in_the_scope_cell():
@@ -57,7 +57,7 @@ def test_scope_path_of_a_top_level_place_is_exactly_its_label():
 
 
 def test_scope_path_of_a_system_document_is_empty_as_the_title_cell_holds_the_project_title():
-    doc = document("d1", preset=DocumentPreset.SYSTEM, subject=None, cover="# Cover")
+    doc = document("d1", pages=SYSTEM_PAGES, subject=None, cover="# Cover")
     m = model(project(title="A long project title"), doc)
     assert scope_path(m, doc.id) == ""
 
@@ -135,7 +135,9 @@ def _rank_invariance():
     assert _pages({i: f"Z{i}" for i in _IDS}) == base
 
 
-@pytest.mark.rule("G11-NAMES")
+@pytest.mark.rule("ONCE")
+@pytest.mark.rule("SAME-BYTES")
+@pytest.mark.rule("WORDS")
 @pytest.mark.parametrize(
     "case",
     [

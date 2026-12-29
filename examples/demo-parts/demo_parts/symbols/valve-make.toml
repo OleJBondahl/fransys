@@ -1,0 +1,16 @@
+schema = 1
+name = "Valve end switch, make contact"
+kind = "symbol"
+status = "unverified"
+reference = { standard = "own", number = "valve-make" }
+
+parts = [
+  { as = "contact", use = "make-contact" },
+]
+
+ports = { in = "contact.in", out = "contact.out" }
+
+[slots]
+tag           = "contact.tag"
+"marking.in"  = "contact.marking.in"
+"marking.out" = "contact.marking.out"

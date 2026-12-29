@@ -8,7 +8,7 @@ from fransys_model.kernel import Draft
 
 
 def _text(sheet: int, at_sheet: int, cell: tuple[int, str]) -> str:
-    return diagram_marker_text(frozen_with_library(Draft()), DiagramSheet(unit=None, number=sheet), at_sheet, *cell)
+    return diagram_marker_text(frozen_with_library(Draft()), DiagramSheet(reading=None, number=sheet), at_sheet, *cell)
 
 
 def test_two_cut_lines_of_one_pair_of_sheets_name_their_own_partners() -> None:

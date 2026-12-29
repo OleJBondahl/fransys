@@ -26,8 +26,8 @@ def _board(u: Any) -> _Io:
     pcb = u.device("A1", "DEMO-PCB-IO")
     x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
     k1, k2 = (u.device(k, "DEMO-LAMP-24", parent=pcb) for k in ("K1", "K2"))
-    for pin, end in ((1, k1["1"]), (2, k1["2"]), (3, k2["1"]), (4, k2["2"])):
-        fr.series(x[pin], end, wire=(BK, 0.5))
+    for pin, end in ((1, k1.lamp[1]), (2, k1.lamp[2]), (3, k2.lamp[1]), (4, k2.lamp[2])):
+        fr.series(x.x1[pin], end, wire=(BK, 0.5))
     return _Io(x)
 
 
@@ -38,9 +38,9 @@ def _built(pins: tuple[int, ...]) -> fr.BuildResult:
         b = u.add(_board, "U1")
         lamps = [u.device(f"H{n}", "DEMO-LAMP-24") for n in range(1, len(pins) + 1)]
         for n, (pin, lamp) in enumerate(zip(pins, lamps, strict=True), 1):
-            u.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=1).core(1, b.X1[pin], lamp["1"])
+            u.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=1).core(1, b.X1.x1[pin], lamp.lamp[1])
         for a, c in pairwise(lamps):
-            fr.series(a["2"], c["2"], wire=(BK, 0.5))
+            fr.series(a.lamp[2], c.lamp[2], wire=(BK, 0.5))
         return _Open()
 
     d = fr.design("demo_parts")

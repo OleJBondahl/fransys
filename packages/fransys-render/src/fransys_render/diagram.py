@@ -35,7 +35,7 @@ def _sheet_body(model: Model, pen: Pen, diagram: PlacedDiagram, sheet: PlacedShe
         if partner is None:
             msg = f"cut marker of cable {marker.cable} has no partner marker on sheet {marker.at_sheet}"
             raise DrawError(msg)
-        seat = (DiagramSheet(unit=unit, number=sheet.number), (partner.x, partner.y))
+        seat = (DiagramSheet(reading=unit, number=sheet.number), (partner.x, partner.y))
         body.append(marker_parts(model, pen, marker, seat))
     return "".join(body)
 

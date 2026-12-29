@@ -10,6 +10,7 @@ import pytest
 from _factory import folded
 from _field_designs import fc_design
 from _field_shared import crossings, diagram_lines
+from _model_build_cover import SYSTEM_PAGES
 
 type Edges = tuple[tuple[str, str], ...]
 
@@ -33,8 +34,8 @@ def _built(edges: Edges) -> fr.BuildResult:
         for n, (a, b) in enumerate(edges, start=1):
             used[a] += 1
             used[b] += 1
-            d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][used[a]], devices[b][used[b]])
-        return fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover))
+            d.cable(f"W{n}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a].x1[used[a]], devices[b].x1[used[b]])
+        return fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=cover))
 
 
 @pytest.mark.parametrize("edges", [_COLUMN, _RING], ids=["column", "ring"])
@@ -42,3 +43,9 @@ def test_same_side_lines_draw_with_no_crossing(edges: Edges) -> None:
     result = _built(edges)
     assert len(diagram_lines(result)) == len(edges)
     assert crossings(result) == 0
+
+
+def test_no_wire_of_the_column_loops_under_the_row_of_boxes() -> None:
+    drawings = _built(_COLUMN).drawings.values()
+    tops = [s.outline.y for drawing in drawings for s in drawing.symbols if s.outline is not None and s.outline.h > 8]
+    assert max(y for drawing in drawings for wire in drawing.wires for _, y in wire.points) <= max(tops)

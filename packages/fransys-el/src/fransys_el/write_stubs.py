@@ -25,6 +25,6 @@ def far_port(model: Model, ports: Sequence[Id[Terminal]]) -> tuple[Id[Terminal],
     """
     found = stub_far(model, ports)
     if not found:
-        msg = f"stub at ports {list(ports)}: no conductor leaves its pin, or its function that is not drawn, so its far end is unknown"
+        msg = f"reference at ports {list(ports)}: no conductor leaves its pin, or its function that is not drawn, so its far end is unknown"
         raise ModelError(msg)
     return found[0]

@@ -1,4 +1,4 @@
-"""REFERENCE_NOT_READABLE: a drawn reference marker or off stub read back against `reference_targets` and `marker_text` (G01-CONNECTED, R2).
+"""REFERENCE_NOT_READABLE: a drawn reference marker or off stub read back against `reference_targets` and `marker_text` (NETS, R2).
 
 The model gives each stored frame cell the candidate markers there. A candidate is drawn when a symbol on its page
 carries its port and prints `marker_text` whole, in the frame cell the stored one names. Markers drawn so are joined
@@ -118,9 +118,9 @@ def _read_stubs(
         first = records[0]
         held, why = _held(pages[page], port, drawn.get((page, port, text), []), mated=any((port, x.far.value) in mates for x in first.pairs))
         if len({tuple(x.far for x in one.pairs) for one in records}) > 1:
-            faults.append((page, first.id, f"stub text {text!r} names different far ports at one port"))
+            faults.append((page, first.id, f"reference text {text!r} names different far ports at one port"))
         elif not held:
-            faults.append((page, first.id, f"stub prints {text!r}: {why}"))
+            faults.append((page, first.id, f"reference prints {text!r}: {why}"))
         else:
             read.update(dict.fromkeys((one.id.value for one in records), (page, held[0])))
             groups[frozenset((port, first.pairs[0].far.value))].append((page, held[0]))
@@ -139,9 +139,9 @@ def _read_markers(
             at = drawn.get((page, markers[marker].port.value, text), [])
             held = [(page, one) for one in at if one in pages[page].nodes]
             if not _stands(model, page, cell, at, library):
-                faults.append((page, marker, f"marker prints {text!r} in cell {cell}: " + ("drawn elsewhere" if at else "not drawn")))
+                faults.append((page, marker, f"reference prints {text!r} in cell {cell}: " + ("drawn elsewhere" if at else "not drawn")))
             elif not held:
-                faults.append((page, marker, f"marker prints {text!r} on no wire of its net"))
+                faults.append((page, marker, f"reference prints {text!r} on no wire of its net"))
             else:
                 nodes[group, number].extend(held)
                 read[marker.value] = held[0]
@@ -174,7 +174,7 @@ def _on_other_net(net: Netlist) -> list[_Fault]:
         port, root = record.port.value, net.union.find(node)
         if (own := {net.union.find(at) for at in net.placed.get(port, ()) if at[0] == node[0]}) and root not in own:
             there = next((net.nets[p] for p, ats in net.placed.items() for at in ats if net.union.find(at) == root), "no port")
-            msg = f"stub of {port} naming {record.pairs[0].far.value} stands on a wire of net {there}, not of its port's net {net.nets.get(port)}"
+            msg = f"reference of {port} naming {record.pairs[0].far.value} is on a wire of net {there}, not of the port's net {net.nets.get(port)}"
             faults.append((node[0], record.id, f"{msg}; draw it on the wire of {port}"))
     return faults
 

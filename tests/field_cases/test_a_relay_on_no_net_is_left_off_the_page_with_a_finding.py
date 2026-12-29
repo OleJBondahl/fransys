@@ -5,6 +5,7 @@ Fixed by decision LEFT-OUT-LISTED, a thing left off a page is a Finding that nam
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -18,7 +19,7 @@ def _build(cover: Path) -> fr.BuildResult:
     fr.series(k1.coil.A1, k2.coil.A1, wire=("WH", 0.75))
     fr.series(k1.coil.A2, k2.coil.A2, wire=("WH", 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=cover))
+    return fr.build(d, fr.document("room", room, pages=CABINET_PAGES, cover=cover))
 
 
 def test_the_unwired_coil_is_named_and_the_wired_coils_are_not(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 
 `units`, `unit_subtree`, `unit_items`, `standalone`, `boundary`, `item_chain`,
 `enclosing_boards`, `external`, `unit_own_roots`, `is_sole_unit_root`, `in_reading`,
-`cable_children`, `is_harness`, `crosses_unit` and `unit_encloses`, plus
+`cable_children`, `is_harness`, `is_owned_plug`, `crosses_unit` and `unit_encloses`, plus
 `require`, the identity refusal that `derive.lookups` re-exports. The one home of the
 `Item.unit` and `Item.parent` reads. Every per-unit and per-item fact reads the per-model
 index of `derive.facts.unit_index`, built once per model digest (decision model-0067).
@@ -12,6 +12,7 @@ from itertools import islice
 from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.children import parent_item
+from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.unit_index import item_unit, require, unit_index
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
@@ -180,6 +181,12 @@ def is_harness(model: Model, item: Id[Item]) -> bool:
     A container with neither reads flat, whatever else it holds (a rack, a strip).
     """
     return item in marked_harnesses(model) or bool(cable_children(model, item))
+
+
+def is_owned_plug(model: Model, item: Id[Item]) -> bool:
+    """Whether `item` is a direct child of a cable or harness and no cable: at a connector end, a plug it owns."""
+    parent = parent_item(model, item)
+    return parent is not None and not is_cable(model, item) and (is_cable(model, parent) or is_harness(model, parent))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

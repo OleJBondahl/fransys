@@ -41,6 +41,9 @@ class KeepKind(StrEnum):
     HANGING = "hanging"
 
 
+WALLS = (KeepKind.BODY, KeepKind.ANCHOR)  # what a wire and a reference's lead both never run through
+
+
 class Keep(NamedTuple):
     """A box to keep clear of; `node` is the y node it hangs on, "" means y is absolute.
 
@@ -55,6 +58,7 @@ class Keep(NamedTuple):
     net: str | None = None
     port: tuple[int, int] | None = None
     ends: tuple[tuple[int, int], ...] = ()
+    pin: str | None = None  # the owner's pin an anchored item hangs on
 
 
 def own_end(port: tuple[int, int], point: tuple[int, int]) -> bool:
@@ -74,8 +78,11 @@ def _shrunk(lo: int, size: int, *, open_: bool) -> tuple[int, int]:
 def _hits(probe: Box, k: Keep, top: int, *, open_: bool) -> bool:
     """Edges closed on both axes: touching counts as a hit, unless `open_`."""
     b = k.box
-    (x, w), (y, h) = _shrunk(b.x, b.w, open_=open_), _shrunk(top, b.h, open_=open_)
-    return x <= probe.x + probe.w and probe.x <= x + w and y <= probe.y + probe.h and probe.y <= y + h
+    x, w = _shrunk(b.x, b.w, open_=open_)
+    if not (x <= probe.x + probe.w and probe.x <= x + w):
+        return False
+    y, h = _shrunk(top, b.h, open_=open_)
+    return y <= probe.y + probe.h and probe.y <= y + h
 
 
 class Own(NamedTuple):

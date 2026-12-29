@@ -17,12 +17,10 @@ class ExportRow:
     - `export_kind`: `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"cables"`, `"cores"`,
       `"overview"`, `"terminals"`, `"connectors"`, `"wago"`, `"pdf"` or `"ring_out"`; `extension` ends the name.
     - `subject`: the strip, board, rack or document id; `None` for a whole-model report.
-    - `name`: `export_name` or `document_export_name`; `hint` the unit-set name a clash of two
-      units of one release should keep one document of, else `None`.
+    - `name`: `export_name` or `document_export_name`.
     """
 
     export_kind: str
     extension: str
     subject: Id[Any] | None
     name: str
-    hint: str | None

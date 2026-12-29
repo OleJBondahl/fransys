@@ -28,11 +28,12 @@ def drawn() -> list[tuple[frozenset[str], str]]:
         "ls": d.device("B1", "DEMO-LS-1NO1NC"),
         "pb": d.device("S2", "DEMO-PB-NC"),
     }
-    pins = [("sel-no", "13", "14"), ("sel-nc", "11", "12"), ("ls", "13", "14")]
-    pins += [("ls", "21", "22"), ("pb", "A", "B")]
-    for n, (name, a, b) in enumerate(pins):
-        fr.series(strip[2 * n + 1].inner, devices[name][a], wire=(BU, 0.5))
-        fr.series(devices[name][b], strip[2 * n + 2].inner, wire=(BU, 0.5))
+    pins = [("sel-no", "make", "13", "14"), ("sel-nc", "brk", "11", "12"), ("ls", "make", "13", "14")]
+    pins += [("ls", "brk", "21", "22"), ("pb", "sw", "A", "B")]
+    for n, (name, fn, a, b) in enumerate(pins):
+        contact = getattr(devices[name], fn)
+        fr.series(strip[2 * n + 1].inner, getattr(contact, a), wire=(BU, 0.5))
+        fr.series(getattr(contact, b), strip[2 * n + 2].inner, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(cabinet)).model
     return [
         (frozenset(text for _, text in symbol.slots), symbol.key)
@@ -65,7 +66,7 @@ def test_the_demo_push_button_draws_the_push_button_break(drawn: list[Any]) -> N
     assert _key(drawn, "A", "B") == ["push-button-break"]
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize("case", [pytest.param(test_a_limit_switch_draws_the_position_switch_once, id="M1/switch-symbols")])
 def test_symbol_law(drawn: list[Any], case) -> None:
     """Class test of M1: a limit switch draws the position switch once."""

@@ -11,6 +11,7 @@ import fransys_parts
 import pytest
 from _expected_codes import expect_codes
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from demo_designs import cabinet_design
 from fransys._exports import _Export, _exports, _file_safe
 from fransys.pipeline import (
@@ -24,7 +25,7 @@ from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
 from fransys_model.kernel import Draft, Id, Origin, Severity, make_id
 from fransys_model.refdef import level_of
-from fransys_model.vocab import Aspect, AspectNode, Document, DocumentPreset
+from fransys_model.vocab import Aspect, AspectNode, Document
 from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Function, Item, Terminal, Unit, UnitRelease
 from fransys_model.vocab.enums import ConductorKind, FunctionKind, PartCategory, TerminalBoundary
@@ -175,7 +176,6 @@ def test_the_colon_bug_can_fail_the_naive_way(demo_cabinet, tmp_path, demo_cabin
 
 
 def _plant_stale_files(out_dir):
-    out_dir.mkdir(parents=True)
     (out_dir / "bom.csv").write_text("stale", encoding="utf-8")
     (out_dir / "old.pdf").write_bytes(b"stale")
     (out_dir / "notes.txt").write_text("keep me", encoding="utf-8")
@@ -192,14 +192,15 @@ def _assert_only_exports_removed(out_dir):
     assert (out_dir / "keep" / "inside.csv").exists()
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
-@pytest.mark.parametrize(
-    "rewritten", [pytest.param("data/DEMO-1-v1.1-bom.csv", marks=pytest.mark.rule("STALE-EXPORT-CLEAN"), id="STALE-EXPORT-CLEAN")]
-)
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("rewritten", [pytest.param("data/DEMO-1-v1.1-bom.csv", id="STALE-EXPORT-CLEAN")])
 def test_stale_exports_are_removed_on_a_successful_write(tmp_path, demo_cabinet_result, rewritten):
     out_dir = tmp_path / "out"
-    _plant_stale_files(out_dir)
     result = demo_cabinet_result
+    fr.write(result, out_dir)
+    _plant_stale_files(out_dir)
+    with (out_dir / ".fransys-written").open("a", encoding="utf-8") as listed:
+        listed.write("bom.csv\nold.pdf\n")  # as an earlier write listed them
     fr.write(result, out_dir)
     _assert_only_exports_removed(out_dir)
     assert (out_dir / rewritten).read_text(encoding="utf-8") != "stale"
@@ -368,7 +369,8 @@ def _schematic_document(name: str) -> tuple[AspectNode, Document]:
     document = Document(
         id=make_id(Document, key),
         key=key,
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name=key[-1],
+        pages=CABINET_PAGES,
         location=node.id,
         cover="Invented cover text.",
         notes=None,

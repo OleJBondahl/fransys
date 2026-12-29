@@ -12,7 +12,7 @@ import fransys_parts
 import pytest
 from _drawn_pages import drawn_pages
 from _factory import built
-from _model_build_cover import cabinet_document
+from _model_build_cover import CABINET_PAGES, cabinet_document
 from fransys.colours import WH
 from fransys_author.design import Design
 from fransys_el import lay_out_core
@@ -222,7 +222,7 @@ def test_two_contacts_with_a_wider_column_gap_are_placed(tmp_path: Path, monkeyp
     d = fr.design("demo_parts")
     d.add(build, "U1")
     (tmp_path / "cover.md").write_text("# cover\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-co", cover=tmp_path / "cover.md")
+    document = fr.document("fc-co", "fc-co", pages=CABINET_PAGES, cover=tmp_path / "cover.md")
     assert "PLACEMENT_PROBLEM" not in {f.code for f in built(d, document, fresh=True).findings}
 
 

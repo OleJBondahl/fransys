@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from cable_drawing_builders import cable as cable_item
 from plant import Plant
 from query_builders import make_part, make_strip
 
@@ -59,6 +60,12 @@ def _plant(
 def _heading(model: Model) -> str:
     (cable,) = top_level_cables(model)
     return cable_heading(model, cable)
+
+
+def test_the_heading_of_a_cable_with_a_screen_says_screened() -> None:
+    plant = Plant()
+    cable_item(plant, "w1", "W1", shielded=True, length=3000)
+    assert _heading(plant.model()) == "-W1, screened, 3000 mm"
 
 
 def test_open_core_rows_carry_colour_landing_and_spare() -> None:

@@ -1,4 +1,4 @@
-"""Field case (R1396, R1397, R1571): a terminal in several drawing sets draws one line per other placement under each tag; the checker joins on it.
+"""Field case (R1396, R7079): a terminal drawn in several PDFs is joined by its own tag on each page and prints no where line.
 
 KI-1374: a system page is asked to account a conductor that only the nested unit's set draws (its boundary terminal stands in both)."""
 
@@ -14,7 +14,6 @@ from _factory import folded
 from _model_build_cover import cabinet_document, system_document, unit_document
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
-from fransys_el.drawn_where import where_text
 from pypdfium2 import raw
 from test_units_worked_example import _PROJECT, pump_cabinet
 
@@ -25,6 +24,8 @@ from fransys_model.derive import cable_list_rows, function_placements
 from fransys_model.derive.order import placement_key
 from fransys_model.kernel import Id
 from fransys_model.layout import Page
+
+_TAG = re.compile(r"(-U1)?(-X1)?:[12]")
 
 
 class _Io(NamedTuple):
@@ -41,7 +42,7 @@ def _unit(u: fr.Design) -> _Io:
     return _Io(feed)
 
 
-def _build(*, extra: int = 0) -> fr.BuildResult:
+def _build(*, extra: int = 0, one_pdf: bool = False) -> fr.BuildResult:
     """The unit and cabinet `EXT`, and `extra` more locations cabled to the feed (the second on its inner side: a point takes two per side)."""
     d = fr.design("demo_parts")
     unit = d.add(_unit, "U1")
@@ -59,7 +60,7 @@ def _build(*, extra: int = 0) -> fr.BuildResult:
         other.core(1, strip[1], ends[0])
         other.core(2, strip[2], ends[1])
         docs.append(cabinet_document(second))
-    return fr.build(d, *docs)
+    return fr.build(d, *docs[: 1 if one_pdf else None])
 
 
 _built = folded(_build)
@@ -94,40 +95,33 @@ def test_no_connection_is_left_undrawn() -> None:
 
 def _origin(svg: str, text: str) -> list[tuple[float, float]]:
     """The (x, y) of every `<text>` element that prints `text` in a page SVG: equal texts may stand in one cell."""
-    return [(float(x), float(y)) for x, y in re.findall(rf'<text x="([\d.]+)" y="([\d.]+)"[^>]*>{re.escape(text)}<', svg)]
-
-
-def _groups(result: fr.BuildResult, page: Any) -> list[tuple[str, ...]]:
-    """The WHERE lines of `page` per tag, each group top to bottom."""
-    by_owner: dict[Any, list[Any]] = {}
-    for t in sorted((t for t in result.drawings[page].texts if t.kind == "WHERE"), key=lambda t: t.box.y):
-        by_owner.setdefault(t.owner, []).append(t)
-    return [tuple(t.text for t in group) for group in by_owner.values()]
+    return [(float(x), float(y)) for x, y in re.findall(rf'<text [^>]*?x="([\d.]+)" y="([\d.]+)"[^>]*>{re.escape(text)}<', svg)]
 
 
 def _named(result: fr.BuildResult) -> tuple[int, int]:
-    """(placements checked, most lines under one tag): each placement's tag carries one line per other placement, in `function_placements` order."""
+    """(placements checked, most placements of one terminal): each placement's page draws a tag of the terminal, in `function_placements` order."""
     checked, most = 0, 0
     for rows in (r for r in function_placements(result.model).values() if len(r) > 1):
         assert all(placement_key(result.model, *a) < placement_key(result.model, *b) for a, b in itertools.pairwise(rows))
         for here in rows:
-            want = tuple(where_text(result.model, here, there) for there in rows if there[0] != here[0])
-            assert want in _groups(result, here[0])
-            checked, most = checked + 1, max(most, len(want))
+            assert any(_TAG.fullmatch(t.text) for t in result.drawings[here[0]].texts if t.kind == "TAG")
+            checked, most = checked + 1, max(most, len(rows))
     return checked, most
 
 
+def _where(result: fr.BuildResult) -> list[Any]:
+    return [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "WHERE"]
+
+
 def test_each_placement_of_a_terminal_names_the_other() -> None:
-    checked, most = _named(_built())
-    assert (checked, most) == (4, 1)
+    assert _named(_built()) == (4, 2)
+    assert not _where(_built())
 
 
 def test_a_where_line_into_another_pdf_has_no_link_and_its_pdf_no_annotation(tmp_path: Path) -> None:
-    """PDF-LINKS R3, acceptance 7: the two sets are two documents, so each where line names the far document and links nowhere."""
+    """R7079: the two sets are two documents, so a copy prints no where line and no PDF holds a link."""
     result = _built()
-    where = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "WHERE"]
-    assert where
-    assert all(t.link is None for t in where)
+    assert not _where(result)
     fr.write(result, tmp_path)
     pdfs = sorted(tmp_path.glob("*.pdf"))
     assert len(pdfs) == 2
@@ -135,15 +129,24 @@ def test_a_where_line_into_another_pdf_has_no_link_and_its_pdf_no_annotation(tmp
 
 
 def test_each_placement_of_a_terminal_in_three_sets_names_both_others() -> None:
-    checked, most = _named(_built3())
-    assert (checked, most) == (6, 2)
+    assert _named(_built3()) == (6, 3)
+    assert not _where(_built3())
 
 
-def test_where_lines_stand_in_their_boxes_in_the_compiled_page_without_overlap() -> None:
-    """The ink of each WHERE line (its <text> origin and baseline in the page SVG) lies in its box, and no two boxes overlap."""
-    result = _built3()
+def test_the_compiled_pages_of_three_sets_hold_no_position_of_another_pdf() -> None:
+    svgs = list(_built3().page_svgs.values())
+    assert any(re.search(r">(-U1)?-X1:?[12]?<", svg) for svg in svgs)
+    assert not any(re.search(r">[^<>]*\bp\d+:\d[A-Z]<", svg) for svg in svgs)
+
+
+def test_where_lines_into_the_same_pdf_stand_in_their_boxes_in_the_compiled_page_without_overlap() -> None:
+    """The unit's document alone holds every placement: each WHERE line's <text> origin lies in its box, and no two boxes overlap."""
+    result = _build(extra=1, one_pdf=True)
+    assert _where(result)
     for page, svg in result.page_svgs.items():
         texts = [t for t in result.drawings[Id[Page](kind="layout.page", value=page.split(":")[1])].texts if t.kind == "WHERE"]
+        if not texts:
+            continue
         scale = next(_origin(svg, t.text)[0][0] / t.box.x for t in texts if not t.turned and len(_origin(svg, t.text)) == 1)
         for t in texts:
             assert any(
@@ -156,30 +159,26 @@ def test_where_lines_stand_in_their_boxes_in_the_compiled_page_without_overlap()
 
 
 def _terminals(result: fr.BuildResult) -> Any:
-    """Each drawn terminal symbol that prints where lines, with its page's drawing, its WHERE texts and its tag text."""
+    """Each drawn terminal symbol of the feed `X1`, with its page's drawing and its tag text."""
     for drawing in result.drawings.values():
         for symbol in (s for s in drawing.symbols if s.key == "terminal"):
-            where = sorted((t for t in drawing.texts if t.owner == symbol.id and t.kind == "WHERE"), key=lambda t: t.box.y)
             tag = next((t for t in drawing.texts if t.owner == symbol.id and t.kind == "TAG"), None)
-            if where:
-                yield drawing, symbol, where, tag
+            if tag is not None and _TAG.fullmatch(tag.text):
+                yield drawing, symbol, tag
 
 
-def test_a_terminal_in_four_sets_stands_under_its_tag_and_its_where_lines_without_overlap() -> None:
-    """KI-610: each placement of a terminal in four sets prints three where lines under its tag, clear of the body and its leads."""
-    seen = 0
-    for _, symbol, where, tag in _terminals(_built4()):
-        seen += 1
-        assert len(where) == 3
-        assert tag is not None
-        assert tag.box.y + tag.box.h <= where[0].box.y
-        assert not any(overlaps(t.box, symbol.outline) for t in where)
-    assert seen == 8
+def test_a_terminal_in_four_sets_stands_under_its_tag_alone() -> None:
+    """R7079: each placement of a terminal in four PDFs stands under its tag, with no line under it."""
+    result = _built4()
+    assert len(list(_terminals(result))) == 8
+    assert not _where(result)
 
 
 def test_a_terminal_in_four_sets_keeps_every_wire_end_on_a_port() -> None:
     """KI-610: a wire that ends at a terminal ends on one of its ports, as the symbol is drawn."""
-    for drawing, symbol, _, _ in _terminals(_built4()):
+    found = list(_terminals(_built4()))
+    assert found
+    for drawing, symbol, _ in found:
         ports = {at for at, _ in port_points(symbol, LIBRARY)}
         near = symbol.outline
         ends = [
@@ -208,3 +207,10 @@ def test_a_boundary_terminal_wired_in_and_out_leaves_no_conductor_unaccounted() 
 
 
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).
+
+
+def test_an_inner_cabled_place_names_no_pin_inside_the_unit() -> None:
+    """R6981: the net also holds the unit's coil, drawn only in the unit's document; the place's page cuts no stub to it."""
+    printed = [t for svg in _built4().page_svgs.values() for t in re.findall(r">([^<>]*-U1-K1[^<>]*)<", svg)]
+    own = [t for t in printed if t.startswith(("←", "→"))]
+    assert not own, own

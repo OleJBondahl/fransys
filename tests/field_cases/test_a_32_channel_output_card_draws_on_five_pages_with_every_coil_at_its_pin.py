@@ -17,9 +17,8 @@ def test_a_16_channel_card_draws_on_one_page_with_every_coil_at_its_pin() -> Non
     assert coil_wires_straight(result)
 
 
-def test_a_32_channel_card_draws_on_five_pages_with_every_coil_at_its_pin() -> None:
+def test_a_32_channel_card_draws_on_one_page_with_every_coil_at_its_pin() -> None:
     result = _built(32)
-    assert page_count(result) <= 5
+    assert page_count(result) == 1
     assert coil_wires_straight(result)
-    over = [f for f in result.findings if f.code == "CARD_OVERFULL"]
-    assert [f.severity for f in over] == [fr.Severity.INFO]  # R1154: a spill joined by tag pairs loses no fact
+    assert not [f for f in result.findings if f.code == "CARD_OVERFULL"]  # R7109: two parts, nothing spills

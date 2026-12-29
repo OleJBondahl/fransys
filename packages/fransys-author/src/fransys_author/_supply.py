@@ -2,17 +2,17 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
+lazy from decimal import Decimal
 
 from fransys_model.derive import rail_phase_problem
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Rail, SupplySystem
 
-from ._decimal import as_decimal
 from ._keys import scoped
 from ._origin import caller_origin
+from ._values import number
 from .errors import AuthorError
 
 if TYPE_CHECKING:
@@ -43,7 +43,7 @@ def _rail(supply: str, potential: str, spec: object, kind: Current) -> Rail:
         msg = f"{where} must be a (max_v, phase) pair, not {spec!r}"
         raise AuthorError(msg)
     raw_v, phase = spec
-    max_v = _max_v(where, raw_v)
+    max_v = number(raw_v, f"{where} max_v")
     _check_phase(where, phase)
     rail = Rail(max_v=max_v, phase=phase)
     problem = rail_phase_problem(kind, rail)
@@ -58,21 +58,6 @@ def _check_phase(where: str, phase: object) -> None:
     if phase is not None and (isinstance(phase, bool) or not isinstance(phase, int)):
         msg = f"{where} phase must be an int or None, not {phase!r}"
         raise AuthorError(msg)
-
-
-def _max_v(where: str, raw: str | Decimal) -> Decimal:
-    if isinstance(raw, bool):
-        msg = f"{where} max_v must be a str or Decimal, not a bool ({raw!r})"
-        raise AuthorError(msg)
-    try:
-        max_v = as_decimal(raw, field=f"{where} max_v")
-    except InvalidOperation:
-        msg = f"{where} max_v {raw!r} is not a number"
-        raise AuthorError(msg) from None
-    if not max_v.is_finite():
-        msg = f"{where} max_v must be finite, not {raw!r}"
-        raise AuthorError(msg)
-    return max_v
 
 
 class SupplyScope:

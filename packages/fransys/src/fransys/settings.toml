@@ -55,6 +55,12 @@ dashed = [1.25, 0.625]
 dash_dot = [4.0, 1.0, 0.25, 1.0]
 long = [4.0, 1.0]
 
+# Your own symbols (guide own-symbols.md): a folder of symbol files, relative to the settings file, and
+# the standard every one names in `reference.standard`; an empty folder adds none.
+[symbols]
+folder = ""
+standard = "own"
+
 [reference]
 page_prefix = "p"  # opens a page in a reference, "p3"
 cell_sep = ":"  # between the page and the cell, "p3:1A"
@@ -109,7 +115,6 @@ csv_quoting = "minimal"  # minimal, all, nonnumeric or none
 csv_newline = "\n"  # ends a CSV line
 hide_pe = false  # true leaves off every drawing sheet every PE-net conductor, every unflagged PE terminal it reaches and the PE symbols on device pins; the lists keep them
 device_caption = false  # true prints under a designation the authored description and the rating of a protection, coil or load
-ring_out_skip = []  # document presets ("system") whose documents get no ring-out sheet; every other PDF document gets one
 
 # The columns each list prints, in order: the row `field`, and the `[words]` keys of its PDF
 # heading (`pdf`) and its CSV header (`csv`). `pdf_columns` is the subset the PDF prints.
@@ -450,7 +455,6 @@ signal_tc = "TC"
 signal_relay_do = "DO (relay)"
 no = "NO"
 nc = "NC"
-system_document_code = "SYS"
 title = "Title"
 number = "Number"
 revision = "Revision"
@@ -475,8 +479,6 @@ designation_list = "Designation list"
 cable_list = "Cable list"
 core_list = "Core list"
 parts_list = "Parts list"
-cabinet_schematic = "Cabinet schematic"
-system = "System"
 continued = "(cont.)"
 range_word = "to"
 and_word = "and"

@@ -17,6 +17,8 @@ from fransys_model.vocab.tables import HasTables, boundaries, facets_of, items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.derive.order_authoring import functions_by_authoring_key
 lazy from fransys_model.kernel import Id
+lazy from fransys_model.layout import GroupSheet
+lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Function, Item, Unit
 lazy from fransys_model.vocab.supply_system import SupplySystem
 lazy from fransys_model.vocab.templates import Part
@@ -179,6 +181,11 @@ def item_unit(model: HasTables, item: Id[Item]) -> Id[Unit] | None:
     return require(items(model).get(item), "item", item).unit
 
 
-def declared_unit(declaration: Item | SupplySystem) -> Id[Unit] | None:
-    """The unit a record declares itself in (`Item.unit`, `SupplySystem.unit`); `None` for none."""
+def declared_unit(declaration: Item | SupplySystem | Conductor | GroupSheet) -> Id[Unit] | None:
+    """The unit a record declares itself in (`Item`, `SupplySystem`, `Conductor`, a sheet); `None` for none."""
     return declaration.unit
+
+
+def written_units(model: Model, hint: GroupSheet) -> list[Id[Unit]]:
+    """The unit `hint` was written in, then each unit above it; empty for the design itself."""
+    return [] if (unit := declared_unit(hint)) is None else list(parent_chain(lambda u: unit_parent(model, u), unit))

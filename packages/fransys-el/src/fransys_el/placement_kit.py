@@ -19,12 +19,14 @@ class Pick:
     """The symbol that draws one function.
 
     `ports` maps each port of the function and of its pole-group `members` to a symbol port name.
+    `part_of` is the box key a part of a split box belongs to.
     """
 
     key: str
     poles: int
     ports: frozendict[Id[Terminal], str]
     members: tuple[Id[Function], ...] = ()
+    part_of: PickKey | None = None
 
 
 type PickKey = Id[Function] | Id[Terminal]

@@ -10,13 +10,14 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from .anchors import wire_keeps
-from .annex import place_labels, reseat_labels, text_keeps
+from .anchors import Stood, anchor_leads, page_keeps, wire_keeps
+from .annex import crowded, place_labels, reseat_labels, stood_at, text_keeps, title_clear
+from .clearance import KeepKind
 from .errors import CoreError
 from .geometry import union
 from .outline import grown
 from .outputs import Demand
-from .route_runs import named
+from .route_runs import alone_annexes, named
 from .row_extent import grid_out
 from .values import Box
 
@@ -25,10 +26,10 @@ if TYPE_CHECKING:
 
     from .annex_values import Annex, AnnexBox
     from .clearance import Keep
-    from .outputs import Wire
+    from .outputs import CoreLayout, PagePlacement, Wire
     from .route_env import RouteEnv
     from .sym_values import Turned
-    from .values import Finding, OutlineRoom, PlacementProblem
+    from .values import Finding, Options, OutlineRoom, PlacementProblem
 
 
 def _need(env: RouteEnv, annex: Annex) -> Demand | None:
@@ -77,6 +78,54 @@ def roomed(problem: PlacementProblem, needs: Iterable[Demand], step: int, room: 
     return replace(problem, symbols=tuple(replace(s, views=fits[s.id]) if s.id in fits else s for s in problem.symbols))
 
 
+_STANDING = (KeepKind.MARKER, KeepKind.ANCHOR, KeepKind.HANGING, KeepKind.KEEPOUT, KeepKind.BODY, KeepKind.OUTLINE, KeepKind.WIRE)
+
+
+def _final_keeps(layout: CoreLayout, pg: PagePlacement, problem: PlacementProblem, options: Options) -> tuple[Keep, ...]:
+    """What stands on page `pg` of a finished `layout`, its labels apart: the ledger with the routed and anchor wires (TP1)."""
+    notes = layout.annotations
+    wires = (w for p in layout.routes.pages if p.page == pg.page for w in p.wires)
+    leads = (w for w in anchor_leads(notes.anchored) if w.page == pg.page)
+    stood = Stood(notes.markers, notes.anchored, notes.outlines, (*wires, *leads))
+    return page_keeps(pg, stood, problem, options, _STANDING)
+
+
+def stood_again(layout: CoreLayout, problem: PlacementProblem, sized: PlacementProblem, options: Options) -> CoreLayout | None:
+    """`layout`, laid of `problem`, with each label `sized` sizes anew standing again alone at its spot; None when one meets something.
+
+    Only the labels' boxes move: symbols and wires stand (R6802).
+    """
+    boxes = list(layout.annotations.annexes)
+    old_sizes, new_sizes = (p.wider[layout.rise - 1] if layout.rise else p.annexes for p in (problem, sized))
+    for pg in layout.placement.pages:
+        was, now = alone_annexes(old_sizes, pg.runs), alone_annexes(new_sizes, pg.runs)
+        grown = {new.owner: (old, new) for old, new in zip(was, now, strict=True) if old != new}
+        placed = {p.sym: p for p in pg.placed}
+        here = [i for i, a in enumerate(boxes) if a.page == pg.page]
+        keeps = _final_keeps(layout, pg, problem, options) if any(boxes[i].owner in grown for i in here) else ()
+        for i in (i for i in here if boxes[i].owner in grown):
+            others = text_keeps(boxes[j] for j in here if j != i)
+            moved = stood_at(grown[boxes[i].owner], placed[boxes[i].owner], boxes[i], (*keeps, *others), layout.area)
+            if moved is None:
+                return None
+            boxes[i] = moved
+    return replace(layout, annotations=replace(layout.annotations, annexes=tuple(boxes)))
+
+
+def titled(layout: CoreLayout, problem: PlacementProblem, options: Options) -> CoreLayout:
+    """`layout` with each frame title standing clear of the routed wires where the page allows it (`annex.title_clear`)."""
+    frames = dict(problem.hints.frames)
+    outlines = list(layout.annotations.outlines)
+    for i, frame in enumerate(outlines):
+        pg = next(p for p in layout.placement.pages if p.page == frame.page)
+        rest = replace(layout, annotations=replace(layout.annotations, outlines=(*outlines[:i], *outlines[i + 1 :])))
+        labels = text_keeps(a for a in layout.annotations.annexes if a.page == frame.page)
+        foreign = [p.footprint for p in pg.placed if p.sym not in frames[frame.key]]
+        keeps = (*_final_keeps(rest, pg, problem, options), *labels)
+        outlines[i] = title_clear(frame, keeps, foreign, (layout.area, options.label_gap))
+    return replace(layout, annotations=replace(layout.annotations, outlines=tuple(outlines)))
+
+
 def page_labels(env: RouteEnv, wires: Sequence[Wire]) -> tuple[tuple[AnnexBox, ...], tuple[Keep, ...], tuple[Finding, ...], tuple[Demand, ...]]:
     """The page's labels, the keeps of those that stand, LABEL_NO_ROOM for the others and their demands on the gaps."""
     if not env.annexes:
@@ -87,7 +136,8 @@ def page_labels(env: RouteEnv, wires: Sequence[Wire]) -> tuple[tuple[AnnexBox, .
     labels, found, blocked = named(env.runs, *place_labels(env.annexes, placed, keeps, on, env.labels))
     standing = text_keeps(a for i, a in enumerate(labels) if i not in blocked)
     gaps = (_need(env, replace(a, owner=env.runs[a.owner][1].sym) if a.owner in env.runs else a) for a in (env.annexes[i] for i in blocked))
-    return tuple(labels), standing, tuple(found), (*blocked.values(), *(d for d in gaps if d))
+    asked = crowded(env.annexes, placed, keeps, (env.area, env.options.label_gap, env.runs), labels)
+    return tuple(labels), standing, tuple(found), (*blocked.values(), *asked, *(d for d in gaps if d))
 
 
 def seated(env: RouteEnv, wires: Sequence[Wire], labels: tuple[AnnexBox, ...]) -> tuple[AnnexBox, ...]:
@@ -96,5 +146,4 @@ def seated(env: RouteEnv, wires: Sequence[Wire], labels: tuple[AnnexBox, ...]) -
         return labels
     keeps = (*env.ledger, *wire_keeps([*wires, *env.anchor_leads]))
     placed = {**env.placed, **{k: p for k, (_, p) in env.runs.items()}}
-    moved = reseat_labels(env.annexes, placed, keeps, (env.area, env.options.label_gap), labels)
-    return tuple(old if a.owner in env.runs else new for a, old, new in zip(env.annexes, labels, moved, strict=True))
+    return reseat_labels(env.annexes, placed, keeps, (env.area, env.options.label_gap, env.runs), labels)

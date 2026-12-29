@@ -140,7 +140,7 @@ def test_a_pin_is_wired_only_where_a_wire_or_a_marker_reaches_it(planted: Placem
     assert {p for p, _ in layout.wired} <= reached | anchored
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("ROOM-BEFORE-OVERLAP")
 @pytest.mark.parametrize(
     "case",
     [

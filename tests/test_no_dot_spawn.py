@@ -10,6 +10,7 @@ import subprocess
 import fransys as fr
 import fransys_parts
 import pytest
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from test_units_worked_example import _system_design
 from test_write_unit_worked_example import _unit_id
 
@@ -34,17 +35,17 @@ def test_building_the_examples_system_and_unit_documents_spawns_no_subprocess(mo
     probe_model = fr.build(parts, draft).model
     pump1_cabinet = _unit_id(probe_model, name="demo-pump-cabinet", prefix="pump1")
 
-    system_doc = fr.document(fr.DocumentPreset.SYSTEM, None, cover=system_cover)
-    unit_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, pump1_cabinet, cover=unit_cover)
+    system_doc = fr.document("system", None, pages=SYSTEM_PAGES, cover=system_cover)
+    unit_doc = fr.document("pump1_cabinet", pump1_cabinet, pages=CABINET_PAGES, cover=unit_cover)
 
     monkeypatch.setattr(subprocess.Popen, "__init__", _no_spawn_init)
 
     others = tuple(
-        fr.document(preset, _unit_id(probe_model, name=name, prefix=prefix), cover=unit_cover)
+        fr.document(f"{prefix}-{name}", _unit_id(probe_model, name=name, prefix=prefix), pages=preset, cover=unit_cover)
         for preset, name, prefix in (
-            (fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", "pump1"),
-            (fr.DocumentPreset.CABINET_SCHEMATIC, "demo-pump-cabinet", "pump2"),
-            (fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", "pump2"),
+            (CABINET_PAGES, "demo-io-board", "pump1"),
+            (CABINET_PAGES, "demo-pump-cabinet", "pump2"),
+            (CABINET_PAGES, "demo-io-board", "pump2"),
         )
     )
     result = fr.build(parts, draft, system_doc, unit_doc, *others)

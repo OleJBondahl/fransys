@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 from _drawn_facts import symbol_subjects
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab.tables import functions, items, terminals
@@ -26,11 +27,11 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     fr.series(rail[2].inner, plain[1].inner, wire=("RD", 0.75))
     fr.series(getattr(psu.output, "-"), plain[2].inner, wire=("BK", 0.75))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md"))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "c.md"))
 
 
 def test_an_unflagged_terminal_wired_to_a_rail_terminal_draws_as_a_terminal(tmp_path: Path) -> None:
-    """G08-POWER: the unflagged -X2:1 draws as a terminal, a rail symbol at its wired pin only (R3788); the rail terminal draws nothing."""
+    """POWER: the unflagged -X2:1 draws as a terminal, a rail symbol at its wired pin only (R3788); the rail terminal draws nothing."""
     result = _build(tmp_path)
     model = result.model
     (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-X2:1")
@@ -56,7 +57,7 @@ def test_a_device_pe_pin_wired_to_a_pe_rail_terminal_draws_protective_earth(tmp_
     fr.series(motor.motor.PE, bar[1].inner, wire=("GNYE", 2.5))
     fr.earth(motor.motor.PE, bar[1])
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "c.md")
     model = fr.build(d, doc).model
     assert [s.symbol for s in layout_of(model, PowerSymbol).values()] == ["protective-earth"]
 
@@ -70,7 +71,7 @@ def _motor_earth(tmp_path: Path, *, wired: bool) -> fr.BuildResult:
         fr.series(motor.motor.PE, bar[1].inner, wire=("GNYE", 2.5))
     fr.earth(motor.motor.PE, bar[1])
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md"))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "c.md"))
 
 
 def _motor_pe_symbols(result: fr.BuildResult) -> list[str]:

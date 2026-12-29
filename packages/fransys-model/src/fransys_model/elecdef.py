@@ -9,9 +9,10 @@ from elecdef import At, Block, CircuitBreaker, Fuse, Quantity, Range, Rating, Ro
 from elecdef.cable import core_colour
 from elecdef.connector import Connector
 from elecdef.terminals import Link, LinkKind, Side, Terminal, TerminalRole, pair_poles, poles, throws
-from elecdef.vocab import Colour, ConductorMark, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
+from elecdef.vocab import ActuatorKind, Colour, ConductorMark, ContactForm, Current, Gender, OutputKind, Signal, Utilisation
 
 __all__ = [
+    "ActuatorKind",
     "At",
     "Block",
     "CircuitBreaker",

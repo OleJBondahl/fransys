@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
+from fransys_layout.core.cut_drawn import pin_nets
 from fransys_layout.core.cut_ledger import _leads
 from fransys_layout.core.flow_values import FlowGraph
 from fransys_layout.core.net_keys import is_lone_cut, net_of_key, port_key
@@ -33,9 +36,16 @@ def test_only_a_lone_cut_end_is_a_lead() -> None:
     prob = problem(
         [free("A"), free("B")],
         [
-            net("lone", "A.n", cut=(CutEnd(PinRef("A", "n"), "L"),)),
+            net("lone", "A.n", cut=(CutEnd(PinRef("A", "n")),)),
             net("two", "A.e", "B.e"),
             net("cut2", "A.s", "B.s", cut=(CutEnd(PinRef("A", "s")),)),
         ],
     )
     assert list(_leads(prob, FlowGraph((), (), (), (), ()), {"A": 1, "B": 1})) == [PinRef("A", "n")]
+
+
+def test_a_bare_pin_of_a_required_group_takes_its_symbols_net_and_a_mated_pin_its_own() -> None:
+    wired, far, bare, mated = PinRef("A", "n"), PinRef("B", "n"), PinRef("A", "s"), PinRef("M", "p")
+    prob = problem([free("A"), free("B")], [net("n1", "A.n", "B.n")])
+    facts = replace(prob.facts, groups=((wired, bare), (mated,)), mates=((mated, wired),))
+    assert pin_nets(replace(prob, facts=facts)) == {wired: "n1", far: "n1", bare: "n1", mated: "M.p"}

@@ -7,6 +7,7 @@ notice and the logo; the release has one subject. With a `d.project` beside it, 
 import fransys as fr
 import fransys_parts
 import pypdfium2 as pdfium
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_author.design import Design
 from pypdfium2 import raw
 
@@ -39,8 +40,9 @@ def _build(tmp_path, *, notice: str, logo: bool, project: bool = False):
         logo_path.write_text(LOGO, encoding="utf-8")
     documents = [
         fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
             "demo-unit",
+            "demo-unit",
+            pages=CABINET_PAGES,
             cover=cover,
             notice=notice,
             logo=logo_path,
@@ -49,11 +51,11 @@ def _build(tmp_path, *, notice: str, logo: bool, project: bool = False):
     if project:
         system_cover = tmp_path / "system.md"
         system_cover.write_text("# System\n", encoding="utf-8")
-        documents.append(fr.document(fr.DocumentPreset.SYSTEM, None, cover=system_cover, notice=notice))
+        documents.append(fr.document("system", None, pages=SYSTEM_PAGES, cover=system_cover, notice=notice))
     result = fr.build(parts, d.draft(), *documents)
     out = tmp_path / "out"
     unit_pdf = [p for p in fr.write(result, out, unit=u) if p.suffix == ".pdf"]
-    system_pdf = [p for p in fr.write(result, out, unit=None) if p.suffix == ".pdf" and p.name.startswith("P-1")]
+    system_pdf = [p for p in fr.write(result, out, unit=None) if p.suffix == ".pdf" and p.name == "system.pdf"]
     return result, unit_pdf, system_pdf
 
 

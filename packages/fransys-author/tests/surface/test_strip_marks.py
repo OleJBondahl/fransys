@@ -89,11 +89,6 @@ def test_a_bridged_range_whose_first_is_not_below_its_last_is_refused() -> None:
         design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(6, 2))
 
 
-def test_overlapping_bridged_ranges_are_refused() -> None:
-    with pytest.raises(AuthorError, match="give each terminal one range"):
-        design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=((2, 4), (3, 5)))
-
-
 def test_bridged_on_a_strip_with_no_count_names_the_fix() -> None:
     with pytest.raises(AuthorError, match="give the strip a count"):
         design(pair_library()).terminal_strip("X4", "DEMO-TB-2.5", bridged=(1, 2))

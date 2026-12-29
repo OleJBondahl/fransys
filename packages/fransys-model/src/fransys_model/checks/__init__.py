@@ -16,7 +16,6 @@ from .plc import check_plc, check_plc_names, check_plc_wiring
 from .revisions import check_revisions
 from .scaling import check_scaling
 from .structure import check_structure
-from .supplies import check_supplies
 from .terminal_two_pins import check_terminal_two_pins
 from .units import check_units
 from .wire_on_two_harnesses import check_wire_on_two_harnesses
@@ -41,7 +40,6 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_plc_names,
     check_scaling,
     check_units,
-    check_supplies,
     check_revisions,
     check_documents,
     check_export_names,
@@ -69,7 +67,6 @@ __all__ = [
     "check_revisions",
     "check_scaling",
     "check_structure",
-    "check_supplies",
     "check_terminal_two_pins",
     "check_units",
     "check_wire_on_two_harnesses",

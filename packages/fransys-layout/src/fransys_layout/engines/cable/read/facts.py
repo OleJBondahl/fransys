@@ -55,7 +55,6 @@ def _end(model: Model, subject: Id[Any], item: Id[Any], unit: Id[Any] | None, he
     label = end_label(model, item, unit, subject)
     return EndFacts(
         item=item,
-        dashed=end_by_others(model, item),
         blank=blank,
         label_width=text_width_g(label, height=height),
         label=label,
@@ -180,4 +179,5 @@ def block_facts(model: Model, subject: Id[Any], unit: Id[Any] | None, library: S
         wires=_wires(model, subject, unit, height, keys),
         brackets=brackets,
         bracket_zone=pair_room(height, tuning.marker_padding, WIRING_GRID) if brackets else None,
+        name=printed_designation(model, subject, unit=unit),
     )

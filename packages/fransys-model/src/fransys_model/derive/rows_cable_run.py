@@ -10,6 +10,7 @@ class CableBlockRef:
     key: str
     mpn: str
     line: str
+    name: str = ""  # a part-less harness's designation: it heads a run of harnesses alone
 
 
 @value

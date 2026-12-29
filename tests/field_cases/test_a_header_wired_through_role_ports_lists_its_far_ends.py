@@ -2,6 +2,7 @@
 
 A pin is wired on its own port, a role port naming it (`connector = "J1.1"`) or the port it `joins`; every reader reads it whole (R6487, R6488)."""
 
+from itertools import product
 from typing import Any, NamedTuple
 
 import fransys as fr
@@ -72,14 +73,14 @@ def _wired(u: Any, *, wired: tuple[str, ...], cable: bool, unused: tuple[str, ..
     for name in wired:
         plug = u.device(f"X{name[1]}", "DEMO-CONN-2P")
         for i, side in enumerate("ab", 1):
-            near = getattr(board, name)[i] if name in ("J3", "J6") else board[f"{side}{name}"]
-            fr.series(near, plug[i], wire=("WH", 0.5))
-    u.dc_supply("S", plus=board["aJ1"], minus=board["bJ1"], voltage=24)
+            near = getattr(board, name)[i] if name in ("J3", "J6") else getattr(getattr(board, f"r{name}"), f"{side}{name}")
+            fr.series(near, plug.x1[i], wire=("WH", 0.5))
+    u.dc_supply("S", plus=board.rJ1.aJ1, minus=board.rJ1.bJ1, voltage=24)
     if cable:
         ends = tuple(u.device(name, "DEMO-CONN-2P") for name in ("X8", "X9"))
         line = u.cable("W1", "DEMO-CBL-4G1.5")
-        line.core(1, ends[0][1], ends[1][1])
-        line.core(2, ends[0][2], ends[1][2])
+        line.core(1, ends[0].x1[1], ends[1].x1[1])
+        line.core(2, ends[0].x1[2], ends[1].x1[2])
 
 
 def _build(root: Any, *, wired: tuple[str, ...] = _WIRED, cable: bool = False, unused: tuple[str, ...] = ()) -> fr.BuildResult:
@@ -193,8 +194,8 @@ def test_a_role_function_whose_header_pins_are_wired_is_not_spare(library: Any, 
         u.layout.profile(hide_unused_pins=hide)
         board = u.device("A1", "FLD-PINS", interface=("J5",))
         plug = u.device("X1", "DEMO-CONN-2P")
-        fr.series(board.J1[1], plug[1], wire=("WH", 0.5))
-        fr.series(board.J1[2], plug[2], wire=("WH", 0.5))
+        fr.series(board.J1[1], plug.x1[1], wire=("WH", 0.5))
+        fr.series(board.J1[2], plug.x1[2], wire=("WH", 0.5))
         return _Open()
 
     with pytest.MonkeyPatch.context() as patch:
@@ -244,12 +245,12 @@ def test_a_header_with_no_symbol_is_still_reported_not_drawn(library: Any, monke
     def _unit(u: Any) -> _Open:
         board = u.device("A1", "FLD-HDR", interface=("J5",))
         plug = u.device("X4", "DEMO-CONN-2P")
-        fr.series(board["aJ4"], plug[1], wire=("WH", 0.5))
-        fr.series(board.J4[2], plug[2], wire=("WH", 0.5))
+        fr.series(board.rJ4.aJ4, plug.x1[1], wire=("WH", 0.5))
+        fr.series(board.J4[2], plug.x1[2], wire=("WH", 0.5))
         ends = tuple(u.device(name, "DEMO-CONN-2P") for name in ("X8", "X9"))
         line = u.cable("W1", "DEMO-CBL-4G1.5")
-        line.core(1, ends[0][1], ends[1][1])
-        line.core(2, ends[0][2], ends[1][2])
+        line.core(1, ends[0].x1[1], ends[1].x1[1])
+        line.core(2, ends[0].x1[2], ends[1].x1[2])
         return _Open()
 
     real = placement_facts._drawn_by
@@ -266,3 +267,43 @@ def test_a_header_with_no_symbol_is_still_reported_not_drawn(library: Any, monke
         result = fr.build(design, unit_document("fld-header-symbol"))
     expect_codes(result, "CONNECTION_TO_UNDRAWN", "FUNCTION_NOT_DRAWN")
     assert ":J4 " in _named_by(list(fr.check(result)), "FUNCTION_NOT_DRAWN")
+
+
+class _Inner(NamedTuple):
+    board: Any
+
+
+def _nested(root: Any, *, iface: str, on: str) -> fr.BuildResult:
+    """A board in a nested unit, wired from outside on J1's header pins (`on="pin"`), its role ports or not at all."""
+
+    @fr.unit("fld-pins-inner", revision=1, interface_version=1, date="2026-12-22", text="t", by="X")
+    def _inner(u: Any) -> Any:
+        return _Inner(u.device("A1", "FLD-PINS", interface=(iface,) if iface else False))
+
+    @fr.unit("fld-pins-outer", revision=1, interface_version=1, date="2026-12-22", text="t", by="X")
+    def _unit(u: Any) -> _Open:
+        board, plug = u.add(_inner, "B").board, u.device("X1", "DEMO-CONN-2P")
+        for i, side in enumerate("ab" if on else "", 1):
+            fr.series(plug.x1[i], board.J1[i] if on == "pin" else getattr(board.rJ1, f"{side}J1"), wire=("WH", 0.5))
+        return _Open()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(root))
+        design = fr.design("demo_parts", _PACKAGE)
+        design.add(_unit, "U1")
+        return fr.build(design, unit_document("fld-pins-outer"))
+
+
+@pytest.mark.parametrize(
+    ("iface", "on", "code"),
+    # the third case is the interface J1 left unwired: the warning is the outer plug X1, which nothing wires either
+    [*product(("J1", "rJ1"), ("pin", "role"), ("",)), ("J1", "", "FUNCTION_NOT_WIRED"), ("", "pin", "UNIT_BOUNDARY_BYPASSED")],
+)
+def test_a_pin_is_wired_and_crosses_its_unit_under_either_name(library: Any, iface: str, on: str, code: str) -> None:
+    result = _nested(library, iface=iface, on=on)
+    if code:
+        expect_codes(result, code)
+    said = {f.code for f in fr.check(result)}
+    assert said & {"UNIT_BOUNDARY_BYPASSED", "FUNCTION_NOT_WIRED", "SPARE_FUNCTIONS"} == {code} - {""}
+    pins = [f.id for f in functions(result.model).values() if f.name in ("J1", "rJ1")]
+    assert [derive.function_is_loose(result.model, f) or derive.function_is_unused(result.model, f) for f in pins] == [not on] * 2

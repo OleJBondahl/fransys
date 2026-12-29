@@ -7,7 +7,7 @@ lazy from decimal import Decimal
 from fransys_author.errors import AuthorAttributeError, AuthorError
 lazy from fransys_author.design import Scope
 lazy from fransys_author.handles import Fn as EngineFn
-lazy from fransys_author.handles import Terminal, attribute_pin, typed_spelling
+lazy from fransys_author.handles import Terminal, attribute_pin, refuse_string_pin
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.derive.order import pin_rungs
@@ -22,16 +22,12 @@ def pick(
     found: Sequence[tuple[str, Terminal]],
     error: type[AuthorError] = AuthorError,
 ) -> Terminal:
-    """The one pin named `name` among `found` (function name, pin); none or two raise `error`."""
-    hits = [(function, pin) for function, pin in found if pin.name == name]
-    if len(hits) == 1:
-        return hits[0][1]
-    if hits:
-        where = natural_join(function for function, _ in hits)
-        msg = f"{owner} pin {name!r} is on functions {where}; say {owner}.<function>[{name!r}]"
-    else:
-        names = natural_join({pin.name for _, pin in found}) or "none"
-        msg = f"{owner} has no pin {name!r}; pins: {names}"
+    """The pin named `name` among `found` (function name, pin); none raises `error`."""
+    for _, pin in found:
+        if pin.name == name:
+            return pin
+    names = natural_join({pin.name for _, pin in found}) or "none"
+    msg = f"{owner} has no pin {name!r}; pins: {names}"
     raise error(msg)
 
 
@@ -77,8 +73,7 @@ class Fn[P: str | int = Any]:
         Does not accept a string, and does not guess: an unknown marking raises and lists the pins.
         """
         if isinstance(m, str):
-            msg = f"a pin is not looked up by a string, {m!r}: write {typed_spelling(m)}"
-            raise AuthorError(msg)
+            refuse_string_pin(m)
         return pick(f"{self._label}.{self._fn.name}", str(m), self._pins())
 
     @overload
@@ -130,7 +125,7 @@ class Fn[P: str | int = Any]:
     def scale(self, unit: str | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
         """Core: scale the raw signal range `raw` to the engineering range `eng` in `unit`.
 
-        Does not accept a float: write the values as strings or Decimal. `unit=None` writes no unit
+        Does not round: a float in `eng` is read through `str`. `unit=None` writes no unit
         and `""` raises. On a spare analogue channel's handle it scales that channel.
         """
         self._fn.scale(unit, raw=raw, eng=eng)

@@ -12,11 +12,9 @@ from .designation_scheme import DESIGNATION_SCHEME, SCHEME
 from .document import Document
 from .enums import (
     ConductorKind,
-    DocumentPreset,
     Energy,
     FunctionKind,
     NetClass,
-    OperatedBy,
     PageKind,
     PartCategory,
     PowerKind,
@@ -59,6 +57,7 @@ from .finding_ref import ref
 from .instantiate import PartBundle
 from .markings import identifier
 from .operating import Operating
+from .parallel_loop import LINK_KINDS, ParallelLoop
 from .project import Project
 from .rail_defaults import RAIL_DEFAULTS
 from .revision import Revision
@@ -101,6 +100,7 @@ __all__ = [
     "COLOUR_GRAMMAR",
     "DESIGNATION_SCHEME",
     "FINDING_CODES",
+    "LINK_KINDS",
     "LINK_STATES",
     "RAIL_DEFAULTS",
     "RESERVED_CODES",
@@ -123,7 +123,6 @@ __all__ = [
     "CoreFacet",
     "CorePair",
     "Document",
-    "DocumentPreset",
     "Energy",
     "FootprintFacet",
     "Function",
@@ -136,10 +135,10 @@ __all__ = [
     "NetClass",
     "Node",
     "OpenCoreFacet",
-    "OperatedBy",
     "Operating",
     "OperatingFacet",
     "PageKind",
+    "ParallelLoop",
     "Part",
     "PartBundle",
     "PartCategory",

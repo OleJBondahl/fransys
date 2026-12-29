@@ -21,7 +21,7 @@ from fransys_model.derive.lookups import unit_chain
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Finding, Model, evolve, make_id, natural_join
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.facets.wire import WireFacet
+from fransys_model.vocab.facets.wire import WireFacet, wire_facet_key
 from fransys_model.vocab.facets.wire_row_hint import WireRowHint
 from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.supply_system import supply_rail_row
@@ -125,7 +125,7 @@ def _facet(model: Model, hint: WireRowHint, conductor: Conductor, row: WiringRow
     if cross_section is None and hint.power:
         return f"row {row.value} is on a power path, which has no default size: give its size with wire="
     cross_section = wire_size(model, cross_section)
-    key = (*conductor.key, "facet")
+    key = wire_facet_key(conductor.key)
     return WireFacet(
         id=make_id(WireFacet, key),
         key=key,

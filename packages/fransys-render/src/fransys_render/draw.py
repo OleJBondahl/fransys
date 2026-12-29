@@ -58,8 +58,9 @@ def _fragment(
     library: symdef.Library,
     style: Style,
     placed: DrawnSymbol | None = None,
+    wire: DrawnWire | None = None,
 ) -> str:
-    """The toolkit's SVG body of `symbol` with the style's pens, dash and font; `placed` adds its tint, mute and slot texts."""
+    """The toolkit's SVG body of `symbol` with the style's pens, dash and font; `placed` adds its tint, mute and slot texts, `wire` its identity."""
     family, size = _label_font(library, style)
     return symdef.to_fragment_mm(
         symbol,
@@ -74,6 +75,10 @@ def _fragment(
         tint=placed.tint if placed else None,
         muted=style.muted_colour if placed and placed.muted else None,
         texts=(dict(placed.slots) or None) if placed else None,
+        ident=wire.id if wire else "",
+        classes=wire.kind if wire else "",
+        data=wire.data if wire else (),
+        title=wire.title if wire else "",
     )
 
 
@@ -145,12 +150,13 @@ def _symbol(drawn: DrawnSymbol, library: symdef.Library, style: Style) -> str:
         style,
         drawn,
     )
-    return _placed(body, drawn.x, drawn.y, style, library.grid)
+    return _placed(body, (drawn.x, drawn.y), style, library.grid, drawn)
 
 
-def _placed(body: str, x: int, y: int, style: Style, grid: symdef.Grid) -> str:
-    """`body` in a `<g>` translated to (x, y) G."""
-    return group_mm(body, (float(_mm(x, style, grid.divisions_per_module)), float(_mm(y, style, grid.divisions_per_module))))
+def _placed(body: str, at: tuple[int, int], style: Style, grid: symdef.Grid, drawn: DrawnSymbol | DrawnOutline) -> str:
+    """`body` in a `<g>` translated to `at` in G, carrying `drawn`'s id, class, data and title."""
+    x, y = (float(_mm(n, style, grid.divisions_per_module)) for n in at)
+    return group_mm(body, (x, y), ident=drawn.id, classes=drawn.kind, data=drawn.data, title=drawn.title)
 
 
 def _library_symbol(key: str, what: str, id_: str, library: symdef.Library) -> symdef.Symbol:
@@ -179,7 +185,7 @@ def _outline(outline: DrawnOutline, library: symdef.Library, style: Style) -> st
         msg = f"outline {outline.id!r} ({outline.key!r}): {error}; use a frame es key"
         raise DrawError(msg) from error
     body = _fragment(symbol, library, style)
-    placed = _placed(body, min(xs), min(ys), style, library.grid)
+    placed = _placed(body, (min(xs), min(ys)), style, library.grid, outline)
     return placed + (text_tag(outline.label, library, style) if outline.label else "")
 
 
@@ -191,7 +197,7 @@ def _wire(wire: DrawnWire, library: symdef.Library, style: Style) -> str:
     except (symdef.InvalidValueError, symdef.UnknownNameError) as error:
         msg = f"wire {wire.id!r} ({wire.lanes} lanes) cannot be drawn: {error}"
         raise DrawError(msg) from error
-    return _fragment(drawn, library, style)
+    return _fragment(drawn, library, style, wire=wire)
 
 
 def svg(

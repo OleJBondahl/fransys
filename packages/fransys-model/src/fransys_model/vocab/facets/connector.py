@@ -14,8 +14,7 @@ class ConnectorFacet:
     board-edge connector of the opposite gender (design/examples.md 11, decision model-0446).
 
     `connector.gender` absent (`None`) means the part file does not state it, which is not `Gender.GENDERLESS`
-    (decision model-0080); only `CONNECTOR_WIRED_WITHOUT_MATE` reads it, and only a `MALE` or
-    `FEMALE` gender (decision model-0116). `connector.family` stays `None`: the free `style` has no family.
+    (decision model-0080). `connector.family` stays `None`: the free `style` has no family.
 
     `marking` is the label printed on the part ("X1"), read like `Terminal.marking`: `None` means
     the function's name, `""` no label (a shell or earth stud). Derive reads that rule

@@ -113,7 +113,7 @@ def overlaps(routes: Routes) -> list[tuple[tuple[XY, XY], tuple[XY, XY]]]:
 def envs_of(prob: PlacementProblem, options: Options | None = None, cut: CutResult | None = None) -> tuple[RouteEnv, ...]:
     """The stage 6 environments of a problem; a test may pass an edited cut."""
     opts = options or core_options(
-        marker_boxes=MARKERS,
+        marker_boxes=frozendict(MARKERS),
     )
     cut = cut or cut_of(prob, opts)
     return route_envs(placed_from(cut, prob, opts), cut, prob, opts)
@@ -145,11 +145,11 @@ def link_env(
     cross = tuple(CrossLink(n, tuple(Attach(None, 0, 0, PinRef(s, "p"), net="n") for s in ends)) for n, ends in links.items())
     return RouteEnv(
         1,
-        placed,
+        frozendict(placed),
         (),
-        {},
-        {},
-        {},
+        frozendict(),
+        frozendict(),
+        frozendict(),
         (),
         (),
         (),
@@ -157,9 +157,9 @@ def link_env(
         frozenset(),
         options
         or core_options(
-            marker_boxes=MARKERS,
+            marker_boxes=frozendict(MARKERS),
         ),
-        sides={(sym, "p", "R0"): cast("Side", side) for sym, (_, _, side) in pins.items()},
+        sides=frozendict({(sym, "p", "R0"): cast("Side", side) for sym, (_, _, side) in pins.items()}),
         ink=frozenset((PinRef(a, "p"), PinRef(b, "p")) for ends in links.values() for a, b in pairwise(ends)),
     )
 
@@ -175,9 +175,9 @@ def row_wrap_env(options: Options | None = None) -> RouteEnv:
     fan = Fan("f:x", ("x",), ends[:1], ends[1:], None, 1, "S")
     return replace(
         env,
-        net_of={PinRef("a", "p"): "x", PinRef("z", "p"): "x"},
-        net_pins={"x": (PinRef("a", "p"), PinRef("z", "p"))},
-        fans={"f:x": fan},
+        net_of=frozendict({PinRef("a", "p"): "x", PinRef("z", "p"): "x"}),
+        net_pins=frozendict({"x": (PinRef("a", "p"), PinRef("z", "p"))}),
+        fans=frozendict({"f:x": fan}),
         bands=((16, 56), (88, 136)),
     )
 

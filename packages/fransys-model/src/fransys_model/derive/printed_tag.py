@@ -119,9 +119,9 @@ def printed_tag(model: Model, key: Id[Function] | Id[Terminal], *, unit: Id[Unit
     A pin prints its designation (`-X5:2`); a strip terminal its own point (`L2:1`), or, `alone` in its run, its full tag.
     A symbol drawn as a generic box (`boxed`) prints the lines of `tag_lines` for one.
     """
-    function = cast("Id[Function]", key)
-    if not has_function(model, function):
+    if not has_function(model, cast("Id[Function]", key)) and not boxed:
         return port_designation(model, cast("Id[Terminal]", key), unit=unit)
+    function = cast("Id[Function]", _function(model, key))
     if alone or not strip_of(model, function_item(model, function)):
         return "\n".join(tag_lines(model, function, unit=unit, boxed=boxed))
     return run_point_text(model, function)

@@ -8,8 +8,30 @@ import sys
 from pathlib import Path
 
 import fransys as fr
-from fransys import DocumentPreset
 from fransys_author.design import Design
+
+CABINET_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.PLC_LIST,
+    fr.PageKind.TERMINAL_LIST,
+    fr.PageKind.CONNECTOR_LIST,
+    fr.PageKind.PARTS_LIST,
+)
+
+SYSTEM_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.BLOCK_DIAGRAM,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.HARNESS_DRAWING,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.CABLE_LIST,
+    fr.PageKind.CORE_LIST,
+    fr.PageKind.PARTS_LIST,
+)
 
 
 def main(work: Path) -> None:
@@ -31,10 +53,10 @@ def main(work: Path) -> None:
     covers.mkdir(parents=True)
     cover = covers / "system.md"
     cover.write_text("# System\n", encoding="utf-8")
-    system = fr.document(DocumentPreset.SYSTEM, None, cover=cover)
+    system = fr.document("system", None, pages=SYSTEM_PAGES, cover=cover)
     cover = covers / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    cabinet = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    cabinet = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     result = fr.build(parts, d.draft(), system, cabinet)
     fr.write(result, work / "out", intermediates=work / "intermediates")
     # Positive control for the test: proves the child really ran under its own hash seed.

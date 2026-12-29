@@ -1,9 +1,10 @@
-"""Catch each core layout a build solves: `fransys_el` calls `lay_out_core.solve` once per set."""
+"""Catch each core layout a build solves: `fransys_el` calls `lay_out_core.solve` once per set and pass (R6614)."""
 
 from typing import Any
 lazy from collections.abc import Callable
 
 import pytest
+from _last_pass import last_pass
 from fransys_el import lay_out_core
 
 
@@ -19,4 +20,5 @@ def caught_solves(build: Callable[[], Any]) -> tuple[Any, list[tuple[Any, Any, A
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(lay_out_core, "solve", catching)
-        return build(), caught
+        with last_pass([caught]):
+            return build(), caught

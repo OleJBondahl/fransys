@@ -1,10 +1,11 @@
-"""The consumer's `[font]`, `[lines]`, `[dash]` and the build's `Library` (ST3-ST5)."""
+"""The consumer's `[font]`, `[lines]`, `[dash]`, `[symbols]` and the build's `Library` (ST3-ST5)."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from electrical_symbols import LIBRARY, Library, SymdefError
+from electrical_symbols import LIBRARY, Library, SymdefError, extend
 
+from ._release_reader import folder_texts
 from ._settings_merge import SettingsError, Table, known
 
 if TYPE_CHECKING:
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 
     from .settings import Settings
 
-__all__ = ["build_library", "font_dirs", "library_of", "merged_font", "weight_name"]
+__all__ = ["build_library", "font_dirs", "library_of", "merged_font", "symbol_texts", "weight_name"]
 
 _FONT_KEYS = ("name", "files")
 _FILES_HINT = "`files = [regular, bold]`: two TrueType paths, relative to the settings file"
@@ -51,6 +52,19 @@ def merged_font(given: Table, where: str, base: Path | None) -> dict[str, object
     return {"name": str(own.get("name", "")), "files": (regular, bold)}
 
 
+def symbol_texts(given: Table, where: str, base: Path | None) -> dict[str, str]:
+    """The `[symbols] folder`'s symbol files by stem, the folder relative to the settings file; none when empty."""
+    folder = str(given["folder"])
+    if not folder:
+        return {}
+    path = Path(folder) if base is None else base / folder
+    texts = folder_texts(path, ".toml")
+    if texts is None:
+        msg = f'{where} [symbols] folder {path} does not exist; fix the path in "folder"'
+        raise SettingsError(msg)
+    return texts
+
+
 def weight_name(weight: Enum) -> str:
     """The settings key of a symdef line weight: `[lines]` and the drawing record spell it so."""
     return weight.name.lower()
@@ -60,11 +74,12 @@ def build_library(
     font: Mapping[str, object],
     tables: Mapping[str, Mapping[str, object]],
     where: str,
+    symbols: Mapping[str, str],
 ) -> Library:
-    """The build's `Library`: `LIBRARY` with the merged font, lines and dashes.
+    """The build's `Library`: `LIBRARY` with the consumer's `symbols`, then the merged font, lines and dashes.
 
-    `tables` holds the merged `lines` and `dash` whole; symdef replaces each table
-    with them. Raises `SettingsError` when symdef refuses a value or a text leaves its body.
+    `tables` holds the merged `lines`, `dash` and `symbols` whole; symdef replaces each of the first two
+    with them. Raises `SettingsError` when symdef refuses a symbol file, a value or a text leaves its body.
     """
     files = cast("tuple[Path, Path]", font.get("files"))
     pair = None if not font else (files[0].read_bytes(), files[1].read_bytes())
@@ -72,7 +87,12 @@ def build_library(
     lines = cast("Mapping[str, float]", tables["lines"])
     dash = cast("Mapping[str, list[float]]", tables["dash"])
     try:
-        return LIBRARY.with_settings(
+        own = extend(LIBRARY, symbols, standard=str(tables["symbols"]["standard"]))
+    except SymdefError as error:
+        msg = f"{where} [symbols]: {error}; fix each file named (a lint rule may take a lint_allow row with its reason)"
+        raise SettingsError(msg) from error
+    try:
+        return own.with_settings(
             font=pair,
             lines={weights[name]: float(mm) for name, mm in lines.items()},
             dash={name: tuple(float(mm) for mm in run) for name, run in dash.items()},
@@ -87,8 +107,9 @@ def library_of(settings: Settings) -> Library:
     tables = {
         "lines": settings.table("lines"),
         "dash": settings.table("dash"),
+        "symbols": settings.table("symbols"),
     }
-    return build_library(settings.font, tables, "the settings")
+    return build_library(settings.font, tables, "the settings", settings.symbols)
 
 
 def font_dirs(font: Mapping[str, object]) -> tuple[Path, ...]:

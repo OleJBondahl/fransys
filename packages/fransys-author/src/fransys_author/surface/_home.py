@@ -10,6 +10,7 @@ from fransys_author.surface._ends import Parallel
 from fransys_author.surface._fixed import FixedTerminals
 from fransys_author.surface._supply_rails import SupplyRail, _Rails
 from fransys_author.surface._throws import Throw
+from fransys_model.derive import connector_ids
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -61,6 +62,15 @@ def _functions(handle: object, scope: Scope) -> set[object]:
     if isinstance(handle, Terminal):
         return {cast("Any", scope._design._draft.record_of(handle.id)).function}
     return {function.id for function in _field_functions(handle, "an fr verb")}
+
+
+def connector_functions(handle: object) -> frozenset[Any]:
+    """The ids of the connector functions `handle` names; a handle with none is an AuthorError."""
+    scope = _scope_of(handle)
+    if found := connector_ids(cast("Any", [scope._design._draft.record_of(f) for f in cast("set[Any]", _functions(handle, scope))])):
+        return found
+    msg = f"fr.layout.connector_view: {_label(handle)} is no connector and has none: pass a connector function, or a device that has one"
+    raise AuthorError(msg)
 
 
 def _ledger_of(call: str, handle: object) -> Ledger:

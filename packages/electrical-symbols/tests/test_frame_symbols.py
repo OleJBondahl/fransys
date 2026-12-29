@@ -92,7 +92,7 @@ def test_the_dot_is_one_filled_circle_with_no_ports_or_slots():
     ("key", "style", "weight"),
     [
         ("unit-outline", Style.DASH_DOT, Weight.NORMAL),
-        ("unit-outline-by-others", Style.DASHED, Weight.NORMAL),
+        ("unit-outline-by-others", Style.SOLID, Weight.NORMAL),
         ("harness-frame", Style.SOLID, Weight.THICK),
         ("group-frame", Style.SOLID, Weight.NORMAL),
     ],

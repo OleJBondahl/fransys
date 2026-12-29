@@ -39,7 +39,7 @@ def _cells(ink: CableSvg, end: PlacedEnd) -> None:
     for n, cell in enumerate(end.cells):
         if n:
             edge = cell.x - Decimal(cell.width) / 2
-            ink.shape(pen.line("pin-cell", (edge, end.y), (edge, end.y + end.height), dashed=end.dashed))
+            ink.shape(pen.line("pin-cell", (edge, end.y), (edge, end.y + end.height)))
         ink.text("pin", (cell.x, top), cell.marking, middle=True)
 
 
@@ -50,7 +50,7 @@ def _end(ink: CableSvg, end: PlacedEnd) -> None:
     pen = ink.pen
     below = end.y + end.height + pen.pad_g
     above = end.y - pen.pad_g - pen.font_g
-    ink.shape(pen.outline("end-box", (end.x, end.y, end.width, end.height), dashed=end.dashed))
+    ink.shape(pen.rect("end-box", (end.x, end.y, end.width, end.height), dashed=False))
     if end.label:
         centre = end.x + Decimal(end.width) / 2
         at = (centre, above if end.top else below)

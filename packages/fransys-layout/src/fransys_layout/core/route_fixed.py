@@ -1,7 +1,7 @@
 """Stage 6a: the fixed wires that read the placement alone, the trunks (R872, layout-0453).
 
-They are laid right after placement, before the markers stand, so a marker yields to them and no
-fixed wire ever moves for a marker (R535 R-B). Routed wires come after the markers (stage 6b).
+They are laid right after placement, before the markers stand, so a marker yields to them; the
+guard moves a fixed wire off a reference it lies on where a free way is (layout-0690). Routed wires come after the markers (stage 6b).
 """
 
 from __future__ import annotations

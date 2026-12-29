@@ -14,7 +14,7 @@ from .ref_kind import kind_of
 from .values import RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from .flow_values import Fan
     from .values import Options, PagePlan, PinRef, Ref, RefEnd
@@ -51,10 +51,27 @@ def _arrow_ends(ref: Ref, fan: Fan, page: int, row: int) -> list[CutEnd]:
     ]
 
 
-def _stub_ends(ref: Ref, fan: Fan, kind: RefKind, page: int) -> list[CutEnd]:
+def stub_right(ref: Ref, end: RefEnd, right: Iterable[tuple[PinRef | None, str]]) -> bool:
+    """A stub stands at its lane's right end; of two stubs of one lane on a page with different far ends, the first takes the left.
+
+    A copy takes the left where an arrow is among the keys that hold the right end (`right`).
+    """
+    if kind_of(ref) is RefKind.COPY:
+        return all(kind != str(RefKind.ARROW) for _, kind in right)
+    same = [e for e in ref.ends if e.stand is StandClass.TRUNK_END and e.page == end.page]
+    return len(same[1:]) != 1 or end != same[0] or end.far == same[1].far
+
+
+def _stub_ends(ref: Ref, fan: Fan, kind: RefKind, page: int, taken: Sequence[tuple[PinRef | None, str]]) -> list[CutEnd]:
     """The end of a bundle's stub, or of a single-lane copy, standing at the trunk end on `page`: one for every pole it stands for (CL2b, KI-757)."""
     return [
-        CutEnd((e.pin, str(kind)), e, right=True, poles=frozenset(pole_of(fan, p) for p in (e.pin, *e.also)), lead=pole_of(fan, e.pin))
+        CutEnd(
+            (e.pin, str(kind)),
+            e,
+            right=fan.bundled or stub_right(ref, e, taken),
+            poles=frozenset(pole_of(fan, p) for p in (e.pin, *e.also)),
+            lead=pole_of(fan, e.pin),
+        )
         for e in ref.ends
         if e.stand is StandClass.TRUNK_END and e.page == page
     ]
@@ -73,10 +90,12 @@ def cut_ends(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], row: int)
         arrows.setdefault(ref.net, []).append(ref)
     out: list[CutEnd] = []
     for fan in fans:
-        out += (c for r in arrows.get(fan.id, ()) for c in _arrow_ends(r, fan, plan.page, row))
+        arrowed = [c for r in arrows.get(fan.id, ()) for c in _arrow_ends(r, fan, plan.page, row)]
+        out += arrowed
         if _first_row(fan, plan) == row:
             kinds = (RefKind.STUB,) if fan.bundled else (RefKind.STUB, RefKind.COPY)
-            out += (c for k in kinds for r in by_kind.get(k, ()) if r.net in fan.nets for c in _stub_ends(r, fan, k, plan.page))
+            taken = [c.key for c in arrowed if c.right]
+            out += (c for k in kinds for r in by_kind.get(k, ()) if r.net in fan.nets for c in _stub_ends(r, fan, k, plan.page, taken))
     return tuple(out)
 
 
@@ -101,10 +120,10 @@ def arrow_leads(fan: Fan, refs: Iterable[Ref], plan: PagePlan, row: int) -> tupl
 def stub_room(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], r: int, options: Options) -> int:
     """The y the stub boxes at row r's trunk ends take: the tallest, from the `stub_views` the legs' x reads (R1634).
 
-    A bundle's trunk-end stub stands at the trunk's `arrow_sides[0]` end.
+    A stub's box is as tall at either end of the trunk, so both ends count.
     """
     refs = tuple(refs)
-    ends = [c.end for c in cut_ends(refs, plan, fans, r) if c.right and c.key[1] == str(RefKind.STUB)]
+    ends = [c.end for c in cut_ends(refs, plan, fans, r) if c.key[1] == str(RefKind.STUB)]
     turned = options.marker_facing[options.arrow_sides[0]]
     heights = [views[turned].h for e in ends if e.pin and (views := stub_views(options.stub_lines, options.stub_table, e.pin, e.also, e.far))]
     return max(heights, default=0)

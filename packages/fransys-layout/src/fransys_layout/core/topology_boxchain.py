@@ -2,7 +2,7 @@
 
 A hop is a set of nets that each join one pin of one box to one pin of another box and no third
 end. A chain is two or more boxes whose hops form a path; each box has the hop pins facing its
-neighbours (N toward the previous box, S toward the next) and no other net but an attachment to
+neighbours (head-edge pins toward the previous box, foot-edge toward the next) and no other net but an attachment to
 a column. Its order is the run of a `Series` that holds its boxes (SERIES-PARALLEL SP3), else
 from the end whose natural key sorts first; a path that faces only the other way round starts at
 its other end. In any other shape, two-net boxes in series still stand as runs (`_series_runs`), and
@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import UnionFind, natural_key
 
 from .series_values import Series
-from .sides import DRIVE_SIDE, FEED_SIDE
 from .topology_boxtree import BoxChain, HopFacts, box_lane, pin_on, tree_column, tree_of
 from .topology_elements import NetEnd
 from .topology_fans import LaneDraft, attached_pin
@@ -31,11 +30,12 @@ if TYPE_CHECKING:
     from .sym_values import Sym
     from .topology_boxtree import Given, Made
     from .topology_chains import Ends
-    from .values import Facts, Options
+    from .values import Facts, Options, Side
 
 PAIR = 2
 MAX_NEIGHBOURS = 2
 Pair = tuple[str, str]
+Edges = tuple["Side", "Side"]  # Options.card_edges: the head edge, then the foot edge
 Hops = dict[Pair, list[str]]
 Runs = list[tuple[str, ...]]
 
@@ -59,7 +59,7 @@ def box_chains(
             lanes += made[0]
             boxes |= set(comp)
             gone |= made[1]
-    for chain in _series_runs(hops, boxes, ends, drawn):
+    for chain in _series_runs(hops, boxes, ends, drawn, options.card_edges):
         lanes.append(box_lane(chain, ends))
         boxes |= set(chain.boxes)
         gone |= {n for hop in chain.hops for n in hop}
@@ -71,25 +71,24 @@ def _unhopped(ends: Ends, connectors: AbstractSet[str]) -> Ends:
     return {n: tuple(NetEnd(e.net, e.elem, e.pin, "through") if e.pin.sym in connectors else e for e in es) for n, es in ends.items()}
 
 
-def _two_net_boxes(boxes: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym]) -> set[str]:
-    """The ones of BOXES with two netted pins, one N and one S: each has at most one box above and one below."""
+def _two_net_boxes(boxes: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym], edges: Edges) -> set[str]:
+    """The ones of BOXES with two netted pins, one on each card edge: each has at most one box above and one below."""
     pins: dict[str, set[str]] = defaultdict(set)
     for e in (e for es in ends.values() for e in es if e.pin.sym in boxes):
         pins[e.pin.sym].add(e.pin.pin)
-    sides = {DRIVE_SIDE, FEED_SIDE}
-    return {box for box, on in pins.items() if len(on) == PAIR and {p.side for p in drawn[box].pins if p.id in on} == sides}
+    return {box for box, on in pins.items() if len(on) == PAIR and {p.side for p in drawn[box].pins if p.id in on} == set(edges)}
 
 
-def _series_runs(hops: Hops, placed: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym]) -> list[BoxChain]:
+def _series_runs(hops: Hops, placed: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym], edges: Edges) -> list[BoxChain]:
     """Each run of two or more two-net boxes in series, whatever its two ends wire; a closed loop opens before its first box."""
     boxes = [box for comp in _components(hops) for box in comp]
-    two = _two_net_boxes(set(boxes) - placed, ends, drawn)
+    two = _two_net_boxes(set(boxes) - placed, ends, drawn, edges)
     below = {
         up: (down, nets[0])
         for (a, b), nets in hops.items()
         if a in two and b in two and len(nets) == 1
         for up, down in ((a, b), (b, a))
-        if _facing(up, down, hops, ends, drawn)
+        if _facing((up, down), hops, ends, drawn, edges)
     }
     under = {down for down, _ in below.values()}
     out, seen = list[BoxChain](), set[str]()
@@ -108,12 +107,12 @@ def _series_runs(hops: Hops, placed: AbstractSet[str], ends: Ends, drawn: Mappin
 
 def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Series]) -> Made | None:
     """The lanes of the component's column and the hop nets they draw, or None when it is no column."""
-    ends, drawn, _ = given
+    ends, drawn, options = given
     tree = tree_of(comp, series)
     if tree is not None:
-        return None if _other_reason(comp, hops, ends) else tree_column(tree, _hop_facts(comp, hops, ends, drawn), given)
+        return None if _other_reason(comp, hops, ends) else tree_column(tree, _hop_facts(comp, hops, ends, drawn, options.card_edges), given)
     runs = series_runs(series)
-    faces = _hop_facts(comp, hops, ends, drawn).faces
+    faces = _hop_facts(comp, hops, ends, drawn, options.card_edges).faces
     if _refused(comp, hops, (ends, runs), faces):
         return None
     chain = _chain(_facing_path(comp, hops, runs, faces), hops, ends, drawn)
@@ -228,12 +227,13 @@ def _other_net(comp: Sequence[str], own: AbstractSet[str], ends: Ends) -> str | 
     return None
 
 
-def _facing(a: str, b: str, hops: Hops, ends: Ends, drawn: Mapping[str, Sym]) -> bool:
-    """True when the hop nets leave a by S pins and reach b by N pins."""
+def _facing(hop: tuple[str, str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym], edges: Edges) -> bool:
+    """True when the hop nets leave a by foot-edge pins and reach b by head-edge pins."""
+    (a, b), (head, foot) = hop, edges
     key = _pair(a, b)
     side = {(s.id, p.id): p.side for s in (drawn[a], drawn[b]) for p in s.pins}
     pins = [e.pin for net in hops[key] for e in ends[net]]
-    return all(side[p.sym, p.pin] == (DRIVE_SIDE if p.sym == a else FEED_SIDE) for p in pins)
+    return all(side[p.sym, p.pin] == (foot if p.sym == a else head) for p in pins)
 
 
 def _chain(path: Sequence[str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym]) -> BoxChain:
@@ -249,13 +249,13 @@ def _chain(path: Sequence[str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym]
     return BoxChain(tuple(path), tuple(out))
 
 
-def _hop_facts(comp: Sequence[str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym]) -> HopFacts:
+def _hop_facts(comp: Sequence[str], hops: Hops, ends: Ends, drawn: Mapping[str, Sym], edges: Edges) -> HopFacts:
     """Each hop of the component both ways up: its nets in lane order, and whether it faces."""
     nets: dict[tuple[str, str], tuple[str, ...]] = {}
     for a, b in (k for k in hops if k[0] in comp):
         for up, down in ((a, b), (b, a)):
             nets[up, down] = _chain((up, down), hops, ends, drawn).hops[0]
-    faces = {p for p in nets if _facing(p[0], p[1], hops, ends, drawn)}
+    faces = {p for p in nets if _facing(p, hops, ends, drawn, edges)}
     return HopFacts(nets, faces)
 
 

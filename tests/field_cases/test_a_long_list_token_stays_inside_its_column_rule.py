@@ -30,8 +30,8 @@ def _pdf(root: Path) -> Path:
     strip = d.terminal_strip(_STRIP, "DEMO-TB-2.5", 6, location=cabinet)
     for number in range(1, 4):
         relay = d.device(f"{_DEVICE}{number}", "DEMO-RLY-2CO-24", location=cabinet)
-        fr.series(relay["A1"], strip[number].outer, wire=(BU, 0.5))
-        fr.series(relay["A2"], strip[number + 3].outer, wire=(BU, 0.5))
+        fr.series(relay.coil.A1, strip[number].outer, wire=(BU, 0.5))
+        fr.series(relay.coil.A2, strip[number + 3].outer, wire=(BU, 0.5))
     document = cabinet_document(cabinet)
     return written_pdf(fr.build(d, document), root)
 

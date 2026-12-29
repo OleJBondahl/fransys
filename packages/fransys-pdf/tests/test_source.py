@@ -32,6 +32,7 @@ from _build import (
     unit,
     wire_facet,
 )
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_pdf import _lists
 from fransys_pdf._drawings import schematic_pages
 from fransys_pdf._geometry import document_heading
@@ -53,16 +54,11 @@ from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.derive.harness_blocks import _part_line
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import make_id, render_id
-from fransys_model.vocab import (
-    DocumentPreset,
-    NetClass,
-    Node,
-    PageKind,
-)
+from fransys_model.vocab import NetClass, Node, PageKind
 from fransys_model.vocab.core import Terminal
 
 K = PageKind
-_PRESET = DocumentPreset.CABINET_SCHEMATIC
+_PRESET = CABINET_PAGES
 
 # Unit documents: named non-zero counts for the two-drawing-set fixtures below.
 _UNIT_DOCUMENT_PAGE_COUNT = 2
@@ -73,7 +69,7 @@ def _cabinet(**overrides):
     p = project()
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cabinet cover\n\nSome cover text.",
         notes=overrides.pop("notes", "Some notes."),
@@ -104,7 +100,7 @@ def test_cover_has_no_facts_table_but_keeps_its_own_heading_and_text():
     assert '"Demo Co"' not in text  # absence: Project.customer, likewise
     assert '#heading(level: 1, text("Cabinet cover"))' in text  # presence: the cover's own heading
     assert '"Some cover text."' in text  # presence: the cover's own text
-    assert "Cabinet schematic" in text  # presence: preset words, part of the document heading
+    assert "d1 \N{EM DASH} C1" in text  # presence: the declared name, part of the document heading
     assert "C1 Demo cabinet" in text  # presence: subject label, part of the document heading
 
 
@@ -126,7 +122,7 @@ def test_house_sheet_when_the_document_has_no_drawing_pages():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -143,7 +139,7 @@ def test_schematic_pages_are_inlined_in_number_order_when_every_key_is_present()
     p2 = layout_page("p2", drawing_set=ds, number=2)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -166,7 +162,7 @@ def test_schematic_pages_fall_back_to_no_drawings_when_one_key_is_missing():
     p2 = layout_page("p2", drawing_set=ds, number=2)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -182,7 +178,7 @@ def test_schematic_pages_fall_back_to_no_drawings_when_the_location_has_no_drawi
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -207,7 +203,7 @@ def test_location_document_picks_only_the_unit_none_set_at_its_location():
     p_top = layout_page("p_top", drawing_set=ds_top, number=1)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -232,7 +228,7 @@ def test_unit_document_gets_pages_from_every_one_of_its_units_sets_in_location_o
     p2 = layout_page("p2", drawing_set=ds2, number=1)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=None,
@@ -262,7 +258,7 @@ def test_unit_document_source_wires_title_block_scope():
     page2 = layout_page("p2", drawing_set=ds2, number=1)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=None,
@@ -284,7 +280,7 @@ def test_sheet_format_of_the_locations_drawing_set_when_schematic_pages_are_requ
     page = layout_page("p1", drawing_set=ds, number=1, sheet_format=fmt)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -301,7 +297,7 @@ def test_house_sheet_when_the_drawing_sets_first_page_names_no_sheet_format():
     page = layout_page("p1", drawing_set=ds, number=1, sheet_format=None)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -316,7 +312,7 @@ def test_house_sheet_when_schematic_is_requested_but_the_location_has_no_drawing
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -329,7 +325,7 @@ def test_house_sheet_when_schematic_is_requested_but_the_location_has_no_drawing
 
 def test_project_facts_are_empty_with_no_project_record():
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     m = model(c1, doc)
     assert project_facts(m) == ("", "", "", "", "", "")
 
@@ -339,7 +335,7 @@ def test_document_facts_for_a_location_document_matches_project_facts():
     pdf package's own golden(s) must not move for a model with no units)."""
     c1 = location("C1", "Demo cabinet")
     p = project()
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     m = model(c1, p, doc)
     record = document_row(m, doc.id)
     assert document_facts(m, record.id) == project_facts(m)
@@ -357,7 +353,7 @@ def test_document_facts_for_a_unit_document_uses_the_units_own_current_revision_
     u = unit("u1", name="pump-cabinet", revision=1)
     r1 = revision_entry("r1", unit=u, revision=1, date="2026-09-01", text="First release", created="AB")
     r2 = revision_entry("r2", unit=u, revision=2, date="2026-09-23", text="Later", created="CD")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(c1, p, rp, u, r1, r2, doc)
     record = document_row(m, doc.id)
     title, number, customer, revision, revision_date, author = document_facts(m, record.id)
@@ -368,7 +364,7 @@ def test_document_facts_for_a_unit_document_uses_the_units_own_current_revision_
 
 def test_document_facts_revision_date_is_empty_with_no_matching_revision_entry():
     u = unit("u1", name="pump-cabinet", revision=3)
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(u, doc)
     record = document_row(m, doc.id)
     _title, _number, _customer, revision, revision_date, _author = document_facts(m, record.id)
@@ -377,7 +373,7 @@ def test_document_facts_revision_date_is_empty_with_no_matching_revision_entry()
 
 def test_subject_label_for_a_unit_document_is_the_units_name_when_it_has_no_title():
     u = unit("u1", name="pump-cabinet", revision=2)
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(u, doc)
     record = document_row(m, doc.id)
     assert subject_label(m, record.id) == "pump-cabinet"
@@ -386,7 +382,7 @@ def test_subject_label_for_a_unit_document_is_the_units_name_when_it_has_no_titl
 def test_subject_label_for_a_unit_document_is_the_units_title_when_it_has_one():
     """Decision model-0066: the title, not the code name, when both differ."""
     u = unit("u1", name="pump-cabinet", revision=2, title="Pump cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(u, doc)
     record = document_row(m, doc.id)
     assert subject_label(m, record.id) == "Pump cabinet"
@@ -394,20 +390,20 @@ def test_subject_label_for_a_unit_document_is_the_units_title_when_it_has_one():
 
 def test_the_cover_heading_of_a_unit_document_carries_the_units_title():
     u = unit("u1", name="relay-interface-board", title="Relay interface board")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(u, doc)
     record = document_row(m, doc.id)
-    assert document_heading(m, record) == "Cabinet schematic \N{EM DASH} Relay interface board"
+    assert document_heading(m, record) == "d1 \N{EM DASH} Relay interface board"
     assert "Relay interface board" in _cover(m, record)
     assert "relay-interface-board" not in _cover(m, record)
 
 
 def test_the_cover_heading_of_a_unit_document_carries_the_name_when_the_title_is_empty():
     u = unit("u1", name="relay-interface-board")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     m = model(u, doc)
     record = document_row(m, doc.id)
-    assert document_heading(m, record) == "Cabinet schematic \N{EM DASH} relay-interface-board"
+    assert document_heading(m, record) == "d1 \N{EM DASH} relay-interface-board"
 
 
 def test_the_scope_cell_of_a_unit_document_page_prints_the_title_not_the_name():
@@ -418,7 +414,7 @@ def test_the_scope_cell_of_a_unit_document_page_prints_the_title_not_the_name():
     page = layout_page("p1", drawing_set=ds, number=1)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=None,
@@ -436,16 +432,16 @@ def test_the_scope_cell_of_a_unit_document_page_prints_the_title_not_the_name():
 
 
 def test_subject_label_and_heading_for_the_system_preset_have_no_dangling_subject():
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover")
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover")
     m = model(doc)
     record = document_row(m, doc.id)
     assert subject_label(m, record.id) == ""
-    assert document_heading(m, record) == "System"
+    assert document_heading(m, record) == "d1"
 
 
 def test_source_does_not_crash_with_no_project_record():
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover", notes=None)
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover", notes=None)
     m = model(c1, doc)
     sheets = fransys_render.sheets(document_sheets_of(m, ()), LIBRARY)
     text = source(m, doc.id, {}, sheets, diagrams=())
@@ -455,7 +451,7 @@ def test_source_does_not_crash_with_no_project_record():
 
 def test_harness_cables_for_is_empty_for_a_location_subject():
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover", notes=None)
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover", notes=None)
     m = model(c1, doc)
     record = document_row(m, doc.id)
     assert harness_cables_for(m, record.id, (K.HARNESS_DRAWING,)) == ()
@@ -466,7 +462,7 @@ def test_harness_cables_for_is_empty_when_neither_harness_page_kind_is_requested
     cable = item("w1", description="Cable one", part=cable_part.id)
     cf = cable_facet("w1", subject=cable.id, length_mm=1500)
     cpf = cable_product_facet("w1", subject=cable_part.id)
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(cable_part, cable, cf, cpf, doc)
     record = document_row(m, doc.id)
     assert harness_cables_for(m, record.id, (K.COVER,)) == ()
@@ -488,13 +484,13 @@ def test_system_preset_renders_a_harness_drawing_page_per_top_level_cable():
     cable2 = item("w2", description="Cable two", part=demo_part2.id)
     cf2 = cable_facet("w2", subject=cable2.id, length_mm=None)
     cpf2 = cable_product_facet("w2", subject=demo_part2.id, core_count=0)
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(demo_part, cable1, cf1, cpf1, demo_part2, cable2, cf2, cpf2, doc)
     svgs = {cable_block_key(None, cable.id): f"<svg>{cable.id.value}</svg>" for cable in (cable1, cable2)}
     text = source(m, doc.id, svgs, fransys_render.sheets(document_sheets_of(m, ()), LIBRARY), diagrams=())
     assert text.count("#image(bytes(") == _SYSTEM_CABLE_PAGE_COUNT
     assert all(svg in text for svg in svgs.values())
-    assert '"System"' in text  # the heading, no dangling "-- subject"
+    assert '"d1"' in text  # the heading, no dangling "-- subject"
 
 
 def test_system_preset_with_no_top_level_cable_contributes_no_harness_drawing_page():
@@ -503,7 +499,7 @@ def test_system_preset_with_no_top_level_cable_contributes_no_harness_drawing_pa
     section no page at all -- not even the NO_DRAWINGS text page a harness-with-no-cable
     document still gets (`test_harness_drawing_falls_back_to_no_drawings_for_a_cableless_
     """
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(doc)
     text = source(m, doc.id, {}, fransys_render.sheets(document_sheets_of(m, ()), LIBRARY), diagrams=())
     assert '#par(text("No drawings."))' not in text
@@ -517,7 +513,7 @@ def test_system_preset_with_one_top_level_cable_draws_its_page_and_no_no_drawing
     cable_product = cable_product_facet("w1", subject=cable_part.id, core_count=0)
     cable = item("w1", description="Cable one", part=cable_part.id)
     cf = cable_facet("w1", subject=cable.id, length_mm=None)
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(cable, cf, cable_part, cable_product, doc)
     text = source(
         m,
@@ -539,7 +535,7 @@ def test_schematic_no_drawings_page_sets_its_own_title_block_after_a_notes_page(
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes="Some notes.",
@@ -560,7 +556,7 @@ def _list_pages_model():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -600,7 +596,7 @@ def _list_pages_model():
     records += (a_item, a_fn, a_port, b_item, b_fn, b_port, wire, label, board_part, board)
     records += (pcb_facet("board1", subject=board_part.id), *conn[:4], *conn[4], *cable_records)
     records += (conductor("w-conn", a=conn[4][0].id, b=a_port.id),)  # a wired pin: a table
-    records += (document("d2", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None),)
+    records += (document("d2", pages=SYSTEM_PAGES, cover="# Cover", notes=None),)
     return model(*records), doc
 
 
@@ -613,6 +609,7 @@ def _list_page(page, m, doc, **flow):
 
 
 _FLOWING = ("terminal_list_page", "plc_list_page", "wire_label_list_page")
+_FLOWING += ("designation_list_page",)
 
 
 @pytest.mark.parametrize("page", _FLOWING)
@@ -657,7 +654,7 @@ def test_the_cable_list_and_the_bom_stay_full_width(page):
     The cable list is the system document's: a location document draws no cable (pdf-0042).
     """
     m, _ = _list_pages_model()
-    record = next(r for r in document_rows(m) if r.preset is DocumentPreset.SYSTEM)
+    record = next(r for r in document_rows(m) if r.location is None)
     text = getattr(_lists, page)(m, record)
     assert "#table(" in text
     assert "#columns(" not in text
@@ -666,7 +663,7 @@ def test_the_cable_list_and_the_bom_stay_full_width(page):
 def _boards_model(keys, *, on_net):
     """A cabinet with one board per key, each with one connector pin; `on_net` lists it on a net."""
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=_PRESET, subject=c1, cover="# Cover", notes=None)
+    doc = document("d1", pages=_PRESET, subject=c1, cover="# Cover", notes=None)
     records = (c1, doc)
     for key in keys:
         board_part = part(f"{key}-part", description=f"Invented board {key}")
@@ -706,7 +703,7 @@ def test_cable_page_part_line_counts_conductor_cores_not_the_screen():
         cable_product_facet("w1", subject=demo_part.id),
         core_colours=("BN", "BK", "GY", "BU", "SH"),
     )
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(demo_part, cable, cable_facet("w1", subject=cable.id, length_mm=None), product, doc)
     (found,) = harness_cables_for(m, doc.id, (K.HARNESS_DRAWING,))
     assert _part_line(found).endswith("4 x 0.5 mm²")
@@ -734,7 +731,7 @@ def test_a_pin_on_a_net_counts_as_wired():
 def test_plc_list_page_keeps_each_channel_in_one_span():
     """LISTS/G13: a three-pin channel is one rowspan, wired from `plc_list_page` through `row.channel`."""
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=_PRESET, subject=c1, cover="# Cover", notes=None)
+    doc = document("d1", pages=_PRESET, subject=c1, cover="# Cover", notes=None)
     module = item("mod1", description="PLC module")
     channels = []
     for number in range(1, 5):

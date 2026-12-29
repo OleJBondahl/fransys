@@ -10,7 +10,7 @@ import fransys as fr
 from _factory import built
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.placement_ids import symbol_key
 from placement_fixtures import leads
 
@@ -32,7 +32,7 @@ def _placed_tags() -> tuple[list[Any], list[Any]]:
     model = built(d).model
     kit = symbol_kit(model, LIBRARY)
     conventions = house()
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     layout = solve(problem, drawn_options(model, kit, problem, conventions))
     tag = {f.id: getattr(items(model)[f.item].tag, "text", None) for f in functions(model).values()}
     tag_of = {symbol_key(model, f): tag[f] for f in leads(kit)}

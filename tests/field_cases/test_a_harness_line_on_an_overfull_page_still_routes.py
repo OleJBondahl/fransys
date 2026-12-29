@@ -12,7 +12,10 @@ import pytest
 from _connector_parts import LIBRARY
 from _drawn_pages import drawn_pages
 from _factory import folded
+from _model_build_cover import CABINET_PAGES
 
+from fransys_layout.core.geometry import overlaps
+from fransys_layout.core.values import Box
 from fransys_model.kernel import merge
 
 _CONTACTOR = """schema = 2
@@ -108,7 +111,7 @@ def _built(contactors: int, deep: int = 0) -> fr.BuildResult:
     d = fr.Design(draft)
     d.add(_top_with(contactors, deep), "U1")
     (root / "cover.md").write_text("# Top\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset("cabinet_schematic"), "fld-top", cover=root / "cover.md")
+    doc = fr.document("fld-top", "fld-top", pages=CABINET_PAGES, cover=root / "cover.md")
     return fr.build(d, doc)
 
 
@@ -117,12 +120,20 @@ def _errors(built: fr.BuildResult) -> list[str]:
 
 
 def _outlines(built: fr.BuildResult) -> int:
-    return sum(len(d.outlines) for d in drawn_pages(built.model).values())
+    """The frames drawn; asserts first that no frame holds a symbol other than the nested unit's terminals (UNIT-OUTLINE)."""
+    pages = drawn_pages(built.model).values()
+    for d in pages:
+        for o in d.outlines:
+            xs, ys = [x for x, _ in o.points], [y for _, y in o.points]
+            frame = Box(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+            held = [s.key for s in d.symbols if s.outline is not None and s.key != "terminal" and overlaps(frame, s.outline)]
+            assert held == [], f"{held} inside {frame}"
+    return sum(len(d.outlines) for d in pages)
 
 
 def test_one_contactor_builds() -> None:
     assert _errors(_built(1)) == []
-    assert _outlines(_built(1)) == 4  # one frame per wired terminal of the nested unit
+    assert _outlines(_built(1)) == 2  # one frame per run of the nested unit's members (UNIT-OUTLINE)
 
 
 @pytest.mark.parametrize("deep", [6, 8])
@@ -131,4 +142,4 @@ def test_an_overfull_page_keeps_its_ink_in_the_page_and_builds(deep: int) -> Non
     built = _built(2, deep)
     assert _errors(built) == []
     assert "OUT_OF_PAGE" not in {f.code for f in built.findings}
-    assert _outlines(built) == 8
+    assert _outlines(built) == 2  # one frame per run of the nested unit's members (UNIT-OUTLINE)

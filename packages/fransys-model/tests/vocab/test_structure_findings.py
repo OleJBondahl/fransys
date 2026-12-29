@@ -10,7 +10,7 @@ import pytest
 from plant import Plant
 
 import fransys_model.vocab as vocab_package
-from fransys_model.checks.scaling import SCALING_NOT_ANALOGUE, SCALING_RANGE_INVALID, check_scaling
+from fransys_model.checks.scaling import SCALING_NOT_ANALOGUE, check_scaling
 from fransys_model.checks.structure import (
     ASPECT_CROSS_PARENT,
     check_structure,
@@ -147,7 +147,7 @@ def _terminal(pins: int) -> Model:
     return _freeze(item, function, *ports)
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("REFUSED")
 @pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-MULTI-PIN-TERMINAL"), id="REFUSE-MULTI-PIN-TERMINAL")])
 def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(_rule: None) -> None:
     (finding,) = check_terminal_two_pins(_terminal(3))
@@ -193,16 +193,8 @@ def _scaling_codes(model: Model) -> list[str]:
     return [f.code for f in check_scaling(model)]
 
 
-def test_a_scaled_analogue_channel_with_an_ordered_range_and_a_unit_passes() -> None:
+def test_a_scaled_analogue_channel_with_a_unit_passes() -> None:
     assert check_scaling(_scaled(Signal.AI_CURRENT)) == ()
-
-
-def test_an_eng_or_raw_range_that_is_not_low_to_high_is_refused_with_its_fix() -> None:
-    cases: tuple[dict[str, Any], ...] = ({"eng": ("100", "0")}, {"eng": ("5", "5")}, {"raw": (20, 4)})
-    for kwargs in cases:
-        (found,) = check_scaling(_scaled(Signal.AI_CURRENT, **kwargs))
-        assert (found.code, found.severity) == (SCALING_RANGE_INVALID, Severity.ERROR)
-        assert "write the low value first" in found.message
 
 
 def test_a_scaled_digital_or_requestless_function_is_not_analogue() -> None:

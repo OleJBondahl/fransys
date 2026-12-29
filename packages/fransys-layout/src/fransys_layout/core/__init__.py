@@ -11,11 +11,12 @@ from .outline import outline_hull
 from .outputs import Anchored, CoreLayout, Marker, Placed, Placements, Wire
 from .page_graph import PageGraph, page_graph
 from .ref_kind import LONE_KINDS
+from .route_labels import stood_again
 from .row_extent import grid_out, grid_up
 from .series_tree import leaves_of
 from .series_values import Parallel, Series, SeriesPart
 from .sides import SIDE_STEP
-from .solve import solve
+from .solve import overfull_boxes, solve
 from .sym_values import Sym
 from .topology import build_flow
 from .values import (
@@ -88,10 +89,12 @@ __all__ = (
     "marker_reach",
     "order_blocks",
     "outline_hull",
+    "overfull_boxes",
     "overlaps",
     "own_end",
     "page_graph",
     "solve",
+    "stood_again",
     "stub_bundles",
     "stub_views",
     "tag_boxes",

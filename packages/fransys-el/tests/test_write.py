@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from conventions_fixtures import house
-from fransys_el import ProblemError, build, lay_out_drawn
+from fransys_el import ProblemError, build_fitted
 from fransys_el.codes import FINDING_CODES
 from fransys_el.draw_layout import _wires as drawn_wires
 from fransys_el.draw_write import write_layout_drawn
@@ -17,7 +17,6 @@ from fransys_el.drawn_identity import net_text
 from fransys_el.lay_out_core import set_problems
 from fransys_el.placement_ids import net_key, symbol_key
 from fransys_el.placement_nets import net_ports
-from fransys_el.scopes import cut_lines
 from fransys_el.write import write_layout
 from fransys_el.write_findings import kernel_findings
 from fransys_el.write_ids import symbol_subjects
@@ -54,8 +53,8 @@ class Written:
         self.model: Model = planted_model()
         self.kit = kit_for(self.model)
         conventions = house()
-        whole, _ = build(self.model, self.kit, conventions, LIBRARY)
-        self.sets = tuple(set_problems(self.model, self.kit, whole, (conventions, LIBRARY), cut_lines(self.model, self.kit)))
+        _, (whole, _), _ = build_fitted(self.model, self.kit, conventions, LIBRARY)
+        self.sets = tuple(set_problems(self.model, self.kit, whole, (conventions, LIBRARY)))
         scope, cuts, chosen = self.sets[number - 1]
         self.unit, self.problem = scope.of_unit, cuts.problem
         self.layout: CoreLayout = solve(self.problem, chosen)
@@ -287,12 +286,8 @@ def test_a_row_finding_prints_its_set_row_and_devices_from_its_values(written: W
     assert found.message == f"set {named[unit.value]}, page {sheet}, row 2 (devices {named[one]}, {named[two]}): 5 G wider than the page"
 
 
-def test_a_head_off_legs_finding_prints_both_converted_pages_and_an_unknown_unit_raises(written: Written) -> None:
-    first, second = list(written.short_pages)[:2]  # the short solve's: the root set fills one page
-    core = Finding("HEAD_OFF_LEGS", "f: legs", first, "f:x", other_page=second)
-    (found,) = kernel_findings(written.short_out, [core], {}, written.short_pages)
-    sheets = [pdf_page(written.short_out, written.short_pages[n]) for n in (first, second)]
-    assert found.message == f"page {sheets[0]} (the rest on page {sheets[1]}): f: legs"
+def test_a_finding_in_an_unknown_unit_raises(written: Written) -> None:
+    first = next(iter(written.short_pages))  # the short solve's: the root set fills one page
     with pytest.raises(ProblemError, match="unit nowhere"):
         kernel_findings(written.short_out, [Finding("WIDER_THAN_PAGE", "w", first, None, "nowhere", 0)], {}, written.short_pages)
 
@@ -404,7 +399,7 @@ def test_the_same_net_in_two_drawing_sets_makes_distinct_wires(written: Written)
 
 def test_a_kit_with_no_function_for_the_symbols_is_refused(written: Written) -> None:
     with pytest.raises(ProblemError, match="the kit: has no function"):
-        lay_out_drawn(written.model, frozendict(), written.problem, house(), LIBRARY)
+        tuple(set_problems(written.model, frozendict(), written.problem, (house(), LIBRARY)))
 
 
 def test_a_call_without_the_symbol_map_is_a_type_error(written: Written) -> None:

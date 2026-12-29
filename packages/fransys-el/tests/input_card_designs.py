@@ -13,9 +13,8 @@ from typing import TYPE_CHECKING, Any, cast
 from _factory import built as built_once
 from _factory import folded
 from conventions_fixtures import house
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.lay_out_core import set_problems
-from fransys_el.scopes import cut_lines
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import solve
@@ -87,14 +86,14 @@ DESIGNS: dict[str, Callable[[], Model]] = {
 def built(name: str) -> tuple[Model, PlacementProblem]:
     """The model of the design `name` and its placement problem (the kit's pick, el-0011)."""
     model = DESIGNS[name]()
-    problem, _ = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
+    _, (problem, _), _ = build_fitted(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     return model, problem
 
 
 def solve_problem(model: Model, problem: PlacementProblem, **plant: Any) -> tuple[CoreLayout, ...]:
     """`problem` on the core, one solve per drawing set as `lay_out_drawn` does (R6173); `plant` replaces fields of the house options."""
     kit = symbol_kit(model, LIBRARY)
-    sets = set_problems(model, kit, problem, (house(), LIBRARY), cut_lines(model, kit))
+    sets = set_problems(model, kit, problem, (house(), LIBRARY))
     return tuple(solve(cuts.problem, replace(chosen, **plant)) for _, cuts, chosen in sets)
 
 

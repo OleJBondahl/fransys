@@ -5,6 +5,7 @@ to them. No facet, id or origin is built here: the facade turns the rows into re
 """
 
 from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.tables import items
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import AuthoringKey, Id, Model
@@ -48,9 +49,18 @@ def pin_positions(model: Model, unit: Id[Unit]) -> tuple[PinPosition, ...]:
     return tuple(sorted(rows, key=lambda position: position.key))
 
 
+def is_label(text: str) -> bool:
+    """Whether a stored text is still a legal label; an older release may hold `AB-01`."""
+    try:
+        level_of(Aspect.PRODUCT, text)
+    except TypeError:
+        return False
+    return True
+
+
 def _pin_applies(pin: NumberingItem, position: PinPosition, *, tagged: bool) -> bool:
-    """An unauthored pin gives an untagged thing its text while its scope and code still match."""
-    return not pin.authored and not tagged and same_place(pin, position)
+    """An unauthored legal pin gives an untagged thing its text while its scope and code still match."""
+    return not pin.authored and not tagged and same_place(pin, position) and is_label(pin.text)
 
 
 def _assigned(model: Model, unit: Id[Unit], source: NumberingPins) -> tuple[AssignedSeed, ...]:
@@ -81,8 +91,8 @@ def _tags(model: Model, unit: Id[Unit], source: NumberingPins) -> tuple[UnitTagS
 def seed_pins(model: Model, unit: Id[Unit], source: NumberingPins) -> SeedRows:
     """The assigned items, assigned instances and reserved texts `source` seeds into `unit`.
 
-    A pin seeds only a thing it still matches in key, scope and code that carries no written tag.
-    Reserved texts are every pin gone or moved, plus the source's own `retired`.
+    A pin seeds only a thing it still matches in key, scope and code that carries no written tag
+    and whose text is still a legal label. Reserved texts are every pin gone or moved, plus the source's own `retired`.
     """
     return SeedRows(
         assigned=_assigned(model, unit, source),

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import item_of_port, item_unit, port_designation, printed_designation
 from fransys_model.vocab.tables import conductors, terminals, units
@@ -65,20 +66,20 @@ def _skid(u: Any) -> _Plc:
 
 def _wire_plc(c: Any, io: _Plc) -> None:
     field = c.device("X1", "DEMO-CONN-2P")
-    fr.series(field[1], io.AI1.ai_1[1], wire=("WH", 0.5))
-    fr.series(field[2], io.AI1.ai_1[2], wire=("WH", 0.5))
+    fr.series(field.x1[1], io.AI1.ai_1[1], wire=("WH", 0.5))
+    fr.series(field.x1[2], io.AI1.ai_1[2], wire=("WH", 0.5))
 
 
 def _wire_relay(c: Any, io: _Relay) -> None:
     field = c.device("X1", "DEMO-CONN-2P")
-    fr.series(field["1"], io.K1.coil.A1, wire=("WH", 0.5))
-    fr.series(field["2"], io.K1.coil.A2, wire=("WH", 0.5))
+    fr.series(field.x1[1], io.K1.coil.A1, wire=("WH", 0.5))
+    fr.series(field.x1[2], io.K1.coil.A2, wire=("WH", 0.5))
 
 
 def _wire_supply(c: Any, io: _Supply) -> None:
     lamp = c.device("H1", "DEMO-LAMP-24")
-    fr.series(lamp["1"], getattr(io.T1.output, "+"), wire=("WH", 0.5))
-    fr.series(lamp["2"], getattr(io.T1.output, "-"), wire=("WH", 0.5))
+    fr.series(lamp.lamp[1], getattr(io.T1.output, "+"), wire=("WH", 0.5))
+    fr.series(lamp.lamp[2], getattr(io.T1.output, "-"), wire=("WH", 0.5))
 
 
 _CASES = {
@@ -141,7 +142,7 @@ def test_the_container_page_draws_the_boundary_ports_as_pin_cells(case: str) -> 
     unit, wire = _CASES[case]
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-container", cover=root / "c.md")
+    cover = fr.document("demo-container", "demo-container", pages=CABINET_PAGES, cover=root / "c.md")
     result = fr.build(_container(unit, wire), cover)
     fr.write(result, root / "out", intermediates=root / "inter")
     title = _TITLE[case]

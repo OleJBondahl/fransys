@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from symdef import Point, Weight, line_mm, outline_mm, rect_mm, sheet_svg, text_tag, wire
+from symdef import Point, Weight, line_mm, rect_mm, sheet_svg, text_tag, wire
 
 from ._library import font_family
 from ._numbers import printed_font_mm
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 type Grid = int | Decimal
 
-_DASH = "long"  # the dash a by-others box and its cells are drawn with (`[dash]` of the library)
+_DASH = "long"  # the dash a harness box is drawn with (`[dash]` of the library)
 
 
 @dataclass(frozen=True)
@@ -62,21 +62,7 @@ class Pen:
             classes=f"symbol {css}",
         )
 
-    def outline(self, css: str, box: tuple[Grid, Grid, Grid, Grid], *, dashed: bool) -> str:
-        """A box's outline: a `rect`, or if dashed four edges drawn left to right and top down.
-
-        Dashes then start at the same corner on facing edges, so they stay in phase (Fix 2).
-        """
-        return outline_mm(
-            self._box(box),
-            library=self.library,
-            weight=Weight.NORMAL,
-            stroke=self.ink,
-            dash=_DASH if dashed else None,
-            classes=f"symbol {css}",
-        )
-
-    def line(self, css: str, a: tuple[Grid, Grid], b: tuple[Grid, Grid], *, dashed: bool) -> str:
+    def line(self, css: str, a: tuple[Grid, Grid], b: tuple[Grid, Grid]) -> str:
         """One `<line>` of class `symbol` and `css` from `a` to `b`."""
         return line_mm(
             (self.at(a[0]), self.at(a[1])),
@@ -84,7 +70,6 @@ class Pen:
             library=self.library,
             weight=Weight.NORMAL,
             stroke=self.ink,
-            dash=_DASH if dashed else None,
             classes=f"symbol {css}",
         )
 

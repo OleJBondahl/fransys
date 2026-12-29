@@ -49,7 +49,7 @@ def test_a_strap_between_neighbouring_cells_is_drawn_when_a_wire_turns_before_it
     wire(k2[4], t4.inner)
     result = build(parts, d, prints=c)
     model = result.model
-    # not a power net (Q21): G08-POWER would otherwise decide this shape
+    # not a power net (Q21): POWER would otherwise decide this shape
     assert {port_power_kind(model, p) for p in ports_of(model)} == {PowerKind.NONE}
     one, two = placed(model, *K1), placed(model, *K2)
     # the fault stays reproduced: K2 beside K1, nothing between them

@@ -84,4 +84,5 @@ def design():
         fr.series(getattr(fun, b), getattr(di, f"di_{i + 1}")[i + 1], **w)
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Skid\n", encoding="utf-8")
-    return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    pages = tuple(fr.PageKind[n] for n in ("COVER", "SCHEMATIC", "NOTES", "PAGE_INDEX", "PLC_LIST", "TERMINAL_LIST", "CONNECTOR_LIST", "PARTS_LIST"))
+    return d, fr.document("cab", cab, pages=pages, cover=cover)

@@ -10,13 +10,14 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import UnionFind, natural_key
+from fransys_model.kernel import NaturalKey, UnionFind, natural_key
 
 from .band import trunk_room
 from .blocks_card import box_pin, pin_order
 from .cut_height import lowered
 from .flow_values import Block, block_id
 from .hang_build import stack_extra
+from .order import sym_ranks
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -39,6 +40,7 @@ class Env:
     fans: Mapping[str, Fan]
     col_group: Mapping[str, str | None]
     rank: Mapping[str, int]
+    stands: Mapping[str, tuple[int, NaturalKey]]  # a symbol stands by its rank, equal ranks by the natural key of its id
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,8 +63,9 @@ class _Acc:
 def make_env(flow: FlowGraph, problem: PlacementProblem, options: Options) -> Env:
     syms = {s.id: s for s in problem.symbols}
     rank = {g: i for i, g in enumerate(problem.hints.group_order)}
-    fans = {f.id: f for f in flow.fans}
-    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, fans, {c.id: column_group(c, syms, rank) for c in flow.columns}, rank)
+    col_group = {c.id: column_group(c, syms, rank) for c in flow.columns}
+    stands = {s: (r, natural_key(s)) for s, r in sym_ranks(problem).items()}
+    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, {f.id: f for f in flow.fans}, col_group, rank, stands)
 
 
 def column_group(column: Column, syms: Mapping[str, Sym], rank: Mapping[str, int]) -> str | None:
@@ -124,7 +127,7 @@ def _free_boxes(env: Env, box_of: Mapping[str, str]) -> list[Member]:
     """
     held = set(box_of.values()) | chain_boxes(env.flow)
     free = (s for s in env.flow.drawn if env.syms[s].box is not None and s not in held)
-    return [Member("box", s, None, ()) for s in sorted(free, key=lambda s: (env.syms[s].rank, natural_key(s)))]
+    return [Member("box", s, None, ()) for s in sorted(free, key=lambda s: env.stands[s])]
 
 
 def _member(acc: _Acc, env: Env) -> Member:
@@ -187,7 +190,7 @@ def height_est(block: Block, env: Env) -> int:
         edge_of = dict(block.pin_edges)
         tall: dict[str, int] = {}
         for c in block.columns:
-            edge = edge_of.get(box_pin(env.columns[c]) or "", "S")
+            edge = edge_of.get(box_pin(env.columns[c]) or "", o.card_edges[1])
             tall[edge] = max(tall.get(edge, 0), lowered(env.columns[c].height, [env.columns[c]], o))
         wired = {box_pin(env.columns[c]) for c in block.columns}
         return env.syms[block.anchor].body.h + sum(h + o.wire_min for h in tall.values()) + stack_extra(env.syms[block.anchor], o, wired)

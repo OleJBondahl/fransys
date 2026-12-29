@@ -143,7 +143,7 @@ def clear_foreign(g: Graph, env: PageEnv, x: Mapping[str, int], spans: Sequence[
     Returns the nodes of the foreign cells it pushed a trunk away from.
     """
     seen: set[tuple[str, str]] = set()
-    aligns = page_aligns(env)
+    aligns = page_aligns(env, g)
     for _ in range(ROUNDS):
         kept = accept(g, aligns)
         if kept is None:

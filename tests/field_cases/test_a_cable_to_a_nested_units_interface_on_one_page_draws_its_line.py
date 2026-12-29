@@ -36,21 +36,13 @@ def _boxes(d: Drawing) -> list[Rect]:
     return [body_g(s) for s in d.symbols if s.key.startswith("connector") and tags]
 
 
-def _line_drawn() -> bool:
-    return any(w.style == "trunk" for d in _pages() for w in d.wires)
-
-
-def _unpaired() -> list[str]:
-    """The nets of `-W1` whose markers are not one pair that names each far end: the cabinet end names `-C1-X1`, the board end `-U1-X7` (R1683)."""
-    texts: dict[str, list[str]] = {}
-    for m in _stub_markers():
-        texts.setdefault(m.net, []).extend(v.split()[-1] for _, v in m.slots)
-    return [net for net, ends in texts.items() if sorted(ends) != [f"-C1-X1:{ends[0][-1]}", f"-U1-X7:{ends[0][-1]}"]]
-
-
-def test_the_line_runs_to_the_interface_box_or_a_complete_pair_names_each_far_end() -> None:
-    """The two ends stand in two drawing sets, so no path joins them on a page: the reference pair is the drawing (owner 2026-10-27)."""
-    assert _line_drawn() or (len(_stub_markers()) == 4 and _unpaired() == [])
+def test_the_cabinet_page_wires_w1_to_the_replica_and_the_board_page_keeps_two_stubs() -> None:
+    (cabinet,) = [d for d in _pages() if any(t.text.startswith("-U1-X7") for t in d.texts)]
+    stubs = _stub_markers()
+    assert stubs, "the check would pass over nothing"
+    assert [m for m in stubs if m in cabinet.symbols] == []
+    assert sorted(v.split()[-1] for m in stubs for _, v in m.slots) == ["-C1-X1:1", "-C1-X1:2"]
+    assert {m.net for m in stubs} <= {w.net for w in cabinet.wires}
 
 
 def test_the_line_reaches_the_interface_box() -> None:

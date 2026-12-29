@@ -29,7 +29,7 @@ def test_a_level_text_hangs_its_top_at_the_given_row() -> None:
     assert _attr(text, "y") == pytest.approx(16 * _MM + _FONT * _ASCENT, abs=1e-4)
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("TEXT")
 @pytest.mark.parametrize(("gx", "gy"), [pytest.param(8, 16, marks=pytest.mark.rule("CABLE-LABEL-SIDE"), id="CABLE-LABEL-SIDE")])
 def test_an_upward_text_is_centred_on_its_point_and_turned_about_its_baseline(gx, gy) -> None:
     text = _PEN.upward_text("core", (gx, gy), "BU")
@@ -38,15 +38,6 @@ def test_an_upward_text_is_centred_on_its_point_and_turned_about_its_baseline(gx
     assert y == pytest.approx(gy * _MM, abs=1e-4)
     assert f"rotate(-90 {x:g} {y:g})" in text
     assert 'text-anchor="middle"' in text
-
-
-def test_a_dashed_outline_is_four_edges_and_a_solid_one_a_rect() -> None:
-    dashed = _PEN.outline("end-box", (0, 0, 16, 8), dashed=True)
-    assert dashed.count("<line") == 4
-    assert dashed.count('stroke-dasharray="4 1"') == 4
-    solid = _PEN.outline("end-box", (0, 0, 16, 8), dashed=False)
-    assert solid.count("<rect") == 1
-    assert "stroke-dasharray" not in solid
 
 
 def test_a_wire_is_the_library_style_through_the_grid_points() -> None:

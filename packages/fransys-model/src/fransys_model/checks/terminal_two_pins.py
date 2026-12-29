@@ -1,4 +1,4 @@
-"""Validator: a terminal function has at most two ports (R1202, KI-463, piece MULTI-PIN-TERMINALS)."""
+"""Validator: a terminal function has at most two ports (R1202, KI-463, piece FUTURE: multi-pin terminals)."""
 
 from collections import Counter
 from typing import TYPE_CHECKING, Final

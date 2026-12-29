@@ -5,9 +5,9 @@ A new kind goes into exactly one of the tuples: the tests go by them. Each pass 
 
 from .formats import Profile, SheetFormat
 from .hints import (
-    KeepTogether,
+    ConnectorViewHint,
+    GroupSheet,
     OrderHint,
-    PageBreak,
     SymbolChoice,
 )
 from .house_export import DesignationForm, ExportForm
@@ -32,9 +32,9 @@ from .results import DrawingSet, LinkMarker, Page, PowerSymbol
 from .sheets import LayoutSheet
 
 AUTHORED_KINDS: tuple[type, ...] = (
-    KeepTogether,
+    ConnectorViewHint,
+    GroupSheet,
     OrderHint,
-    PageBreak,
     Profile,
     SheetFormat,
     SymbolChoice,

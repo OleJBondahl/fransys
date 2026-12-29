@@ -7,11 +7,13 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, markers_in, ref_texts
 from _factory import salted
 from _field_designs import assert_every_connection_drawn, fc_design
 from _model_build_cover import unit_document
 from fransys.colours import BK, BN, BU, GNYE, GY
+
+from fransys_model.layout import DrawingSet, Page, layout_of
 
 
 class _Io(NamedTuple):
@@ -34,8 +36,8 @@ def _cabinet(*, rail: bool) -> Any:
             ls = tuple(x1.run(f"L{k}", 1) for k in range(1, 4))
             pe1 = x1.run("PE", 1, rail=fr.PE)
             lamp, n1 = u.device("H1", "DEMO-LAMP-24"), x1.run("N", 1)
-            fr.series(ls[0][1].inner, lamp["1"], wire=(BN, 0.5))
-            fr.series(lamp["2"], n1[1].inner, wire=(BU, 0.5))
+            fr.series(ls[0][1].inner, lamp.lamp[1], wire=(BN, 0.5))
+            fr.series(lamp.lamp[2], n1[1].inner, wire=(BU, 0.5))
         x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
         out = tuple(x3.run(f"L{k}", 2, bridged=True) for k in range(1, 4))
         for run, feed in zip(out, ls, strict=True):
@@ -75,7 +77,7 @@ def _design(*, rail: bool) -> fr.BuildResult:
 
 @pytest.fixture(scope="module", params=list(product(SALTS, (False, True))), ids=lambda p: f"{p[0]}-{'flagged-pe-rail' if p[1] else 'pe-strip'}")
 def built(request: pytest.FixtureRequest) -> fr.BuildResult:
-    """The cabinet's X3 feeds two pumps by cable, its PE terminals plain and then a declared rail (G08-POWER), at every salt."""
+    """The cabinet's X3 feeds two pumps by cable, its PE terminals plain and then a declared rail (POWER), at every salt."""
     salt, rail = request.param
     return _build(salt, rail=rail)
 
@@ -87,3 +89,10 @@ def test_the_pe_run_beside_the_phase_terminals_draws_every_connection(built: fr.
     codes = Counter(f.code for f in fr.check(built))
     assert [code for code in codes if code in {"DRAWING_SET_REFUSED", "NO_CELL"}] == []
     assert [f.code for f in built.findings if f.severity.name == "ERROR"] == []
+
+
+def test_the_parent_page_names_no_pin_inside_the_unit(built: fr.BuildResult) -> None:
+    """R1542: a unit's inner wire stays off the parent page, so no stub there names its lamp -U1-H1 (R6293)."""
+    pages, sets = layout_of(built.model, Page), layout_of(built.model, DrawingSet)
+    parent = [d for pid, d in drawn_pages(built.model).items() if sets[pages[pid].drawing_set].unit is None]
+    assert [t for d in parent for m in markers_in(d) for t in ref_texts(m) if "-U1-H1:" in t] == []

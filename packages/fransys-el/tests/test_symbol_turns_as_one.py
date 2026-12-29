@@ -12,7 +12,7 @@ from _factory import built, folded
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.drawn_netlist import POWER_KEYS
 from fransys_el.placement_anchors import stood
 from fransys_el.placement_options import options
@@ -79,14 +79,14 @@ BUILDS = ["motor", "bank", *(pytest.param(n, marks=pytest.mark.private_input) fo
 def _plain(name: str) -> Any:
     """(model, kit, problem) of a case built from public parts only, one problem build for both tests."""
     model, kit = _PLAIN[name]()
-    problem, _ = build(model, kit, house(), LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, house(), LIBRARY)
     return model, kit, problem
 
 
 @folded
 def _corpus_made(name: str) -> Any:
     model, kit = _CORPUS_MAKERS[name]()
-    problem, _ = build(model, kit, house(), LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, house(), LIBRARY)
     return model, kit, problem
 
 

@@ -14,9 +14,9 @@ def _build(*, same_box: bool) -> fr.BuildResult:
     cab = d.location("CAB", "Cabinet")
     with d.group("W", "Cards"):
         a1 = d.device("A1", None, terminals=("1", "2", "3", "4"), external=True)
-        far = a1["2"] if same_box else d.device("A2", None, terminals=("1", "2"), external=True)["1"]
+        far = a1[2] if same_box else d.device("A2", None, terminals=("1", "2"), external=True)[1]
         t = d.terminal_strip("X1", "DEMO-TB-2.5").run("S", 1)
-        fr.series(a1["1"], t[1], wire=(BU, 0.5))
+        fr.series(a1[1], t[1], wire=(BU, 0.5))
         fr.series(t[1], far, wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 

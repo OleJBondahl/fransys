@@ -49,13 +49,13 @@ def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str, int, Re
                     yield end.pin, str(kind), len(ref.ends), end
 
 
-def _split_rel(options: Options, side: Side, pin: PinRef, end: RefEnd, *, turns: bool) -> Box:
-    """The box of a stub at a split pin where it will stand, one grid further out: the room the placement keeps for it."""
-    key = (pin, "stub")
-    fit = sized(options, key, end.also, end.far)
+def _split_rel(fit: Options, side: Side, key: tuple[PinRef, str], end: RefEnd, *, turns: bool) -> Box:
+    """The box of a marker at a split pin where it will stand, one grid further out: the room the placement keeps for it."""
+    if key[1] != "tag":  # a tag's `fit` is already sized by its lines
+        fit = sized(fit, key, end.also, end.far)
     box = arrow_box(fit, side, *split_stand(fit, side, key, turns=turns)[1], key)
     dx, dy = SIDE_STEP[side]
-    grid = options.wiring_grid
+    grid = fit.wiring_grid
     return union(box, shift(box, dx * grid, dy * grid))
 
 
@@ -81,7 +81,7 @@ def page_hangings(
     """Per (symbol, pin, orientation), one Hanging per drawn thing at that pin.
 
     The plan's ends come first, in plan order, then the anchors of the page's symbols (`page`: number, owners, stands, splits).
-    A marker hangs at the pin `stands` names (a mixed pin): `Hanging.pin`; a stub at a pin of `splits` where it will stand.
+    A marker hangs at the pin `stands` names (a mixed pin): `Hanging.pin`; a marker at a pin of `splits` where it will stand.
     """
     page_no, owners, stands, splits = page
     sides = pin_sides(problem)
@@ -96,8 +96,8 @@ def page_hangings(
             at_mate = end in mating and kind == "stub" and not wire_only(end, ref_end.far, mates)
             pin = mating[end] if at_mate else stands.get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
-            turns = splits.get(end) if kind == "stub" and pin == end else None
-            rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(options, at, end, ref_end, turns=turns)
+            turns = splits.get(end) if pin == end else None
+            rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(fit, at, (end, kind), ref_end, turns=turns)
             out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, "mate" if at_mate else kind))
     for key, hanging in _anchor_hangings(problem, owners, by_pin):
         out.setdefault(key, []).append(hanging)

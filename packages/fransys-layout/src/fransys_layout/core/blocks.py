@@ -11,7 +11,7 @@ from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import NaturalKey, natural_key
+from fransys_model.kernel import natural_key
 
 from .arrow_reserve import reserve_x
 from .blocks_card import CardEdges, card_edges, overfull
@@ -31,6 +31,7 @@ from .values import Size
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
     from .arrow_reserve import RowReserve
     from .flow_values import Block, FlowGraph
@@ -63,7 +64,7 @@ def assign_blocks(
     }
     spill = [c for e in edges.values() for c in e.spilled]
     blocks = [_sized(draft_block(m, edges.get(m.anchor or ""), env), env) for m in members(env, box_of, spill)]
-    return _unit_list(blocks, _notes(edges, by_box, blocks, env), env, spill)
+    return _unit_list(blocks, _notes(edges, by_box, blocks, env), env, {c: box_of[c] for c in spill})
 
 
 def _sized(block: Block, env: Env) -> Block:
@@ -83,20 +84,16 @@ def _notes(
     return (*overfull_cards, *box_findings([d for d in env.flow.drawn if d not in cells], env.syms, blocks))
 
 
-def _unit_list(blocks: Sequence[Block], notes: Sequence[Finding], env: Env, spill: Sequence[str]) -> BlockList:
+def _unit_list(blocks: Sequence[Block], notes: Sequence[Finding], env: Env, spilled: Mapping[str, str]) -> BlockList:
     """Group order, then the rank of the block's lead symbol (layout-0388), natural key only between equal ranks, then hints.
 
-    The spilled columns stand after the cards and the first starts a page (PAGE-CUT).
+    Each spilled column stands right after its card (PAGE-CUT); `spilled` maps the column to its box.
     """
     rank = env.rank
-    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *_stand(_lead(b, env), env)))
-    out = _spilled_last(apply_hints(ordered, env.problem.hints, env), spill)
+    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *env.stands[_lead(b, env)]))
+    broken = {c.id for c in env.columns.values() if any(e.pin in env.problem.stranded for e in c.box_pins)}
+    out = _beside_card(apply_hints(ordered, env.problem.hints, env), spilled, broken)
     return BlockList(tuple(out), tuple(notes))
-
-
-def _stand(sym: str, env: Env) -> tuple[int, NaturalKey]:
-    """A symbol stands by its rank, equal ranks by the natural key of its id."""
-    return env.syms[sym].rank, natural_key(sym)
 
 
 def _lead(block: Block, env: Env) -> str:
@@ -104,8 +101,13 @@ def _lead(block: Block, env: Env) -> str:
     return block.anchor or env.columns[block.columns[0]].lanes[0].cells[0].sym
 
 
-def _spilled_last(blocks: Sequence[Block], spill: Sequence[str]) -> list[Block]:
-    """The blocks of spilled columns moved behind the rest, the first of them breaking the page."""
-    gone = [b for b in blocks if set(b.columns) & set(spill)]
+def _beside_card(blocks: Sequence[Block], spilled: Mapping[str, str], broken: AbstractSet[str]) -> list[Block]:
+    """Each block of a spilled column moved right behind the card block of its box; from the first `broken` one on a new page."""
+    gone = [b for b in blocks if set(b.columns) & spilled.keys()]
     kept = [b for b in blocks if b not in gone]
-    return [*kept, *spilled_first(gone)]
+    out: list[Block] = []
+    for card in kept:
+        mine = [g for g in gone if spilled[g.columns[0]] == card.anchor]
+        at = next((i for i, g in enumerate(mine) if set(g.columns) & broken), len(mine))
+        out += [card, *mine[:at], *spilled_first(mine[at:])]
+    return out

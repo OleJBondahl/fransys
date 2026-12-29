@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from fransys_author._values import positive
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Terminal, TerminalBlock
 from fransys_author.surface._strip import TerminalStrip
@@ -46,12 +47,7 @@ class LinkWire(NamedTuple):
 
 
 def _cross_section(mm2: object) -> Decimal:
-    if isinstance(mm2, float):
-        return Decimal(str(mm2))
-    if isinstance(mm2, int | str | Decimal) and not isinstance(mm2, bool):
-        return Decimal(mm2)
-    msg = f"wire= mm2 is an int, str, Decimal or float, got {mm2!r}"
-    raise AuthorError(msg)
+    return positive(mm2, "wire= size")
 
 
 def _colour(colour: object) -> str:
@@ -67,14 +63,6 @@ def wiring_for(design: Ledger, wire: object) -> Wiring:
         msg = f"wire= is a (colour, mm2) tuple, got {wire!r}"
         raise AuthorError(msg)
     return design._engine.wiring(colour=_colour(wire[0]), cross_section=_cross_section(wire[1]))
-
-
-def _size(mm2: object) -> Decimal:
-    size = _cross_section(mm2)
-    if size <= 0:
-        msg = f"wire= size is a positive cross-section in mm2, got {mm2!r}"
-        raise AuthorError(msg)
-    return size
 
 
 def _per_pole(design: Ledger, wire: tuple[object, ...]) -> PoleWire:
@@ -102,7 +90,7 @@ def read_wire(design: Ledger, wire: WireArg) -> Wiring | RowWire | PoleWire | Li
     if isinstance(wire, Mapping):
         return RowWire(None, wire)
     if isinstance(wire, int | float | str | Decimal) and not isinstance(wire, bool):
-        return RowWire(_size(wire), None)
+        return RowWire(_cross_section(wire), None)
     msg = f"wire= is a size, a table of rows, a (colour, mm2) tuple, one such tuple per pole, fr.BUSBAR, got {wire!r}"
     raise AuthorError(msg)
 

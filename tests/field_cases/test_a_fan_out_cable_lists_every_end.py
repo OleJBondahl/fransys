@@ -19,7 +19,7 @@ def built() -> fr.BuildResult:
     near, *far = (d.device(tag, _PLUG, location=l0) for tag in ("X1", "X2", "X3", "X4"))
     cable = d.cable("W1", _CABLE, name="fan", location=l0)
     for core, end in enumerate(far, start=1):
-        cable.core(core, near[core], end[core])
+        cable.core(core, near.x1[core], end.x1[core])
     return fr.build(d)
 
 

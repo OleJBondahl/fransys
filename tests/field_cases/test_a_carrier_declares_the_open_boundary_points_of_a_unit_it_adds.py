@@ -1,5 +1,5 @@
 """Field case CARRIER-UNUSED: a released cabinet unit added into an outer design leaves boundary terminals open for another carrier.
-The bug: BOUNDARY_UNCONNECTED fired, and `unused=` inside the unit put the carrier's fact into the unit.
+The bug: the open points were reported, and `unused=` inside the unit put the carrier's fact into the unit.
 Fixed by model-0481 (designer R1761, R1762): `d.unused(pc.x3[1], ...)` in the carrier."""
 
 from typing import Any, NamedTuple
@@ -26,8 +26,8 @@ def _carrier(declare: Any = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
     pc = d.add(_cabinet, "PC")
     h9 = d.device("H9", "DEMO-LAMP-24")  # outside the unit: the unit is not standalone
-    fr.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
-    fr.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
+    fr.series(pc.x3[1], h9.lamp[1], wire=("RD", 2.5))
+    fr.series(pc.x3[2], h9.lamp[2], wire=("BU", 2.5))
     if declare is not None:
         declare(d, pc)
     return fr.build(d)
@@ -42,10 +42,9 @@ def _checked(result: fr.BuildResult) -> list[str]:
 
 
 def test_the_carrier_declares_its_open_points_quiet() -> None:
-    control = _carrier()  # x3[3] and x3[4] fire
-    expect_codes(control, "BOUNDARY_UNCONNECTED")
-    assert "BOUNDARY_UNCONNECTED" in _checked(control)
-    assert "BOUNDARY_UNCONNECTED" not in _checked(_carrier(lambda d, pc: d.unused(pc.x3[3], pc.x3[4])))
+    declared = _carrier(lambda d, pc: d.unused(pc.x3[3], pc.x3[4]))
+    assert len(declared.model.tables["unused_boundary"]) == 2
+    assert not [code for code in _checked(declared) if code.startswith("UNUSED_")]
 
 
 class _Few(NamedTuple):
@@ -68,10 +67,12 @@ def test_a_point_that_is_no_boundary_is_refused() -> None:
     d = fr.design("demo_parts")
     pc = d.add(_few, "PC")
     h9 = d.device("H9", "DEMO-LAMP-24")
-    fr.series(pc.x3[1], h9["1"], wire=("RD", 2.5))
-    fr.series(pc.x3[2], h9["2"], wire=("BU", 2.5))
+    fr.series(pc.x3[1], h9.lamp[1], wire=("RD", 2.5))
+    fr.series(pc.x3[2], h9.lamp[2], wire=("BU", 2.5))
     assert "UNUSED_NOT_BOUNDARY" not in _checked(fr.build(d))
-    d.unused(pc.x3[3])
+    with pytest.raises(AuthorError, match="no interface point of its unit"):
+        d.unused(pc.x3[3])
+    d._engine.unused(pc.x3[3].function)  # the engine route keeps the finding
     refused = fr.build(d)
     expect_codes(refused, "UNUSED_NOT_BOUNDARY")
     assert _checked(refused).count("UNUSED_NOT_BOUNDARY") == 1
@@ -85,14 +86,14 @@ def test_a_point_listed_twice_is_refused() -> None:
 def _chain(declare: Any = None) -> fr.BuildResult:
     d = fr.design("demo_parts")
     m1, m2 = d.device("U1", "DEMO-MODULE-2P-COM4"), d.device("U2", "DEMO-MODULE-2P-COM4")
-    fr.series(m1.plus, m2.plus, wire=("RD", 1.5))
+    fr.series(m1.pwr.plus, m2.pwr.plus, wire=("RD", 1.5))
     if declare is not None:
         declare(d, m1, m2)
     return fr.build(d)
 
 
 def test_a_wired_port_listed_unused_is_refused() -> None:
-    result = _chain(lambda d, m1, m2: d.unused(m1.plus, m1.minus, m2.minus))  # m2.minus declared: the one refusal is the wired port
+    result = _chain(lambda d, m1, m2: d.unused(m1.pwr.plus, m1.pwr.minus, m2.pwr.minus))  # m2.minus declared: the one refusal is the wired port
     expect_codes(result, "UNUSED_POINT_WIRED")
     codes = _checked(result)
     assert codes.count("UNUSED_POINT_WIRED") == 1
@@ -100,7 +101,7 @@ def test_a_wired_port_listed_unused_is_refused() -> None:
 
 def test_a_port_listed_twice_is_refused_naming_both_call_lines() -> None:
     with pytest.raises(AuthorError, match=r"UNUSED_LISTED_TWICE.*first at .*\.py:\d+, again at .*\.py:\d+"):
-        _chain(lambda d, m1, _m2: d.unused(m1.minus, m1.minus))
+        _chain(lambda d, m1, _m2: d.unused(m1.pwr.minus, m1.pwr.minus))
 
 
 def test_a_string_listed_unused_names_the_call_and_the_typed_spelling() -> None:

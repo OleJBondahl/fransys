@@ -5,11 +5,12 @@ import dataclasses
 import fransys_render
 import pytest
 from _build import document, drawing_set, layout_page, location, model, source
+from _model_build_cover import CABINET_PAGES
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import SheetKey, document_sheets_of, sheet_key_text
 from fransys_model.kernel import render_id
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 K = PageKind
 
@@ -23,7 +24,7 @@ def _two_documents():
     ]
     docs = [
         document(
-            key, preset=DocumentPreset.CABINET_SCHEMATIC, subject=where, cover="# Cover",
+            key, pages=CABINET_PAGES, subject=where, cover="# Cover",
             notes=None,
         )
         for key, where in (("a", c1), ("b", c2))

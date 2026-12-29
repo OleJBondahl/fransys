@@ -11,6 +11,7 @@ from typing import Any
 
 import fransys as fr
 from _drawn_pages import markers_in
+from _model_build_cover import CABINET_PAGES
 from _page_drawings import page_drawings
 from fransys.colours import BK, BU
 
@@ -56,7 +57,7 @@ def motor_feeder_case_drafts(starters: int = 3, *, control: bool = True) -> tupl
                 fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
     return d, doc
 
 

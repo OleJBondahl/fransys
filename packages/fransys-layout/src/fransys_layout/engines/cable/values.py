@@ -38,7 +38,6 @@ class PlacedEnd:
 
     item: Id[Any]
     top: bool
-    dashed: bool
     blank: bool
     label: str
     x: int

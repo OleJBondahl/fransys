@@ -5,7 +5,7 @@ poles (model-0397); the source end is one every member net meets. Nets that meet
 with pairwise distinct pole indices at the trunk's source, are one bundle; a net is keyed by
 `physical.ports[0]`. A crossed net is in the bundle and its end carries the permutation. The line side
 and the load side of a device are two trunks. A cable or a harness line (`line_conductors`) is one more bundle, a lane per conductor in core order;
-where a net is in both, the line bundle wins (G07-BUNDLES).
+where a net is in both, the line bundle wins (STRAIGHT).
 """
 
 from collections import defaultdict

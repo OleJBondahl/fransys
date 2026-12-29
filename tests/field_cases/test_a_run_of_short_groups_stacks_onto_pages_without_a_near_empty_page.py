@@ -5,6 +5,7 @@ Fixed by el-0010 (short groups on the core path), which passes since ELECTRICAL-
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 lazy from fransys_author.handles import Location
 
@@ -38,6 +39,6 @@ def schematic_pages(result: fr.BuildResult) -> int:
 def test_fourteen_short_groups_stack_onto_no_more_pages_than_today(tmp_path: Path) -> None:
     d, room = short_groups_case_drafts()
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = fr.build(d, fr.document(preset, room, cover=tmp_path / "r.md"))
+    preset = CABINET_PAGES
+    result = fr.build(d, fr.document("room", room, pages=preset, cover=tmp_path / "r.md"))
     assert schematic_pages(result) <= TODAYS_SCHEMATIC_PAGES

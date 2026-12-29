@@ -8,12 +8,10 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _drawn_facts import Placed, PlacedText, symbol_subjects, text_subjects
-from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
 from fransys.colours import BK
 
 from fransys_model.derive import strip_of, terminal_items, terminal_rows
-from fransys_model.derive.drawing_text import external_note
 from fransys_model.vocab.tables import functions
 
 if TYPE_CHECKING:
@@ -25,10 +23,10 @@ _NO_PART = "part must be an MPN string"
 def _plant(d: fr.Design) -> tuple[fr.TerminalStrip, fr.Device[Any, fr.Terminal]]:
     x8 = d.terminal_strip("X8", None, 4, external=True)
     q8 = d.device("Q8", None, external=True, terminals=("L1", "L2", "L3", "N", "PE"))
-    d.ac_supply("S", 400, q8["L1"], q8["L2"], q8["L3"], n=q8["N"])
+    d.ac_supply("S", 400, q8.L1, q8.L2, q8.L3, n=q8.N)
     motor = d.device("M1", "DEMO-MOTOR-4KW")
-    fr.series(x8[1].outer, motor["U"], wire=(BK, 1.5))
-    fr.series(q8["PE"], motor["PE"], wire=(BK, 1.5))
+    fr.series(x8[1].outer, motor.motor.U, wire=(BK, 1.5))
+    fr.series(q8.PE, motor.motor.PE, wire=(BK, 1.5))
     return x8, q8
 
 
@@ -77,12 +75,6 @@ def test_the_schematic_draws_q8_as_a_box_of_five_pins_and_x8_as_terminals() -> N
     assert [t.kind for t in box_texts] == ["TAG"]
     pins = {slot for slot in dict(box.slots) if slot.startswith("marking.")}
     assert pins == {f"marking.{pin}" for pin in ("L1", "L2", "L3", "N", "PE")}
-
-
-def test_each_external_item_draws_one_by_others_note() -> None:
-    model = _built().model
-    notes = [t for d in drawn_pages(model).values() for t in d.texts if t.text == external_note()]
-    assert len(notes) == 2  # one per external item
 
 
 def test_a_part_less_strip_offers_only_its_outer_side() -> None:
@@ -142,6 +134,6 @@ def test_a_part_less_device_pins_take_a_dc_supply() -> None:
     """E7: `plus=`, `minus=` and `voltage=` on a box's pins build with no ERROR."""
     d = fr.design("demo_parts", location="CAB")
     q9 = d.device("Q9", None, external=True, terminals=("L+", "L-"))
-    d.dc_supply("D", plus=q9["L+"], minus=q9["L-"], voltage=24)
-    fr.series(q9["L+"], d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
+    d.dc_supply("D", plus=q9.L_plus, minus=q9.L_minus, voltage=24)
+    fr.series(q9.L_plus, d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 1.5))
     assert not [f for f in fr.build(d).findings if f.severity.value == "error"]

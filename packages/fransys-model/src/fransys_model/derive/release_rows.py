@@ -8,8 +8,8 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Unit
 
 from . import baseline
+from .facts.revisions import current_revision
 from .release_identity import release_identity
-from .revisions import current_revision
 from .rows_baseline import ManifestHistory, ManifestNested, ManifestRows, ManifestVersion
 from .unit_release import unit_release
 

@@ -31,9 +31,9 @@ def _cabinet(u: Any) -> _Out:
     fr.series(getattr(psu.output, "+"), plus[1].inner, wire=WIRE)
     fr.series(getattr(psu.output, "-"), minus[1].inner, wire=WIRE)
     for n, (lamp, di) in enumerate(zip(lamps, inputs, strict=True)):
-        fr.series(plus[2 + 2 * n].inner, lamp["1"], wire=WIRE)
+        fr.series(plus[2 + 2 * n].inner, lamp.lamp[1], wire=WIRE)
         fr.series(plus[3 + 2 * n].inner, di.di_1[1], wire=WIRE)
-        fr.series(minus[2 + n].inner, lamp["2"], wire=WIRE)
+        fr.series(minus[2 + n].inner, lamp.lamp[2], wire=WIRE)
     return _Out()
 
 
@@ -44,8 +44,8 @@ def _container(u: Any) -> _Out:
         psu = u.device("T1", "DEMO-PSU-24")
         lamp = u.device("H1", "DEMO-LAMP-24")
     u.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
-    fr.series(getattr(psu.output, "+"), lamp["1"], wire=WIRE)
-    fr.series(getattr(psu.output, "-"), lamp["2"], wire=WIRE)
+    fr.series(getattr(psu.output, "+"), lamp.lamp[1], wire=WIRE)
+    fr.series(getattr(psu.output, "-"), lamp.lamp[2], wire=WIRE)
     return _Out()
 
 

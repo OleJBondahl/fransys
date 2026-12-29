@@ -9,6 +9,9 @@ import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts
 from _model_build_cover import unit_document
 from fransys.colours import BK
+from fransys_el import lay_out_core
+
+from fransys_model.derive import port_designation
 
 
 class _Keypad(NamedTuple):
@@ -40,8 +43,21 @@ def _panel(u: fr.Design, links: tuple[tuple[int, int], ...]) -> _Panel:
     return _Panel(card)
 
 
-def _named_by_its_tag(links: tuple[tuple[int, int], ...], *pins: str) -> None:
-    """Build the panel with `links`: each of `pins` stands on one marker line, in a tag, and no marker covers a text or wire."""
+def _wired(model, nets, pin: str) -> bool:
+    """Whether a page draws header pin `pin` (`J3:2`) joined by wire to its adapter pin: J3:n to X1:n, J4:n to X1:n+4."""
+    header, number = pin.split(":")
+    adapter = f"-A9-X1:{int(number) + (4 if header == 'J4' else 0)}"
+    for net in nets:
+        for page, part in net.pages.items():
+            at = {port_designation(model, net.ids[p]): net.union.find((page, xy)) for p, xy in part.ports.items()}
+            far = {node for text, node in at.items() if text.endswith(f"A2-{pin}")}
+            if far & {node for text, node in at.items() if text.endswith(adapter)}:
+                return True
+    return False
+
+
+def _reached(links: tuple[tuple[int, int], ...], *pins: str) -> None:
+    """Build the panel with `links`: each of `pins` is reached by a drawn wire or named once, in a tag (R6599); no marker covers ink."""
 
     @fr.unit("panel", revision=1, interface_version=1, date="2026-12-22", text="Panel", by="XX")
     def panel(u: fr.Design) -> _Panel:
@@ -49,20 +65,27 @@ def _named_by_its_tag(links: tuple[tuple[int, int], ...], *pins: str) -> None:
 
     d = fr.design("demo_parts")
     d.add(panel, "U2")
-    built = fr.build(d, unit_document("panel"))
+    nets, original = [], lay_out_core.drawn_netlist
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(lay_out_core, "drawn_netlist", lambda *a: nets.append(original(*a)) or nets[-1])
+        built = fr.build(d, unit_document("panel"))
     assert not [f.code for f in built.findings if f.code in {"TEXT_HIDES_TEXT", "MARKER_STOOD_BLOCKED", "WIRE_OVER_MARKER"}]
     texts = [t for page in drawn_pages(built.model).values() for m in markers_in(page) for t in ref_texts(m)]
     for pin in pins:  # a tag is a text that opens with a reference `#`; a stub beside it would print the line again
-        assert [t.startswith("#") for t in texts for line in t.split("\n") if line.endswith(f" -A2-{pin}")] == [True], pin
+        lines = [t.startswith("#") for t in texts for line in t.split("\n") if line.endswith(f" -A2-{pin}")]
+        if lines:
+            assert lines == [True], pin
+        else:
+            assert _wired(built.model, nets, pin), pin
 
 
 def _the_witnesses() -> None:
-    _named_by_its_tag(((1, 5),), "J3:2", "J4:2")
-    _named_by_its_tag(((0, 4), (2, 6)), "J3:1", "J4:1", "J3:3", "J4:3")
+    _reached(((1, 5),), "J3:2", "J4:2")
+    _reached(((0, 4), (2, 6)), "J3:1", "J4:1", "J3:3", "J4:3")
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("NAMED")
 @pytest.mark.parametrize("case", [pytest.param(_the_witnesses, marks=pytest.mark.rule("TAG-NAMES-FAR-END"), id="TAG-NAMES-FAR-END")])
 def test_tag_names_far_end(case) -> None:
-    """Class test of TAG-NAMES-FAR-END (R5535): a tag at a pin wired out of the set names the far end; no stub, no overlap."""
+    """Class test of TAG-NAMES-FAR-END (R5535): a far end wired out of the set is named by its tag or reached by a wire; no overlap."""
     case()

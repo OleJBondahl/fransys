@@ -67,9 +67,10 @@ def schematic_source(doc: Doc, svgs: Mapping[str, str], links: Mapping[PageId, t
         return _no_drawings_page(doc, kind)
     blocks = []
     outline = outline_sheets(model, pages_found)
+    targets = frozenset(link.target for found in links.values() for link in found)
     for index, (page, entry) in enumerate(zip(pages_found, outline, strict=True)):
         image = f'#image(bytes({literal(svgs[render_id(page)])}), format: "svg")'
-        before, boxes = sheet_mark(entry), page_links(model, sheet, links[page], page_anchors(model, record.id, page))
+        before, boxes = sheet_mark(entry), page_links(model, sheet, links[page], page_anchors(model, page, targets))
         back = background(doc, kind, index)
         blocks.append(f"#page(margin: 0mm, background: {back})[{before}{image}{boxes}]")
     return "\n#pagebreak()\n".join(blocks)

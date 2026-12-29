@@ -9,10 +9,12 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 lazy from collections.abc import Iterator
 
+from fransys_model.derive.facts.system_document import is_keep_document
 from fransys_model.layout import OverviewMode, OverviewRef, OverviewRefKind
-from fransys_model.vocab.tables import units
+from fransys_model.vocab.tables import documents, units
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Unit
+lazy from fransys_model.vocab.document import Document
 
 from .order import units_in_order
 from .overview_field import field_fold
@@ -40,9 +42,9 @@ def overview_units(model: Model) -> tuple[Id[Unit] | None, ...]:
     return (None, *units_in_order(model, units(model)))
 
 
-def diagram_readings(model: Model) -> tuple[Id[Unit] | None, ...]:
-    """The readings that get a block diagram: the system, then every unit instance."""
-    return overview_units(model)
+def diagram_readings(model: Model) -> tuple[Id[Unit] | Id[Document] | None, ...]:
+    """The readings that get a block diagram: the system, every unit instance, then each keep document."""
+    return (*overview_units(model), *(document for document in documents(model) if is_keep_document(model, document)))
 
 
 def _view(

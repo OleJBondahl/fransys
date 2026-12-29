@@ -8,7 +8,7 @@ from _factory import built
 from _model_build_cover import system_document, unit_document
 from conventions_fixtures import house
 from fransys.colours import BN
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.placement_env import make_env
 from fransys_el.placement_syms import strip_tags
 from fransys_el.restrict import restriction
@@ -52,7 +52,7 @@ def drawn():
 
     model = built(d, unit_document("demo-skid")).model
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, house(), LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, house(), LIBRARY)
     return model, kit, problem
 
 
@@ -70,7 +70,7 @@ def test_the_net_is_whole_in_the_set_that_draws_the_copy_and_cut_where_one_pin_i
     tags = strip_tags(make_env(model, kit, house(), LIBRARY))
     (copied,) = (s for s in scopes if s.replicas)
     units = sym_units(model, kit)
-    made = restriction(problem, copied, scopes=scopes, options=house().options, tags=tags, units=units)
+    made = restriction(problem, copied, scopes=scopes, options=house().options, tags=tags, units=units, inner=())
     assert all(n.cut == () for n in made.problem.nets if {p.sym for p in n.pins} & copied.replicas)
     labels = {s.id: s.labels for s in problem.symbols}
     mine = [s for s in made.problem.symbols if s.id in copied.replicas]
@@ -78,7 +78,7 @@ def test_the_net_is_whole_in_the_set_that_draws_the_copy_and_cut_where_one_pin_i
     assert made.problem.unit == ("" if copied.of_unit is None else copied.of_unit.value)  # the replica is paged in its set's unit (R6173)
     assert all(units[s.id] != made.problem.unit and s.labels == labels[s.id] for s in mine)  # it keeps its home unit and printed label
     home = next(s for s in scopes if s is not copied and s.symbols & copied.replicas)
-    alone = restriction(problem, home, scopes=scopes, options=house().options, tags=tags, units=units)
+    alone = restriction(problem, home, scopes=scopes, options=house().options, tags=tags, units=units, inner=())
     lone = [n for n in alone.problem.nets if len(n.pins) == 1 and n.pins[0].sym in copied.replicas]
     assert lone
     assert all(n.cut for n in lone)
@@ -142,7 +142,7 @@ def _rail(u: Any) -> _Mains:
     for n in (1, 2):
         k, m = u.device(f"Q{n + 1}", "DEMO-CTR-3P-24"), u.device(f"M{n}", "DEMO-MOTOR-4KW")
         fr.series(rail[2 + n].inner, k.main[1], **w)
-        fr.series(k.main[2], m["U"], **w)
+        fr.series(k.main[2], m.motor.U, **w)
     return _Mains(*runs)
 
 

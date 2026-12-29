@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -23,14 +24,14 @@ def test_a_stub_and_a_wire_of_one_pin_close_no_loop(tmp_path: Path) -> None:
     with d.group("C", "Next box"):
         a5 = d.device("A5", None, terminals=("P", "M"), external=True)
     with d.group("W", "Wiring"):
-        fr.series(a4["P"], k2.coil.A1)
-        fr.series(k2.coil.A1, a1["P"])
-        fr.series(a1["P"], a5["P"])
-        fr.series(k2.coil.A2, a1["M"])
-    fr.layout.break_before(second)
+        fr.series(a4.P, k2.coil.A1)
+        fr.series(k2.coil.A1, a1.P)
+        fr.series(a1.P, a5.P)
+        fr.series(k2.coil.A2, a1.M)
+    fr.layout.sheet(second)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    built = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    built = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
 
     assert "CONNECTION_DRAWN_TWICE" not in {f.code for f in built.findings}
     fr.write(built, tmp_path / "out")

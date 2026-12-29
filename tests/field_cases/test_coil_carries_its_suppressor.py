@@ -20,8 +20,8 @@ def _columns() -> dict[str, list[int]]:
     wire = (BU, 0.5)
     fr.series(feed[1].outer, k1.coil.A1, wire=wire)
     fr.series(k1.coil.A2, back[1].outer, wire=wire)
-    fr.series(k1.coil.A1, f1["1"], wire=wire)
-    fr.series(k1.coil.A2, f1["2"], wire=wire)
+    fr.series(k1.coil.A1, f1.element[1], wire=wire)
+    fr.series(k1.coil.A2, f1.element[2], wire=wire)
     model = fr.build(d, cabinet_document(_cabinet)).model
     columns: dict[str, list[int]] = {}
     for drawing in drawn_pages(model).values():

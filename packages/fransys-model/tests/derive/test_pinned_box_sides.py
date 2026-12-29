@@ -24,10 +24,10 @@ def _model() -> fr.Model:
         d.dc_supply("S", plus=live[1], minus=zero[1], voltage=24)
         only = d.device("A1", None, terminals=("P", "M"), external=True)
         mixed = d.device("A2", None, terminals=("P", "M", "S"), external=True)
-        fr.series(live[1].outer, only["P"], wire=(BU, 0.5))
-        fr.series(zero[1].outer, only["M"], wire=(BU, 0.5))
-        fr.series(live[2].outer, mixed["P"], wire=(BU, 0.5))
-        fr.series(zero[2].outer, mixed["M"], wire=(BU, 0.5))
+        fr.series(live[1].outer, only.P, wire=(BU, 0.5))
+        fr.series(zero[1].outer, only.M, wire=(BU, 0.5))
+        fr.series(live[2].outer, mixed.P, wire=(BU, 0.5))
+        fr.series(zero[2].outer, mixed.M, wire=(BU, 0.5))
     return built(d).model
 
 
@@ -50,8 +50,8 @@ def _heater_model() -> fr.Model:
         psu = d.device("T1", "DEMO-PSU-24")
         d.dc_supply("S", psu)
         heater = d.device("H1", "DEMO-HEATER-24")
-        fr.series(getattr(psu.output, "+"), getattr(heater, "+"), wire=(BU, 0.5))
-        fr.series(getattr(psu.output, "-"), getattr(heater, "-"), wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "+"), getattr(heater.load, "+"), wire=(BU, 0.5))
+        fr.series(getattr(psu.output, "-"), getattr(heater.load, "-"), wire=(BU, 0.5))
     return built(d).model
 
 
@@ -98,7 +98,7 @@ def _resistor_model() -> fr.Model:
     d = fr.design("demo_parts")
     with d.group("G", "Group"):
         r1, r2 = d.device("R1", "DEMO-RES-10K"), d.device("R2", "DEMO-RES-10K")
-        fr.series(r1["2"], r2["1"], wire=(BU, 0.5))
+        fr.series(r1.resistor[2], r2.resistor[1], wire=(BU, 0.5))
     return built(d).model
 
 

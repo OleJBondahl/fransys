@@ -37,7 +37,7 @@ MIN_SPAN = 2  # a span of one column costs nothing
 
 
 def order_blocks(blocks: BlockList, flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
-    """Every block with its columns ordered, then each block with no host of its own seated (layout-0288)."""
+    """Every block with its columns ordered and each with no host of its own seated (layout-0288)."""
     ordered = replace(blocks, blocks=tuple(order_columns(b, flow, options) for b in blocks.blocks))
     return _stand_hung(seat_bare_cards(ordered, flow, symbols, host_keys), flow, symbols)
 

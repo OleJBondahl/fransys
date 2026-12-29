@@ -86,7 +86,7 @@ def widened_of(prob: PlacementProblem, options: Options | None = None) -> tuple[
     cut = cut_of(prob, opts)
     placement = placed_from(cut, prob, opts)
     routes = route_pages(placement, cut, prob, opts)
-    _, placement, rnd, _, findings = widen(cut, placement, Round((), (), routes, ()), prob, opts)
+    _, placement, rnd, _, findings, _ = widen(cut, placement, Round((), (), routes, ()), prob, opts)
     return placement, rnd.routes, findings
 
 

@@ -2,7 +2,7 @@
 
 import pytest
 from conventions_fixtures import house
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit, wide_boxes
 from fransys_el.placement_env import Env, make_env
 from fransys_el.placement_syms import syms_of
 from placement_fixtures import demo_model, kit_for, planted_model
@@ -32,11 +32,13 @@ def demo() -> tuple[Env, tuple[Sym, ...]]:
 @pytest.fixture(scope="module")
 def problem(model: Model) -> PlacementProblem:
     """The placement problem of the module's `model` fixture."""
-    built, _ = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
+    _, (built, _), _ = build_fitted(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     return built
 
 
 @pytest.fixture(scope="session")
 def channels23():
     """The channels-23 build (see `ring_cases.built`), once per session for every module that reads it (WORKING-RULES)."""
-    return built(channels_model(23), generic=True)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(wide_boxes, "overfull_boxes", lambda *_: frozenset())  # its card stays whole: the reference boxes are the point
+        return built(channels_model(23), generic=True)

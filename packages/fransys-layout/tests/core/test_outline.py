@@ -6,10 +6,11 @@ from typing import Any
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core.clearance import KeepKind, room
+from fransys_layout.core.annex import title_clear
+from fransys_layout.core.clearance import Keep, KeepKind, room
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.geometry import overlaps
-from fransys_layout.core.outline import framed, outline_hull, outline_keeps, unit_hulls
+from fransys_layout.core.outline import _runs, framed, outline_hull, outline_keeps, unit_hulls
 from fransys_layout.core.outputs import Outline, PagePlacement, Placed, Placements
 from fransys_layout.core.sym_values import Sym, Turned
 from fransys_layout.core.values import Box, Facts, Finding, Hints, Options, OutlineRoom, PlacementProblem, Size
@@ -195,3 +196,55 @@ def test_a_titled_frames_label_keep_and_frame_are_as_wide_as_its_title():
 def test_the_title_keep_is_owned_by_the_title_so_a_member_of_the_frame_is_kept_off_it():
     keeps = outline_keeps([Outline("u", 1, Box(100, 100, 120, 60), 0, Box(102, 102, 48, 8))], _ROOM, 1)
     assert [k.owner for k in keeps] == ["u"] * 4 + ["title of u"]
+
+
+_FRAME = Outline("u", 1, Box(100, 100, 64, 48), 0, Box(102, 102, 48, 8))
+
+
+def _titled(x: int, *foreign: Box) -> Outline:
+    wire = Keep("", Box(x, 80, 0, 40), KeepKind.WIRE, "w")
+    return title_clear(_FRAME, (wire,), foreign, (None, 4))
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+def test_a_title_a_wire_crosses_slides_right_and_the_frame_widens_to_hold_it():
+    """A wire enters q at x=1032, through its frame's title. Probe: `titled` skipped in `solve`."""
+    problem = replace(acyclic_problem(), hints=Hints(frames=(("u", frozenset({"q"})),)))
+    (frame,) = solved_of(problem, _opts(outline=_ROOM)).annotations.outlines
+    assert (frame.box, frame.label) == (Box(1016, 64, 74, 56), Box(1040, 66, 48, 8))
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+def test_a_title_no_wire_crosses_stays_at_the_left():
+    assert _titled(160) == _FRAME
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+def test_a_crossed_title_stays_when_the_frame_has_no_room_to_widen_or_rise():
+    frame = replace(_FRAME, box=Box(100, 2, 64, 48), label=Box(102, 4, 48, 8))  # at the content box's top
+    wire = Keep("", Box(80, 8, 120, 0), KeepKind.WIRE, "w")
+    assert title_clear(frame, (wire,), (Box(170, 2, 10, 10),), (Size(400, 400), 4)) == frame
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+def test_a_title_in_a_level_wires_row_rises_above_it_with_the_frames_top():
+    wire = Keep("", Box(80, 106, 120, 0), KeepKind.WIRE, "w")
+    raised = replace(_FRAME, box=Box(100, 92, 64, 56), label=Box(102, 94, 48, 8))
+    assert title_clear(_FRAME, (wire,), (Box(170, 100, 10, 10),), (Size(400, 400), 4)) == raised
+
+
+def test_a_member_at_an_x_tie_joins_the_earlier_run_that_holds_no_foreign_box():
+    """R1106: the order (x, y) puts a lower member between two upper ones; the upper ones still frame once."""
+    top_a, low, top_b = Box(0, 0, 10, 10), Box(0, 40, 10, 10), Box(20, 0, 10, 10)
+    wall = Box(0, 20, 40, 10)
+    assert _runs([top_a, low, top_b], [wall]) == [[top_a, top_b], [low]]
+
+
+@pytest.mark.rule("UNIT-OUTLINE")
+@pytest.mark.parametrize(("title", "drawn", "codes"), [(400, ["u"], []), (2000, [], ["OUTLINE_NO_ROOM"])])
+def test_a_lone_member_under_a_wider_title_holds_the_frames_room_between_its_neighbours(title, drawn, codes):
+    """LONE-FRAME-ROOM (R7119): a frame with no room has its members placed again; one the page cannot hold keeps its finding."""
+    syms = tuple(elem(name) for name in ("a", "m", "z"))
+    problem = PlacementProblem(AREA, syms, (), Facts(far_ends=()), Hints(frames=(("u", frozenset({"m"})),)))
+    placement = solved_of(problem, _opts(outline=replace(_ROOM, titles=(("u", title),)), min_fill=0.0)).placement
+    assert ([o.key for o in placement.outlines], [f.code for f in placement.findings if f.code == "OUTLINE_NO_ROOM"]) == (drawn, codes)

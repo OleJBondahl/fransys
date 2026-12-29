@@ -17,10 +17,10 @@ def _built():
     first = d.device(None, "DEMO-BLOCK-1NC", name="block-1", parent=head)
     second = d.device(None, "DEMO-BLOCK-1NC-21", name="block-2", parent=head)
     cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, strip[1], first["11"])
-    cable.core(2, strip[2], first["12"])
-    cable.core(3, strip[3], second["21"])
-    cable.core(4, strip[4], second["22"])
+    cable.core(1, strip[1], first.brk[11])
+    cable.core(2, strip[2], first.brk[12])
+    cable.core(3, strip[3], second.brk[21])
+    cable.core(4, strip[4], second.brk[22])
     return d, head, strip, fr.build(d, cabinet_document(cabinet))
 
 

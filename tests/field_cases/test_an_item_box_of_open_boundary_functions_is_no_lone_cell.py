@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 
 
 class _Io(NamedTuple):
@@ -19,8 +20,8 @@ def _box(u: Any) -> _Io:
     psu = u.device("G1", "DEMO-PSU-24-5OUT", interface=True, unused=True)
     lamp = u.device("H1", "DEMO-LAMP-24")
     other = u.device("P1", "DEMO-LAMP-24")
-    fr.series(lamp["1"], other["1"], wire=("RD", 0.75))
-    fr.series(lamp["2"], other["2"], wire=("RD", 0.75))
+    fr.series(lamp.lamp[1], other.lamp[1], wire=("RD", 0.75))
+    fr.series(lamp.lamp[2], other.lamp[2], wire=("RD", 0.75))
     return _Io(psu)
 
 
@@ -32,9 +33,9 @@ def built() -> fr.BuildResult:
     d.add(_box, "U1")
     (root / "own.md").write_text("# Box\n", encoding="utf-8")
     (root / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-open-box", cover=root / "own.md")
-    return fr.build(d, own, fr.document(preset, cabinet, cover=root / "c.md"))
+    preset = CABINET_PAGES
+    own = fr.document("demo-open-box", "demo-open-box", pages=preset, cover=root / "own.md")
+    return fr.build(d, own, fr.document("cabinet", cabinet, pages=preset, cover=root / "c.md"))
 
 
 def test_an_open_boundary_item_box_gives_no_lone_cell(built: fr.BuildResult) -> None:

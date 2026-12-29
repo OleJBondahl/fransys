@@ -6,6 +6,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import printed_by
+from _model_build_cover import CABINET_PAGES, subject_name
 from fransys.colours import BU
 
 from fransys_model.derive import port_power_text
@@ -26,18 +27,18 @@ def _read(model, tag: str, name: str) -> tuple[PowerKind, str | None]:
 
 def _string(d: fr.Design, **supply: Any) -> dict[str, Any]:
     g1, q1, q2 = d.device("G1", "DEMO-STRING-864V"), d.device("Q1", "DEMO-CONTACTOR-DC"), d.device("Q2", "DEMO-CONTACTOR-DC")
-    pins: dict[str, Any] = {"plus": g1["+"], "minus": g1["-"], "voltage": 864}
+    pins: dict[str, Any] = {"plus": getattr(g1.string, "+"), "minus": getattr(g1.string, "-"), "voltage": 864}
     d.dc_supply("HV", **pins, **supply)
-    fr.series(g1["-"], q1[1], wire=(BU, 16))
-    fr.series(q1[1], q2[1], wire=(BU, 16))
+    fr.series(getattr(g1.string, "-"), q1.pole[1], wire=(BU, 16))
+    fr.series(q1.pole[1], q2.pole[1], wire=(BU, 16))
     return pins
 
 
 def _control(d: fr.Design) -> fr.Device:
     psu, p1, p2 = d.device("T1", "DEMO-PSU-24"), d.device("P1", "DEMO-LAMP-24"), d.device("P2", "DEMO-LAMP-24")
     d.dc_supply("24V", psu)
-    fr.series(getattr(psu.output, "-"), p1[2], wire=(BU, 0.5))
-    fr.series(p1[2], p2[2], wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "-"), p1.lamp[2], wire=(BU, 0.5))
+    fr.series(p1.lamp[2], p2.lamp[2], wire=(BU, 0.5))
     return psu
 
 
@@ -52,7 +53,7 @@ def test_a_stated_l_minus_stands_the_supply_bar_and_the_unit_reads_the_parent_mo
     d.add(box, "U1")
     _string(d, names=("HV+", "HV-"), rail=rail)
     (tmp_path / "c.md").write_text("# c\n", encoding="utf-8")
-    documents = (fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, of, cover=tmp_path / "c.md") for of in ("demo-lamp-box", cabinet))
+    documents = (fr.document(subject_name(of), of, pages=CABINET_PAGES, cover=tmp_path / "c.md") for of in ("demo-lamp-box", cabinet))
     model = fr.build(d, *documents).model
     assert [_read(model, tag, "1") for tag in ("Q1", "Q2")] == [hv] * 2
     assert _read(model, "P1", "2") == (PowerKind.GROUND, ground)

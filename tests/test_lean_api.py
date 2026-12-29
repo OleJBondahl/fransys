@@ -24,8 +24,8 @@ def _headers(output: str) -> list[tuple[str, str]]:
     return headers
 
 
-def test_fransys_pdf_gives_exactly_its_four_surface_names():
-    """`fransys_pdf`'s `__all__` has 4 names; `api()` prints exactly those 4,
+def test_fransys_pdf_gives_exactly_its_surface_names():
+    """`fransys_pdf`'s `__all__` has 5 names; `api()` prints exactly those 5,
     including `FINDING_CODES`, a plain data value with no signature.
     """
     import fransys_pdf
@@ -33,6 +33,7 @@ def test_fransys_pdf_gives_exactly_its_four_surface_names():
     assert tuple(fransys_pdf.__all__) == (
         "FINDING_CODES",
         "PdfError",
+        "body_size_mm",
         "check",
         "source",
     )

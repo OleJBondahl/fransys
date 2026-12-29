@@ -14,6 +14,8 @@ import fransys as fr
 import pypdfium2
 import pytest
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, cabinet_document
+from _planted_box import planted_box
 from fransys.colours import BK, RD
 
 from electrical_symbols import LIBRARY
@@ -41,7 +43,7 @@ _NOT_LISTS = ("Cover", "Contents", "schematic")
 _PAGES = {
     # C1 is a location document: it draws no cable, so it has no cable list page (pdf-0042)
     "C1.pdf": ("Cover", "schematic", "Terminal list", *_SHARED),
-    "v1.1.pdf": ("Cover", "schematic", "Cable list", *_SHARED),
+    "system.pdf": ("Cover", "schematic", "Cable list", *_SHARED),
 }
 
 
@@ -80,7 +82,7 @@ def _board(salt: str):
     def board(u: fr.Design) -> _Io:
         pcb = u.device("A1", "DEMO-PCB-IO", name=f"{salt}pcb")
         j1 = u.device("X1", "DEMO-CONN-4P-MIXED", parent=pcb, interface=True, name=f"{salt}j1")
-        fr.series(j1["2"], j1["10"], wire=(BK, 0.5))
+        fr.series(j1.x1[2], j1.x1[10], wire=(BK, 0.5))
         return _Io(j1.x1)
 
     return board
@@ -90,7 +92,7 @@ def _loom(d: fr.Design, cabinet: fr.Location, n: int, salt: str) -> None:
     j1 = d.device(f"S{n}", "DEMO-CONN-2P", location=cabinet, name=f"{salt}wj1-{n}")
     j2 = d.device(f"T{n}", "DEMO-CONN-2P", location=cabinet, name=f"{salt}wj2-{n}")
     cable = d.cable(f"W{n}", "DEMO-CBL-4G1.5", location=cabinet, name=f"{salt}w{n}")
-    cable.core(1, j1[1], j2[1])
+    cable.core(1, j1.x1[1], j2.x1[1])
 
 
 def _circuit(d: fr.Design, strips: dict[int, fr.TerminalStrip], n: int, salt: str) -> None:
@@ -104,8 +106,8 @@ def _circuit(d: fr.Design, strips: dict[int, fr.TerminalStrip], n: int, salt: st
     fr.series(q.aux_nc[21], k.co_2[21], wire=(RD, 0.75))
     fr.series(q.aux[13], k.co_1[11], wire=(RD, 0.75))
     fr.series(q.main[1], strips[10][n].inner, wire=(RD, 0.75))
-    fr.series(k.co_1[14], h[1], wire=(RD, 0.75))
-    fr.series(h[2], strips[2][n].inner, wire=(BK, 0.75))
+    fr.series(k.co_1[14], h.lamp[1], wire=(RD, 0.75))
+    fr.series(h.lamp[2], strips[2][n].inner, wire=(BK, 0.75))
     fr.series(q.aux[14], strips[1][n + 1].inner, wire=(RD, 0.75))
     fr.series(q.aux_nc[22], strips[11][n].inner, wire=(RD, 0.75))
     with d.group(f"F{n}", f"Loom {n}"):
@@ -119,14 +121,8 @@ def _design(salt: str) -> tuple[fr.Design, fr.Location]:
 
 def _other_documents(rest: tuple[Any, ...], cover: Path) -> tuple[fr.Draft, ...]:
     """A document for each location and board unit beside the cabinet (UNPRINTED_SET)."""
-    return tuple(
-        fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
-            subject,
-            cover=cover,
-        )
-        for subject in rest
-    )
+    names = (*(f"L{n}" for n in _NS), *(f"U{n}" for n in _NS))
+    return tuple(fr.document(name, subject, pages=CABINET_PAGES, cover=cover) for name, subject in zip(names, rest, strict=True))
 
 
 def _design_and_rest(salt: str) -> tuple[fr.Design, fr.Location, tuple[Any, ...]]:
@@ -183,8 +179,8 @@ def _run(salt: str, root: Path) -> _Run:
     covers = {stem: root / f"{stem}.md" for stem in ("cabinet", "system")}
     for stem, cover in covers.items():
         cover.write_text(f"# {stem}\n", encoding="utf-8")
-    cabinet_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=covers["cabinet"])
-    system_doc = fr.document(fr.DocumentPreset.SYSTEM, None, cover=covers["system"])
+    cabinet_doc = fr.document("C1", cabinet, pages=CABINET_PAGES, cover=covers["cabinet"])
+    system_doc = fr.document("system", None, pages=SYSTEM_PAGES, cover=covers["system"])
     others = _other_documents(rest, covers["cabinet"])
     result = fr.build(d, cabinet_doc, system_doc, *others)
     out, inter = root / "out", root / "inter"
@@ -318,17 +314,19 @@ def test_the_loom_groups_run_in_natural_order_on_their_page(first: _Run) -> None
     assert title.split(", ") == [f"Loom {n}" for n in (1, 2, 10, 11)]
 
 
-def test_the_generic_box_draws_its_ports_left_to_right_in_natural_order(first: _Run) -> None:
-    """The drawn `-B1` box lists its slots in natural order and each offset along the box does not fall."""
-    (box,) = (
-        s
-        for drawing in drawn_pages(first.result.model).values()
-        for s in drawing.symbols
-        if s.key == "generic-box" and any(t.text == "-B1" for t in drawing.texts if t.owner == s.id)
-    )
+def test_the_generic_box_draws_its_ports_left_to_right_in_natural_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A box of our own (its own build) lists its slots in natural order, the offsets not falling."""
+    library = planted_box(tmp_path, monkeypatch, "reader_order_box_parts", ("10", "1", "11", "2"))
+    d = fr.design("demo_parts", library, location="C1")
+    b1 = d.device("B1", "PLANT-BOX")
+    lamp = d.device("P1", "DEMO-LAMP-24")
+    fr.series(b1.f[1], lamp.lamp[1], wire=(BK, 0.5))
+    fr.series(lamp.lamp[2], b1.f[2], wire=(BK, 0.5))
+    pages = drawn_pages(fr.build(d, cabinet_document(d.location("C1", "Cabinet"))).model).values()
+    (box,) = (s for drawing in pages for s in drawing.symbols if s.key == "generic-box")
     assert [value for _, value in box.slots] == _NATURAL
     offsets = dict(box.offsets)
-    along = [offsets[port] for port in _NATURAL]
+    along = [offsets[pin] for pin in _NATURAL]
     assert along == sorted(along)
 
 

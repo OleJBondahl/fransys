@@ -20,12 +20,12 @@ def test_neighbouring_two_line_references_do_not_hide_each_other() -> None:
         fr.series(getattr(upper.output, "-"), getattr(lower.output, "+"), wire=(BU, 1.5))
     for pin, out in ((3, getattr(upper.output, "+")), (4, getattr(lower.output, "-"))):
         for plug in (door_plug, base_plug):
-            fr.series(out, plug[pin], wire=(BU, 0.75))
+            fr.series(out, plug.x1[pin], wire=(BU, 0.75))
     for group in (door, base, supply):
-        fr.layout.break_before(group)
+        fr.layout.sheet(group)
     built = fr.build(d, cabinet_document(cab))
     codes = {f.code for f in built.findings}
-    assert not codes & {"TEXT_HIDES_TEXT", "REFERENCE_STOOD_BLOCKED", "CONNECTION_NOT_DRAWN"}
+    assert not codes & {"TEXT_HIDES_TEXT", "CONNECTION_NOT_DRAWN"}
     pages = drawn_pages(built.model).values()
     assert [m for page in pages for m in markers_in(page)]
     bare = [(m.x, m.y) for page in pages for m in markers_in(page) if (m.x, m.y) not in {p for w in page.wires for p in (w.points[0], w.points[-1])}]

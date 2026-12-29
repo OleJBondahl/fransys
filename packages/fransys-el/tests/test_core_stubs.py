@@ -9,20 +9,21 @@ from dataclasses import replace
 
 import pytest
 from conventions_fixtures import TINTS, house
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
 from fransys_el.placement_env import make_env
+from fransys_el.placement_ids import pin_ports
 from fransys_el.placement_markers import facing_views, marker_boxes_value, tag_boxes_value
 from fransys_el.placement_options import options
 from fransys_el.placement_syms import strip_tags
 from fransys_el.read_markers import drawn_marker
 from fransys_el.restrict import restriction
-from fransys_el.scopes import bare_pins, cut_lines, drawing_scopes, sym_units
+from fransys_el.scopes import bare_pins, drawing_scopes, sym_units
 from fransys_el.write_stubs import far_port
 from kit_instances import INSTANCES
 
 from electrical_symbols import LIBRARY, MARKER_SLOT
 from fransys_layout.core import PinRef, solve, stub_bundles
-from fransys_model.derive import build_indexes, conductor_ends, port_function
+from fransys_model.derive import build_indexes, conductor_ends, inner_wires, port_function
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.kernel import ModelError
 from fransys_model.layout import LinkMarker, StarKind, layout_of
@@ -56,18 +57,18 @@ def built():
     model = INSTANCES["w07"]()
     kit = symbol_kit(model, LIBRARY)
     conventions = house()
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), sets = build_fitted(model, kit, conventions, LIBRARY)
     bare = bare_pins(model, kit)
     chosen = options(conventions, LIBRARY)
-    lines = cut_lines(model, kit)
     tags = strip_tags(make_env(model, kit, conventions, LIBRARY))
     units = sym_units(model, kit)
+    of_pin = {port: pin for pin, ports in pin_ports(model, kit).items() for port in ports}
+    inner = {one: {of_pin[p] for g in inner_wires(model, one.of_unit) for p in g if p in of_pin} for one in drawing_scopes(model, kit)}
     parts = [
-        (one, restriction(problem, one, bare, lines, options=conventions.options, tags=tags, units=units).problem)
-        for one in drawing_scopes(model, kit)
+        (one, restriction(problem, one, bare, options=conventions.options, tags=tags, units=units, inner=pins).problem) for one, pins in inner.items()
     ]
     core = [_solved(model, kit, one, part, chosen) for one, part in parts]
-    written, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    written, *_ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     stubs = [m for m in layout_of(written, LinkMarker).values() if m.key[:3] == _CORE and m.key[3] == "stub"]
     return model, core, written, stubs
 

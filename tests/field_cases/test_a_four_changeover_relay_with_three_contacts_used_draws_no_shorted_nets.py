@@ -5,6 +5,7 @@ Open: unmarked repro, both assertions stay in this module (the write must build,
 from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK, WH
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ def _error_codes(count: int, root: Path) -> list[str]:
     d = fr.design("demo_parts")
     d.add(_contacts(count), "U1")
     (root / "cover.md").write_text("# cover\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-sh", cover=root / "cover.md")
+    document = fr.document("fc-sh", "fc-sh", pages=CABINET_PAGES, cover=root / "cover.md")
     try:
         fr.write(fr.build(d, document), root / "out", intermediates=root / "inter")
     except fr.BuildFailedError as raised:

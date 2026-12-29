@@ -10,7 +10,7 @@ elements = [
   { polyline = [[-0.125, 0], [-0.75, 0.375], [-0.75, 2.25], [0.75, 2.25], [0.75, 0.375], [0.125, 0]], closed = true, fill = "tint" },
 ]
 
-stretch = [{ axis = "y", at = 1.125 }, { axis = "x", at = 0 }]
+stretch = [{ axis = "y", at = 1.125 }, { axis = "x", at = 0.25 }]
 
 lint_allow = [
   { rule = "slot-overlap-body", reason = "the text box is centred in the flag and its length is the text's: it lies inside the outline" },

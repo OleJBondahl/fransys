@@ -173,9 +173,8 @@ def test_marker_text_keeps_two_different_lines(origin: Origin) -> None:
 def test_a_position_without_a_cell_names_the_page_alone() -> None:
     refs = house_record(ReferenceText)
     assert position_text(refs, 3, None) == "p3"
-    assert position_text(refs, 3, None, "+C1") == "+C1 p3"
     assert position_text(refs, 3, ("1", "A")) == "p3:1A"
-    assert position_text(refs, 2, ("4", "A"), "+EXT-M1") == "+EXT-M1 p2:4A"
+    assert position_text(refs, 2, ("4", "A")) == "p2:4A"
 
 
 def test_a_marker_with_no_reference_row_raises(origin: Origin) -> None:

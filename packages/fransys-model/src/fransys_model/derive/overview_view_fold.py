@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive.facts.house_settings import stub_text_of
 from fransys_model.layout import BoxKey, OverviewRef, OverviewRefKind
-lazy from fransys_model.kernel import Model
+lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.vocab.core import Unit
 
 from .overview_levels import level_box_lines
 from .overview_text import (
@@ -76,14 +77,18 @@ def _field_ref(fold: FieldFold) -> OverviewRef:
     return OverviewRef(kind=OverviewRefKind.FIELDS, unit=fold.unit)
 
 
-def _joins(model: Model, fold: FieldFold) -> tuple[ViewLine, ...]:
-    """The fold's lifted lines to its unit, one per kind, text from derive."""
+def _unit_box(model: Model, unit: Id[Unit]) -> ViewBox:
+    """The box of `unit` at the system level."""
+    return ViewBox(key=BoxKey(ref=OverviewRef(kind=_UNIT, unit=unit)), lines=level_box_lines(model, unit, None), dashed=False)
+
+
+def _joins(model: Model, fold: FieldFold, host: BoxKey) -> tuple[ViewLine, ...]:
+    """The fold's lifted lines to its unit's box `host`, one per kind, text from derive."""
     a = BoxKey(ref=_field_ref(fold))
-    b = BoxKey(ref=OverviewRef(kind=_UNIT, unit=fold.unit))
     return tuple(
         ViewLine(
             a=a,
-            b=b,
+            b=host,
             kind=join.kind.value,
             via=join.cables[0] if len(join.cables) == 1 else None,
             strip=None,
@@ -114,7 +119,10 @@ def _members(model: Model, plain: Rows, fold: FieldFold) -> tuple[ViewMember, ..
 
 
 def field_rows(model: Model, plain: Rows, folds: tuple[FieldFold, ...]) -> Rows:
-    """The system `plain` rows with each unit's field devices in one box with its member rows."""
+    """The system `plain` rows with each unit's field devices in one box with its member rows.
+
+    A unit with no cable has no box in `plain`; it is added, for the fold's line to it.
+    """
     boxes, lines = plain
     onto = {BoxKey(ref=OverviewRef(kind=OverviewRefKind.ITEM, item=d)) for f in folds for d in f.devices}
     made = tuple(
@@ -128,4 +136,7 @@ def field_rows(model: Model, plain: Rows, folds: tuple[FieldFold, ...]) -> Rows:
     )
     kept = tuple(b for b in boxes if b.key not in onto)
     left = tuple(line for line in lines if not {line.a, line.b} & onto)
-    return (*kept, *made), (*left, *(j for f in folds for j in _joins(model, f)))
+    hosts = tuple(_unit_box(model, f.unit) for f in folds)
+    held = {b.key for b in kept}
+    joins = (j for f, host in zip(folds, hosts, strict=True) for j in _joins(model, f, host.key))
+    return (*kept, *(h for h in hosts if h.key not in held), *made), (*left, *joins)

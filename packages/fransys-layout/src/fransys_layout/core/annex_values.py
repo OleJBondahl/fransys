@@ -32,6 +32,7 @@ class Spot:
     grow: Literal["down", "up"]
     clear: int = 0
     turned: bool = False
+    column: bool = False  # a turned rung in the body's own column
 
 
 @dataclass(frozen=True, slots=True)

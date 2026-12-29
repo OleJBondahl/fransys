@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _model_build_cover import SYSTEM_PAGES
 from derive_helpers import house_records
 
 from fransys_model.derive.facts.house_settings import (
@@ -37,7 +38,7 @@ from fransys_model.layout import (
     house_records as build_records,
 )
 from fransys_model.layout.house_text import FrontPages
-from fransys_model.vocab import Document, DocumentPreset
+from fransys_model.vocab import Document
 
 _ORIGIN = Origin(file="test_house_records.py", line=1, note="fixture")
 ACCESSORS = (
@@ -181,7 +182,7 @@ def test_the_paper_builders_build_what_the_facade_writes() -> None:
 
 def _document(name: str) -> Document:
     key = ("document", name)
-    return Document(id=make_id(Document, key), key=key, preset=DocumentPreset.SYSTEM, location=None, cover="c", notes=None, unit=None)
+    return Document(id=make_id(Document, key), key=key, name=key[-1], pages=SYSTEM_PAGES, location=None, cover="c", notes=None, unit=None)
 
 
 def test_a_documents_front_count_is_its_stored_value_and_a_missing_one_raises_naming_it() -> None:

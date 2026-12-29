@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import function_item, item_tag_text, strip_of
 from fransys_model.kernel import Severity
@@ -66,7 +67,7 @@ def strip_case_drafts(cover: Path) -> tuple[fr.Design, fr.Draft]:
     for a, b in itertools.pairwise(bank):
         fr.series(a.coil.A2, b.coil.A2, wire=("BU", 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=cover)
+    return d, fr.document("room", room, pages=CABINET_PAGES, cover=cover)
 
 
 def strip_references(result: fr.BuildResult) -> int:

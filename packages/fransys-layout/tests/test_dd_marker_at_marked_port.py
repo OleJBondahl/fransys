@@ -33,7 +33,7 @@ _PAIR = (("X1", 1), ("X3", 2), ("X3", 2))  # -X3:1 and -X3:2 are beside each oth
 
 
 @folded
-def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
+def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False, fresh: bool = False):
     """A cabinet unit `+C1` with one boundary terminal per `spec` entry, the first wired to each
     other on the inner side (one PE net). Outer sides run to another location. Three relays stand
     in each group, so a group's terminal is on a page of its own in the unit's set. With `pair` the
@@ -66,7 +66,7 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
         blue(relay.fn("coil").A1, relay.fn("coil").A2)
         for contact, pins in (("co_1", ("11", "14")), ("co_2", ("21", "24"))):  # layout-0112
             blue(getattr(relay.fn(contact), pins[0]), getattr(relay.fn(contact), pins[1]))
-    result = built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside))
+    result = built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside), fresh=fresh)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     return result, [f"-{name}:{n}" for name, n in (("X1", 1), ("X3", 1), ("X3", 2))]
 
@@ -84,6 +84,31 @@ def test_every_branch_marker_the_loop_makes_has_room(spec: tuple[tuple[str, int]
     codes = [f.code for f in _built(spec, pair=pair)[0].findings]
     assert "REFERENCE_UNPLACED" not in codes
     assert codes.count("CONNECTION_NOT_DRAWN") == 0
+
+
+def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R3829: each loop is bounded and its last round stands its labels where the round before did (no oscillation).
+
+    R6503: the witness is the pumps' PE fan; the switch recut's fan no longer loops past two rounds.
+    """
+    from fransys_layout.core import route_loop
+
+    loops: list[list[Any]] = []
+    stand = route_loop._stand
+
+    def spy(plan: Any, *args: Any) -> Any:
+        rnd = stand(plan, *args)
+        if not plan.lost:
+            loops.append([])
+        loops[-1].append((rnd.asks, rnd.markers, rnd.routes.labels))
+        return rnd
+
+    monkeypatch.setattr(route_loop, "_stand", spy)
+    vars(_built)["__wrapped__"](_PUMPS, fresh=True)  # run unmemoised under the spy
+    assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
+    for rounds in loops:
+        assert len(rounds) <= 11
+        assert len(rounds) < 3 or rounds[-1][2] == rounds[-2][2], "the last round stands every label where the round before did"
 
 
 def _point_under(drawing, tag: str):

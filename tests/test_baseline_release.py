@@ -14,7 +14,7 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _factory import built
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from fransys_author.design import Design
 from fransys_reports import changes_csv, changes_markdown
 
@@ -78,8 +78,8 @@ def released(tmp_path_factory):
     board_cover.write_text("# Board\n", encoding="utf-8")
     cabinet_cover = covers / "cabinet.md"
     cabinet_cover.write_text("# Cabinet\n", encoding="utf-8")
-    board_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, board_scope, cover=board_cover)
-    cabinet_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet_scope, cover=cabinet_cover)
+    board_doc = fr.document("board_scope", board_scope, pages=CABINET_PAGES, cover=board_cover)
+    cabinet_doc = fr.document("cabinet_scope", cabinet_scope, pages=CABINET_PAGES, cover=cabinet_cover)
 
     result = built(parts, design.draft(), board_doc, cabinet_doc)
     _assert_no_errors(result)
@@ -831,8 +831,8 @@ def test_retiring_a_part_less_and_a_coded_item_together_does_not_crash_the_sort(
 # -- built(releases=) seeding ----------------------
 
 
-@pytest.mark.rule("G11-NAMES")
-@pytest.mark.parametrize(("kept", "fresh"), [pytest.param("K1", "K3", marks=pytest.mark.rule("RELEASE-PIN-SEEDING"), id="RELEASE-PIN-SEEDING")])
+@pytest.mark.rule("WORDS")
+@pytest.mark.parametrize(("kept", "fresh"), [pytest.param("K1", "K3", id="RELEASE-PIN-SEEDING")])
 def test_the_worked_example_with_releases_keeps_coil_as_number_and_reserves_coil_bs(tmp_path_factory, kept, fresh):
     """With `releases=` at BUILD time, `coil-a` keeps `K1` across the
     revision that drops `coil-b` and adds `aux`, and `aux` gets `K3` (not `K2`, `coil-b`'s
@@ -1423,3 +1423,26 @@ def test_a_container_pinning_a_listing_6_nested_revision_releases_and_verifies_c
     cabinet = fr.release(result, into, unit=cabinet_scope)
     assert (cabinet / "baseline" / "manifest.json").exists()
     assert fr.verify(result, into) == ()
+
+
+def test_a_renamed_old_hyphen_label_stays_retired_as_released(tmp_path_factory):
+    """R6863: "ABC-01" was a legal label when released, so the release is written with "ABC2" and edited."""
+    parts = fr.parts("demo_parts")
+    into = tmp_path_factory.mktemp("old_label")
+
+    def board(revision, tag, releases=None):
+        design = Design(parts)
+        u = design.scope("old").unit("old-label-unit", revision=revision, interface="1")
+        u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
+        u.item("DEMO-RLY-2CO-24", designation=tag)
+        return built(parts, design.draft(), unit_document(u), releases=releases), u
+
+    first, u_1 = board(1, "ABC2")
+    pins = _release_clean(first, into, u_1) / "baseline" / "numbering.json"
+    pins.write_text(pins.read_text(encoding="utf-8").replace("ABC2", "ABC-01"), encoding="utf-8")
+
+    result, u = board(2, "ABC1", releases=into)
+    target = _release_clean(result, into, u)
+
+    retired = json.loads((target / "baseline" / "numbering.json").read_text(encoding="utf-8"))["retired"]
+    assert [entry["text"] for entry in retired] == ["ABC-01"]

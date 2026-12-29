@@ -22,22 +22,22 @@ from _build import (
     sheet_format,
     terminal,
 )
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_pdf import check
 from sheet_formats import a3
 
 from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Severity, render_id
-from fransys_model.vocab import DocumentPreset
 
-_PRESET = DocumentPreset.CABINET_SCHEMATIC
+_PRESET = CABINET_PAGES
 
 
 def test_no_findings_for_a_fully_supported_cover_and_notes():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover\n\nplain text.",
         notes="Also plain.",
@@ -52,7 +52,7 @@ def test_no_findings_for_a_fully_supported_cover_and_notes():
 def test_check_without_laid_is_a_type_error():
     """`laid` has no default (R628): a caller that omits it fails, never skips the measurement."""
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=_PRESET, subject=c1, cover="# Cover")
+    doc = document("d1", pages=_PRESET, subject=c1, cover="# Cover")
     m = model(c1, doc)
     with pytest.raises(TypeError, match="laid"):
         check(m, {}, diagrams=())  # ty: ignore[missing-argument] -- the omitted laid is the refusal under test
@@ -62,7 +62,7 @@ def test_markdown_unsupported_in_the_cover_names_cover_the_line_and_the_construc
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="ok\n\n`code`",
         notes=None,
@@ -81,7 +81,7 @@ def test_markdown_unsupported_in_the_notes_names_notes():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="ok",
         notes="> quoted",
@@ -93,8 +93,8 @@ def test_markdown_unsupported_in_the_notes_names_notes():
 
 def test_findings_are_sorted_by_code_subjects_message():
     c1 = location("C1", "Demo cabinet")
-    doc_a = document("a", preset=_PRESET, subject=c1, cover="`a`", notes=None)
-    doc_b = document("b", preset=_PRESET, subject=c1, cover="`b`", notes=None)
+    doc_a = document("a", pages=_PRESET, subject=c1, cover="`a`", notes=None)
+    doc_b = document("b", pages=_PRESET, subject=c1, cover="`b`", notes=None)
     m = model(c1, doc_a, doc_b)
     findings = check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF)
     findings = [f for f in findings if f.code == "MARKDOWN_UNSUPPORTED"]
@@ -114,7 +114,7 @@ def _cabinet_with_pages(*, formats):
         records.append(layout_page(f"p{index}", drawing_set=ds, number=index, sheet_format=fmt))
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -123,7 +123,7 @@ def _cabinet_with_pages(*, formats):
     return model(*records), doc
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("ACCOUNTED")
 @pytest.mark.parametrize(("other", "width"), [pytest.param("a3", 420, marks=pytest.mark.rule("DOCUMENT-FINDINGS"), id="DOCUMENT-FINDINGS")])
 def test_mixed_sheet_formats_is_an_error_naming_each_format_and_its_pages(other, width):
     a4 = sheet_format("a4", width_mm=210, height_mm=297)
@@ -168,7 +168,7 @@ def test_no_top_level_cables_for_a_system_document_over_a_model_with_no_cable():
     section no page (`test_source.py`'s own proof) and one `DOCUMENT_NO_TOP_LEVEL_CABLES`
     INFO -- never `DOCUMENT_NO_DRAWINGS`'s ERROR, which stays for a harness document naming a
     """
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(doc)
     findings = check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF)
     assert [f for f in findings if f.code == "DOCUMENT_NO_DRAWINGS"] == []
@@ -187,7 +187,7 @@ def test_no_top_level_cables_finding_is_absent_once_a_top_level_cable_exists():
     cable_product = cable_product_facet("w1", subject=cable_part.id, core_count=0)
     cable = item("w1", description="Cable one", part=cable_part.id)
     cf = cable_facet("w1", subject=cable.id, length_mm=None)
-    doc = document("d1", preset=DocumentPreset.SYSTEM, cover="# Cover", notes=None)
+    doc = document("d1", pages=SYSTEM_PAGES, cover="# Cover", notes=None)
     m = model(cable, cf, cable_part, cable_product, doc)
     findings = check(m, {render_id(cable.id): "<svg>cable</svg>"}, diagrams=(), laid=frozendict(), pdf=PDF)
     assert [f for f in findings if f.code == "DOCUMENT_NO_TOP_LEVEL_CABLES"] == []
@@ -202,7 +202,7 @@ def _harness_with_one_cable():
     cf = cable_facet("w1", subject=cable.id, length_mm=1500)
     doc = document(
         "d1",
-        preset=DocumentPreset.SYSTEM,
+        pages=SYSTEM_PAGES,
         cover="# Cover",
         notes=None,
     )
@@ -212,12 +212,12 @@ def _harness_with_one_cable():
 
 def test_no_drawings_finding_for_a_harness_cable_with_no_block_svg():
     """The harness's block is keyed by `cable_block_key`; with no SVG for it the
-    ERROR names that key, as a missing schematic page key does, and with the SVG it is gone."""
+    ERROR names the harness, and with the SVG it is gone."""
     m, _doc, harness = _harness_with_one_cable()
     key = cable_block_key(None, harness.id)
     (finding,) = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_NO_DRAWINGS"]
     assert finding.severity is Severity.ERROR
-    assert finding.message == f"HARNESS_DRAWING: missing drawing for {key}"
+    assert finding.message == "HARNESS_DRAWING: missing drawing for -WH1"
     assert [f for f in check(m, {key: "<svg>b</svg>"}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_NO_DRAWINGS"] == []
 
 
@@ -228,7 +228,7 @@ def _cabinet_with_drawing_set():
     p2 = layout_page("p2", drawing_set=ds, number=2)
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -258,7 +258,7 @@ def test_empty_list_finding_for_a_page_kind_added_with_no_rows():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -277,7 +277,7 @@ def test_no_empty_list_finding_for_plc_list_when_it_has_rows():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -294,7 +294,7 @@ def test_no_empty_list_finding_for_terminal_list_when_a_strip_is_placed():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -313,7 +313,7 @@ def test_no_empty_list_finding_for_connector_list_when_a_board_has_a_connector()
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -346,7 +346,7 @@ def test_no_empty_list_finding_for_cable_list_when_a_cable_exists():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.SYSTEM,
+        pages=SYSTEM_PAGES,
         cover="# Cover",
         notes=None,
     )
@@ -365,7 +365,7 @@ def test_no_empty_list_finding_for_bom_when_a_part_linked_item_is_placed():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -382,7 +382,7 @@ def test_a_notice_that_fits_raises_no_overflow_finding():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notice="(c) Demo AS",

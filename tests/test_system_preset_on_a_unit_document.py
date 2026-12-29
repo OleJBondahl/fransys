@@ -2,7 +2,7 @@
 
 import fransys as fr
 import fransys_parts
-import pytest
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from test_unit_name_worked_example import _single_cabinet_design, _the_cabinet_unit_id
 from test_write_unit_worked_example import _cover
 
@@ -16,13 +16,13 @@ def _built(tmp_path, preset):
     parts = fransys_parts.load("demo_parts")
     cover = _cover(tmp_path, "cabinet.md", "# Cabinet\n")
     unit = _the_cabinet_unit_id(fr.build(parts, _single_cabinet_design(parts).draft()).model)
-    result = fr.build(parts, _single_cabinet_design(parts).draft(), fr.document(preset, unit, cover=cover))
+    result = fr.build(parts, _single_cabinet_design(parts).draft(), fr.document("unit", unit, pages=preset, cover=cover))
     (document,) = documents(result.model)
     return result, document, unit
 
 
 def test_the_system_preset_on_a_unit_keeps_the_block_diagram_and_the_cable_list(tmp_path):
-    result, document, unit = _built(tmp_path, fr.DocumentPreset.SYSTEM)
+    result, document, unit = _built(tmp_path, SYSTEM_PAGES)
     kinds = document_page_kinds(result.model, document)
     assert PageKind.BLOCK_DIAGRAM in kinds
     assert PageKind.CABLE_LIST in kinds
@@ -35,20 +35,12 @@ def test_the_system_preset_on_a_unit_keeps_the_block_diagram_and_the_cable_list(
 
 
 def test_the_cabinet_preset_on_a_unit_is_unchanged(tmp_path):
-    result, document, _ = _built(tmp_path, fr.DocumentPreset.CABINET_SCHEMATIC)
+    result, document, _ = _built(tmp_path, CABINET_PAGES)
     assert PageKind.BLOCK_DIAGRAM not in document_page_kinds(result.model, document)
 
 
-def test_the_system_preset_with_a_location_subject_is_still_refused(tmp_path):
-    parts = fransys_parts.load("demo_parts")
-    d = _single_cabinet_design(parts)
-    location = d.location("PLACE", "A place")
-    with pytest.raises(Exception, match="system document"):
-        fr.build(parts, d.draft(), fr.document(fr.DocumentPreset.SYSTEM, location, cover=_cover(tmp_path, "c.md", "# C\n")))
-
-
 def test_the_system_preset_on_a_unit_writes_its_pdf(tmp_path):
-    result, _, unit = _built(tmp_path, fr.DocumentPreset.SYSTEM)
+    result, _, unit = _built(tmp_path, SYSTEM_PAGES)
     written = fr.write(result, tmp_path / "out", unit=unit)
     (pdf,) = (p for p in written if p.name.endswith(".pdf"))
     assert pdf.stat().st_size > 0

@@ -47,3 +47,8 @@ class WiringTable:
     key: AuthoringKey
     rows: frozendict[str, RowSpec]
     ext: frozendict[str, Value] = frozendict()
+
+
+def wire_row_hint_key(conductor: AuthoringKey) -> AuthoringKey:
+    """The key of the `WireRowHint` of the conductor keyed `conductor`."""
+    return (*conductor, "row_hint")

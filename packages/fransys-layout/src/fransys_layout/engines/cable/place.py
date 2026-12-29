@@ -113,7 +113,6 @@ def _place_end(end: EndFacts, at: Point, pitch: int, row: int, *, top: bool) -> 
     return PlacedEnd(
         item=end.item,
         top=top,
-        dashed=end.dashed,
         blank=end.blank,
         label=end.label,
         x=at.x,

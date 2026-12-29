@@ -5,10 +5,9 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from fransys._exports import _resolve_unit
 from fransys.colours import BK
-
-from fransys_model.vocab import DocumentPreset
 
 
 class _Board(NamedTuple):
@@ -25,8 +24,8 @@ def _cabinet() -> tuple[fr.Design, Any, _Board]:
     d.location("C1", "Cabinet")
     io = d.add(_board, "A1")
     p1 = d.device("P1", "DEMO-CONN-2P")
-    fr.series(p1["1"], io.X1["1"], wire=(BK, 0.75))
-    fr.series(p1["2"], io.X1["2"], wire=(BK, 0.75))
+    fr.series(p1.x1[1], io.X1.x1[1], wire=(BK, 0.75))
+    fr.series(p1.x1[2], io.X1.x1[2], wire=(BK, 0.75))
     return d, p1, io
 
 
@@ -51,8 +50,8 @@ def test_device_and_function_ids_are_read_by_derive_after_a_build() -> None:
 def test_a_document_takes_a_release_name_and_refuses_a_device(tmp_path) -> None:
     _, p1, _ = _cabinet()
     with pytest.raises(TypeError, match="Device"):
-        fr.document(DocumentPreset.CABINET_SCHEMATIC, p1, cover=_cover(tmp_path))
-    by_unit = fr.document(DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", cover=_cover(tmp_path))
+        fr.document("p1", p1, pages=CABINET_PAGES, cover=_cover(tmp_path))
+    by_unit = fr.document("demo-io-board", "demo-io-board", pages=CABINET_PAGES, cover=_cover(tmp_path))
     (record,) = _records(by_unit)
     assert record.unit_name == "demo-io-board"
 

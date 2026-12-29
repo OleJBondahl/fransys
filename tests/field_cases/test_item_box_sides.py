@@ -39,8 +39,8 @@ def _box_sides(model, tag: str) -> dict[str, str]:
 def _psu(d) -> None:
     psu = d.device("T1", "DEMO-PSU-24")
     lamp = d.device("P1", "DEMO-LAMP-24")
-    fr.series(getattr(psu.output, "+"), lamp[1], wire=(BU, 0.5))
-    fr.series(getattr(psu.output, "-"), lamp[2], wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "+"), lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(getattr(psu.output, "-"), lamp.lamp[2], wire=(BU, 0.5))
 
 
 def _module(d) -> None:

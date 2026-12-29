@@ -179,10 +179,10 @@ def test_a_unit_short_of_its_own_channels_is_unservable_however_free_another_uni
     assert devices[2] not in _bound(model)
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("LIST")
 @pytest.mark.parametrize(
     ("top_racks", "codes"),
-    [pytest.param(1, [], marks=pytest.mark.rule("PLC-ALLOCATION"), id="PLC-ALLOCATION"), (0, [PLC_REQUEST_UNSERVABLE])],
+    [pytest.param(1, [], id="PLC-ALLOCATION"), (0, [PLC_REQUEST_UNSERVABLE])],
 )
 def test_a_top_level_request_binds_only_to_a_top_level_rack(top_racks: int, codes: list[str]) -> None:
     """The unit rack `rack-a1` sorts first, but a top-level request takes only a top-level channel."""

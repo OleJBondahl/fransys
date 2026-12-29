@@ -68,7 +68,11 @@ def register_enum[E: Enum](cls: type[E]) -> type[E]:
 
 
 def _register(found: object, tag: str | None = None) -> None:
-    """Register a library enum or dataclass and, from its fields, the ones its door omits."""
+    """Register a library enum or dataclass and, from its fields, the ones its door omits.
+
+    Stored: an enum by member name, a dataclass by field and rebuilt by its constructor, `At` by its items, `Ranges` and a frozenset
+    (in canonical order) as lists, a union or base-class slot with its class tag. `SCHEMA_VERSION` moves with any change of this.
+    """
     for arg in get_args(found):
         _register(arg)
     if not isinstance(found, type) or is_value_class(found) or is_registered_enum(found):

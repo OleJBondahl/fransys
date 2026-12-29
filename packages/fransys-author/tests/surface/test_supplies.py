@@ -194,7 +194,7 @@ def test_a_source_without_marks_raises_naming_each_missing_pin(lib: Draft) -> No
 def test_plus_and_minus_pins_stand_in_for_missing_marks(lib: Draft) -> None:
     d = design(lib, location="C1")
     g1 = d.device("G1", "PSU-NOMARK")
-    dc = d.dc_supply("psu", g1, plus=g1["+"], minus=g1["-"])
+    dc = d.dc_supply("psu", g1, plus=getattr(g1.out, "+"), minus=getattr(g1.out, "-"))
     assert (dc.plus.pin.name, dc.minus.pin.name) == ("+", "-")
     assert dc.plus.potential == "24V"
 
@@ -229,7 +229,7 @@ def test_a_pin_used_as_two_rails_is_refused_naming_the_fix(lib: Draft) -> None:
     d = design(lib, location="C1")
     g1 = d.device("G1", "PSU-MID")
     with pytest.raises(AuthorError, match=r"stands one pin as two rails; give each rail its own pin"):
-        d.dc_supply("psu", g1, mid=g1["C"])
+        d.dc_supply("psu", g1, mid=g1.out.C)
     pin = getattr(d.device("A1", "TEST-PSU-24V").out, "+")
     with pytest.raises(AuthorError, match=r"stands one pin as two rails"):
         d.ac_supply("mains", "230", pin, pin, pin)
@@ -276,3 +276,11 @@ def test_the_same_supply_declared_twice_with_other_pins_still_conflicts(lib: Dra
     d._engine.supply("s", current="dc", rails=rails, pins=[a])
     with pytest.raises(AuthorError, match="supply"):
         d._engine.supply("s", current="dc", rails=rails, pins=[b])
+
+
+def test_ac_supply_takes_the_pins_of_a_breaker(lib: Draft) -> None:
+    d = design(lib, location="C1")
+    q1 = d.device("Q1", "TEST-MCB-3P")
+    d.ac_supply("BRANCH", 230, q1.main[1])
+    (system,) = _records(d, SupplySystem)
+    assert system.pins == (q1.main[1].id,)

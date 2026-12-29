@@ -91,11 +91,6 @@ run = "ps -eo pid,etimes,args | grep -E 'cloud_run|rel_sweep|ci-sweep|just test'
 every = 60
 
 [[dash.panels]]
-title = "Background filler"
-run = "jq -c . .fransys/filler/status.json; systemctl --user list-timers --no-pager 2>/dev/null | grep -i filler"
-every = 120
-
-[[dash.panels]]
 title = "Landings on main"
 run = "git log origin/main -15 --format='%h %ar %s' | cut -c1-140"
 every = 120

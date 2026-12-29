@@ -6,9 +6,11 @@ See vocabulary.md 6 and derive-queries-structure.md.
 from typing import TYPE_CHECKING
 lazy from collections.abc import Collection
 
+from fransys_model.derive.facts.closure import net_of
+from fransys_model.derive.facts.net_facts import declared_nets_of
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.unit_index import item_unit
-from fransys_model.vocab.tables import functions, items, nodes
+from fransys_model.vocab.tables import functions, items
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Function, Item, Unit
@@ -24,7 +26,7 @@ from .facts.same_pin import same_pin
 from .far_ends import far_ends
 from .indexes import build_indexes
 from .location_text import port_designation_in
-from .lookups import connector_facets, descendants, net_name, require, scope_context
+from .lookups import conductor_names, connector_facets, descendants, require, scope_context
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
 from .report_scope import unit_boards
@@ -33,7 +35,6 @@ from .structure import boards
 from .texts.context import PrintContext
 
 if TYPE_CHECKING:
-    from fransys_model.vocab.connectivity import Node
     from fransys_model.vocab.core import Terminal
     from fransys_model.vocab.facets.connector import ConnectorFacet
 
@@ -97,15 +98,6 @@ def unit_connector_items(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
     return tuple(item for item in connector_items(model) if item_unit(model, item) == unit)
 
 
-def _declared_nets(model: Model) -> dict[Id[Terminal], list[tuple[str, Id[Node]]]]:
-    """Each port with the declared nets that list it, as `(name, id)`."""
-    declared: dict[Id[Terminal], list[tuple[str, Id[Node]]]] = {}
-    for net in nodes(model).values():
-        for port in net.ports:
-            declared.setdefault(port, []).append((net_name(net), net.id))
-    return declared
-
-
 def _connectors_on(model: Model, on_board: set[Id[Item]]) -> list[tuple[Function, ConnectorFacet]]:
     """Each connector function of the items `on_board` with its shape, in table order."""
     shapes = connector_facets(model)
@@ -130,7 +122,6 @@ def connector_rows_of(
     `connector_rows` is this over a board and its descendants; the rest is its contract.
     """
     ctx = PrintContext(reading=unit, location=unit_list_context(model, unit, context), design=design)
-    declared = _declared_nets(model)
     rows = []
     for function, shape in _connectors_on(model, set(item_ids)):
         rows.append(
@@ -140,28 +131,24 @@ def connector_rows_of(
                 style=shape.style,
                 pincount=len(shape.connector.terminals),
                 gender=shape.connector.gender,
-                pins=_pins(model, function.id, declared, ctx),
+                pins=_pins(model, function.id, ctx),
             )
         )
     return tuple(sorted(rows, key=lambda row: (natural_key(row.designation), ladder_key(model, row.connector))))
 
 
-def _pins(
-    model: Model,
-    connector: Id[Function],
-    declared: dict[Id[Terminal], list[tuple[str, Id[Node]]]],
-    ctx: PrintContext,
-) -> tuple[ConnectorPin, ...]:
+def _pins(model: Model, connector: Id[Function], ctx: PrintContext) -> tuple[ConnectorPin, ...]:
     pins = []
     for port in connector_ports(model, connector):
         marking = port_marking(model, port, list_end=True)
         wired = same_pin(model, port)
-        nets = [net for each in wired for net in declared.get(each, ())]
+        own = [net for each in wired for net in declared_nets_of(model, each)]
+        joined = [net for each in wired if (at := net_of(model, each)) for other in at.ports for net in declared_nets_of(model, other)]
         pins.append(
             ConnectorPin(
                 port=port,
                 marking=marking,
-                net=min(nets)[0] if nets else None,
+                net=conductor_names(model, own, joined),
                 ends=_pin_ends(model, wired, ctx),
                 mate=_partner(model, wired, ctx),
             )

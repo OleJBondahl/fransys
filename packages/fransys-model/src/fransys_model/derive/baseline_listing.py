@@ -34,9 +34,10 @@ from .baseline_item_order import item_order, num_key
 from .baseline_keys import listing_key
 from .baseline_rules import CURRENT, ListingRules
 from .facts.net_facts import net_class_name, net_potential
+from .lookups import lowest_common_unit
 from .order import NaturalKey, natural_key
 from .release_identity import release_identity
-from .report_scope import _conductor_unit, _lowest_common_unit
+from .report_scope import _conductor_unit
 from .rows_baseline import (
     BaselineBoundary,
     BaselineConductor,
@@ -47,7 +48,7 @@ from .rows_baseline import (
     BaselineUnit,
     Listing,
 )
-from .unit_nodes import authored_under
+from .unit_nodes import own_records
 from .unit_release import unit_release
 
 if TYPE_CHECKING:
@@ -150,7 +151,7 @@ def _boundary_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> 
 def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineConductor, ...]:
     wire_facets = {f.subject: f for f in facets_of(model, WireFacet).values()}
     rows = []
-    for conductor in conductors(model).values():
+    for conductor in conductors(own_records(model, unit)).values():
         if _conductor_unit(model, conductor) != unit:
             continue
         a_end, b_end = sorted(
@@ -193,7 +194,7 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
 def _net_unit(model: Model, port_ids: tuple[Id[Terminal], ...]) -> Id[Unit] | None:
     """The lowest unit whose subtree holds every one of `port_ids`' owning items.
 
-    The `_lowest_common_unit` rule folded pairwise over a net's N ports.
+    The `lowest_common_unit` rule folded pairwise over a net's N ports.
     `None` once any port's item has no unit, or two ports' units share no common ancestor.
     """
     all_functions = functions(model)
@@ -201,7 +202,7 @@ def _net_unit(model: Model, port_ids: tuple[Id[Terminal], ...]) -> Id[Unit] | No
     owner: Id[Unit] | None = None
     for index, port_id in enumerate(port_ids):
         port_unit = item_unit(model, all_functions[all_ports[port_id].function].item)
-        owner = port_unit if index == 0 else _lowest_common_unit(model, owner, port_unit)
+        owner = port_unit if index == 0 else lowest_common_unit(model, owner, port_unit)
         if owner is None:
             return None
     return owner
@@ -210,8 +211,8 @@ def _net_unit(model: Model, port_ids: tuple[Id[Terminal], ...]) -> Id[Unit] | No
 def _net_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineNet, ...]:
     direct_nested = frozenset(unit_index(model).child_units.get(unit, ()))
     rows = []
-    for record in nodes(model).values():
-        if _net_unit(model, record.ports) != unit or not authored_under(model, unit, record.key):  # a parent's net on the unit's ports is not its own
+    for record in nodes(own_records(model, unit)).values():
+        if _net_unit(model, record.ports) != unit:
             continue
         ends = sorted(
             (end for p in record.ports if (end := net_port_end(model, unit, direct_nested, p, rules)) is not None),

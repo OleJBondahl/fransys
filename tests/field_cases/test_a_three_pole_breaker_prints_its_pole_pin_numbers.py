@@ -9,6 +9,7 @@ from pathlib import Path
 import fransys as fr
 import pytest
 from _field_designs import fc_design
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK
 
 from fransys_model.layout import Page, layout_of
@@ -25,7 +26,7 @@ def texts() -> list[str]:
         x3 = d.terminal_strip("X3", "DEMO-TB-2.5", 3)
         fr.series(q0.element, x3, f3.element, wire=(BK, 1.5))
     (root / "cover.md").write_text("# T\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=root / "cover.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=root / "cover.md")
     result = fr.build(d, doc)
     fr.write(result, root / "out", intermediates=root / "inter")
     found: list[str] = []

@@ -21,7 +21,6 @@ from root_library import freeze
 
 from fransys_model.checks.units import (
     BOUNDARY_NOT_IN_UNIT,
-    BOUNDARY_UNCONNECTED,
     UNIT_BOUNDARY_BYPASSED,
     UNUSED_POINT_WIRED,
 )
@@ -225,7 +224,7 @@ def test_numbering_without_unit_in_the_sibling_group_diverges_on_the_second_boar
     assert broken_by_key_2[("io", "board")] == "U2"  # the regression: should be U1
 
 
-# -- U5: BOUNDARY_UNCONNECTED --------------------------------------------------------------
+# -- U5: the unit boundary codes -----------------------------------------------------------
 
 _OTHER_U5_CODES = (
     UNIT_BOUNDARY_BYPASSED,
@@ -237,8 +236,8 @@ _OTHER_U5_CODES = (
 def _bare_two_cabinet_design(parts):
     """Two `pump_cabinet` instances with no external field wiring at all -- unlike
     `_system_design`, which (since the fixture fix below) wires every field terminal to a
-    top-level motor. Kept as its own local builder so the "an unwired boundary is
-    BOUNDARY_UNCONNECTED" and "declaring it unused clears it" scenarios stay exercisable
+    top-level motor. Kept as its own local builder so the unwired and declared-unused
+    scenarios stay exercisable
     """
     d = Design(parts)
     d.project(**_PROJECT)
@@ -255,7 +254,7 @@ def _build_bare_two_cabinets():
     return built_once(parts, *printed(d.draft())), field1, field2
 
 
-def test_an_unwired_field_terminal_is_boundary_unconnected_four_times():
+def test_an_unwired_two_cabinet_build_gives_no_other_unit_code():
     """This was `_build_system()`'s own state (the fixture's known,
     pre-existing gap). Since the fixture fix below (ruling 2026-09-23),
     `_system_design` now wires every field terminal to a real top-level motor cable, so this
@@ -263,23 +262,20 @@ def test_an_unwired_field_terminal_is_boundary_unconnected_four_times():
     """
     result, _field1, _field2 = _build_bare_two_cabinets()
     codes = _codes(result)
-    expect_codes(result, BOUNDARY_UNCONNECTED)
-    assert codes.count(BOUNDARY_UNCONNECTED) == 4
     for code in _OTHER_U5_CODES:
         assert codes.count(code) == 0
+    assert codes.count("OVERLAP") == 0  # KI-1736: each frame title stands clear of the field terminals' wires
     # the zero counts above are not vacuous: the model does have boundaries to check them
     # against (three per cabinet instance, two field terminals plus the board's own X1).
     assert len(boundaries(result.model)) == 6
 
 
-def test_the_system_builds_field_terminals_are_wired_and_boundary_unconnected_clears():
+def test_the_system_builds_field_terminals_are_wired_and_give_no_unit_code():
     """Fixture fix (ruling 2026-09-23): `_system_design` now wires every field terminal to a real
-    top-level motor cable, crossing each cabinet's own unit boundary, so `BOUNDARY_UNCONNECTED` no
-    longer fires at all on `_build_system()`; every other U5 code still stays at zero.
+    top-level motor cable, crossing each cabinet's own unit boundary; every U5 code stays at zero.
     """
     result, _, _ = _build_system()
     codes = _codes(result)
-    assert codes.count(BOUNDARY_UNCONNECTED) == 0
     for code in _OTHER_U5_CODES:
         assert codes.count(code) == 0
     # not vacuous: same non-zero boundary count as the bare (unwired) build above.
@@ -302,9 +298,9 @@ def test_the_two_connector_markers_above_the_terminal_row_each_find_a_place():
     assert codes.count("WIRE_OVER_LABEL") == 0
 
 
-def test_boundary_unconnected_clears_once_every_field_terminal_is_declared_unused():
+def test_every_field_terminal_declared_unused_is_recorded():
     """Built through `_system_design`, whose field terminals were unwired, so
-    declaring all four `unused` cleared `BOUNDARY_UNCONNECTED`.
+    declares all four `unused`.
     Since the fixture fix (ruling 2026-09-23), `_system_design`'s field terminals
     are now really wired (see `test_the_system_builds_field_terminals_are_wired_...` above),
     """
@@ -317,7 +313,6 @@ def test_boundary_unconnected_clears_once_every_field_terminal_is_declared_unuse
     result = built_once(parts, *printed(d.draft()))
     assert result.model.tables["unused_boundary"]
     assert len(result.model.tables["unused_boundary"]) == 4
-    assert _codes(result).count(BOUNDARY_UNCONNECTED) == 0
 
 
 # -- U7: REFERENCE_DESIGNATION_DUPLICATE when both cabinets share one name ---------------
@@ -341,12 +336,11 @@ def test_c1_and_c2_is_the_clean_twin():
     assert _codes(result).count(REFERENCE_DESIGNATION_DUPLICATE) == 0
 
 
-# -- U2: the cabinet's own build has no BOUNDARY_UNCONNECTED -----------------------------
+# -- U2: the cabinet's own build is standalone ----------------------------------------------
 
 
-def test_the_cabinets_own_build_has_no_boundary_unconnected():
+def test_the_cabinets_own_build_is_standalone_with_its_two_boundary_terminals():
     result, field = _build_cabinet_own(prefix="p", name="C1")
-    assert _codes(result).count(BOUNDARY_UNCONNECTED) == 0
     cabinet_unit = next(unit_id for unit_id in sorted(units(result.model)) if unit_release(result.model, unit_id).name == "demo-pump-cabinet")
     assert standalone(result.model, cabinet_unit)
     boundary_functions = unit_boundary(result.model, cabinet_unit)
@@ -486,18 +480,12 @@ def test_a_cabinet_terminal_wired_straight_to_the_board_relay_bypasses_its_own_u
 
     by_key = {item.key: item.id for item in items_of(result.model).values()}
     k1_item = by_key[("pump1", "io", "k1")]
-    x1_item = by_key[("pump1", "io", "X1")]
     coil_fn = _function_of(result.model, k1_item, "coil")
-    x1_fn = _function_of(result.model, x1_item, "x1")
 
     bypassed = [f for f in result.findings if f.code == UNIT_BOUNDARY_BYPASSED]
-    expect_codes(result, UNIT_BOUNDARY_BYPASSED, BOUNDARY_UNCONNECTED)
+    expect_codes(result, UNIT_BOUNDARY_BYPASSED)
     assert len(bypassed) == 1
     assert coil_fn.id in bypassed[0].subjects
-
-    unconnected = [f for f in result.findings if f.code == BOUNDARY_UNCONNECTED]
-    assert len(unconnected) == 1
-    assert x1_fn.id in unconnected[0].subjects
 
 
 # -- The board-relative fix threaded into pin_of's fallback --------------------

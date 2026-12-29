@@ -1,4 +1,4 @@
-"""The text of one cable or conductor end, in its three styles (design 7.7).
+"""The text of one cable or conductor end, in its two styles (design 7.7).
 
 A port's far end, a cable-list end and a drawn end share one function and one `PrintContext`.
 """
@@ -11,10 +11,8 @@ from fransys_model.derive.designation import (
     end_outside_nested_unit,
     product_designation,
 )
-from fransys_model.derive.drawing_text import external_note
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.junctions import junction_at
-from fransys_model.derive.facts.units import external
 from fransys_model.derive.location_text import port_designation_in, product_designation_in
 lazy from fransys_model.derive.texts.context import PrintContext
 lazy from fransys_model.kernel import Id, Model
@@ -23,16 +21,14 @@ lazy from fransys_model.vocab.core import Function, Item, Terminal
 
 @dataclass(frozen=True, slots=True)
 class EndTextStyle:
-    """Which words an end prints: a `port` id, the connector `segment`, the `by_others` note."""
+    """Which words an end prints: a `port` id, the connector `segment`."""
 
     port: bool = False
     segment: bool = False
-    by_others: bool = False
 
 
 FAR_END = EndTextStyle(port=True)
 LIST_END = EndTextStyle(segment=True)
-DRAWN_END = EndTextStyle(segment=True, by_others=True)
 
 
 def end_designation(model: Model, item: Id[Item], ctx: PrintContext) -> str:
@@ -63,6 +59,4 @@ def end_text(
     label = end_designation(model, item, ctx)
     if style.segment and connector is not None and label:
         label += connector_segment(model, connector)
-    if style.by_others and external(model, item):
-        return f"{label} ({external_note()})"
     return label

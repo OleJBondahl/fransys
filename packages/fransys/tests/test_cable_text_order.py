@@ -10,13 +10,12 @@ from pathlib import Path
 
 import fransys as fr
 from _factory import built, folded
-from _model_build_cover import _COVER
+from _model_build_cover import _COVER, SYSTEM_PAGES
 from fransys_author.design import Design
 from fransys_render import cable_blocks
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
-from fransys_model.vocab import DocumentPreset
 
 _TEXT = re.compile(r"<text [^>]*>([^<]*)</text>")
 
@@ -35,7 +34,7 @@ def _svg() -> str:
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, getattr(motor, pin))
-    result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
+    result = built(parts, d.draft(), fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER))
     (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     return svg
 
@@ -99,7 +98,9 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     cable = d.cable("DEMO-CBL-3BK", designation="W1", length_mm=5000)
     for n, (terminal, pin) in enumerate(zip(terminals, "UVW", strict=True), 1):
         cable.core(n, terminal.outer, getattr(motor, pin))
-    result = built(parts, d.draft(), fr.document(DocumentPreset.SYSTEM, None, cover=_COVER), fresh=True)  # F6: built under a monkeypatched path
+    result = built(
+        parts, d.draft(), fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER), fresh=True
+    )  # F6: built under a monkeypatched path
     (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     texts = _TEXT.findall(svg)
     assert texts[texts.index("-W1, 5000 mm") + 1 : -4] == ["1 BK", "2 BK", "3 BK"]

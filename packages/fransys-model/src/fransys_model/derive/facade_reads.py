@@ -6,7 +6,6 @@ Each returns what the table walk it replaced gave, in the same order (decision 0
 from typing import cast
 
 from fransys_model.derive.document_unit import document_unit
-from fransys_model.derive.export_names import document_export_name
 from fransys_model.derive.facts.subjects import subject_kind
 from fransys_model.derive.facts.units import unit_items, unit_subtree
 from fransys_model.derive.lookups import unit_chain
@@ -56,8 +55,8 @@ def document_ids(model: Model) -> tuple[Id[Document], ...]:
 
 
 def document_stems(model: Model) -> tuple[tuple[Id[Document], str], ...]:
-    """Each document id with its whole-model PDF name less `.pdf`, in table order: the one name a document has, never its cover."""
-    return tuple((one, document_export_name(model, None, record).removesuffix(".pdf")) for one, record in documents(model).items())
+    """Each document id with its declared name, in table order."""
+    return tuple((one, record.name) for one, record in documents(model).items())
 
 
 def has_documents(model: Model) -> bool:

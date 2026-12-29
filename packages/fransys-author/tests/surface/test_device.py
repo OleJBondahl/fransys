@@ -37,8 +37,8 @@ def test_a_device_is_a_device_and_writes_an_item_with_its_tag(parts: Draft) -> N
     assert item.tag.text == "K1"
 
 
-@pytest.mark.rule("G11-NAMES")
-@pytest.mark.parametrize("part", [pytest.param(Relay, marks=pytest.mark.rule("AUTHOR-DEVICE-PART"), id="AUTHOR-DEVICE-PART"), KeyedRelay])
+@pytest.mark.rule("WORDS")
+@pytest.mark.parametrize("part", [pytest.param(Relay, id="AUTHOR-DEVICE-PART"), KeyedRelay])
 def test_a_part_class_gives_that_class_and_its_mpn(parts: Draft, part: type[TypedDevice]) -> None:
     d = design(parts)
     k1 = d.device("K1", part)
@@ -136,9 +136,8 @@ def test_interface_outside_a_unit_raises_the_engines_error(parts: Draft) -> None
 def test_a_function_by_attribute_and_a_pin_by_attribute_name_or_integer(parts: Draft) -> None:
     _, k1 = _relay(parts)
     assert isinstance(k1.coil, Fn)
-    assert k1.coil.A1 is k1.coil.A1 or k1.coil.A1 == k1.coil.A1
-    assert k1.no_1[13] == k1.no_1[13] == k1[13] == k1[13]
-    assert k1["A2"] == k1.A2  # a pin name, unique on the device
+    assert k1.coil.A1.name == "A1"
+    assert k1.no_1[13].name == "13"
 
 
 def test_an_unknown_function_raises_and_lists_the_functions(parts: Draft) -> None:
@@ -174,7 +173,7 @@ def test_an_unknown_pin_raises_and_lists_the_pins(parts: Draft) -> None:
 def test_an_ambiguous_pin_names_its_functions_and_a_function_resolves_it(parts: Draft) -> None:
     d = design(parts)
     c1 = d.device("C1", "TEST-CLASH")
-    with pytest.raises(AuthorError, match=r"C1 pin '13' is on functions co_1, co_2; say C1\.<f"):
+    with pytest.raises(AuthorError, match=r"C1 has no pins of its own: write C1\.co_1\[13\], C1\.co_2\[13\]$"):
         _ = c1[13]
     assert c1.co_1[13].name == "13"
     assert c1.co_2[13] != c1.co_1[13]

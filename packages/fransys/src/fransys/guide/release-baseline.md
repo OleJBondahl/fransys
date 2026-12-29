@@ -32,7 +32,8 @@ baseline. It has its document set, as `write` would for that unit, plus a canoni
 listing, a manifest of file hashes and package/tool versions, and the model itself. The target
 is `<into>/<unit release name>/<version>.<revision>/`, or `<into>/<project number>/<version>.<revision>/`
 for the system (`unit=None`). Every check runs first -- the same gate `write` uses,
-plus five checks of its own -- and any `ERROR` writes nothing.
+plus five checks of its own -- and any `ERROR` writes nothing. The manifest lists every Fransys workspace
+package with its version.
 
 ```python title="release.py"
 def board(revision, *, spare=None):
@@ -53,7 +54,7 @@ def board(revision, *, spare=None):
     return release_design
 
 
-doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", cover=cabinet_cover)
+doc = fr.document("demo-io-board", "demo-io-board", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=cabinet_cover)
 release_result = fr.build(board(1), doc)
 assert not [f for f in fr.check(release_result) if f.severity is fr.Severity.ERROR]
 
@@ -180,6 +181,11 @@ freed by a removed or moved item is never handed to a different item within that
 version. An authored tag that equals a pinned or reserved number is `DESIGNATION_DUPLICATE`
 (see `findings-build.md`). Releasing without
 `releases=` still catches a moved number, as `DESIGNATION_MOVED`.
+
+A released name may be no legal label today, such as `AB-01`. It is not seeded. Give the item a new
+designation and write `name="AB-01"`. The change list then shows one renamed line. A later
+revision of the same version does not release this: it gives `DESIGNATION_MOVED`. Release the renamed
+item under a new version.
 
 ## Related
 

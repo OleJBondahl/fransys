@@ -77,8 +77,8 @@ def test_a_sizeless_run_grows_with_each_series_and_bridges_the_last_two() -> Non
         breaker = d.device(tag, "DEMO-MCB-C6")
         lamp = d.device(load, "DEMO-LAMP-24")
         fr.series(feed, breaker.element, wire=(BU, 0.5))
-        fr.series(breaker["2"], lamp["1"], wire=(BU, 0.5))
-        fr.series(lamp["2"], zero_volt, wire=(BU, 0.5))
+        fr.series(breaker.element[2], lamp.lamp[1], wire=(BU, 0.5))
+        fr.series(lamp.lamp[2], zero_volt, wire=(BU, 0.5))
     built = fr.build(d)
     assert _jumpers(built.model) == [("1", "2")]
     assert _groups(built.model) == {1: 1, 2: 1}
@@ -111,12 +111,12 @@ def _landed(model, kind) -> list[tuple[str, str]]:
 def test_a_run_as_a_wire_end_takes_the_next_terminal_each_time_and_a_core_the_outer_side() -> None:
     d, feed = _sizeless()
     lamp = d.device("H1", "DEMO-LAMP-24")
-    fr.series(feed, lamp["1"], wire=(BU, 0.5))
-    fr.series(feed, lamp["2"], wire=(BU, 0.5))
-    d.cable("W1", "DEMO-CBL-4G1.5", length_m=2).core(1, feed, lamp["1"])
+    fr.series(feed, lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(feed, lamp.lamp[2], wire=(BU, 0.5))
+    d.cable("W1", "DEMO-CBL-4G1.5", length_m=2).core(1, feed, lamp.lamp[1])
     spare = d.device("H2", "DEMO-LAMP-24")
-    fr.series(feed, spare["1"], wire=(BU, 0.5))  # no side holds two conductors
-    d.unused(spare["2"])
+    fr.series(feed, spare.lamp[1], wire=(BU, 0.5))  # no side holds two conductors
+    d.unused(spare.lamp[2])
     built = fr.build(d)
     model = built.model
     assert _landed(model, ConductorKind.WIRE) == [("1", "external"), ("1", "internal"), ("2", "internal")]

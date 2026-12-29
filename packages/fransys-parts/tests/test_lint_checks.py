@@ -178,20 +178,22 @@ def test_a_generic_function_with_no_ports_is_still_refused(tmp_path):
 _OPERATED_HEAD = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\noperated_by = "mushroom"\n')
 
 
-def test_operated_by_head_without_function_lints_clean(tmp_path):
+@pytest.mark.parametrize("word", ["push", "mushroom", "turn", "position"])
+def test_operated_by_head_without_function_lints_clean(tmp_path, word):
     """A head sold apart from its blocks states `operated_by` and has no `[[function]]`."""
+    from fransys_model.elecdef import ActuatorKind
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import OperatedBy, parts
+    from fransys_model.vocab import parts
 
-    root = _root(tmp_path, parts={"p.toml": _OPERATED_HEAD})
+    root = _root(tmp_path, parts={"p.toml": _OPERATED_HEAD.replace("mushroom", word)})
     assert "ENUM_VALUE" not in _codes(root)
     assert not _findings(root)
     (part,) = parts(freeze(fransys_parts.load_path(root))).values()
-    assert part.operated_by is OperatedBy.MUSHROOM
+    assert part.operated_by is ActuatorKind[word.upper()]
 
 
 def test_operated_by_unknown_value_is_an_enum_error(tmp_path):
-    """`pull` is not an `OperatedBy` value: the enum check reports it as an error."""
+    """`pull` is an `ActuatorKind` a parts file may not state: the enum check reports it as an error."""
     root = _root(tmp_path, parts={"p.toml": _OPERATED_HEAD.replace('"mushroom"', '"pull"')})
     assert "ENUM_VALUE" in _codes(root)
     assert Severity.ERROR in {f.severity for f in _findings(root) if f.code == "ENUM_VALUE"}

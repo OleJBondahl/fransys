@@ -6,7 +6,7 @@ Decision 0027; all built on the same per-cable facts and end discovery.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
@@ -24,6 +24,7 @@ from fransys_model.vocab.tables import (
 )
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.core import Item, Unit
+lazy from fransys_model.vocab.document import Document
 
 from .cable_cores import cable_rows
 from .cable_end_rank import cable_end_owner, cable_end_rank
@@ -36,8 +37,10 @@ from .designation import (
 )
 from .designation_connector import prints_connector_label
 from .designation_label import own_label
+from .document_reading import reading_unit
 from .facts.cores import conductor_count
 from .facts.house_settings import word
+from .left_out import left_out
 from .lookups import connector_facets, require, terminal_strip
 from .memo import Memo
 from .open_cores import open_core_rows
@@ -315,12 +318,16 @@ def unit_cables(model: Model, unit: Id[Unit]) -> tuple[HarnessCable, ...]:
     return _sorted_cables(model, _cable_ids_of_unit(model, unit), unit)
 
 
-def reading_cables(model: Model, unit: Id[Unit] | None) -> tuple[HarnessCable, ...]:
-    """The cables one reading draws: `unit`'s own, or the top-level ones when `unit` is None.
+def reading_cables(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[HarnessCable, ...]:
+    """The cables one reading draws: a unit's own, else the top-level ones less what a keep document leaves out.
 
     The one home of that choice, so no output or layout step repeats it.
     """
-    return top_level_cables(model) if unit is None else unit_cables(model, unit)
+    unit = reading_unit(model, reading)
+    if unit is not None:
+        return unit_cables(model, unit)
+    dropped = frozenset() if reading is None else left_out(model, cast("Id[Document]", reading)).cables
+    return tuple(cable for cable in top_level_cables(model) if cable.cable not in dropped)
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from .flow_values import CrossLink
 from .occupancy import cells_between
-from .route_tree import mark_anchors, rise_wire, tree
+from .route_tree import end_anchors, mark_anchors, rise_wire, tree
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from .values import XY
 
 Routed = list["tuple[Wire, ...] | None"]
+Marks = list["tuple[str, Sequence[XY]]"]  # the wires one item marked on the map
+Owned = list["Marks"]  # each item's marks, beside its wires in `Routed`
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,31 +64,45 @@ def _key(item: CrossLink | Rise) -> str:
     return item.key if isinstance(item, CrossLink) else item.net
 
 
-def _lay(env: RouteEnv, grid: Occupancy, item: CrossLink | Rise) -> tuple[Wire, ...] | None:
-    """The item's wires by A*, marked on the map; None on a dead end, partial marks left."""
-    if not isinstance(item, CrossLink):
-        wire = rise_wire(env, grid, item)
-        return None if wire is None else (wire,)
-    mark_anchors(env, grid, item)
-    return tree(env, grid, item)
+def _anchors(env: RouteEnv, item: CrossLink | Rise) -> Marks:
+    """A link's anchor runs, as the marks `mark_anchors` makes; a rise has none."""
+    return [(item.key, a) for a in end_anchors(env, item)] if isinstance(item, CrossLink) else []
 
 
-def _lift(grid: Occupancy, item: CrossLink | Rise, wires: Sequence[Wire]) -> None:
-    """Take the item off the map: a link's whole net, a rise its own wire (the trunk stays)."""
+def _mark(grid: Occupancy, marks: Marks, more: Marks) -> None:
+    """Put the wires on the map as the item's own."""
+    for net, points in more:
+        grid.mark_wire(net, points)
+    marks += more
+
+
+def _lay(env: RouteEnv, grid: Occupancy, item: CrossLink | Rise, marks: Marks) -> tuple[Wire, ...] | None:
+    """The item's wires by A*, marked on the map and noted in `marks`; None on a dead end, partial marks noted."""
+    start = len(grid.log)
     if isinstance(item, CrossLink):
-        grid.remove_net(item.key)
-        return
-    for w in wires:
-        grid.unmark_wire(w.net, w.points)
+        mark_anchors(env, grid, item)
+        wires = tree(env, grid, item)
+    else:
+        wire = rise_wire(env, grid, item)
+        wires = None if wire is None else (wire,)
+    marks += grid.log[start:]
+    return wires
 
 
-def _round(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed) -> None:
+def _lift(grid: Occupancy, marks: Marks) -> None:
+    """Take an item off the map: its own marks only, so every other wire still drawn stays (R7176)."""
+    for net, points in marks:
+        grid.unmark_wire(net, points)
+    marks.clear()
+
+
+def _round(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed, marks: Owned) -> None:
     """Every item, in order, rips up and routes again; a dead end leaves nothing."""
     for k, item in enumerate(items):
-        _lift(grid, item, routed[k] or ())
-        routed[k] = _lay(env, grid, item)
+        _lift(grid, marks[k])
+        routed[k] = _lay(env, grid, item, marks[k])
         if routed[k] is None:
-            _lift(grid, item, ())
+            _lift(grid, marks[k])
 
 
 def _heat(grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed, amount: int) -> bool:
@@ -119,50 +135,41 @@ def _costliest(grid: Occupancy, meeting: Sequence[int], routed: Routed) -> int:
     return best
 
 
-def _check(grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed) -> list[int]:
+def _check(grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed, marks: Owned) -> list[int]:
     """The costliest item that still breaks R391 leaves the map, until none does; their indices."""
     out: list[int] = []
     while meeting := [k for k, it in enumerate(items) if _conflicts(grid, _key(it), routed[k] or ())]:
         k = _costliest(grid, meeting, routed)
-        _lift(grid, items[k], routed[k] or ())
+        _lift(grid, marks[k])
         routed[k] = None
         out.append(k)
     return out
 
 
-def _repair(
-    env: RouteEnv,
-    grid: Occupancy,
-    items: Sequence[CrossLink | Rise],
-    failed: Sequence[int],
-    routed: Routed,
-) -> None:
+def _repair(env: RouteEnv, grid: Occupancy, failed: Sequence[tuple[int, CrossLink | Rise, Marks]], routed: Routed) -> None:
     """Each failed item alone on the settled map, hard, costliest first (R623, R596)."""
-    for link in (items[k] for k in failed):
-        if isinstance(link, CrossLink):
-            mark_anchors(env, grid, link)
-    for k in failed:
-        routed[k] = _lay(env, grid, items[k])
+    for _, item, marks in failed:
+        _mark(grid, marks, _anchors(env, item))
+    for k, item, marks in failed:
+        routed[k] = _lay(env, grid, item, marks)
         if routed[k] is None:
-            _lift(grid, items[k], ())
+            _lift(grid, marks)
 
 
-def _relay(env: RouteEnv, grid: Occupancy, item: CrossLink | Rise, old: tuple[Wire, ...]) -> tuple[Wire, ...]:
+def _relay(env: RouteEnv, grid: Occupancy, item: CrossLink | Rise, old: tuple[Wire, ...], marks: Marks) -> tuple[Wire, ...]:
     """The item alone again on the settled map, hard; kept only when it crosses less, else the old wires return."""
     before = len(_crossed(grid, _key(item), old))
-    _lift(grid, item, old)
-    new = _lay(env, grid, item)
+    was = marks.copy()
+    _lift(grid, marks)
+    new = _lay(env, grid, item, marks)
     if new is not None and len(_crossed(grid, _key(item), new)) < before:
         return new
-    _lift(grid, item, ())
-    if isinstance(item, CrossLink):
-        mark_anchors(env, grid, item)
-    for w in old:
-        grid.mark_wire(_key(item), w.points)
+    _lift(grid, marks)
+    _mark(grid, marks, was)
     return old
 
 
-def _ripup(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed) -> None:
+def _ripup(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed, marks: Owned) -> None:
     """Each round lays the `ripup_worst` most-crossing routed links alone again (R596); it stops when none crosses or none changes."""
     for _ in range(env.options.reroute_rounds):
         crossing = [(len(_crossed(grid, _key(items[k]), w)), k) for k, w in enumerate(routed) if w and isinstance(items[k], CrossLink)]
@@ -171,7 +178,7 @@ def _ripup(env: RouteEnv, grid: Occupancy, items: Sequence[CrossLink | Rise], ro
             return
         olds = [routed[k] or () for k in top]
         for k, old in zip(top, olds, strict=True):
-            routed[k] = _relay(env, grid, items[k], old)
+            routed[k] = _relay(env, grid, items[k], old, marks[k])
         if all(routed[k] is old for k, old in zip(top, olds, strict=True)):
             return
 
@@ -181,14 +188,16 @@ def negotiate(env: RouteEnv, grid: Occupancy, links: Sequence[CrossLink], rises:
     options, items = env.options, (*rises, *links)
     routed: Routed = [None] * len(items)
     grid.share_cost = options.share_penalty
+    marks = [_anchors(env, it) for it in items]  # the caller marked each link's anchors on the map
     for _ in range(1 + options.reroute_rounds):
-        _round(env, grid, items, routed)
+        _round(env, grid, items, routed, marks)
         if not _heat(grid, items, routed, options.history_step):
             break
     grid.share_cost = 0
     dead = [k for k, w in enumerate(routed) if w is None]
-    _repair(env, grid, items, [*_check(grid, items, routed), *dead], routed)
-    _ripup(env, grid, items, routed)
+    failed = [(k, items[k], marks[k]) for k in (*_check(grid, items, routed, marks), *dead)]
+    _repair(env, grid, failed, routed)
+    _ripup(env, grid, items, routed, marks)
     n = len(rises)
     return Negotiated(
         tuple(w for w in routed[n:] if w is not None),

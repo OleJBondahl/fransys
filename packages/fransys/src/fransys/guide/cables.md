@@ -13,6 +13,8 @@ A cable runs between two points, such as a strip in a cabinet and a motor in the
 
 `d.cable("W1", part, length_m=)` adds a cable. Pass it to a series between two elements: each
 path takes the next free core, coloured by the cable part, and needs no `wire=`.
+A parallel group beside the cable is the exception: its members are joined by wires, so give `wire=`
+or have a row default that fits.
 `parent=W5` puts the cable in harness `W5`, as on `d.device`.
 
 ```python title="design.py"
@@ -22,7 +24,7 @@ from fransys.colours import BU
 d = fr.design("demo_parts")
 dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
-w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
+w1 = d.cable("W1", "DEMO-CBL-8G0.75", length_m=5)
 fr.series(dc.plus, x1, w1, d.device("H1", "DEMO-LAMP-24").lamp, dc.minus, wire=(BU, 0.75))
 ```
 

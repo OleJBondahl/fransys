@@ -9,10 +9,8 @@ import functools
 import fransys as fr
 import pytest
 from _factory import folded
-from _model_build_cover import _COVER
+from _model_build_cover import _COVER, SYSTEM_PAGES
 from fransys_author.design import Design
-
-from fransys_model.vocab import DocumentPreset
 
 _LONG_TAG = "W" + "L" * 400
 
@@ -48,7 +46,7 @@ def _built(variant: str):
         "wide": {"cable_tag": _LONG_TAG},
     }[variant]
     parts, draft = _design(**kwargs)
-    return fr.build(parts, draft, fr.document(DocumentPreset.SYSTEM, None, cover=_COVER))
+    return fr.build(parts, draft, fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER))
 
 
 def _write_good(work):

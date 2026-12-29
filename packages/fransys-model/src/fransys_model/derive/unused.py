@@ -5,22 +5,24 @@ Layout calls these, so a drawn contact is never hidden as unused.
 
 from fransys_model.derive.facts.conductor_facts import is_bridge
 from fransys_model.derive.facts.joins import joined_ports
-from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.facts.roles import function_role
+from fransys_model.derive.facts.same_pin import same_pin
 from fransys_model.derive.indexes import build_indexes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Function, Terminal
 
 
 def port_is_unused(model: Model, port: Id[Terminal]) -> bool:
-    """Whether no conductor (wire, bridge, cable core or link) ends at `port`, no net has it and no mate joins it.
+    """Whether no conductor (wire, bridge, cable core or link), net or mate is on the pin of `port`, and no join names it.
 
     This is the one test of an unused port; a function is unused when all
     its ports are (`function_is_unused`).
     """
     indexes = build_indexes(model)
-    mated = any(port in (a, b) for _, a, b in mate_pairs(model))
-    return not mated and not indexes.conductors_by_port.get(port) and not indexes.nets_by_port.get(port) and port not in joined_ports(model)
+    pin = same_pin(model, port)
+    mated = any(indexes.mates_by_port.get(p) for p in pin)
+    wired = any(indexes.conductors_by_port.get(p) or indexes.nets_by_port.get(p) for p in pin)
+    return not mated and not wired and port not in joined_ports(model)
 
 
 def function_is_unused(model: Model, function: Id[Function]) -> bool:

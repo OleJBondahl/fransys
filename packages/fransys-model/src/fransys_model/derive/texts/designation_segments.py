@@ -52,8 +52,7 @@ def plain_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_swit
     kept = below(ancestors, through if through in boards else None)
     labels = [ancestor_label(model, node, is_board=node in boards) for node in kept]
     labels.append(own_label(model, designation_holder(model, item, held_switches=held_switches)))
-    sign = DESIGNATION_SCHEME.sign(Aspect.PRODUCT)
-    return tuple(Segment(sign=sign, label=label) for label in labels)
+    return tuple(Segment(sign=Aspect.PRODUCT.value, label=label) for label in labels)
 
 
 def _instance_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_switches: bool) -> tuple[Segment, ...] | None:
@@ -63,8 +62,7 @@ def _instance_segments(model: Model, item: Id[Item], ctx: PrintContext, *, held_
     tags = instance_tags(model, unit, ctx.reading)
     if not tags:
         return None
-    sign = DESIGNATION_SCHEME.sign(Aspect.PRODUCT)
-    segments = tuple(Segment(sign=sign, label=tag) for tag in tags)
+    segments = tuple(Segment(sign=Aspect.PRODUCT.value, label=tag) for tag in tags)
     if stands_for_instance(model, item):
         return segments
     own = PrintContext(reading=unit)
@@ -94,9 +92,8 @@ def node_segments(model: Model, leaf: Id[AspectNode] | None, ctx: PrintContext) 
         return ()
     nodes = aspect_nodes(model)
     aspect = nodes[leaf].aspect
-    sign = DESIGNATION_SCHEME.sign(aspect)
     chain = tuple(chain_up(nodes, leaf))[::-1]
-    return tuple(Segment(sign=sign, label=nodes[node].label.text) for node in kept_nodes(model, chain, aspect, ctx))
+    return tuple(Segment(sign=aspect.value, label=nodes[node].label.text) for node in kept_nodes(model, chain, aspect, ctx))
 
 
 def aspect_segments(model: Model, item: Id[Item], ctx: PrintContext) -> tuple[Segment, ...]:

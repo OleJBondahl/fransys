@@ -29,6 +29,14 @@ class Orientation(Enum):
 
 
 @register_enum
+class ConnectorView(Enum):
+    """How a connector is drawn: one box with its pins, or a symbol per wired pin in its circuit."""
+
+    BOX = "box"
+    PINS = "pins"
+
+
+@register_enum
 class MarkerSide(Enum):
     """Which end of a severed signal a `LinkMarker` stands for.
 

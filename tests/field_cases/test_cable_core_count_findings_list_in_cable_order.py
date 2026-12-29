@@ -16,7 +16,7 @@ def _core_count_order(salt: str) -> list[str]:
         j1 = d.device(f"J{n}", "DEMO-CONN-2P", name=f"{salt}a{n}")
         j2 = d.device(f"K{n}", "DEMO-CONN-2P", name=f"{salt}b{n}")
         cable = d.cable(f"W{n}", "DEMO-CBL-4G1.5", name=f"{salt}w{n}")
-        cable.core(1, j1[1], j2[1])
+        cable.core(1, j1.x1[1], j2.x1[1])
     model = fr.build(d)
     return [
         fr.derive.item_designation(model.model, one)

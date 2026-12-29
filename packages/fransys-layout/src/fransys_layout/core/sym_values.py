@@ -64,7 +64,6 @@ class Sym:
     """The builder's resolved `[layout.label]` value: the annex of this symbol ends its ladder with the upright tag beside the body."""
     band: int | None = None
     item: str | None = None
-    child_of: str | None = None
     rank: int = field(kw_only=True)
     wider: tuple[Mapping[str, Size], ...] = ()
     alone: Mapping[str, Size] = field(default_factory=dict)

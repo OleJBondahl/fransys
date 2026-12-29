@@ -21,7 +21,6 @@ from fransys_model.vocab import (
     CableProductFacet,
     CorePair,
     FootprintFacet,
-    OperatedBy,
     Part,
     PartCategory,
     PartLibrary,
@@ -31,6 +30,7 @@ from fransys_model.vocab import (
 
 from . import _part_links, _ratings, _toml
 from ._errors import PartLibraryError
+from ._fields import OPERATED_BY_WORDS
 from ._function_build import _build_function, _PartContext
 from .lint import lint
 
@@ -139,7 +139,7 @@ def _build_part_file(draft: Draft, parsed: _toml.ParsedFile, library_id: Id[Part
             category=PartCategory(part_data["category"]),
             class_code=part_data["class_code"],
             library=library_id,
-            operated_by=OperatedBy(part_data["operated_by"]) if "operated_by" in part_data else None,
+            operated_by=OPERATED_BY_WORDS[part_data["operated_by"]] if "operated_by" in part_data else None,
             catalogue_description=part_data.get("catalogue_description"),
             value=part_data.get("value", ""),
         ),

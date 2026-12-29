@@ -34,6 +34,7 @@ class Span(NamedTuple):
     drivers: tuple[int, ...] = ()
     legs: tuple[int, ...] = ()
     arrow: int = 0
+    ends: tuple[str, ...] = ()
 
 
 def trunk_levels(g: Graph, spans: Sequence[Span], options: Options) -> frozenset[str]:
@@ -86,7 +87,28 @@ def _level_order(g: Graph, below: Mapping[str, AbstractSet[str]], group: Sequenc
     reach = [_reachable(below, c) for c in classes]
     held = [[classes[i] != classes[j] and classes[j] in reach[i] for j in range(n)] for i in range(n)]
     ranked = _exact_order(cost, held) if n <= EXACT_LIMIT else _greedy_order(cost, held, group)
+    if not any(s.drivers for s in group):
+        ranked = _fewer_levels(group, cost, held, ranked)
     return [group[i] for i in ranked]
+
+
+def _fewer_levels(group: Sequence[Span], cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]], ranked: Sequence[int]) -> Sequence[int]:
+    """A row of hung legs only: trunks that do not overlap share a level, so the boxes under them stand level.
+
+    Not when that crosses more, breaks a held order, or runs a trunk over a symbol that hangs only from higher levels (no lane).
+    """
+    level: list[int] = []
+    for s in group:
+        taken = {level[i] for i, o in enumerate(group[: len(level)]) if o.x1 >= s.x0}
+        level.append(next(k for k in range(len(group)) if k not in taken))
+    shared = sorted(range(len(group)), key=lambda i: (level[i], i))
+    hung = [(sym, x, at) for s, at in zip(group, level, strict=True) for sym, x in zip(s.ends, s.legs, strict=True)]
+    low = {sym: max(at for other, _, at in hung if other == sym) for sym, _, _ in hung}
+    walled = any(at > low[sym] and t.x0 < x < t.x1 for t, at in zip(group, level, strict=True) for sym, x, _ in hung)
+    if walled or any(held[b][a] for a, b in combinations(shared, 2)):
+        return ranked
+    crossed = [sum(cost[a][b] for a, b in combinations(order, 2)) for order in (shared, ranked)]
+    return shared if crossed[0] <= crossed[1] else ranked
 
 
 def _exact_order(cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]]) -> tuple[int, ...]:

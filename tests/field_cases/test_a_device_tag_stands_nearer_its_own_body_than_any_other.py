@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 BRANCHES = 2
 WIRE = (BK, 1.5)
-PHASES = (("1", "2"), ("3", "4"), ("5", "6"))
+PHASES = ((1, 2), (3, 4), (5, 6))
 
 
 def _branches(d: fr.Design, *, ordered: bool) -> None:
@@ -35,8 +35,8 @@ def _branches(d: fr.Design, *, ordered: bool) -> None:
             breaker = d.device(f"F{n}", "DEMO-MCB-3P")
             contactor = d.device(f"Q{n}", "DEMO-CTR-3P-24")
             for into, out in PHASES:
-                fr.series(supply[out], breaker[into], wire=WIRE)
-                fr.series(breaker[out], contactor[into], wire=WIRE)
+                fr.series(supply.element[out], breaker.element[into], wire=WIRE)
+                fr.series(breaker.element[out], contactor.main[into], wire=WIRE)
             groups.append(g)
     if ordered:
         fr.layout.order(*groups)

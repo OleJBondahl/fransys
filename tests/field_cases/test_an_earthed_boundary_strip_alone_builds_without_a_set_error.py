@@ -7,7 +7,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from fransys.colours import GNYE
 
 from fransys_model.derive import port_designation
@@ -51,7 +51,7 @@ def _errors(result: fr.BuildResult) -> list[fr.Finding]:
     return [f for f in fr.check(result) if f.severity is fr.Severity.ERROR]
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize(
     ("variant", "earthed"),
     [
@@ -67,7 +67,7 @@ def test_an_earthed_boundary_strip_builds_alone_and_draws_each_earth_symbol(vari
         fr.earth(u.x2[1])
     cover = tmp_path / "cover.md"
     cover.write_text("# Box\n")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "box", cover=cover))
+    result = fr.build(d, fr.document("box", "box", pages=CABINET_PAGES, cover=cover))
     assert not _errors(result)
     assert _earth_symbols(result) == earthed
     assert fr.write(result, tmp_path / "out", unit="box")
@@ -77,7 +77,7 @@ class _Cab(NamedTuple):
     x1: Any
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize("shape", ["wired-devices", "devices-and-board"])
 def test_a_pe_terminal_under_earth_draws_its_symbol_beside_wired_devices(shape: str) -> None:
     """Consumer cases 2 and 3: one earthed PE terminal in a unit with wired devices, or beside two earthed motor pins."""
@@ -104,7 +104,7 @@ def test_a_pe_terminal_under_earth_draws_its_symbol_beside_wired_devices(shape: 
     assert len(_earth_symbols(result)) == (2 if shape == "wired-devices" else 3)
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_wired_or_earthed_pe_terminal_under_hide_pe_gets_no_finding(tmp_path: Path) -> None:
     toml = tmp_path / "fransys.toml"
     toml.write_text("[export]\nhide_pe = true\n")

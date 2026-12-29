@@ -126,8 +126,8 @@ def test_write_without_releases_or_a_stored_release_passes_no_diff(monkeypatch: 
     assert _written_changes(monkeypatch, tmp_path, releases=tmp_path / "none")[0] is None
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
-@pytest.mark.parametrize("version", [pytest.param("1.0", marks=pytest.mark.rule("RELEASE-CHANGES"), id="RELEASE-CHANGES")])
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("version", [pytest.param("1.0", id="RELEASE-CHANGES")])
 def test_write_passes_the_diff_since_the_previous_release(monkeypatch: Any, tmp_path: Path, version) -> None:
     """Breaks if `write` ignores `releases=` or diffs against the wrong release."""
     previous = dataclasses.replace(_previous(), unit=dataclasses.replace(listing(_laid()[0], None).unit, revision=0))

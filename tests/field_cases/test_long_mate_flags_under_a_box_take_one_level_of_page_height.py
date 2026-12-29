@@ -25,16 +25,16 @@ def _stack(u: fr.Design) -> _Port:
     lower, upper = u.terminal_strip("X10", "DEMO-TB-2.5", 4), u.terminal_strip("X11", "DEMO-TB-2.5", 4)
     k1, k2 = u.device("K1", "DEMO-RLY-2CO-24"), u.device("K2", "DEMO-RLY-2CO-24")
     big = u.device("X3", "DEMO-PLUG-8")
-    fr.series(plug[1], lower[1], k1.co_2[21], wire=WIRE)
-    fr.series(k1.co_2[24], upper[2], breaker["4"], wire=WIRE)
-    fr.series(plug[3], upper[1], outlet["4"], wire=WIRE)
-    fr.earth(plug[2])
+    fr.series(plug.x1[1], lower[1], k1.co_2[21], wire=WIRE)
+    fr.series(k1.co_2[24], upper[2], breaker.main[4], wire=WIRE)
+    fr.series(plug.x1[3], upper[1], outlet.x1[4], wire=WIRE)
+    fr.earth(plug.x1[2])
     for relay, pins in ((k1, (2, 8, 7, 5)), (k2, (4, 6, 1, 3))):
         for end, pin in zip((relay.coil.A2, relay.coil.A1, relay.co_1[14], relay.co_1[11]), pins, strict=True):
-            fr.series(end, big[pin], wire=WIRE)
-    fr.series(outlet["1"], breaker["1"], wire=WIRE)
-    fr.series(outlet["2"], breaker["3"], wire=WIRE)
-    fr.series(breaker["2"], small["1"], wire=WIRE)
+            fr.series(end, big.x1[pin], wire=WIRE)
+    fr.series(outlet.x1[1], breaker.main[1], wire=WIRE)
+    fr.series(outlet.x1[2], breaker.main[3], wire=WIRE)
+    fr.series(breaker.main[2], small.x1[1], wire=WIRE)
     return _Port(plug)
 
 
@@ -54,3 +54,4 @@ def test_long_mate_flags_under_a_box_take_one_level_of_page_height() -> None:
     design = fr.design("demo_parts")
     result = fr.build(design, unit_document(design.add(_top, "R")))
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []
+    assert "WIRE_OVER_REFERENCE" not in {f.code for f in result.findings}  # R7140

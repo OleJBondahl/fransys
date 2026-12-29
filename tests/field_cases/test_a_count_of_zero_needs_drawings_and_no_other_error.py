@@ -19,9 +19,9 @@ def test_a_build_with_no_page_is_refused() -> None:
 
 
 def test_an_undeclared_error_is_refused_and_a_declared_one_passes(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(_field_designs.fr, "check", lambda _result: (_error("BOUNDARY_UNCONNECTED"),))
+    monkeypatch.setattr(_field_designs.fr, "check", lambda _result: (_error("UNIT_BOUNDARY_BYPASSED"),))
     built = SimpleNamespace(page_svgs={"p": "<svg/>"})
-    with pytest.raises(AssertionError, match="BOUNDARY_UNCONNECTED"):
+    with pytest.raises(AssertionError, match="UNIT_BOUNDARY_BYPASSED"):
         drawn_findings(built)  # ty: ignore[invalid-argument-type] - a stand-in build result
-    DECLARED.add("BOUNDARY_UNCONNECTED")
-    assert [f.code for f in drawn_findings(built)] == ["BOUNDARY_UNCONNECTED"]  # ty: ignore[invalid-argument-type]
+    DECLARED.add("UNIT_BOUNDARY_BYPASSED")
+    assert [f.code for f in drawn_findings(built)] == ["UNIT_BOUNDARY_BYPASSED"]  # ty: ignore[invalid-argument-type]

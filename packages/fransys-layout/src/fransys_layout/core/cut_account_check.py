@@ -118,9 +118,9 @@ def account_findings(
     for near, far in far_ends:
         carrier = how.get((near, far))
         if carrier is None:
-            state = "not accounted: no wire and no marker stands for it"
+            state = "not accounted: no wire and no reference stands for it"
         elif named[near, far] > (carrier is not Carrier.WIRE):
-            state = "accounted twice: drawn as a wire and named by a stub" if carrier is Carrier.WIRE else "accounted twice: named by two stubs"
+            state = "accounted twice: drawn as a wire and named by a reference" if carrier is Carrier.WIRE else "accounted twice: by two references"
         else:
             continue
         net = net_of.get(near, "")

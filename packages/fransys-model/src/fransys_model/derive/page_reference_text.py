@@ -3,8 +3,6 @@
 A page's number is its place in its PDF, counted from 1 on the cover (pdf-0054, model-0436, model-0462).
 """
 
-lazy from collections.abc import Collection
-
 from fransys_model.layout import Page, sheet_format_of
 from fransys_model.vocab import PageKind
 from fransys_model.vocab.tables import documents
@@ -14,18 +12,13 @@ lazy from fransys_model.vocab.document import Document
 from .memo import Memo
 lazy from .document_pages import drawn_pages, ordered_pages
 lazy from .document_reading import document_reading
-lazy from .document_sets import set_printers
-lazy from .document_subject import scope_path, unit_label
-lazy from .document_unit import document_unit
-lazy from .facts.house_settings import diagram_count_of, frame_form_of, front_count_of, reference_text_of, word
+lazy from .facts.house_settings import diagram_count_of, frame_form_of, front_count_of, reference_text_of
 lazy from .frame_labels import cell_labels
 lazy from .frame_position import partner_position_text, position_text, row_letter
-lazy from .instance_tag import unit_system_designation
-lazy from .order import widest_text
 lazy from .page_presets import document_page_kinds
 lazy from .rows_sheet import DiagramSheet
 
-__all__ = ["covered_documents", "far_prefix", "front_pages", "page_reference_text", "pdf_page", "position_at", "position_room"]
+__all__ = ["covered_documents", "front_pages", "page_reference_text", "pdf_page", "position_at", "position_room"]
 
 
 def covered_documents(model: Model) -> tuple[Id[Document], ...]:
@@ -70,7 +63,7 @@ _places_of = Memo(_places)
 
 def _diagram_document(model: Model, sheet: DiagramSheet) -> Id[Document] | None:
     """The first document that reads `sheet`: the SYSTEM one for the absolute reading, else its unit's."""
-    unit = sheet.unit
+    unit = sheet.reading
     for record in documents(model).values():
         if PageKind.BLOCK_DIAGRAM not in document_page_kinds(model, record.id):
             continue
@@ -96,50 +89,24 @@ def page_reference_text(model: Model, page: Page | DiagramSheet) -> str:
     return position_text(reference_text_of(model), pdf_page(model, page), None)
 
 
-def document_prefix(model: Model, document: Id[Document]) -> str:
-    """The code that leads a position in `document`, read from another PDF: the one home of that prefix.
-
-    A unit document's code is its unit's designation (`-A2`, nested `-R1-A2`; the unit's title when it is untagged),
-    the system document's is the `[words]` entry `system_document_code`, any other document's is its `scope_path`.
-    """
-    record = documents(model)[document]
-    unit = document_unit(model, document)
-    if unit is not None:
-        return unit_system_designation(model, unit) or unit_label(model, unit)
-    if record.location is None:
-        return word(model, "system_document_code")
-    return scope_path(model, document)
-
-
-def far_prefix(model: Model, own: Page, partner: Page) -> str:
-    """The `document_prefix` of the document printing `partner`, `""` when it is the one printing `own` (or none prints it)."""
-    printers = set_printers(model)
-    far = printers.get(partner.drawing_set)
-    return "" if far is None or far == printers.get(own.drawing_set) else document_prefix(model, far)
-
-
 def position_at(model: Model, own_page: Page, partner_page: Page, column: int, row: str) -> str:
     """The printed position of frame cell (`column`, `row letter`) on `partner_page`, as a reader of `own_page` sees it.
 
-    The cell alone on the same page, `p<n>:<cell>` in the same PDF, and the far document's unit text
-    first across PDFs. It is the one place a partner's position is printed; a reference marker and a
-    copied terminal's where-text both call it. Compare a drawn text with this value by recomputing it,
-    never by parsing the printed text.
+    The cell alone on the same page, else `p<n>:<cell>`: a reference into another PDF prints no position.
+    It is the one place a partner's position is printed; a reference marker and a copied terminal's where-text
+    both call it. Compare a drawn text with this value by recomputing it, never by parsing the printed text.
     """
     rows = sheet_format_of(model, partner_page.sheet_format).frame_rows
     labels = cell_labels(frame_form_of(model), rows, column, row)
     pages = (pdf_page(model, own_page), pdf_page(model, partner_page))
-    return partner_position_text(reference_text_of(model), *pages, labels, far_prefix(model, own_page, partner_page))
+    return partner_position_text(reference_text_of(model), *pages, labels)
 
 
-def position_room(model: Model, digits: int, frame: tuple[int, int], digit: str, *, far: Collection[Id[Document]]) -> str:
+def position_room(model: Model, digits: int, frame: tuple[int, int], digit: str) -> str:
     """The widest text `position_at` can print before the pages exist: `digits` page digits and the highest `frame` cell, every one `digit`.
 
-    `far` holds the documents that may print a placement in another PDF; empty is the same-PDF text.
-    It builds through `partner_position_text` and `document_prefix`, as `position_at` does. Layout sizes a where-text with it.
+    It builds through `partner_position_text`, as `position_at` does. Layout sizes a where-text with it.
     """
     columns, rows = frame
     labels = cell_labels(frame_form_of(model), rows, int(digit * len(str(columns))), row_letter(rows - 1))
-    refs = reference_text_of(model)
-    page = int(digit * digits)
-    return widest_text(partner_position_text(refs, 0, page, labels, prefix) for prefix in [document_prefix(model, d) for d in far] or [""])
+    return partner_position_text(reference_text_of(model), 0, int(digit * digits), labels)

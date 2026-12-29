@@ -7,13 +7,12 @@ physical net is realised and no crossing; the PE net is never one.
 
 from fransys_model.derive.facts.closure import net_of
 from fransys_model.derive.facts.net_facts import is_earth_net
-from fransys_model.derive.facts.roles import is_pe_port
 from fransys_model.derive.facts.unit_index import declared_unit, unit_index
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.tables import functions, items, nodes, terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Node
-lazy from fransys_model.vocab.core import Function, Terminal
+lazy from fransys_model.vocab.core import Terminal
 
 
 def _spans_units(model: Model, net: Node) -> bool:
@@ -42,21 +41,3 @@ def net_crossings(model: Model) -> frozendict[Id[Node], tuple[Id[Terminal], ...]
             on_boundary = tuple(p for p in net.ports if all_ports[p].function in boundary)
             found[net.id] = on_boundary or net.ports
     return frozendict(found)
-
-
-def crossing_functions(model: Model) -> frozenset[Id[Function]]:
-    """The functions that carry a port of a net that crosses a unit boundary."""
-    all_ports = terminals(model)
-    return frozenset(all_ports[p].function for held in net_crossings(model).values() for p in held)
-
-
-def earth_carried_functions(model: Model) -> frozenset[Id[Function]]:
-    """The functions on a PE net spanning units, with no other port but PE pins: earth is declared (G08-POWER, model-0403)."""
-    carried = {p for net in nodes(model).values() if is_earth_net(model, net.id) and _spans_units(model, net) for p in net.ports}
-    uncarried = {record.function for port, record in terminals(model).items() if port not in carried and not is_pe_port(model, port)}
-    return frozenset({terminals(model)[p].function for p in carried} - uncarried)
-
-
-def earth_net_functions(model: Model) -> frozenset[Id[Function]]:
-    """The functions with a port on a declared earth net."""
-    return frozenset(terminals(model)[p].function for net in nodes(model).values() if is_earth_net(model, net.id) for p in net.ports)

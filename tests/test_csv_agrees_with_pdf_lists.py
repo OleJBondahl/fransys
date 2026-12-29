@@ -14,20 +14,20 @@ from pathlib import Path
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 from _pdf_lists import terminal_list_page
 from fransys._exports import _Export, _exports
 from fransys_pdf._lists import (
     document_core_rows,
     terminal_rows_for,
-    wire_rows_for,
 )
 from fransys_render import bridge_pieces
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_model.derive import cell_text, document_row
+from fransys_model.derive import cell_text, document_row, document_wire_rows
 from fransys_model.kernel import make_id
-from fransys_model.vocab import ConductorKind, DocumentPreset, Mate
+from fransys_model.vocab import ConductorKind, Mate
 from fransys_model.vocab.tables import documents
 
 # `--import-mode=importlib` (root pyproject.toml) never puts a test directory on `sys.path`, and
@@ -68,7 +68,7 @@ def _built(*, bridged):
     c1 = location("C1", "Demo cabinet")
     ext = location("EXT", "Outside the cabinet")
     u = unit("u1", name="pump-cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     strip = item("x3", description="Strip three", unit=u.id)
     child, facet, fn, internal = bridged_terminal("t1", strip=strip.id, group="T", index=1)
     child = replace(child, unit=u.id)  # a conductor belongs to the lowest unit holding both ends
@@ -143,6 +143,7 @@ def test_a_units_terminal_csv_ends_equal_the_pdf_terminal_list_cell_for_cell(bui
     assert csv_cells == [("-X3:T:1", "-B12:2/T1", "+EXT-M1:U1")]
 
 
+@pytest.mark.rule("TERMINAL-TABLE")
 def test_a_bridged_terminal_prints_no_neighbour_in_a_side_in_csv_or_pdf():
     """TERMINAL-TABLE: bridge neighbours stand in `bridged_run` only; the CSV and the PDF page agree.
     Can-fail: a bridge conductor left in a side puts `-X3:T:2` into row 1's `side_a` and into the PDF twice."""
@@ -162,19 +163,21 @@ def test_a_units_wire_label_csv_equals_the_pdf_wire_label_list_row_for_row(built
     m, _unit_id, doc, _strip, _board = built
     rows = _read(_unit_exports(built), "wires")
     csv_cells = [(r["from"], r["to"], r["label"]) for r in rows]
-    pdf_cells = [(r.from_, r.to, r.ends) for r in wire_rows_for(m, doc)]
+    pdf_cells = [(r.from_, r.to, r.ends) for r in document_wire_rows(m, doc.id)]
     assert csv_cells == pdf_cells
     assert ("+EXT-M1:U1", "+C1-X3:T:1", "-M1:U1 -X3:T:1") in csv_cells  # lower designation first (OL-7, R4302; supersedes V8 terminal-first)
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("LIST")
 @pytest.mark.parametrize("designs", [pytest.param((_cores["_worked"], _cores["_paired"]), marks=pytest.mark.rule("CORE-LIST"), id="CORE-LIST")])
 def test_the_cores_csv_equals_the_pdf_core_list_row_for_row(designs, tmp_path):
     """The core list prints the rows of `cores.csv`. Can-fail: a page that drops the spare branch loses its rows."""
     (tmp_path / "cover.md").write_text("# System\n", encoding="utf-8")
     for design in designs:
         result = design(tmp_path / "cover.md")
-        (record,) = [document_row(result.model, i) for i, d in documents(result.model).items() if d.preset is DocumentPreset.SYSTEM]
+        (record,) = [
+            document_row(result.model, i) for i, d in documents(result.model).items() if d.location is None and d.unit is None and d.unit_name is None
+        ]
         page_rows = [(r.cable, str(r.core), r.colour, r.pair, r.end_a, r.end_b, r.note) for r in document_core_rows(result.model, record)]
         csv_rows = [tuple(r.values()) for r in _read({p.name: p.read_bytes() for p in fr.write(result, tmp_path)}, "cores.csv")]
         assert page_rows == csv_rows

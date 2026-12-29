@@ -2,7 +2,7 @@
 
 import dataclasses
 
-from fransys_model.layout import AUTHORED_KINDS, DERIVED_KINDS, OrderHint, PageBreak
+from fransys_model.layout import AUTHORED_KINDS, DERIVED_KINDS, GroupSheet, OrderHint
 
 FORBIDDEN_FIELDS = frozenset({"x", "y", "page", "number", "points", "at", "position"})
 
@@ -18,7 +18,7 @@ def _position_fields(cls: type) -> set[str]:
 
 def test_no_authored_kind_has_a_position_or_page_field() -> None:
     """No authored layout kind declares `x`, `y`, `page`, `number`, `points`, `at` or `position`."""
-    assert {OrderHint, PageBreak} <= set(AUTHORED_KINDS), "walk missed the hints"
+    assert {GroupSheet, OrderHint} <= set(AUTHORED_KINDS), "walk missed the hints"
     offenders = {cls.__name__: _position_fields(cls) for cls in AUTHORED_KINDS}
     assert offenders == {cls.__name__: set() for cls in AUTHORED_KINDS}
 

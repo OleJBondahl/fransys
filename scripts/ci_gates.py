@@ -20,10 +20,9 @@ from pathlib import Path
 # the ratchets run in the cheap phase, apart from `just cov` (R2270): a red stock stops the run in seconds
 RATCHETS = ("uv", "run", "pytest", "-q", "-n", "4", "--override-ini=python_files=test_ratchet_*.py", "tests")
 
-# the gate stops at its first failed test (FAIL-FAST, R3100.2); the daily sweep never runs through here and keeps every failure
 COV = ("just", "cov")
-# TIER-ORDER (R3102.1): session A runs T0-T2, session B T3 then T4 with coverage appended (one total); each stops at its first failure
-SESSIONS = (("T0,T1,T2", "-x -rX"), ("T3,T4", "-x -rX --cov-append"))  # -rX: every log names its XPASS ids (R3469)
+# TIER-ORDER (R3102.1): session A runs T0-T2, session B T3 then T4 with coverage appended (one total); each runs to the end (R4881)
+SESSIONS = (("T0,T1,T2", "-rX"), ("T3,T4", "-rX --cov-append"))  # -rX: every log names its XPASS ids (R3469)
 TIERS = "FRANSYS_TIERS"  # internal/scripts/tier_plan.py reads it, as a pytest plugin the root conftest loads
 
 _GROUPS: tuple[tuple[tuple[str, ...], ...], ...] = (
@@ -122,14 +121,12 @@ WALL: dict[tuple[str, ...], float] = {}
 
 
 def run_group(group: tuple[tuple[str, ...], ...]) -> list[Block]:
-    """Run one group's commands in order, each step's wall seconds kept in `WALL`; stop the group at its first failure."""
+    """Run one group's commands in order, each step's wall seconds kept in `WALL`; a failure stops none of them (R4881)."""
     blocks: list[Block] = []
     for argv in group:
         start = time.monotonic()
         blocks.append(run_argv(argv))
         WALL[argv] = time.monotonic() - start
-        if blocks[-1][0]:
-            break
     return blocks
 
 
@@ -163,7 +160,7 @@ def runs_pytest(group: tuple[tuple[str, ...], ...]) -> bool:
 def pytest_workers(env: MutableMapping[str, str]) -> str:
     """LOCAL-TEST-ADMISSION (R5315 (3)): the workers `just cov` runs on, set unless PYTEST_WORKERS is set; the one line that says why.
 
-    In the maintainers' checkout the free-PC reading that admits a slot sizes them (`run_local.py --admit-workers`: running slots' cores plus these
+    In the maintainers' checkout the free-PC reading sizes them (`run_local.py --admit-workers`: these
     never pass the cores less the agent reserve); swap IO or too few free cores stops the run. Elsewhere there is no reading and the count is 6.
     """
     if "PYTEST_WORKERS" in env:

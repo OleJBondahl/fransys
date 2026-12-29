@@ -9,9 +9,9 @@ import pypdfium2.raw as pdfium_raw
 import pytest
 from _build import compile_pdf as _compile
 from _build import document, drawing_set, layout_page, location, model, unit
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import page_nav, page_reference_text
-from fransys_model.vocab import DocumentPreset
 
 
 def _fixture():
@@ -28,7 +28,7 @@ def _fixture():
     )
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=None,

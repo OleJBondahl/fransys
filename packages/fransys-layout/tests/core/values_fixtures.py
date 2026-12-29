@@ -77,7 +77,7 @@ from fransys_layout.core.values import (
 )
 
 BOX = Box(0, 0, 16, 32)
-PIN = values.Pin("1", "N", 8, 0, 0, -1, 1, "1.mate")
+PIN = values.Pin("1", "N", 8, 0, 0, -1, 1, "1.mate", "f1")
 
 
 def problem() -> PlacementProblem:
@@ -98,7 +98,6 @@ def problem() -> PlacementProblem:
         beside_upright=True,
         band=1,
         item="I1",
-        child_of="K0",
         rank=3,
         wider=({"": Size(10, 8)},),
         alone={"": Size(40, 8)},
@@ -122,7 +121,7 @@ def problem() -> PlacementProblem:
                 (PinRef("K1", "1"), PinRef("K2", "1")),
                 Bundle("B", 1, "line"),
                 crosses_unit=True,
-                cut=(CutEnd(PinRef("K1", "1"), "W1"),),
+                cut=(CutEnd(PinRef("K1", "1")),),
                 tagged=((PinRef("K1", "1"), PinRef("K2", "1")),),
                 apart=((PinRef("K1", "1"), PinRef("K2", "1")),),
                 legless=(PinRef("K1", "1"),),
@@ -147,8 +146,7 @@ def problem() -> PlacementProblem:
         hints=Hints(
             group_order=("G1",),
             order_pairs=(("K1", "K2"),),
-            break_before=("G1",),
-            keep_together=("G1",),
+            sheets=(("G1",),),
             frames=(("u", frozenset({"K1"})),),
         ),
         annexes=(
@@ -156,12 +154,13 @@ def problem() -> PlacementProblem:
                 "K1",
                 Size(16, 8),
                 "tags",
-                {"R0": (Spot("TL", "TL", 0, -8, "up", 8, turned=True),)},
+                frozendict({"R0": (Spot("TL", "TL", 0, -8, "up", 8, turned=True, column=True),)}),
                 Size(8, 16),
-                Annex("K1", Size(40, 8), "tags", {"R0": ()}, Size(8, 40)),
+                Annex("K1", Size(40, 8), "tags", frozendict({"R0": ()}), Size(8, 40)),
             ),
         ),
-        wider=((Annex("K1", Size(20, 8), "tags", {"R0": ()}, Size(8, 20)),),),
+        wider=((Annex("K1", Size(20, 8), "tags", frozendict({"R0": ()}), Size(8, 20)),),),
+        stranded=frozenset({PinRef("K1", "1")}),
     )
 
 
@@ -190,7 +189,6 @@ def layout() -> CoreLayout:
                             ((True, True), (True, False)),
                             (8, 24),
                             (Reach(0, 0, PinRef("K1", "1"), 8, 0, arrowed=True),),
-                            blocked=((False, True), (False, False)),
                         ),
                     ),
                     ((0, 64),),
@@ -200,7 +198,7 @@ def layout() -> CoreLayout:
                     (StripRun("RG", ("K1",), "RG run at K1"),),
                 ),
             ),
-            (Finding("PAGE_OVERFLOW", "too tall", 1, "K1", "u1", 0, ("K1", "K2"), 2),),
+            (Finding("PAGE_OVERFLOW", "too tall", 1, "K1", "u1", 0, ("K1", "K2")),),
             (Outline("u", 1, BOX, 0, Box(2, 2, 48, 8)),),
         ),
         routes=Routes(
@@ -249,6 +247,7 @@ def layout() -> CoreLayout:
         rows=(RowMeasure(1, 0, ("K1",), 64, 48, values.RowTerm.STUB, 64),),
         narrow=frozenset({"K1"}),
         carriers=((PinRef("K1", "1"), PinRef("K2", "1"), values.Carrier.ARROW),),
+        rise=1,
     )
 
 

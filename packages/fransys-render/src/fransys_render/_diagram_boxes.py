@@ -43,7 +43,7 @@ def box_parts(pen: Pen, box: DiagramBox, lines: tuple[DiagramLine, ...]) -> str:
     """A box's outline, its texts and its tabs."""
     line_step = pen.font_g + DIAGRAM_TEXT_LEAD_G
     shape = (box.x, box.y, box.width, box.height)
-    parts = [pen.outline("diagram-box", shape, dashed=box.dashed)]
+    parts = [pen.rect("diagram-box", shape, dashed=False)]
     for k, text in enumerate(box.texts):
         at = (box.x + DIAGRAM_TEXT_PAD_G, box.y + DIAGRAM_TEXT_PAD_G + k * line_step)
         parts.append(pen.text("box", at, text))

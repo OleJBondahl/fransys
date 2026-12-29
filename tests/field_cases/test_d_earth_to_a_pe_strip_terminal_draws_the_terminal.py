@@ -65,21 +65,21 @@ def _joined(caught: list[Any]) -> list[set[str]]:
     return runs
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_an_unflagged_pe_terminal_draws_its_wire_and_no_earth_symbol(monkeypatch: pytest.MonkeyPatch) -> None:
     result, caught = _build(monkeypatch, flagged=False)
     assert _earthed(result) == []
     assert any({"-U1-M1:PE", "-U1-X1:PE:1"} <= run for run in _joined(caught))
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_flagged_pe_strip_draws_its_symbols_as_any_rail(monkeypatch: pytest.MonkeyPatch) -> None:
     result, _ = _build(monkeypatch, flagged=True)
     assert "-U1-M1:PE" in _earthed(result)
     assert not [p for p in _earthed(result) if "-X1" in p]
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize("run_name", ["PE", "EARTH"])
 def test_the_motor_pe_on_a_flagged_rail_draws_one_symbol_that_prints_its_run_name(monkeypatch: pytest.MonkeyPatch, run_name: str) -> None:
     """KI-1471 witness (R5523, R5530): one PE symbol at -M1:PE that prints the run name, read from the page."""
@@ -90,7 +90,7 @@ def test_the_motor_pe_on_a_flagged_rail_draws_one_symbol_that_prints_its_run_nam
     assert power_identity(result.model, earth.port, PowerKind.PE, run_name) == run_name  # R5651: the rail's run name is its join class
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_an_earth_symbol_off_any_rail_prints_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """R3818 Q2, R5530 item 2: d.earth on a pin no conductor ends draws one earth symbol, and the page shows it with no text."""
     result, _ = _build(monkeypatch, flagged=False, wired=False)

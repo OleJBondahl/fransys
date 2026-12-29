@@ -12,14 +12,14 @@ The findings these numbers back are in `drawing.md`.
 
 - **`page`.** The page's id.
 - **`unit`.** The unit of the drawing set the page belongs to (its id), or None for a top-level set. A page belongs to exactly one set.
-- **`symbols` and `markers`.** `symbols` counts every symbol drawn on the page. `markers` counts the reference markers among them, whatever their kind (every kind draws the one marker symbol, so the count is the total).
+- **`symbols` and `markers`.** `symbols` counts every symbol drawn on the page. `markers` counts the references among them, whatever their kind (every kind draws the one reference symbol, so the count is the total).
 - **`fill_percent`.** The share, 0 to 100, of the page's content box that the placed ink spans: one box around every symbol body, text, wire and outline. Rounded down. A fuller page reads higher; it is a number to compare between revisions.
 - **`wire_crossings`.** How often a wire runs across a wire of another id. A high number means a tangled page. Order the groups with `order`, or put the crossing nets on separate pages.
 - **`wire_bends` and `wire_length_g`.** The direction changes and the total length of every wire on the page, in the Drawing unit of "Read the rows of a page". Many bends or a long total mean a winding page. They are numbers to compare between revisions, not a target the layout optimises.
 - **`struck_labels`.** Texts a wire runs through.
 - **`text_overlaps`.** Pairs of texts whose boxes overlap.
 
-**Removed.** `page_cuts` is gone: a `Drawing` does not carry which markers cut a wire, so no honest count exists. Text height is not a reading: the text heights are the library's fixed heights. Counts a `Drawing` cannot give (printed numbers, lone cells, contact images, stars, loose symbols) are not in the row either.
+**Removed.** `page_cuts` is gone: a `Drawing` does not carry which references cut a wire, so no honest count exists. Text height is not a reading: the text heights are the library's fixed heights. Counts a `Drawing` cannot give (printed numbers, lone cells, contact images, stars, loose symbols) are not in the row either.
 
 ```python title="design.py"
 from pathlib import Path
@@ -55,7 +55,7 @@ def measured(c):
 
 d = fr.design("demo_parts")
 d.add(measured, "U1")
-doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
+doc = fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
 result = fr.build(d, doc)
 report = fr.readability(result)
 assert len(report.pages) == len(result.drawings)
@@ -69,7 +69,7 @@ assert all(page.wire_crossings >= 0 for page in report.pages)
 
 - `devices`: the ids of its items as text, each item once.
 - `height` and `width`: its size in the Drawing unit. The width is what the row needs packed left, the figure `WIDER_THAN_PAGE` tests. The symbols stand justified inside the page, so it can be less than their span.
-- `term`: what set its height. It is `"body"` (a cell), `"box"`, `"marker_room"` (a marker hung at a cell), `"stub"` (a trunk's room) or `"annex"` (a label).
+- `term`: what set its height. It is `"body"` (a cell), `"box"`, `"marker_room"` (a reference hung at a cell), `"stub"` (a trunk's room) or `"annex"` (a label).
 
 `PAGE_OVERFLOW` and `WIDER_THAN_PAGE` read these same figures. The widest row is `max(page.rows, key=lambda r: r.width)`.
 
@@ -102,7 +102,7 @@ def rows_unit(c):
 
 d = fr.design("demo_parts")
 d.add(rows_unit, "U1")
-result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md")))
+result = fr.build(d, fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md")))
 page = next(iter(result.drawings.values()))
 widest = max(page.rows, key=lambda r: r.width)
 assert widest.width > 0

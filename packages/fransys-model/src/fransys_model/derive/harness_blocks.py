@@ -1,15 +1,18 @@
 """The cable blocks a harness document draws: its cables, and the block each draws at (pdf-0015)."""
 
 from fransys_model.derive.facade_reads import mpn_text
+from fransys_model.derive.facts.unit_index import item_unit
+from fransys_model.derive.facts.units import is_harness
 from fransys_model.vocab import PageKind
-from fransys_model.vocab.tables import items, parts
+from fransys_model.vocab.tables import documents, items, parts
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import Document, Item
 
-from .cable_drawing import cable_block_key, cable_subject
+from .cable_drawing import cable_block_key, cable_subject, drawn_blocks
 from .cable_runs import cable_runs
+from .designation import printed_designation
 from .document_scope import document_scope
-from .facts.system_document import is_system_document
+from .page_presets import document_page_kinds
 from .rows_cable_run import CableBlockRef, CableRun
 lazy from .rows import HarnessCable
 
@@ -19,7 +22,8 @@ __all__ = [
     "harness_runs",
     "requests_harness_pages",
     "run_label",
-    "system_has_no_top_level_cables",
+    "system_has_no_cable_or_harness",
+    "undrawn_harnesses",
 ]
 
 
@@ -42,12 +46,12 @@ def harness_cables_for(model: Model, document: Id[Document], pages: tuple[PageKi
     return document_scope(model, document).cables
 
 
-def system_has_no_top_level_cables(model: Model, document: Id[Document], cables_found: tuple[HarnessCable, ...]) -> bool:
-    """A SYSTEM document whose model has no top-level cable at all.
+def system_has_no_cable_or_harness(model: Model, document: Id[Document], blocks: tuple[CableBlockRef, ...]) -> bool:
+    """A document of no location (the system's or a unit's) with no cable or harness block.
 
-    `document` is the document's id.
+    `document` is the document's id; `blocks` are its `cable_blocks`.
     """
-    return is_system_document(model, document) and not cables_found
+    return documents(model)[document].location is None and not blocks
 
 
 def _part_line(cable: HarnessCable) -> str:
@@ -67,7 +71,7 @@ def _harness_block(model: Model, subject: Id[Item], key: str) -> CableBlockRef:
     """A harness block: in the run of the harness's own part, or of none."""
     part_id = items(model)[subject].part
     if part_id is None:
-        return CableBlockRef(key=key, mpn="", line="")
+        return CableBlockRef(key=key, mpn="", line="", name=printed_designation(model, subject))
     part = parts(model)[part_id]
     return CableBlockRef(key=key, mpn=mpn_text(part.mpn), line=_join_part_line(part.mpn, part.description))
 
@@ -100,13 +104,27 @@ def cable_blocks(model: Model, document: Id[Document], cables: tuple[HarnessCabl
 def harness_runs(model: Model, document: Id[Document], pages: tuple[PageKind, ...]) -> tuple[CableRun, ...] | None:
     """The document's cable runs, the one home of "which cable pages does it print".
 
-    `None`: a SYSTEM document with no top-level cable prints no cable page. `()`: cables
-    but no block, so one no-drawings page. `document` is the document's id.
+    `None`: a SYSTEM document with no top-level cable or harness prints no cable page. `()`: no
+    block otherwise, so one no-drawings page. `document` is the document's id.
     """
-    cables = harness_cables_for(model, document, pages)
-    if system_has_no_top_level_cables(model, document, cables):
+    blocks = cable_blocks(model, document, harness_cables_for(model, document, pages))
+    if system_has_no_cable_or_harness(model, document, blocks):
         return None
-    return cable_runs(cable_blocks(model, document, cables))
+    return cable_runs(blocks)
+
+
+def undrawn_harnesses(model: Model) -> tuple[Id[Item], ...]:
+    """The top-level harnesses with a block that no document's harness page draws."""
+    drawn: set[str] = set()
+    for document in documents(model):
+        kinds = document_page_kinds(model, document)
+        if PageKind.HARNESS_DRAWING in kinds:
+            drawn.update(block.key for block in cable_blocks(model, document, harness_cables_for(model, document, kinds)))
+    return tuple(
+        subject
+        for unit, subject in drawn_blocks(model)
+        if unit is None and item_unit(model, subject) is None and is_harness(model, subject) and cable_block_key(unit, subject) not in drawn
+    )
 
 
 def run_label(index: int) -> str:

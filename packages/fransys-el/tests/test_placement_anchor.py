@@ -6,7 +6,7 @@ from _factory import built as built_once
 from _model_build_cover import cabinet_document
 from conventions_fixtures import SHEET, TINTS
 from fransys.colours import BU
-from fransys_el import build, house_conventions, symbol_kit
+from fransys_el import build_fitted, house_conventions, symbol_kit
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import topology_orient
@@ -38,13 +38,13 @@ def test_chains_in_one_bundle_wired_to_box_pins_on_n_and_s_turn_each_by_its_own_
         feed = d.device("G9", "DEMO-PSU-24")
     fr.series(getattr(feed.output, "+"), getattr(ring.power, "24V"), wire=(BU, 0.5))
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
-    fr.series(getattr(ring.power, "0V"), lamp["1"], wire=(BU, 0.5))
-    fr.series(lamp["2"], strip[1].inner, wire=(BU, 0.5))
+    fr.series(getattr(ring.power, "0V"), lamp.lamp[1], wire=(BU, 0.5))
+    fr.series(lamp.lamp[2], strip[1].inner, wire=(BU, 0.5))
     fr.series(ring.di_1[1], strip[1].inner, wire=(BU, 0.5))
     built_once(d, cabinet_document(cab), fresh=True)
     assert set(signs) == {True, False}
     built = built_once(d, fresh=True)
-    problem, _ = build(
+    _, (problem, _), _ = build_fitted(
         built.model,
         symbol_kit(built.model, LIBRARY),
         house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS),

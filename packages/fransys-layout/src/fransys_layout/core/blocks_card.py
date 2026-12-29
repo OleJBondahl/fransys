@@ -89,12 +89,25 @@ def card_edges(
         return CardEdges((), ())
     columns = {c.id: c for c in flow.columns}
     cols = pin_order(attached, columns, spec.order)
+    trial = _trial(sym, flow, problem, options, spec.order)
     page = problem.area.w - 2 * options.margin.w
-    natural = tuple((p, pin_of(sym, p).side) for p in spec.order)
-    trial = _Trial(sym, flow, problem, options, natural)
     if trial.width(cols) <= page:
-        return CardEdges(natural, ())
-    return _spill(trial, natural, cols, {c: box_pin(columns[c]) or "" for c in cols}, page)
+        return CardEdges(trial.pin_edges, ())
+    return _spill(trial, trial.pin_edges, cols, {c: box_pin(columns[c]) or "" for c in cols}, page)
+
+
+def _trial(sym: Sym, flow: FlowGraph, problem: PlacementProblem, options: Options, order: Sequence[str]) -> _Trial:
+    """The measuring card of the box `sym`, its pins in `order`, each on the edge it is drawn on."""
+    return _Trial(sym, flow, problem, options, tuple((p, pin_of(sym, p).side) for p in order))
+
+
+def passes_page(sym: Sym, attached: Sequence[str], flow: FlowGraph, problem: PlacementProblem, options: Options) -> bool:
+    """Whether `sym` is a box whose card, holding the columns `attached` (none for an unwired box), is wider than the page."""
+    spec = sym.box
+    if spec is None:
+        return False
+    cols = pin_order(attached, {c.id: c for c in flow.columns}, spec.order)
+    return _trial(sym, flow, problem, options, spec.order).width(cols) > problem.area.w - 2 * options.margin.w
 
 
 def _spill(trial: _Trial, edges: PinEdges, cols: Sequence[str], col_pin: Mapping[str, str], page: int) -> CardEdges:
@@ -133,5 +146,5 @@ def _unshared(trial: _Trial, mine: Sequence[str], other: Sequence[str]) -> list[
 
 def overfull(box: str, spilled: Sequence[str], total: int) -> Finding:
     """The CARD_OVERFULL finding of one box."""
-    text = f"{box}: {len(spilled)} of {total} attached columns do not fit the card and stand on later pages, each joined by a tag pair"
+    text = f"{box}: {len(spilled)} of {total} attached columns do not fit the card and stand off it, wired, or from another page by a tag pair"
     return Finding("CARD_OVERFULL", text, None, box)

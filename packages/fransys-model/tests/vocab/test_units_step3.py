@@ -12,9 +12,6 @@ from fransys_model.derive import boundary as unit_boundary
 from fransys_model.kernel import Severity
 from fransys_model.vocab.enums import FunctionKind
 
-# ---- BOUNDARY_UNCONNECTED ---------------------------------------------------------------------
-
-
 # ---- UNIT_BOUNDARY_BYPASSED ---------------------------------------------------------------------
 
 

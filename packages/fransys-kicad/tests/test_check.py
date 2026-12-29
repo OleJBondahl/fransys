@@ -1,7 +1,6 @@
 import pytest
 from fransys_kicad import check, netlist
 
-from fransys_model.checks.connectivity import NODE_SHORTED, check_connectivity
 from fransys_model.derive import board_netlist
 from fransys_model.derive.designation import item_designation
 from fransys_model.derive.designation_label import item_label
@@ -26,17 +25,13 @@ def _board_with(new_design, functions, footprint=None):
     return design, board, part
 
 
-def test_the_demo_board_has_one_open_pin_and_one_part_without_a_footprint(demo_board):
+def test_the_demo_board_has_one_part_without_a_footprint(demo_board):
     findings = check(demo_board.freeze(), demo_board.board.item)
-    assert _codes(findings) == ["PART_WITHOUT_FOOTPRINT", "UNCONNECTED_TERMINAL"]
-    finding = _only(findings, "UNCONNECTED_TERMINAL")
-    assert finding.severity is Severity.INFO
-    assert finding.subjects == (demo_board.header.pin("4"),)
-    assert "X1:4" in finding.message
+    assert _codes(findings) == ["PART_WITHOUT_FOOTPRINT"]
 
 
 def test_check_is_sorted_and_ignores_insertion_order(demo_board):
-    demo_board.design.net("lone", (demo_board.header.pin("4"),), name="LONE")
+    demo_board.design.net("vcc-again", (demo_board.header.pin("4"),), name="VCC")
     demo_board.design.net("gnd2", (demo_board.resistor_2.pin("2"),), name="GND2")
     board = demo_board.board.item
     findings = check(demo_board.freeze(), board)
@@ -51,25 +46,10 @@ def test_an_unknown_board_is_refused_not_reported(demo_board):
         check(demo_board.freeze(), demo_board.header.pin("1"))
 
 
-def test_a_net_with_one_pin(demo_board):
-    demo_board.design.net("lone", (demo_board.header.pin("4"),), name="LONE")
-    findings = check(demo_board.freeze(), demo_board.board.item)
-    finding = _only(findings, "NODE_SINGLE_TERMINAL")
-    assert finding.severity is Severity.INFO
-    assert finding.subjects == (demo_board.header.pin("4"),)
-    assert "LONE" in finding.message
-    assert "X1:4" in finding.message
-    assert "UNCONNECTED_TERMINAL" not in _codes(findings)
-
-
-def test_a_net_of_two_pins_is_not_single_pin(demo_board):
-    assert "NODE_SINGLE_TERMINAL" not in _codes(check(demo_board.freeze(), demo_board.board.item))
-
-
-def test_a_part_with_no_functions_and_a_function_with_no_ports_give_no_unconnected_pin(new_design):
-    """Both `.get(..., ())` defaults in `_unconnected_pin`: `H1` has no function at all
+def test_a_part_with_no_functions_and_a_function_with_no_ports_give_no_finding(new_design):
+    """Both `.get(..., ())` defaults in `board_pins`: `H1` has no function at all
     (a mounting-hole standoff), `E1` has one function with no ports at all. Both carry a
-    footprint, or `board_netlist` would drop them from `rows.parts` before `_unconnected_pin`
+    footprint, or `board_netlist` would drop them from `rows.parts` before `board_pins`
     ever looks them up, and neither default would be reached.
     """
     design = new_design()
@@ -176,9 +156,9 @@ def test_distinct_net_names_are_not_duplicates(demo_board):
 
 def test_one_port_in_two_nets_no_longer_reaches_this_check(demo_board):
     """`board_netlist` now merges a group holding two declared nets' ports into one row,
-    under the smaller net name (decision model-0042): a port in `GND` and `GND2` is one pad
+    under both names joined (decision model-0042, R6725): a port in `GND` and `GND2` is one pad
     in one net row, not two, so `PAD_ON_MULTIPLE_NODES` does not fire. Proven positively, not
-    by absence alone: the merged row still carries `R2:2` under the one name `GND`, and
+    by absence alone: the merged row still carries `R2:2` under `GND, GND2`, and
     """
     demo_board.design.net("gnd2", (demo_board.resistor_2.pin("2"),), name="GND2")
     model = demo_board.freeze()
@@ -190,12 +170,8 @@ def test_one_port_in_two_nets_no_longer_reaches_this_check(demo_board):
     rows = board_netlist(model, board)
     merged = [net for net in rows.nets if demo_board.resistor_2.pin("2") in net.pins]
     assert len(merged) == 1
-    assert merged[0].name == "GND"
+    assert merged[0].name == "GND, GND2"
     assert set(merged[0].pins) == {demo_board.resistor_2.pin("2"), demo_board.header.pin("3")}
-
-    shorted = [f for f in check_connectivity(model) if f.code == NODE_SHORTED]
-    assert len(shorted) == 1
-    assert shorted[0].severity is Severity.ERROR
 
 
 def test_two_ports_with_one_pad_name_in_two_nets_is_a_pad_on_two_nets(new_design):
@@ -213,9 +189,7 @@ def test_two_ports_with_one_pad_name_in_one_net_is_one_pad(new_design):
     design, board, part = _board_with(new_design, {"a": ("1",), "b": ("1",)}, footprint=("Lib", "U"))
     u1 = design.item(part, "jb1-u1", "U1", parent=board)
     design.net("both", (u1.pin("1", "a"), u1.pin("1", "b")), name="BOTH")
-    codes = _codes(check(design.freeze(), board.item))
-    assert "PAD_ON_MULTIPLE_NODES" not in codes
-    assert "UNCONNECTED_TERMINAL" not in codes
+    assert "PAD_ON_MULTIPLE_NODES" not in _codes(check(design.freeze(), board.item))
 
 
 def test_two_pins_of_one_part_with_one_pad_name_are_a_pin_id_collision_wired_or_not(new_design):
@@ -237,19 +211,7 @@ def test_pins_with_unique_names_are_no_pin_id_collision(new_design):
     assert "TERMINAL_ID_COLLISION" not in _codes(check(design.freeze(), board.item))
 
 
-def test_a_pin_in_no_net(demo_board):
-    finding = _only(check(demo_board.freeze(), demo_board.board.item), "UNCONNECTED_TERMINAL")
-    assert finding.subjects == (demo_board.header.pin("4"),)
-
-
-def test_a_pad_shared_by_two_ports_is_connected_when_one_is_in_a_net(new_design):
-    design, board, part = _board_with(new_design, {"a": ("1",), "b": ("1",)}, footprint=("Lib", "U"))
-    u1 = design.item(part, "jb1-u1", "U1", parent=board)
-    design.net("one", (u1.pin("1", "a"),), name="ONE")
-    assert "UNCONNECTED_TERMINAL" not in _codes(check(design.freeze(), board.item))
-
-
-def test_every_pin_in_a_net_is_not_unconnected(new_design):
+def test_every_pin_in_a_net_gives_no_finding(new_design):
     design, board, part = _board_with(new_design, {"main": ("1", "2")}, footprint=("Lib", "R"))
     r1 = design.item(part, "jb1-r1", "R1", parent=board)
     r2 = design.item(part, "jb1-r2", "R2", parent=board)

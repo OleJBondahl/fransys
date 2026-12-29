@@ -4,25 +4,36 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from fransys_layout.core import CoreError, PinRef, solve, stub_bundles
+from fransys_layout.core import CoreError, PinRef, solve, stood_again, stub_bundles
+from fransys_model.derive import inner_wires, printed_by_release, unit_chain, unit_has_printer
+from fransys_model.layout import Page, layout_of
 
 from .draw_layout import alone_of, finish_drawings
 from .draw_outlines import outline_titles
 from .draw_write import write_layout_drawn
 from .drawn_ids import core_symbol_id
-from .drawn_netlist import drawn_netlist, with_lines
+from .drawn_netlist import drawn_netlist
 from .drawn_sweep import drawing_sweep
 from .drawn_where import terminal_off_page, where_joined, where_named
+from .measure_tags import moved_tags, remeasured
 from .placement_env import make_env
+from .placement_ids import pin_ports, symbol_ids, symbol_key
 from .placement_joins import node_joins
 from .placement_kit import ProblemError, refuse
+from .placement_loose import part_boxes
 from .placement_markers import facing_views, marker_boxes_value, tag_boxes_value
 from .placement_nets import wired_ends
 from .placement_options import options
 from .placement_syms import strip_tags
 from .restrict import restriction
-from .scopes import bare_pins, cut_lines, drawing_scopes, frame_titles, piece_names, sym_units
-from .set_findings import read_incomplete_finding, set_failure_finding, set_without_page_findings, skipped_ports
+from .scopes import bare_pins, drawing_scopes, frame_titles, home_unit, piece_names, sym_units
+from .set_findings import (
+    read_incomplete_finding,
+    set_failure_finding,
+    set_unsettled_finding,
+    set_without_page_findings,
+    skipped_ports,
+)
 from .write_pages import SetPlace
 from .write_tables import place_texts
 
@@ -33,23 +44,27 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, Options, PlacementProblem
     from fransys_layout.drawing import Drawing
     from fransys_model.kernel import Finding, Id, Model
-    from fransys_model.layout import LinkMarker, Page
+    from fransys_model.layout import LinkMarker
 
+    from .placement_env import Env
     from .placement_kit import SymbolKit
     from .placement_options import Conventions
     from .restrict import Restriction
     from .scopes import DrawingScope
+    from .write_tables import Rooms
 
 __all__ = ["lay_out_drawn", "set_problems"]
 
 # KeyError and IndexError are core faults that today escape `solve`; one set's fault must not
 # hide the sets that lay out (FLIP-NOW F2, KI-022), so they are findings until the core names them.
 _SET_FAILURES = (CoreError, ProblemError)
+_PASSES = 5  # the measure loop's cap (R3773, R4045): a set still unsettled after it is an ERROR
+type SetProblem = tuple[DrawingScope, Restriction, Options]
 
 
 @dataclass(frozen=True)
 class _Sink:
-    """What `lay_out_drawn` collects across sets: the drawings and the marker records."""
+    """What one pass collects across sets: the drawings and the marker records."""
 
     drawn: dict[Id[Page], Drawing]
     markers: list[LinkMarker]
@@ -77,11 +92,20 @@ class _Run:
     """What every drawing set of one `lay_out_drawn` call shares."""
 
     model: Model
-    problem: PlacementProblem
+    sets: Sequence[SetProblem]
     kit: SymbolKit
-    lines: Mapping[PinRef, str]
     conventions: Conventions
     library: Library
+    sink: _Sink
+
+
+@dataclass(frozen=True)
+class _Held:
+    """What one pass leaves to measure, each by set number: the problem, the layout and the drawings; and the pass's sink."""
+
+    parts: list[PlacementProblem]
+    layouts: dict[int, CoreLayout]
+    drawn: Mapping[int, Mapping[Id[Page], Drawing]]
     sink: _Sink
 
 
@@ -93,50 +117,65 @@ def _keep_read_back(run: _Run, layout: CoreLayout, drawn: Mapping[Id[Page], Draw
 
 
 def _sized(chosen: Options, scope: DrawingScope, part: PlacementProblem, drawn: tuple[Model, SymbolKit, Library]) -> Options:
-    """`chosen` for `scope`'s set: its copies untitled, the marker boxes fitted to `part`'s pins, the tag's for its most ends of a net."""
+    """`chosen` for `scope`'s set: untitled symbols (R6214, R7060), marker boxes fitted to its pins, the tag's for its most ends of a net."""
     model, kit, library = drawn
     pins = [PinRef(s.id, p.id) for s in part.symbols for p in s.pins]
     boxes, lines, table = marker_boxes_value(model, kit, (scope.of_unit, library), pins, stub_bundles(part))
     largest = max((len(n.pins) for n in part.nets), default=2)
     far = max(Counter(near for near, _ in part.facts.far_ends).values(), default=0)  # a tag's far pins out of the set, at most
     tag_lines, tag_table = tag_boxes_value(model, kit, (scope.of_unit, library), largest, far)
-    base = replace(chosen, untitled=scope.copies, marker_vertical=facing_views(), marker_boxes=boxes, stub_lines=lines, stub_table=table)
+    owned = {s.group for s in part.symbols if not s.in_row and s.id not in scope.away}  # strip terminals name no group drawn here (PAGE-TITLE)
+    untitled = scope.away | {s.id for s in part.symbols if s.in_row and s.group in owned}
+    base = replace(chosen, untitled=untitled, marker_vertical=facing_views(), marker_boxes=boxes, stub_lines=lines, stub_table=table)
     return replace(base, tag_lines=tag_lines, tag_table=tag_table)
 
 
-def set_problems(
-    model: Model, kit: SymbolKit, problem: PlacementProblem, look: tuple[Conventions, Library], lines: Mapping[PinRef, str]
-) -> Iterator[tuple[DrawingScope, Restriction, Options]]:
-    """Each drawing set in order: its scope, its share of `problem` and the options it solves with; `lines` is `cut_lines`.
+def set_problems(model: Model, kit: SymbolKit, problem: PlacementProblem, look: tuple[Conventions, Library]) -> Iterator[SetProblem]:
+    """Each drawing set in order: its scope, its share of `problem` and the options it solves with.
 
-    The one home of a set's problem (R6173): `lay_out_drawn` and the write tests solve each set from here.
+    The one home of a set's problem (R6173): `build_fitted` hands these to `lay_out_drawn`; the write tests read them too.
     """
     conventions, library = look
     scopes = drawing_scopes(model, kit)
     if problem.symbols and not scopes:
         refuse("the kit", "has no function for the problem's symbols: pass the build's kit")
     bare, tags, units = bare_pins(model, kit), strip_tags(make_env(model, kit, conventions, library)), sym_units(model, kit)
-    joins, wired = node_joins(kit, library), wired_ends(model)
+    joins, wired, boxes = node_joins(kit, library), wired_ends(model), part_boxes(kit, symbol_ids(model, kit))
+    of_pin = {port: pin for pin, ports in pin_ports(model, kit).items() for port in ports}
     chosen = options(conventions, library, {frame: title for frame, (_, title) in frame_titles(model, kit).items()})
+    held = {
+        symbol_key(model, f): unit_chain(model, u)[1:]
+        for f in kit
+        if (u := home_unit(model, f)) and (unit_has_printer(model, u) or printed_by_release(model, u))
+    }
     for scope in scopes:
         pieces = piece_names(model, kit, scope, joins, wired)
-        cuts = restriction(problem, scope, bare, lines, scopes, options=conventions.options, tags=tags, units=units, pieces=pieces)
+        inner = {of_pin[p] for g in inner_wires(model, scope.of_unit) for p in g if p in of_pin}  # a unit's inner wire (R1542)
+        printed = {key for key, above in held.items() if scope.of_unit is None or scope.of_unit in above}  # units below this one
+        cuts = restriction(
+            problem,
+            scope,
+            bare,
+            scopes,
+            options=conventions.options,
+            tags=tags,
+            units=units,
+            pieces=pieces,
+            inner=inner,
+            printed=printed,
+            boxes=boxes,
+        )
         yield scope, cuts, _sized(chosen, scope, cuts.problem, (model, kit, library))
 
 
 def _one_set(
-    run: _Run,
-    laid: Model,
-    set_cut: tuple[Restriction, Options],
-    scope: DrawingScope,
-    number: int,
-) -> tuple[Model, tuple[Finding, ...]]:
-    """`part` (`scope`'s share of the problem) solved with its options and written into `laid`; its findings.
+    run: _Run, laid: Model, job: tuple[DrawingScope, int], part: PlacementProblem, layout: CoreLayout
+) -> tuple[Model, tuple[Finding, ...], Mapping[Id[Page], Drawing]]:
+    """The layout of `job`'s set (scope and number) written into `laid`; its findings and drawings.
 
     The set's drawings and markers are added to the run's sink (`write_layout_drawn`).
     """
-    part = set_cut[0].problem
-    layout = solve(part, set_cut[1])
+    scope, number = job
     laid, more, drawn, markers, skipped = write_layout_drawn(
         laid,
         scope.of_unit,
@@ -151,27 +190,73 @@ def _one_set(
     if skipped:
         run.sink.failed.append(scope)  # write skipped its output steps: the drawing is incomplete (KI-773, R1991)
         run.sink.refused_pages.update(drawn)
-    return laid, more
+    return laid, more, drawn
 
 
-def _lay_out(run: _Run) -> tuple[Model, tuple[Finding, ...]]:
+def _written(
+    run: _Run, sets: Sequence[SetProblem], parts: Sequence[PlacementProblem], layouts: dict[int, CoreLayout]
+) -> tuple[Model, list[Finding], _Sink, dict[int, Mapping[Id[Page], Drawing]]]:
+    """Every set written into a fresh copy of the model, a set with no layout in `layouts` solved first.
+
+    Returns the model, the findings, a new sink and each written set's drawings.
+    """
+    run = replace(run, sink=_Sink({}, [], [], [], set(), {}, set()))
     model = run.model
-    found: list[Finding] = []  # model becomes the laid model set by set
-    sets = set_problems(run.model, run.kit, run.problem, (run.conventions, run.library), run.lines)
-    for number, (scope, cuts, sized) in enumerate(sets, 1):
+    found: list[Finding] = []
+    drawn: dict[int, Mapping[Id[Page], Drawing]] = {}
+    for i, (scope, _, sized) in enumerate(sets):
         try:
-            model, more = _one_set(run, model, (cuts, sized), scope, number)
+            if i not in layouts:
+                layouts[i] = solve(parts[i], sized)
+            model, more, drawn[i] = _one_set(run, model, (scope, i + 1), parts[i], layouts[i])
+            found.extend(more)
         except _SET_FAILURES as error:
-            more = (set_failure_finding(error, cuts.problem, scope, number),)  # a PLACEMENT_PROBLEM ERROR
-            run.sink.failed.append(scope)  # a raised layout; a set whose drawing is complete is checked, whatever its findings (R1987, R1991)
-        found.extend(more)
-    return model, tuple(found)
+            found.append(set_failure_finding(error, parts[i], scope, i + 1))  # a PLACEMENT_PROBLEM ERROR
+            run.sink.failed.append(scope)  # a raised layout; a complete drawing is checked, whatever its findings (R1987, R1991)
+    return model, found, run.sink, drawn
+
+
+def _restand(env: Env, job: tuple[int, DrawingScope, Options], laid: Model, held: _Held) -> bool:
+    """Set `job`'s tags that print larger than laid, stood again alone; True when one meets something: the set is solved again (R6802)."""
+    i, scope, sized = job
+    if (new := remeasured(env, laid, held.parts[i], scope, held.drawn[i])) is None:
+        return False
+    stood = stood_again(held.layouts[i], held.parts[i], new, sized)
+    held.parts[i] = new
+    if stood is None:
+        return True
+    held.sink.drawn.update(moved_tags(held.drawn[i], held.layouts[i], stood))  # only the tags move: no second solve, no second write
+    held.layouts[i] = stood
+    return False
+
+
+def _lay_out(run: _Run) -> tuple[Model, list[Finding], _Sink, Rooms]:
+    """Every set laid, with each tag's reserved box.
+
+    A tag that prints larger than it was laid stands again alone, else its set is laid again (R6802).
+    """
+    env = make_env(run.model, run.kit, run.conventions, run.library)
+    sets = run.sets
+    parts = [cuts.problem for _, cuts, _ in sets]
+    layouts: dict[int, CoreLayout] = {}
+    for passes in range(1, _PASSES + 1):
+        laid, found, sink, drawn = _written(run, sets, parts, layouts)
+        held = _Held(parts, layouts, drawn, sink)
+        again = [i for i in drawn if _restand(env, (i, sets[i][0], sets[i][2]), laid, held)]
+        if not again or passes == _PASSES:
+            break
+        for i in again:
+            del layouts[i]  # solved again in the next pass
+    found.extend(set_unsettled_finding(parts[i], sets[i][0], i + 1, _PASSES) for i in again)
+    numbers = {(i, page.number): page.id for i, pages in drawn.items() for page in (layout_of(laid, Page)[p] for p in pages)}
+    rooms = {(numbers[i, a.page], a.box.x, a.box.y): a.box for i in drawn for a in layouts[i].annotations.annexes}
+    return laid, found, sink, rooms
 
 
 def lay_out_drawn(
     model: Model,
     kit: SymbolKit,
-    problem: PlacementProblem,
+    sets: Sequence[SetProblem],
     conventions: Conventions,
     library: Library,
 ) -> tuple[
@@ -183,14 +268,11 @@ def lay_out_drawn(
 
     The drawings come straight from the layouts (F7).
     """
-    sink = _Sink({}, [], [], [], set(), {}, set())
-    lines = cut_lines(model, kit)
-    run = _Run(model, problem, kit, lines, conventions, library, sink)
-    laid, found = _lay_out(run)
+    laid, found, sink, rooms = _lay_out(_Run(model, sets, kit, conventions, library, _Sink({}, [], [], [], set(), {}, set())))
     drawings = finish_drawings(laid, sink.drawn, sink.markers, library, conventions.tints)
-    drawings = place_texts(laid, kit, library, drawings)
+    drawings = place_texts(laid, kit, library, drawings, rooms)
     checked = {k: v for k, v in drawings.items() if k not in sink.refused_pages}
-    net = with_lines(drawn_netlist(laid, kit, checked, sink.markers, library), laid, kit, lines)
+    net = drawn_netlist(laid, kit, checked, sink.markers, library)
     net = replace(
         net,
         texted=frozenset(where_joined(laid, net)),

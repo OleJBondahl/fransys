@@ -66,9 +66,7 @@ def starter(c: fr.Design) -> Starter:
     q1 = c.device("Q1", "DEMO-CTR-3P-24")
     f1 = c.device("F1", "DEMO-OVERLOAD-3P")
     s1, s2 = (c.device(t, "DEMO-CTR-BLOCK-1NO1NC") for t in ("S1", "S2"))
-    x1 = c.terminal_strip(
-        "X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True
-    )
+    x1 = c.terminal_strip("X1", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
     fr.series(ac, q0.element, q1.main, f1.main, x1, wire=(BK, 2.5))
     hold = fr.parallel(s2.make, q1.aux)
     control = (dc.plus, s1.brk, hold, f1.aux, q1.coil, dc.minus)
@@ -85,8 +83,10 @@ fr.series(s.x1, w1, m1.motor, wire=(BK, 2.5))
 fr.earth(m1.motor.PE, s.pe[1])
 cover = Path("cover.md")
 cover.write_text("# Motor starter\n", encoding="utf-8")
-cab = fr.DocumentPreset.CABINET_SCHEMATIC
-docs = [fr.document(cab, t, cover=cover) for t in ("motor-starter", field)]
+K = fr.PageKind
+pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+targets = {"motor-starter": "motor-starter", "field": field}
+docs = [fr.document(name, t, pages=pages, cover=cover) for name, t in targets.items()]
 result = fr.build(d, *docs)
 fr.write(result, Path("out"))
 ```

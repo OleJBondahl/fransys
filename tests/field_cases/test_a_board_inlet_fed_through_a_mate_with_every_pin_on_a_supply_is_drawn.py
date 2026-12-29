@@ -28,7 +28,7 @@ def _cab(u: fr.Design) -> _Cab:
     plug = u.device("P1", "DEMO-HSG-4F")
     fr.mate(plug, u.add(_board, "A1").J1)
     for pin, terminal in ((1, 1), (2, 2), (3, 1), (4, 2)):
-        fr.series(strip[terminal].inner, plug[pin], wire=(BU, 0.5))
+        fr.series(strip[terminal].inner, plug.x1[pin], wire=(BU, 0.5))
     return _Cab(strip)
 
 

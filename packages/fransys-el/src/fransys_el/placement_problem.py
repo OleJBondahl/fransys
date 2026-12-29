@@ -28,9 +28,8 @@ __all__ = ["build"]
 def build(model: Model, kit: SymbolKit, conventions: Conventions, library: Library) -> tuple[PlacementProblem, tuple[Skipped, ...]]:
     """The placement problem of `model` (symbols, nets, facts, hints) and what it left out.
 
-    The `Skipped` omissions are a net with fewer than two drawn pins and a function with no symbol
-    in a keep-whole set; P6.1 turns each into a finding. Raises `ProblemError` for a function the
-    kit has no pick for, a hint naming a group nothing is drawn in, or a pin the kit does not name.
+    The `Skipped` omissions (a net under two drawn pins, a function with no symbol in a keep-whole set) become findings in P6.1.
+    Raises `ProblemError` for a function with no pick, a hint naming a group nothing is drawn in, or a pin the kit does not name.
     """
     env = make_env(model, kit, conventions, library)
     syms = syms_of(env)

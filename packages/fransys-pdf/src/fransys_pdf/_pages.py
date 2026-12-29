@@ -1,6 +1,6 @@
 """Cover and notes page content (amended by pdf-0010)."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from fransys_model.derive import revision_rows
 
@@ -67,7 +67,7 @@ def cover_page(
 ) -> str:
     """The cover page: the heading and text, then the revision table."""
     heading = f"#heading(level: 1, text({literal(document_heading(model, record))}))"
-    body = to_typst(_flatten_lists(parse(record.cover)), rule_of(model))
+    body = to_typst(_flatten_lists(parse(cast("str", record.cover))), rule_of(model))
     # `align(center, [...])`, the two-argument call, not the `align(center)[...]` trailing-block
     # sugar: confirmed by compiling both -- they lay out identically (the heading flush at the
     # margin box's own top, no extra gap), but the sugar's literal text collides with

@@ -122,10 +122,10 @@ def unit_has_printer(model: Model, unit: Id[Unit]) -> bool:
     return _unit_printer(model, unit) is not None
 
 
-def printed_by_release(model: Model, unit: Id[Unit]) -> bool:
-    """Whether `unit`, or a unit above it, is marked `from_release`: its own release prints its interior."""
+def printed_by_release(model: Model, unit: Id[Unit] | None) -> bool:
+    """Whether `unit`, or a unit above it, is marked `from_release`: its own release prints its interior; false for none."""
     table = units(model)
-    return any(table[one].from_release for one in unit_chain(model, unit))
+    return unit is not None and any(table[one].from_release for one in unit_chain(model, unit))
 
 
 def printing_document(model: Model, unit: Id[Unit] | None, location: Id[AspectNode] | None) -> Id[Document] | None:

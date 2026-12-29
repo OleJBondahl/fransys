@@ -61,7 +61,7 @@ def test_drivers_are_foot_ends_and_south_box_pins_and_legs_are_head_ends_and_nor
     r = read(syms, [net("t", "a.s", "b.n", "c.n", "p.s", "q.n")])
     la, lb, lc = _lane("A", "a"), _lane("B", "b"), _lane("C", "c")
     slot = {("a@s", "s"): (la, "foot"), ("b@n", "n"): (lb, "head"), ("c@n", "n"): (lc, "head")}
-    drivers, legs, throughs, cross = classify(r.ends_by_net["t"], slot, r.syms)
+    drivers, legs, throughs, cross = classify(r.ends_by_net["t"], slot, r.syms, "S")
     assert drivers == [Att(la, "foot"), Att(None, "boxpin", PinRef("p", "s"))]
     assert legs == [Att(lb, "head"), Att(lc, "head"), Att(None, "boxpin", PinRef("q", "n"))]
     assert (throughs, cross) == ([], False)
@@ -70,11 +70,11 @@ def test_drivers_are_foot_ends_and_south_box_pins_and_legs_are_head_ends_and_nor
 def test_an_end_off_a_lane_end_is_a_cross_link_and_a_hub_is_a_through() -> None:
     r = read([elem("a"), elem("b"), elem("c")], [net("t", "a.s", "b.s", "c.n")])
     slot = {("a@s", "s"): (_lane("A", "a"), "foot")}
-    _, _, throughs, cross = classify(r.ends_by_net["t"], slot, r.syms)
+    _, _, throughs, cross = classify(r.ends_by_net["t"], slot, r.syms, "S")
     assert cross
     assert throughs == []
     r = read([elem("a"), free("h2")], [net("t", "a.s", "h2.n", "h2.s")])
-    assert classify(r.ends_by_net["t"], {}, r.syms)[2] == ["h2#0"]
+    assert classify(r.ends_by_net["t"], {}, r.syms, "S")[2] == ["h2#0"]
 
 
 def test_hub_with_no_driver_heads_the_first_leg_and_others_stay() -> None:
@@ -173,7 +173,7 @@ def test_a_leg_head_turns_to_have_its_facing_pin_on_top() -> None:
 def test_a_through_end_of_a_net_that_becomes_a_cross_link_is_dealt_a_cell_and_the_link_keeps_it() -> None:
     """layout-0486: a net role places a symbol, it never withholds one; the terminal wired on one side stands on that pin."""
     r = read([elem("a"), elem("b"), free("h2")], [net("t", "a.s", "b.s", "h2.n")])
-    env = FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180")
+    env = FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180", drive="S")
     _, links, _, _ = fans_of(r.ends_by_net, {}, env)
     assert [(k[0].split("#")[0], k[1]) for k in env.slot] == [("h2", "n")]
     assert len(env.lanes) == 1
@@ -185,7 +185,7 @@ def test_an_element_wired_to_a_cross_net_by_one_pin_and_a_fan_by_the_other_is_de
     syms = [elem("a"), elem("b"), free("h"), elem("src"), elem("l1"), elem("l2")]
     r = read(syms, [net("x", "a.s", "b.s", "h.s"), net("y", "src.s", "h.n", "l1.n", "l2.n")])
     slot = {("src@s", "s"): (_lane("S", "src"), "foot"), ("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
-    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180")
+    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180", drive="S")
     fans, links, _, _ = fans_of(r.ends_by_net, {}, env)
     lanes = {id(lane): lane for lane in (*env.lanes, *(v[0] for v in slot.values()))}
     standing = [c.sym for lane in lanes.values() for c in lane.cells]
@@ -197,7 +197,7 @@ def test_a_standing_through_element_hangs_as_a_leg_from_a_net_that_uses_its_top_
     syms = [elem("a"), elem("b"), free("h"), elem("src"), elem("l1"), elem("l2")]
     r = read(syms, [net("x", "a.s", "b.s", "h.s"), net("y", "src.s", "h.n", "l1.n", "l2.n")])
     slot = {("src@s", "s"): (_lane("S", "src"), "foot"), ("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
-    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180")
+    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180", drive="S")
     (fan,), _, _, _ = fans_of(r.ends_by_net, {}, env)
     assert [a.column for a in fan.legs] == ["L1", "L2", "c:h"]
     assert [a.column for a in fan.drivers] == ["S"]
@@ -233,6 +233,6 @@ def test_a_through_between_two_box_pins_hangs_under_one_and_is_wired_to_the_othe
     r = read([box("c"), box("d"), free("h")], [net("x", "c.s", "d.n", "h.n", "h.s")])
     (through,) = [e for e in r.ends_by_net["x"] if e.site == "through"]
     ends = (*(e for e in r.ends_by_net["x"] if e.site != "through"), replace(through, far=frozenset(PinRef(*p.split(".")) for p in far)))
-    fans, cross, attached, _ = fans_of({"x": ends}, {}, FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180"))
+    fans, cross, attached, _ = fans_of({"x": ends}, {}, FanEnv({}, [], r.elems, r.syms, {}, flip_turn="R180", drive="S"))
     assert (len(cross), len(fans), list(attached.values())) == (links, 1 - links, [PinRef("c", "s")] * links)
     assert [{(a.pin.sym, a.pin.pin) for a in k.ends} for k in cross] == [{("h", "s"), ("d", "n")}] * links

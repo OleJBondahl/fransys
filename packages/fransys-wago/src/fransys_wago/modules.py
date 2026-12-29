@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
 from fransys_model.derive import cdp_module_name, rack_modules_for_cdp
+from fransys_model.kernel import SchemaError
 
 from .signals import SIGNALS
 
@@ -76,6 +77,10 @@ def _channel(entry: CdpChannel) -> list[str]:
         unit = channel.scaling.unit
         if unit is not None:
             attributes.append(("Unit", unit))
+        if channel.scaling.raw_min == channel.scaling.raw_max:
+            msg = f"channel {entry.name!r} has raw range {channel.scaling.raw_min}..{channel.scaling.raw_max}, "
+            msg += "two points at one InValue; write two different values in .scale(raw=...)"
+            raise SchemaError(msg, kind="scaling")
         children = _scaling(channel.scaling)
     return _element("Channel", 2, attributes, children)
 
@@ -104,7 +109,7 @@ def modules_xml(model: Model, rack: ItemId, *, unit: UnitId | None = None) -> st
         The module configuration as XML text. Same model digest, same bytes.
 
     Raises:
-        SchemaError: as `rack_modules_for_cdp` raises it.
+        SchemaError: a scaled channel's two raw values are equal; else as `rack_modules_for_cdp` raises it.
     """
     lines = [line for entry in rack_modules_for_cdp(model, rack, unit=unit) for line in _module(entry)]
     return "\n".join(_element("Modules", 0, [], lines)) + "\n"

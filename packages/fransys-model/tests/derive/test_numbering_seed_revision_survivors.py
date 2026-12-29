@@ -13,14 +13,13 @@ from fransys_author.design import Design
 from fransys_model.derive import (
     PinPosition,
     moved_findings,
-    new_in_revision_findings,
     pin_positions,
     revision_findings,
     seed_pins,
 )
 from fransys_model.derive import numbering_pins as np_
 from fransys_model.derive.bom import _instance_designations
-from fransys_model.derive.numbering_revision import NEW_IN_REVISION
+from fransys_model.derive.numbering_revision import NEW_IN_REVISION, new_in_revision_findings
 from fransys_model.derive.numbering_seed import instances
 from fransys_model.derive.rows_baseline import NumberingItem, NumberingPins, NumberingRetired
 from fransys_model.derive.rows_numbering import AssignedSeed, UnitTagSeed
@@ -293,7 +292,7 @@ def test_a_pin_in_place_with_the_same_text_gives_no_moved_finding(cab):
 
 def test_new_in_revision_names_each_floating_item_not_in_the_source(cab):
     """Catches the code, subject, message or `not row.authored` filter of the NEW finding."""
-    found = new_in_revision_findings(cab.model, cab.unit, _src(_pin(("k",), "K1", scope=("bd",))))
+    found = new_in_revision_findings(cab.model, cab.unit, _src(_pin(("k",), "K1", scope=("bd",))), Path("r"))
     assert NEW_IN_REVISION == "DESIGNATION_NEW_IN_REVISION"
     assert [(f.code, f.subjects, f.message) for f in found] == [
         (NEW_IN_REVISION, (cab.item("bd"),), f"{_ref(cab.item('bd'))} is new in this revision and takes 'U1'"),
@@ -304,13 +303,13 @@ def test_new_in_revision_names_each_floating_item_not_in_the_source(cab):
 def test_authored_and_matched_things_give_no_new_finding(cab):
     """Catches authored rows (`z`, the tagged instance, `X1`) or matched pins being reported as new."""
     source = _src(_pin(("bd",), "U1", code="U"), _pin(("k",), "K1", scope=("bd",)), _pin(("rl",), "K1"))
-    assert new_in_revision_findings(cab.model, cab.unit, source) == []
+    assert new_in_revision_findings(cab.model, cab.unit, source, Path("r")) == []
 
 
 def test_a_pin_whose_scope_or_code_differs_does_not_count_as_known(cab):
     """Catches `known` matching on the key alone."""
     source = _src(_pin(("bd",), "U1", code="Q"), _pin(("k",), "K1", scope=None), _pin(("rl",), "K1"))
-    found = new_in_revision_findings(cab.model, cab.unit, source)
+    found = new_in_revision_findings(cab.model, cab.unit, source, Path("r"))
     assert [f.subjects for f in found] == [(cab.item("bd"),), (cab.item("k"),)]
 
 

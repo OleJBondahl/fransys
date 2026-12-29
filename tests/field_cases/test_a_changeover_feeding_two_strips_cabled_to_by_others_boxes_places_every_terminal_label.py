@@ -2,12 +2,13 @@
 Each terminal also stands on the SYSTEM document; its where-line led with the project title and two labels found no free candidate (KI-1010).
 Fixed by model-0466: the line leads with the document code."""
 
+from importlib import import_module
 from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
 from _field_designs import fc_design
-from _model_build_cover import _COVER
+from _model_build_cover import _COVER, CABINET_PAGES, SYSTEM_PAGES
 from annex_tag_spy import ink_boxes, tags_with_annexes
 from fransys.colours import GNYE
 
@@ -56,11 +57,11 @@ def _design() -> tuple[Any, tuple[Any, ...]]:
         a8 = d.device("A8", None, external=True, location=fb, terminals=_PINS)
         for name, ends, box in (("W11", u.a, a7), ("W12", u.b, a8)):
             w = d.cable(name, "DEMO-CBL-8G0.75", external=True)
-            fr.series(ends, w, tuple(box[p] for p in _PINS))
+            fr.series(ends, w, tuple(getattr(box, p) for p in _PINS))
             w.spare()
     docs = (
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-switchboard", cover=_COVER),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER),
+        fr.document("demo-switchboard", "demo-switchboard", pages=CABINET_PAGES, cover=_COVER),
     )
     return d, docs
 
@@ -89,9 +90,47 @@ def test_every_tag_and_where_ink_lies_inside_its_annex(drawn: Any) -> None:
     assert [i for i, a in inks if i.x < a.x or i.y < a.y or i.x + i.w > a.x + a.w or i.y + i.h > a.y + a.h] == []
 
 
-def test_a_turned_tag_in_a_taller_annex_stands_at_the_annex_top(drawn: Any) -> None:
+class _Rail(NamedTuple):
+    rail: tuple[fr.TerminalBlock, ...]
+
+
+@fr.unit("demo-short-rail", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _short_rail(u: fr.Design) -> _Rail:
+    """A rail run with a one-letter name: its tag is shorter than the where line under it."""
+    u.location("C1", "Cabinet")
+    psu = u.device("T1", "DEMO-PSU-24")
+    lamp = u.device("P1", "DEMO-LAMP-24")
+    x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", interface=True)
+    plus, minus = x1.run("V", 2, bridged=True, rail=fr.L_PLUS), x1.run("GND", 2, bridged=True, rail=fr.M)
+    dc = u.dc_supply("24V", plus=getattr(psu.output, "+"), minus=getattr(psu.output, "-"), voltage=24)
+    fr.series(dc.plus.pin, plus[1].inner, wire=2.5)
+    fr.series(dc.minus.pin, minus[1].inner, wire=2.5)
+    fr.series(plus[1].inner, lamp.lamp[1], wire=2.5)
+    fr.series(minus[1].inner, lamp.lamp[2], wire=2.5)
+    return _Rail((plus[1], plus[2], minus[1], minus[2]))
+
+
+def _short_rail_drawings() -> Any:
+    d = fr.design("demo_parts", location="C1")
+    cabinet = d.location("C1", "Cabinet")
+    io = d.add(_short_rail, "U1")
+    lamps = (d.device("H1", "DEMO-LAMP-24"), d.device("H2", "DEMO-LAMP-24"))
+    for pair, pole in ((io.rail[:2], "1"), (io.rail[2:], "2")):
+        for terminal, lamp in zip(pair, lamps, strict=True):
+            fr.series(terminal.outer, getattr(lamp.lamp, pole), wire=2.5)
+    documents = (
+        fr.document("demo-short-rail", "demo-short-rail", pages=CABINET_PAGES, cover=_COVER),
+        fr.document("C1", cabinet, pages=CABINET_PAGES, cover=_COVER),
+    )
+    return fr.build(d, *documents).drawings
+
+
+def test_a_turned_tag_in_a_taller_annex_stands_at_the_annex_top(monkeypatch: pytest.MonkeyPatch) -> None:
     """TEXT-KEEPS A3: a turned tag reads from the annex edge nearest its terminal, whatever the where lines reserve."""
-    _, seen = drawn
+    annex = import_module("fransys_layout.core.annex")
+    first = annex._first  # without the first placement's own preference (R7164), which puts this tag flat at its right
+    monkeypatch.setattr(annex, "_first", lambda *at: first(*at[:3]))
+    _, seen = tags_with_annexes(_short_rail_drawings)
     turned = [(t.box.y, a.box.y) for _, t, a in seen if a.turned and a.box.h > t.box.h]
     assert turned
     assert [y for y, top in turned if y != top] == []

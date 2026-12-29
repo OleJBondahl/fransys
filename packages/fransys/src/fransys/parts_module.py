@@ -100,9 +100,6 @@ def _function_class(cls: str, fn: str, pins: list[str], *, changeover: bool) -> 
 
 
 def _part_class(cls: str, part: Part, functions: list[tuple[str, list[str]]]) -> list[str]:
-    all_pins = [pin for _, pins in functions for pin in pins]
-    all_idents = [identifier(pin) for pin in all_pins]
-    unique = [pin for pin in all_pins if all_idents.count(identifier(pin)) == 1]
     fn_names = {fn for fn, _ in functions}
     names: _Node = _literal(sorted(fn_names, key=natural_key)) if fn_names else "Never"
     device: _Node = ("TypedDevice[", [names, _q(cls)], "]", True)
@@ -118,8 +115,7 @@ def _part_class(cls: str, part: Part, functions: list[tuple[str, list[str]]]) ->
     lines.append(f"    {ref[0]} = {ref[1]}")
     idents = [identifier(fn) for fn, _ in functions]
     lines += [f"    {ident}: {cls}__{ident}" for ident in idents]
-    lines += [f"    {identifier(pin)}: Terminal" for pin in unique if identifier(pin) not in idents]
-    return [*lines, *(_getitem(unique) if unique else []), ""]
+    return [*lines, ""]
 
 
 def _check_unique(mpn: str, kind: str, names: list[str]) -> None:

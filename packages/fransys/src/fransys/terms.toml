@@ -137,3 +137,12 @@ definition = "A cable is an assembly of insulated [core]s inside one sheath, run
 [[term]]
 term = "Core"
 definition = "A core is one insulated [conductor] inside a [cable], identified by its colour or number."
+
+[[term]]
+term = "Pole"
+definition = "A pole is one [conductor] path through a function of a device, so a three-phase [circuit breaker] has three."
+
+[[term]]
+term = "Terminal"
+definition = "A terminal is the part of a device or a [terminal strip] where an outside [conductor] is fastened, such as under a screw clamp."
+compatible = "IEV 151-12-12"

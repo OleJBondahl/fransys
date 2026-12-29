@@ -20,7 +20,7 @@ from .placement_kit import ProblemError, refuse
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from fransys_layout.core import Options, Orientation, Sym
+    from fransys_layout.core import Box, Options, Orientation, Sym
 
 __all__ = ["label_annexes", "wider_annexes"]
 
@@ -33,7 +33,7 @@ CORNERS: dict[Corner, tuple[bool, bool]] = {
     "BR": (True, False),
     "TR": (False, False),
 }
-#: G a device's name stands off its own body: level beside it, and on a last rung below it (R6668)
+#: G a device's name stands off its own body: level or turned beside it, and on a last rung below it (R6668)
 LEVEL_OFF, BELOW_OFF = 4, 1
 
 
@@ -58,7 +58,7 @@ def turned_size(label: Size) -> Size:
     return Size(label.h, label.w)
 
 
-def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool, beside_upright: bool) -> tuple[Spot, ...]:
+def _ladder(label: Size, options: Options, body: Size | Box, *, far_rung: bool, beside_upright: bool) -> tuple[Spot, ...]:
     """The ladder (LABEL-PLACE 2): a strip terminal's corners around its turned pair; a device's level corners, then the turned ones.
 
     With `far_rung` (a `[layout.label]` value, a strip terminal's) the tag has one more rung at each corner a label height out, last of
@@ -74,19 +74,24 @@ def _ladder(label: Size, options: Options, body_h: int, *, far_rung: bool, besid
     old = () if far_rung else tuple(chain(*last))
     if not turned.w:
         return (*chain(*corners), *far, *old)
-    side = [Spot("TL", "TL", -turned.w, s, "down", options.label_gap, turned=True) for s in (0, step)]
-    centred = Spot("TL", "TL", -turned.w, (body_h - turned.h) // 2, "down", options.label_gap, turned=True)
-    beside = [Spot("TR", "TR", 0, (body_h - label.h) // 2, "down")] if beside_upright else []
+    out = -turned.w - (0 if far_rung else LEVEL_OFF)
+    side = [Spot("TL", "TL", out, s, "down", options.label_gap, turned=True) for s in (0, step)]
+    centred = Spot("TL", "TL", out, (body.h - turned.h) // 2, "down", options.label_gap, turned=True)
+    beside = [Spot("TR", "TR", 0, (body.h - label.h) // 2, "down")] if beside_upright else []
     before = 2 if far_rung else len(corners)  # the turned pair follows a strip terminal's second corner, a device's last
-    return (*chain(*corners[:before]), *side, *chain(*corners[before:]), centred, *beside, *far, *old)
+    column = (  # the tag turned in its own column: above its body, then below it left of its wire
+        Spot("TL", "TL", (body.w - turned.w) // 2, -turned.h, "down", turned=True, column=True),
+        Spot("BL", "BL", body.w // 2 - turned.w - 2, 0, "down", turned=True, column=True),
+    )
+    return (*chain(*corners[:before]), *side, *chain(*corners[before:]), centred, *beside, *far, *old, *column)
 
 
 def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:
     """`owner`'s `Annex` of `label` size, its ladder for each turn of `sym`."""
     turns: dict[Orientation, tuple[Spot, ...]] = {
-        o: _ladder(label, options, v.body.h, far_rung=sym.far_rung, beside_upright=sym.beside_upright) for o, v in sym.views.items()
+        o: _ladder(label, options, v.body, far_rung=sym.far_rung, beside_upright=sym.beside_upright) for o, v in sym.views.items()
     }
-    return Annex(owner, label, None, turns, turned_size(label))
+    return Annex(owner, label, None, frozendict(turns), turned_size(label))
 
 
 def _sym_annex(sym: Sym, home: str, options: Options, rise: int) -> Annex:

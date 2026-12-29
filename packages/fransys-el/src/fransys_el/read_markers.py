@@ -12,10 +12,11 @@ from electrical_symbols import (
 from fransys_layout.core import LONE_KINDS, Box
 from fransys_layout.drawing import DrawnSymbol
 from fransys_layout.symbols import library_symbol, marker_rule
+from fransys_model.derive import marker_line_targets
 from fransys_model.derive.drawing_text import marker_text, reference_slot
 from fransys_model.kernel import render_id
 
-from .drawn_identity import net_text
+from .drawn_identity import net_identity
 from .placement_markers import ARROW
 from .placement_views import marker_boxes
 
@@ -44,6 +45,8 @@ def drawn_marker(model: Model, record: LinkMarker, library: Library, tints: tupl
             max(own.h, record.height) if record.key[3] == ARROW else own.h,
         )  # an arrow's height holds the lanes its flat edge stretches over
     stretch, body = marker_rule(library_symbol(library, key), orient, size, library, along=along)
+    net = net_identity(model, record.port)
+    targets = " ".join(render_id(end.id) for end in marker_line_targets(model, record) if end is not None)
     return DrawnSymbol(
         id=render_id(record.id),
         key=key,
@@ -55,5 +58,7 @@ def drawn_marker(model: Model, record: LinkMarker, library: Library, tints: tupl
         tint=None if slot is None else tints[slot],
         outline=Box(record.x + body.x, record.y + body.y, body.w, body.h),
         ports=(record.port.value,),
-        net=net_text(model, record.port),
+        net=net.net,
+        kind="marker",
+        data=(*net.data, *((("target", targets),) if targets else ())),
     )

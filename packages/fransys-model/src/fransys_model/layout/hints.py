@@ -6,10 +6,11 @@ never pins a position. `tests/layout/test_authored_kinds.py` enforces it.
 
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 from fransys_model.vocab.aspects import AspectNode
-from fransys_model.vocab.core import Function
+from fransys_model.vocab.core import Function, Unit
 from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.templates import FunctionTemplate, Part
 
+from .enums import ConnectorView
 from .order import holder_of
 
 
@@ -31,23 +32,29 @@ class OrderHint:
             raise SchemaError(msg, kind="layout.order_hint", record_id=holder_of(self))
 
 
-@record(kind="layout.page_break")
-class PageBreak:
-    """Start a page at the first block of `group`; the cut places the rest (PAGE-BREAK-HINT)."""
+@record(kind="layout.group_sheet")
+class GroupSheet:
+    """The function groups that stand together on a run of pages of their own (SHEET-HINT).
 
-    id: Id[PageBreak]
+    `unit` is the unit that made the call (None: the design itself); that unit's drawing sets take it.
+    """
+
+    id: Id[GroupSheet]
     key: AuthoringKey
-    group: Id[AspectNode]
+    groups: tuple[Id[AspectNode], ...]
+    title: str | None
+    unit: Id[Unit] | None = None
     ext: frozendict[str, Value] = frozendict()
 
 
-@record(kind="layout.keep_together")
-class KeepTogether:
-    """Keep the blocks of `group` on one page; the cut breaks elsewhere (LAYOUT-KEEP-TOGETHER)."""
+@record(kind="layout.connector_view")
+class ConnectorViewHint:
+    """Draw connector `function` as `view`, winning over its unit's `Profile.connector_view`."""
 
-    id: Id[KeepTogether]
+    id: Id[ConnectorViewHint]
     key: AuthoringKey
-    group: Id[AspectNode]
+    function: Id[Function]
+    view: ConnectorView
     ext: frozendict[str, Value] = frozendict()
 
 

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Literal
 
 from .errors import CoreError
 from .row_extent import grid_out
-from .values import Box, MarkerBoxes, Options, Orientation, Pin, Size
+from .values import Box, MarkerBoxes, Options, Orientation, Pin, RefKind, Size
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -92,13 +92,13 @@ def marker_drawn_at(x: int, y: int, options: Options, orient: Orientation, key: 
 
 def marker_reach(drawn: Mapping[Orientation, Box], step: int) -> MarkerBoxes:
     """A marker kind's boxes: the reach rounded out to whole `step` cells, the outline as drawn (R1704, R5560)."""
-    return MarkerBoxes({o: grid_out(b, step) for o, b in drawn.items()}, drawn)
+    return MarkerBoxes(frozendict({o: grid_out(b, step) for o, b in drawn.items()}), frozendict(drawn))
 
 
 def sized(options: Options, key: tuple[PinRef, str], also: Sequence[PinRef], far: Sequence[PinRef]) -> Options:
     """`options` with the boxes of the stub at `key` for the lines its ledger end holds, else as they were (R1597)."""
     views = stub_views(options.stub_lines, options.stub_table, key[0], also, far)
-    return replace(options, marker_boxes={**options.marker_boxes, key: marker_reach(views, options.wiring_grid)}) if views else options
+    return replace(options, marker_boxes=frozendict({**options.marker_boxes, key: marker_reach(views, options.wiring_grid)})) if views else options
 
 
 def tag_lines_of(options: Options, ends: int) -> int:
@@ -131,13 +131,20 @@ def tag_boxes(
 def tagged(options: Options, lines: int, at: tuple[PinRef | None, Sequence[PinRef], Sequence[PinRef]] = (None, (), ())) -> Options:
     """`options` with the tag's boxes at any pin: `tag_boxes` of `lines` lines and the far pins of `at`."""
     fit = tag_boxes(options.tag_table, lines, (options.stub_lines, options.stub_table, options.wiring_grid), at)
-    return replace(options, marker_boxes={**options.marker_boxes, (None, "tag"): fit})
+    return replace(options, marker_boxes=frozendict({**options.marker_boxes, (None, "tag"): fit}))
+
+
+def fitted(options: Options, marker: Marker) -> Options:
+    """`options` with the boxes of `marker`, sized by its ledger end or, for a tag, its lines."""
+    if marker.kind is RefKind.TAG:
+        return tagged(options, marker.lines, (marker.end, marker.also, marker.far))
+    return sized(options, (marker.end, str(marker.kind)), marker.also, marker.far)
 
 
 def marker_box(marker: Marker, options: Options, *, drawn: bool = False) -> Box:
-    """The one home of a marker's box: `marker_box_at` its origin, orientation and key, sized by its ledger end or, for a tag, its lines."""
+    """The one home of a marker's box: `marker_box_at` its origin, orientation and key."""
     key = (marker.end, str(marker.kind))
-    fit = tagged(options, marker.lines, (marker.end, marker.also, marker.far)) if key[1] == "tag" else sized(options, key, marker.also, marker.far)
+    fit = fitted(options, marker)
     box = (marker_drawn_at if drawn else marker_box_at)(marker.x, marker.y, fit, marker.orient, key)
     return replace(box, h=box.h + marker.span)
 

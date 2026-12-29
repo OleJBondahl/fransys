@@ -7,6 +7,7 @@ from typing import NamedTuple
 import fransys as fr
 import pytest
 from _field_designs import assert_every_connection_drawn
+from _model_build_cover import CABINET_PAGES, subject_name
 
 
 class _Io(NamedTuple):
@@ -36,7 +37,7 @@ def _build(tmp_path, mode: str) -> fr.BuildResult:
     if mode != "filled":
         d.unused(*((f2,) if mode == "onesym" else (f1.element[2], f2.element[2])))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    docs = (fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, s, cover=tmp_path / "cover.md") for s in ("demo-fuses", d.location("R1", "Room")))
+    docs = (fr.document(subject_name(s), s, pages=CABINET_PAGES, cover=tmp_path / "cover.md") for s in ("demo-fuses", d.location("R1", "Room")))
     return fr.build(d, *docs)
 
 

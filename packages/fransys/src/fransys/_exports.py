@@ -1,7 +1,6 @@
-"""The files `write` puts out: pdf source, producers, ledger, export names, stale clean."""
+"""The files `write` puts out: pdf source, producers, ledger, export names."""
 
 import dataclasses
-import glob
 from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 lazy from collections.abc import Callable, Mapping
@@ -36,12 +35,9 @@ from fransys_model.derive import (
     errors_of,
     export_form_of,
     export_set,
-    export_set_name,
     pdf_texts,
     reference_fragment,
     refuses,
-    release_names,
-    stale_patterns,
     unit_design_of,
     unit_list_names,
     unit_placed_once,
@@ -60,6 +56,7 @@ from . import _args, _subjects
 from ._export_ledger import _export_name_clash, _ExportLedger
 from ._layout_need import diagram_sheets_of
 from ._link_boxes import link_boxes, where_links
+from ._out_dir import folder, folders, put, remove, replace
 from ._release_checks import (
     _changes_since,
 )
@@ -72,12 +69,6 @@ lazy from .settings import Settings
 
 if TYPE_CHECKING:
     from fransys_model.derive.baseline import ListingDiff
-
-
-def _put(path: Path, data: bytes) -> None:
-    """Write `data` to `path`, making `data/` when it is the first file there."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
 
 
 def _file_safe(page_key: str) -> str:
@@ -234,7 +225,6 @@ def _ledger(job: _Export, *, names_only: bool = False) -> _ExportLedger:
             row.name,
             row.subject,
             partial(_produce, made[row.export_kind], cast("Id[Any]", row.subject)),
-            hint=row.hint,
         )
     return ledger
 
@@ -265,31 +255,6 @@ def export_names(result: BuildResult, *, unit: object = None) -> dict[tuple[str,
     return names
 
 
-def _remove_prefixed(out_dir: Path, name: str) -> None:
-    """Delete every top-level file of `out_dir` whose name starts with `name` and `-v`."""
-    for path in out_dir.glob(f"{glob.escape(name)}-v*"):
-        if path.is_file():
-            path.unlink()
-
-
-def _clean_stale_exports(out_dir: Path, model: Model, unit: Id[ModelUnit] | None) -> None:
-    """Delete the stale exports of `out_dir` and `out_dir/data`, no deeper.
-
-    Old bare names, then `-v` globs of the set name and, for a system write, each release name.
-    The top level still gets the CSV and XML patterns: flat files of a write before 0197.
-    """
-    set_names = {export_set_name(model, unit)} - {""}
-    if unit is None:
-        set_names |= set(release_names(model))
-    for folder in (out_dir, out_dir / export_form_of(model).data_dir):
-        for pattern in stale_patterns():
-            for path in folder.glob(pattern):
-                if path.is_file():
-                    path.unlink()
-        for name in sorted(set_names):
-            _remove_prefixed(folder, name)
-
-
 def write(
     result: BuildResult,
     out_dir: Path,
@@ -301,52 +266,45 @@ def write(
     """Output: write a built model's exports into `out_dir` and return their paths, the system set sorted, then each unit's.
 
     Writes CSV reports, WAGO XML, overview HTML, one PDF per document and, if `[export] reports` names
-    `ring_out`, one `.xlsx` for each document with drawings, less `[export] ring_out_skip`;
+    `ring_out`, one `.xlsx` for each document with drawings;
     `unit=` restricts them to that unit's own set (no `overview.html`); without it each unit's own set is also
     written into `units/<unit>/`. Intermediates (SVGs, netlists, `.typ`
     sources) go only to `intermediates`, if given. `releases` is a release root as `release`'s
-    `into`: with a stored release of the system there, `overview.html` marks what changed since it
-    (the release at the model's revision, else the previous one); `None` marks nothing. Any
-    `ERROR` in `check(result)` raises `BuildFailedError`, writes no export, and removes the exports
-    an earlier `write` left in `out_dir` and `out_dir/data`; no escape hatch.
+    `into`: with a stored release of the system there, `overview.html` marks what changed since it.
+    `out_dir/.fransys-written` lists what the write made; the next one deletes exactly those files.
+    With no list, nothing is deleted and a `UserWarning` names other export-like files. Any `ERROR`
+    in `check(result)` raises `BuildFailedError`, writes no export and deletes the listed ones.
     Also raises `ExportNameClashError`, `TypeError` or `ValueError` for a bad `unit`.
 
-    Does not write when `check` finds an ERROR; does not touch files in `out_dir` it does not own.
+    Does not delete or overwrite a file in `out_dir` that its list does not name (`FransysError`).
     """
     model = result.model
+    folder(out_dir, "out_dir")
+    folders(intermediates=intermediates, releases=releases)
     resolved_unit, design = _resolve_unit(model, unit)
     svgs = _result_svgs(result)
     out_dir.mkdir(parents=True, exist_ok=True)
     _write_result_intermediates(result, svgs, intermediates)
     raw = _raw_findings(result, svgs)
-    _clean_stale_exports(out_dir, model, resolved_unit)
-    _raise_on_errors(_raw_ordered(raw, model), model)
+    _raise_on_errors(_raw_ordered(raw, model), model, out_dir)
     timer = Timer(result.times.steps)
-    exports = _exports(
-        _Export(
-            _Drawn(model, result.drawings, result.diagrams, result.library, svgs),
-            result.settings,
-            resolved_unit,
-            raw,
-            _changes_since(model, releases, resolved_unit),
-            timer,
-            design,
-        )
-    )
+    drawn = _Drawn(model, result.drawings, result.diagrams, result.library, svgs)
+    sets = _sets(_Export(drawn, result.settings, resolved_unit, raw, _changes_since(model, releases, resolved_unit), timer, design), releases)
     if intermediates is not None:
-        _put(intermediates / TIMES_FILE, timer.times().as_json().encode("utf-8"))
-    paths = _put_all(out_dir, exports)
-    if resolved_unit is not None:
-        return paths
-    return (*paths, *_unit_sets(result, out_dir, releases))
+        put(intermediates / TIMES_FILE, timer.times().as_json().encode("utf-8"))
+    return replace(out_dir, sets, export_form_of(model).data_dir)
 
 
-def _unit_sets(result: BuildResult, out_dir: Path, releases: Path | None) -> tuple[Path, ...]:
-    """Each unit's own set in `out_dir/units/<release name>/`, written by `write(unit=...)` itself (R3596).
-
-    A release name with several instances writes one set: the unit design's (`unit_design_of`).
-    """
-    return tuple(path for name in unit_list_names(result.model) for path in write(result, out_dir / "units" / name, unit=name, releases=releases))
+def _sets(job: _Export, releases: Path | None) -> list[dict[str, bytes]]:
+    """`job`'s set and, for the system, each unit's own set under `units/<release name>/` (R3596, R3687)."""
+    model = job.drawn.model
+    sets = [_exports(job)]
+    for name in () if job.within is not None else unit_list_names(model):
+        within, design = _resolve_unit(model, name)
+        changes = _changes_since(model, releases, within)
+        unit_set = _exports(dataclasses.replace(job, within=within, design=design, changes=changes, timer=None))
+        sets.append({f"units/{name}/{key}": data for key, data in unit_set.items()})
+    return sets
 
 
 def _write_result_intermediates(result: BuildResult, svgs: dict[str, str], intermediates: Path | None) -> None:
@@ -360,16 +318,9 @@ def _write_result_intermediates(result: BuildResult, svgs: dict[str, str], inter
     )  # an errored build holds no drawn page (model-0077)
 
 
-def _raise_on_errors(findings: tuple[Finding, ...], model: Model) -> None:
-    """Raise `BuildFailedError` when `findings` hold an ERROR."""
+def _raise_on_errors(findings: tuple[Finding, ...], model: Model, out_dir: Path) -> None:
+    """Raise `BuildFailedError` when `findings` hold an ERROR, after removing the listed exports."""
     errors = errors_of(findings)
     if errors:
+        remove(out_dir)
         raise BuildFailedError(errors, model=model)
-
-
-def _put_all(out_dir: Path, exports: dict[str, bytes]) -> tuple[Path, ...]:
-    """Write each export under `out_dir`; the paths, sorted."""
-    paths = [out_dir / name for name in exports]
-    for path, data in zip(paths, exports.values(), strict=True):
-        _put(path, data)
-    return tuple(sorted(paths))

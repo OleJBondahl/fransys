@@ -24,7 +24,7 @@ def _needs(model: Model, library: SymbolLibrary, facts: DiagramFacts, placed: Pl
         for marker in sheet.markers:
             partner = by_ends[marker.cable, marker.a, marker.b, marker.at_sheet]
             column, row = frame_cell(library, page, partner.x, partner.y)
-            text = diagram_marker_text(model, DiagramSheet(unit=placed.unit, number=sheet.number), marker.at_sheet, column, row)
+            text = diagram_marker_text(model, DiagramSheet(reading=placed.unit, number=sheet.number), marker.at_sheet, column, row)
             line = index[marker.cable, marker.a, marker.b]
             need[line] = max(need.get(line, 0), marker_reach(library, text))
     return need

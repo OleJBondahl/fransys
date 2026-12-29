@@ -1,4 +1,4 @@
-"""The one reader of release folders : no other facade code opens a file in one.
+"""The one reader of release folders (and of a consumer's symbol folder): no other facade code opens a file in one.
 
 A release folder is `<root>/<name>/<version>.<revision>/`. Reads here are text for the stored
 listing and numbering (universal newlines, so a CRLF checkout reads like LF) and bytes for hashes.
@@ -20,7 +20,7 @@ from fransys_model.derive.baseline import (
     StoredRelease,
     StoredReleases,
 )
-from fransys_model.kernel import ModelError, model_digest
+from fransys_model.kernel import ModelError, model_digest, natural_sorted
 
 _REVISION_DIR_RE = re.compile(r"[0-9]+\.[0-9]+")
 # Every file a release folder holds beside its exports, by role, as its path in the folder (R07).
@@ -103,6 +103,14 @@ def file_bytes(folder: Path, relative: str) -> bytes | None:
 def folder_files(folder: Path) -> frozenset[str]:
     """Every file below `folder`, as `/`-separated paths relative to it."""
     return frozenset(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+
+
+def folder_texts(folder: Path, suffix: str) -> dict[str, str] | None:
+    """The text of each `*suffix` file of `folder` by stem, in name order; none when it is no folder."""
+    if not folder.is_dir():
+        return None
+    found = {p.stem: p.read_text(encoding="utf-8") for p in folder.glob(f"*{suffix}")}
+    return {stem: found[stem] for stem in natural_sorted(found)}
 
 
 def released_revisions(parent: Path) -> frozenset[tuple[int, int]]:

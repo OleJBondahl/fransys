@@ -20,6 +20,7 @@ lazy from fransys_model.kernel import Finding
 from .drawn_geometry import crooked, dot_on_marker, dot_on_pin, over_markers, stray, through_bodies, wire_name
 from .drawn_netlist import is_marker
 from .drawn_places import Spot, finding_at
+from .write_tables import line_count
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -67,8 +68,10 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
         if a.outline and b.outline and overlaps(a.outline, b.outline) and not dot_on_marker(a, b) and not dot_on_pin(a, b, ports):
             yield f"{a.key} / {b.key}", _mark(a), _mark(b)
     for t in texts:
+        b = t.box  # a tag meets a marker box it shares an edge with: the stroke covers its letters (R7161)
+        edged = (Box(b.x - 1, b.y, b.w + 2, b.h), Box(b.x, b.y - 1, b.w, b.h + 2)) if t.kind == "TAG" else (b,)
         for s in held:
-            if s.outline and overlaps(t.box, s.outline) and not (t.kind == "SLOT" and t.owner == s.id):
+            if s.outline and any(overlaps(x, s.outline) for x in (edged if is_marker(s) else (b,))) and not (t.kind == "SLOT" and t.owner == s.id):
                 yield f"{_text_name(t, t.box)} / {s.key} at {_at(s.outline)}", _side(t), _mark(s)
     for a, b in text_overlaps(texts):
         yield f"{_text_name(a, a.box)} / {_text_name(b, b.box)}", _side(a), _side(b)
@@ -95,10 +98,11 @@ def outside(drawing: Drawing) -> list[str]:
 
 
 def _off_stack(t: DrawnText, stacked: Sequence[DrawnText], library: Library) -> bool:
-    """A where-text with no line of its owner's stack within one `line_pitch` before it (WHERE-TEXT-PITCH)."""
+    """A where-text with no last line of a text of its owner's stack within one `line_pitch` before it (WHERE-TEXT-PITCH)."""
     start = t.box.x if t.turned else t.box.y
-    gaps = [start - (p.box.x if p.turned else p.box.y) for p in stacked if p.owner == t.owner and p is not t]
-    return t.kind == "WHERE" and not any(0 < g <= line_pitch(library, t.box.w if t.turned else t.box.h) for g in gaps)
+    pitch = line_pitch(library, t.box.w if t.turned else t.box.h)
+    gaps = [start - (p.box.x if p.turned else p.box.y) - pitch * (line_count(p.text) - 1) for p in stacked if p.owner == t.owner and p is not t]
+    return t.kind == "WHERE" and not any(0 < g <= pitch for g in gaps)
 
 
 def _stacked(texts: Sequence[DrawnText]) -> list[DrawnText]:
@@ -108,7 +112,7 @@ def _stacked(texts: Sequence[DrawnText]) -> list[DrawnText]:
 def where_far(drawing: Drawing, library: Library) -> list[str]:
     """The where-texts that stand off their stack: none within one `line_pitch` of the line before it.
 
-    `write_tables.line_box` stacks line i one `line_pitch` after the tag, at the text height, which is the box's own extent.
+    `write_tables.line_box` stacks a line one `line_pitch` below the last line before it, at the text height, the box's own extent.
     """
     stacked = _stacked(drawing.texts)
     return [f"text at {_at(t.box)}" for t in stacked if _off_stack(t, stacked, library)]

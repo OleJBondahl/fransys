@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from electrical_symbols import is_generic_box
-from fransys_layout.core import BoxSpec, Orientation, Pin, Sym
+from fransys_layout.core import BoxSpec, Orientation, Pin, Size, Sym
 from fransys_layout.symbols import Ask, symbol_views
 from fransys_model.derive import (
     function_item,
@@ -23,9 +23,8 @@ from .scopes import drawing_scopes
 from .write_markings import marking_slots
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
 
-    from fransys_layout.core import Size
     from fransys_layout.symbols import LibrarySymbol
     from fransys_model.kernel import Id
     from fransys_model.vocab import Unit
@@ -33,7 +32,7 @@ if TYPE_CHECKING:
     from .placement_env import Env
     from .placement_kit import Pick
 
-__all__ = ["strip_tags", "syms_of"]
+__all__ = ["lined_sym", "strip_tags", "syms_of"]
 
 PLAIN: tuple[Orientation, ...] = ("R0", "R180")
 BOX: tuple[Orientation, ...] = ("R0",)
@@ -70,7 +69,6 @@ def _ask(env: Env, lead: PickKey, pick: Pick, pins: tuple[Pin, ...], box: BoxSpe
     """What symdef is asked about `lead`'s symbol drawn as `pick`: its pins, tag text and the markings."""
     function = function_of(env.model, lead)
     marks = marking_slots(env.model, pick, env.library)
-    boxed = is_generic_box(pick.key)  # a box is measured without its markings: they are only inked (KI-1531)
     return Ask(
         BOX if box else PLAIN,
         [p.id for p in pins],
@@ -78,8 +76,7 @@ def _ask(env: Env, lead: PickKey, pick: Pick, pins: tuple[Pin, ...], box: BoxSpe
         printed_tag(env.model, lead, boxed=is_generic_box(pick.key)) + where_room(env, function),
         env.conventions.text_height,
         strip_of(env.model, function_item(env.model, function)) is not None,
-        {} if boxed else marks,
-        marks if boxed else {},
+        marks,
     )
 
 
@@ -99,6 +96,31 @@ def strip_tags(env: Env) -> dict[str, dict[str, Size]]:
         texts = {"": printed_strip_tag(env.model, lead)} | {u.value: printed_strip_tag(env.model, lead, unit=u) for u in homes}
         found[strip.value] = {k: symbol_views(symbol, env.library, replace(one, text=t)).label for k, t in texts.items()}
     return found
+
+
+def _lined_label(env: Env, lead: PickKey, unit: Id[Unit] | None, prints: Collection[Sequence[str]], *, turn: bool) -> Size:
+    """The label of `lead`'s tag as the set of `unit` prints it with the lines of each of `prints` under it, the larger of them."""
+    pick = env.kit[lead]
+    symbol = symbol_of(env, lead, pick, turn=turn)
+    pins = pins_of(env, pick, shape_of(env, lead, pick, symbol))
+    one = replace(_ask(env, lead, pick, pins, box_of(env, pick, pins, turn=turn)), orientations=())
+    tag = printed_tag(env.model, lead, unit=unit, boxed=is_generic_box(pick.key))
+    sizes = [symbol_views(symbol, env.library, replace(one, text="\n".join((tag, *lines)))).label for lines in prints]
+    return Size(max(s.w for s in sizes), max(s.h for s in sizes))
+
+
+def _sized_to(sym: Sym, home: str, size: Size) -> Sym:
+    """`sym` with `size` as its label in `home` and no `wider` rung there under it: a set may be laid from a rung (R7277)."""
+    wider = tuple(frozendict({**rung, home: Size(max(rung[home].w, size.w), max(rung[home].h, size.h))}) for rung in sym.wider)
+    return replace(sym, labels=frozendict({**sym.labels, home: size}), wider=wider)
+
+
+def lined_sym(env: Env, lead: PickKey, sym: Sym, unit: Id[Unit] | None, prints: Collection[Sequence[str]]) -> Sym:
+    """`sym`, its label in the sets of `unit` measured as its tag with its printed lines (R6614); `narrow`'s too."""
+    home = "" if unit is None else unit.value
+    slim = sym.narrow
+    narrow = slim and _sized_to(slim, home, _lined_label(env, lead, unit, prints, turn=True))
+    return replace(_sized_to(sym, home, _lined_label(env, lead, unit, prints, turn=False)), narrow=narrow)
 
 
 def _sym(env: Env, lead: PickKey, pick: Pick, homes: Collection[Id[Unit] | None] = ()) -> Sym:
@@ -139,7 +161,6 @@ def _drawn(env: Env, lead: PickKey, pick: Pick, homes: Collection[Id[Unit] | Non
         far_rung=bool(label_values["far_rung"]),
         beside_upright=bool(label_values["beside_upright"]),
         item=item.value,
-        child_of=env.parents[item].value if item in env.parents else None,
         rank=env.ranks[lead],
         wider=_wider(env, symbol, ask, lead, homes),
         alone=_full(env, symbol, ask, lead, homes),

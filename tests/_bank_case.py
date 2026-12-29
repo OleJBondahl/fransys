@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 __all__ = ["bank_unit", "built_bank"]
 
@@ -20,8 +21,8 @@ _PINS = tuple(f"CH{j:02d}-" for j in range(1, 17))
 _HOUSE_A3 = {fr.PageKind.SCHEMATIC: "A3", fr.PageKind.BLOCK_DIAGRAM: "A3"}
 
 
-def bank_unit(count: int) -> Any:
-    """`count` relays, each in its own function, on one controller, with lamps, as a unit."""
+def bank_unit(count: int, tag: str = "K") -> Any:
+    """`count` relays tagged `tag`1.., each in its own function, on one controller, with lamps, as a unit."""
 
     @fr.unit("demo-bank", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def bank(u: fr.Design) -> _Io:
@@ -33,9 +34,9 @@ def bank_unit(count: int) -> Any:
         ends = {}  # a terminal point takes one conductor (R1266): the bridged feed and back rails chain from relay pin to relay pin
         for i in range(count):
             with u.group(f"R{i + 1}", f"Relay {i + 1}"):
-                relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
+                relay = u.device(f"{tag}{i + 1}", "DEMO-RLY-2CO-24")
                 fr.series(ends.get("feed", feed[1].inner), relay.coil.A1, wire=("WH", 0.75))
-                fr.series(controller[_PINS[i]] if i < 16 else coil_ends[i - 16], relay.coil.A2, wire=("BU", 0.75))
+                fr.series(getattr(controller, _PINS[i]) if i < 16 else coil_ends[i - 16], relay.coil.A2, wire=("BU", 0.75))
                 coil_ends.append(relay.coil.A2)  # a controller pin takes 2 (R4280): the next relay on this pin chains from this coil pin
                 lamp = u.device(f"P{i + 1}", "DEMO-LAMP-24")
                 fr.series(relay.co_1[14], lamp.lamp[1], wire=("WH", 0.75))
@@ -47,13 +48,13 @@ def bank_unit(count: int) -> Any:
     return bank
 
 
-def built_bank(count: int, **build_kwargs: Any) -> fr.BuildResult:
+def built_bank(count: int, tag: str = "K", **build_kwargs: Any) -> fr.BuildResult:
     """The built design of one bank unit U1; `build_kwargs` go to `fr.build`."""
     with tempfile.TemporaryDirectory() as tmp:
         cover = Path(tmp) / "cover.md"
         cover.write_text("# Bank\n", encoding="utf-8")
         d = fr.design("demo_parts")
-        d.add(bank_unit(count), "U1")
-        document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-bank", cover=cover)
+        d.add(bank_unit(count, tag), "U1")
+        document = fr.document("demo-bank", "demo-bank", pages=CABINET_PAGES, cover=cover)
         build_kwargs.setdefault("settings", fr.settings(paper=_HOUSE_A3))
         return fr.build(d, document, **build_kwargs)

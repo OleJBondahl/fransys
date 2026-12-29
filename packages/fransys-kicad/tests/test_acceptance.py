@@ -3,7 +3,7 @@ from pathlib import Path
 
 import fransys_parts
 import pytest
-from fransys_kicad import check, netlist, part_file_skeleton
+from fransys_kicad import netlist, part_file_skeleton
 
 from fransys_model.vocab.tables import items
 
@@ -69,11 +69,6 @@ def test_timestamps_stable_across_unrelated_edit(demo_board, edit):
     edited_model = edit(model, edited_item)
     after = netlist(edited_model, board)
     assert before == after
-
-
-def test_unconnected_pin_is_a_finding(demo_board):
-    findings = check(demo_board.freeze(), demo_board.board.item)
-    assert any(f.code == "UNCONNECTED_TERMINAL" for f in findings)
 
 
 def test_skeleton_lists_every_pin(make_kicad_sym):

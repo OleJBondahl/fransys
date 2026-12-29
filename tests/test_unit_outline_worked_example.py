@@ -10,7 +10,7 @@ import fransys_parts
 from _core_boxes import box_rect, outline_rect
 from _drawn_pages import drawn_pages
 from _factory import built as built_once
-from _model_build_cover import printed
+from _model_build_cover import CABINET_PAGES, printed, subject_name
 from test_units_worked_example import _system_design
 
 from electrical_symbols import LIBRARY
@@ -152,7 +152,7 @@ def test_a_unit_nested_in_a_skid_draws_its_frame_where_its_terminals_are_replica
     (tmp_path / "c.md").write_text("# s\n")
     design = fr.design("demo_parts")
     design.add(_skid, "S1", location=None)
-    docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, n, cover=tmp_path / "c.md") for n in ("demo-skid", "demo-cab")]
+    docs = [fr.document(subject_name(n), n, pages=CABINET_PAGES, cover=tmp_path / "c.md") for n in ("demo-skid", "demo-cab")]
     result = built_once(design, *docs)
     frames = [o for d in drawn_pages(result.model).values() for o in d.outlines]
     assert [o.label.text for o in frames if o.label] == ["-N  demo-cab rev 1.1"]

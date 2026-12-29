@@ -50,6 +50,10 @@
   "kind": "symbol",
   "lint_allow": [
     {
+      "reason": "the mating port stands on the socket's axis, in line with the wire port and a plug's mating port, not on the arc",
+      "rule": "port-off-geometry"
+    },
+    {
       "reason": "a contact continues through its mate, which makes equal pin names conductive (model Mate), not through a path of this symbol",
       "rule": "through-missing"
     },
@@ -84,7 +88,7 @@
     },
     {
       "at": [
-        1,
+        0,
         2
       ],
       "description": "mating side",

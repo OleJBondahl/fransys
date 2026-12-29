@@ -133,8 +133,8 @@ def stubs_in_a_row() -> PlacementProblem:
 
 
 def spilled_tags() -> PlacementProblem:
-    """A 40-pin box over 40 columns: the card keeps what fits, the rest leave it, a tag each."""
-    syms = [box_sym(40), *(elem(f"k{i}", 64, 32, "CH") for i in range(1, 41))]
+    """A 40-pin box over 40 columns: the card fills page 1, the rest leave it for page 2, a tag each."""
+    syms = [box_sym(40), *(elem(f"k{i}", 64, 512, "CH") for i in range(1, 41))]
     nets = tuple(net(f"n{i}", f"A1.p{i}", f"k{i}.n") for i in range(1, 41))
     return PlacementProblem(AREA, tuple(syms), nets, facts=Facts(far_ends=()))
 
@@ -145,7 +145,7 @@ def spilled_pair() -> PlacementProblem:
     The pins past 19 carry no column, so the south edge has nothing to spill. Each spilled column
     gets one tag pair; the two box-side tags stand in one row, 16 G apart.
     """
-    syms = [box_sym(37, 19), *(elem(f"k{i}", 64, 32, "CH") for i in range(1, 20))]
+    syms = [box_sym(37, 19), *(elem(f"k{i}", 64, 512, "CH") for i in range(1, 20))]
     nets = tuple(net(f"n{i}", f"A1.p{i}", f"k{i}.n") for i in range(1, 20))
     return PlacementProblem(AREA, tuple(syms), nets, facts=Facts(far_ends=()))
 

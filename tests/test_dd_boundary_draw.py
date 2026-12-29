@@ -92,21 +92,22 @@ def _build_top_level_units(*, second_unit: bool, same: bool):
 @pytest.mark.parametrize(
     ("same", "expected"),
     [
-        pytest.param(True, {None: ["← -X1:1"], "ua": ["← +C1-X2:1"]}, id="same-location-fails-on-base"),
-        pytest.param(False, {None: ["← +C1-X1:1"], "ua": ["← +C2-X2:1"]}, id="other-location-control"),
+        pytest.param(True, {"ua": ["← +C1-X2:1"]}, id="same-location-fails-on-base"),
+        pytest.param(False, {"ua": ["← +C2-X2:1"]}, id="other-location-control"),
     ],
 )
 def test_a_unit_boundary_pin_wired_to_the_top_level_gets_a_stub_pair(same, expected) -> None:
     """Rules 1 and 2. The item `h` at the same location (C1) or another (C2).
 
-    Exactly one OFF marker stands in ua's set and one in the top-level set, whatever the
-    location. Base: the other-location case passes (a control); the same-location case
+    Exactly one OFF marker stands in ua's set, whatever the location; the top-level set wires `h`
+    to ua's pin cell with no stub (R6179).
     """
     # UNDO: stages/offstubs.py `ends_in_stubs`: return only `crosses_location(a, b)` (drop the
     #   boundary-pin clause)
     result = _build_top_level_units(second_unit=False, same=same)
     assert _errors(result) == []
     assert _stubs(result.model) == expected
+    assert _covered_in(result.model, None, "h")
 
 
 @pytest.mark.parametrize(
@@ -209,14 +210,14 @@ def _build_nested_chain(units_count: int):
     return built(parts, d.draft(), layout_trigger_document(), unit_document(p))
 
 
-@pytest.mark.parametrize("units_count", [2, 4])
+@pytest.mark.rule("VIEW")
+@pytest.mark.parametrize("units_count", [pytest.param(2, marks=pytest.mark.rule("REPLICA-SET"), id="REPLICA-SET"), 4])
 def test_a_net_through_nested_units_boundary_pins_is_drawn_in_the_parent_set_only(
     units_count,
 ) -> None:
-    """Rules 5 and 6 together (R1702). A net of N+1 ports (N nested units' boundary pins and an item
-    `k` of `p`) is drawn as reference pairs: a wire between two sibling nested units is drawn in the
-    units' own sets, each end naming the other's pin, and `p`'s set does not replicate it. Every port
-    is covered in some set and no conductor is left undrawn.
+    """Rules 5 and 6 together (REPLICA-SET, R6214 supersedes R1702). A net of N+1 ports (N nested units'
+    boundary pins and an item `k` of `p`): `p`'s set, the lowest common unit set of every conductor,
+    draws each pin replica wired, with no marker; each unit's own set keeps a stub naming its far ends.
     """
     # UNDO: derive/stub_text.py `off_stub_line`: `joined = f"{far}..."` -> `f"{far}X..."` (the far pin's text is wrong)
     result = _build_nested_chain(units_count)
@@ -226,7 +227,7 @@ def test_a_net_through_nested_units_boundary_pins_is_drawn_in_the_parent_set_onl
     tags = [f"X{i + 1}" for i in range(units_count)] + ["X9"]
     assert _errors(result) == []
     assert [f.code for f in result.findings if f.code == "CONNECTION_NOT_DRAWN"] == []
-    assert all(any(_covered_in(model, home, name) for home in homes) for name in names)
+    assert all(_covered_in(model, "p", name) for name in names)
     named: dict[str | None, set[str]] = {}
     for page, drawing in drawn_pages(model).items():
         for marker in markers_in(drawing):
@@ -235,7 +236,8 @@ def test_a_net_through_nested_units_boundary_pins_is_drawn_in_the_parent_set_onl
     expected: dict[str | None, set[str]] = {}
     for i in range(units_count):  # the conductor c_i - c_i+1 (or k): each end names the other's pin
         expected.setdefault(homes[i], set()).add(tags[i + 1])
-        expected.setdefault(homes[i + 1], set()).add(tags[i])
+        if i + 1 < units_count:
+            expected.setdefault(homes[i + 1], set()).add(tags[i])
     assert named == expected
 
 

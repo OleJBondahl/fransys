@@ -18,7 +18,7 @@ from cross_link_cases import (
     solved,
     two_units_model,
 )
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from ring_cases import score_of
 
 from electrical_symbols import LIBRARY
@@ -70,7 +70,7 @@ def test_a_crossing_rung_planted_in_the_pilot_shows_in_x() -> None:
 
 def test_loads_in_two_units_end_in_stubs_only_where_no_wire_is_drawn() -> None:
     model = two_units_model()
-    problem, _ = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
+    _, (problem, _), _ = build_fitted(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     bare = unwired(problem)
     layout = solve(bare, drawn_options(model, symbol_kit(model, LIBRARY), bare, house()))
     classes = dict(score_of(layout).R)
@@ -87,7 +87,7 @@ def test_loads_in_two_units_drawn_to_their_far_ends_carry_no_stub(units: CoreLay
 def test_without_crosses_unit_the_stubs_are_gone() -> None:
     """Planted: the family fact off gives no stub, so the stub count above can fail."""
     model = two_units_model()
-    problem, _ = build(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
+    _, (problem, _), _ = build_fitted(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     plain = replace(problem, nets=tuple(replace(n, crosses_unit=False) for n in problem.nets))
     assert "stub" not in dict(score_of(solve(plain, drawn_options(model, symbol_kit(model, LIBRARY), plain, house()))).R)
 

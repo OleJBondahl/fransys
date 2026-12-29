@@ -23,7 +23,7 @@ def _lanes_holding(flow: FlowGraph, sym_id: str) -> list[Lane]:
 
 @pytest.mark.parametrize(("one_leaf", "lanes"), [(False, [1, 1, 1, 1]), (True, [1, 1])])
 def test_a_hub_dealt_twice_stands_once_in_the_tree(*, one_leaf: bool, lanes: list[int]) -> None:
-    """G03-CIRCUIT-TREE: each symbol stands once in the tree; a child with two leaves is one lane, its net a fan."""
+    """SOURCE-FIRST: each symbol stands once in the tree; a child with two leaves is one lane, its net a fan."""
     flow = build_flow(
         tree3(one_leaf=one_leaf),
         core_options(),

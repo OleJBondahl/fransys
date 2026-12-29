@@ -6,13 +6,14 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _factory import built
+from _model_build_cover import CABINET_PAGES, subject_name
 
 from fransys_model.derive import check_unprinted_sets, function_scopes, printing_document
 from fransys_model.derive.designation import unit_location
 from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.vocab.tables import documents, functions, items, terminals
 
-PRESET = fr.DocumentPreset.CABINET_SCHEMATIC
+PRESET = CABINET_PAGES
 
 
 class _Io(NamedTuple):
@@ -60,7 +61,7 @@ def _result(tmp_path, *, documented: str = "unit", feeders: int = 1, by_others: 
         "all_field": [*units, field],
         "own": [units[0], plant],
     }[documented]
-    return built(d, *(fr.document(PRESET, subject, cover=cover) for subject in subjects))
+    return built(d, *(fr.document(subject_name(subject), subject, pages=PRESET, cover=cover) for subject in subjects))
 
 
 def _build(tmp_path, **kwargs):
@@ -165,7 +166,7 @@ def test_an_unprinted_set_names_only_the_items_of_that_set_not_those_of_a_printe
         motor = d.device(f"M{k}", "DEMO-MOTOR-4KW", location=field)
         for number, pin in enumerate(("U", "V", "W"), 1):
             fr.series(unit.out[number], getattr(motor.motor, pin), wire=2.5)
-    result = built(d, fr.document(PRESET, units[1], cover=cover))
+    result = built(d, fr.document(subject_name(units[1]), units[1], pages=PRESET, cover=cover))
     expect_codes(result, "UNPRINTED_SET")
     (found,) = [f.message for f in check_unprinted_sets(result.model) if "-M1" in f.message]
     assert "-M2" not in found
@@ -179,7 +180,7 @@ def test_two_documents_of_one_place_name_both_and_the_action(tmp_path) -> None:
     covers = [tmp_path / f"{name}.md" for name in ("a", "b")]
     for cover in covers:
         cover.write_text("# Field\n", encoding="utf-8")
-    result = built(d, *(fr.document(PRESET, field, cover=cover) for cover in covers))
+    result = built(d, *(fr.document(cover.stem, field, pages=PRESET, cover=cover) for cover in covers))
     (found,) = [f for f in check_unprinted_sets(result.model) if f.code == "DOCUMENT_SUBJECT_TWICE"]
     assert set(found.subjects) == set(documents(result.model))
     assert {"documents a, b have one subject", "documents b, a have one subject"} & {found.message[:31]}

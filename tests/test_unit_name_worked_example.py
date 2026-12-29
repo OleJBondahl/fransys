@@ -8,6 +8,7 @@ Does not modify `test_units_worked_example.py`'s shared fixture functions
 import fransys as fr
 import fransys_parts
 from _expected_codes import expect_codes
+from _model_build_cover import CABINET_PAGES
 from fransys_author.design import Design
 
 # `test_declared_dependencies.py`'s own pattern for importing a sibling root test module by
@@ -56,10 +57,10 @@ def test_unit_name_subject_gives_the_same_pdf_and_bom_bytes_as_the_unit_id(tmp_p
     probe_model = fr.build(parts, _single_cabinet_design(parts).draft()).model
     cabinet_id = _the_cabinet_unit_id(probe_model)
 
-    doc_a = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet_id, cover=cover)
+    doc_a = fr.document("demo-pump-cabinet", cabinet_id, pages=CABINET_PAGES, cover=cover)
     result_a = fr.build(parts, _single_cabinet_design(parts).draft(), doc_a)
 
-    doc_b = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-pump-cabinet", cover=cover)
+    doc_b = fr.document("demo-pump-cabinet", "demo-pump-cabinet", pages=CABINET_PAGES, cover=cover)
     result_b = fr.build(parts, _single_cabinet_design(parts).draft(), doc_b)
 
     written_a = fr.write(result_a, tmp_path / "by-id", unit=cabinet_id)
@@ -85,7 +86,7 @@ def test_unit_name_subject_with_two_instances_gives_one_document_unit_unresolved
     parts = fransys_parts.load("demo_parts")
     d, _field1, _field2 = _system_design(parts)
     cover = _cover(tmp_path, "cabinet.md", "# Cabinet\n")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-pump-cabinet", cover=cover)
+    doc = fr.document("demo-pump-cabinet", "demo-pump-cabinet", pages=CABINET_PAGES, cover=cover)
 
     result = fr.build(parts, d.draft(), doc)
 
@@ -110,7 +111,7 @@ def test_unit_name_subject_unknown_name_gives_one_document_unit_unresolved(tmp_p
     parts = fransys_parts.load("demo_parts")
     d, _field1, _field2 = _system_design(parts)
     cover = _cover(tmp_path, "cabinet.md", "# Cabinet\n")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "no-such-release", cover=cover)
+    doc = fr.document("no-such-release", "no-such-release", pages=CABINET_PAGES, cover=cover)
 
     result = fr.build(parts, d.draft(), doc)
 

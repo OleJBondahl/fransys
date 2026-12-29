@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 from _expected_codes import expect_codes
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 if TYPE_CHECKING:
@@ -20,7 +21,7 @@ def _problems(tmp_path: Path, *, rack_is_d_rack: bool) -> list[fr.Finding]:
     fr.series(card.do_2[2], relay.coil.A2, wire=(BU, 0.5))
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
     if not rack_is_d_rack:
         expect_codes(result, "PLACEMENT_PROBLEM")
     return [f for f in fr.check(result) if f.code == "PLACEMENT_PROBLEM"]

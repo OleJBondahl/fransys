@@ -5,7 +5,7 @@ import pytest
 from _factory import built as built_once
 from conventions_fixtures import SHEET, TINTS, drawn_options
 from fransys.colours import BU
-from fransys_el import build, house_conventions, symbol_kit
+from fransys_el import build_fitted, house_conventions, symbol_kit
 from fransys_el.placement_skips import NOT_SERIES_PARALLEL
 
 from electrical_symbols import LIBRARY
@@ -32,7 +32,7 @@ def _region_model() -> fr.Model:
 def test_a_non_series_parallel_region_in_a_build_is_skipped_once_and_its_symbols_stay_drawn() -> None:
     """Catches the region's warning dropped on the way out of el, or a region symbol left out."""
     model = _region_model()
-    problem, skipped = build(
+    _, (problem, skipped), _ = build_fitted(
         model,
         symbol_kit(model, LIBRARY),
         house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS),
@@ -72,7 +72,7 @@ def test_a_nested_control_circuit_stands_as_one_column_source_first() -> None:
     model = built.model
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     laid = solve(problem, drawn_options(model, kit, problem, conventions))
     at = {p.sym.split(" ")[0]: (p.x, p.y) for page in laid.placement.pages for p in page.placed}
     assert at["S1"][0] == at["S2"][0] == at["H1"][0]

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 from _drawn_built import built_of
 from conventions_fixtures import house
-from fransys_el import build, lay_out_drawn
+from fransys_el import build_fitted, lay_out_drawn
 from fransys_el.symbol_kit import drawn_functions
 from kit_instance_checks import built, check_channels, check_connectors, check_gangs, laid_out
 from kit_instances import INSTANCES
@@ -89,6 +89,6 @@ def test_a_connector_box_with_its_head_lines_draws_no_wire_through_its_body_and_
     """B5: every pin on N and head lines in the box's keepout: no wire through a body, no hidden or off-page text (OVERLAP: KI-1681)."""
     model, kit = _kit(name)
     conventions = house()
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    _, findings, _ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
+    _, findings, _ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     assert {f.code for f in findings} & {"WIRE_THROUGH_BODY", "TEXT_HIDES_TEXT", "OUT_OF_PAGE"} == set()

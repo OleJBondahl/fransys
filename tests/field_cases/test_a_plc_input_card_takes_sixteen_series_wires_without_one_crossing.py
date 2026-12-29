@@ -7,6 +7,7 @@ from itertools import combinations, pairwise
 from typing import TYPE_CHECKING, Any
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from _page_drawings import page_drawings
 from fransys.colours import BU
 
@@ -33,7 +34,7 @@ def input_card_case_drafts(cover: Path) -> tuple[fr.Design, Any]:
         button.sw.plc(fr.DI, f"Button {n}")
         fr.series(live, button.sw, getattr(card, f"di_{n}"), wire=(BU, 0.75))
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)
+    return d, fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=cover)
 
 
 def _segments(points: tuple[Any, ...]) -> list[tuple[tuple[int, int], tuple[int, int]]]:

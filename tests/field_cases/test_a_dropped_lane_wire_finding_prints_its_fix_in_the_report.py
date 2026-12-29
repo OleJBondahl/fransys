@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import WH
 
 from fransys_layout.core import route_wires
@@ -43,7 +44,7 @@ def _result(root: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_build, "U1")
     (root / "cover.md").write_text("# cover\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-lane", cover=root / "cover.md")
+    document = fr.document("fc-lane", "fc-lane", pages=CABINET_PAGES, cover=root / "cover.md")
     result = fr.build(d, document)
     with pytest.raises(fr.BuildFailedError):  # the write runs the layout that holds the finding
         fr.write(result, root / "out", intermediates=root / "inter")

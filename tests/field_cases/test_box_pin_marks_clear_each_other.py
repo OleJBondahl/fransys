@@ -1,6 +1,6 @@
 """Field case: a box with ten wired pins named SIGNAL_CHANNEL_NN, each to a terminal of its own strip.
 The bug: the layout sets the pin x from the neighbour's keep-out, so neighbouring pin markings print over each other.
-Fixed by layout-0572, a pin's keep-out on a box side holds its measured marking (G05-PIN-LINE)."""
+Fixed by layout-0572, a pin's keep-out on a box side holds its measured marking (STRAIGHT)."""
 
 import importlib
 import itertools
@@ -12,6 +12,7 @@ import fransys as fr
 import fransys_parts
 from _drawn_extent import page_ink
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.kernel import merge
@@ -40,7 +41,7 @@ def _built(tmp_path: Path, count: int) -> fr.BuildResult:
         fr.series(getattr(fn, f"SIGNAL_CHANNEL_{n:02d}"), strip[2 * n - 1], wire=(BU, 0.5))
         fr.series(getattr(fn, f"RET_{n:02d}"), strip[2 * n], wire=(BU, 0.5))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
 
 
 def _assert_clear(result: fr.BuildResult, count: int) -> None:
@@ -51,8 +52,8 @@ def _assert_clear(result: fr.BuildResult, count: int) -> None:
         apart = one.box[2] <= other.box[0] or other.box[2] <= one.box[0] or one.box[3] <= other.box[1] or other.box[3] <= one.box[1]
         assert apart, f"{one.text} and {other.text} overlap"
     assert [f.code for f in result.findings if f.code == "OVERLAP"] == []
-    (box,) = [s for d in drawn_pages(result.model).values() for s in d.symbols if s.key == "generic-box"]
-    assert len([slot for slot, _ in box.slot_ink if slot.startswith("marking.")]) == 2 * count  # the OVERLAP check sees every marking
+    boxes = [s for d in drawn_pages(result.model).values() for s in d.symbols if s.key == "generic-box"]
+    assert len([slot for s in boxes for slot, _ in s.slot_ink if slot.startswith("marking.")]) == 2 * count  # OVERLAP sees every marking
 
 
 def test_no_two_pin_markings_of_the_box_overlap(tmp_path: Path) -> None:
@@ -60,13 +61,10 @@ def test_no_two_pin_markings_of_the_box_overlap(tmp_path: Path) -> None:
     _assert_clear(_built(tmp_path, 5), 5)
 
 
-def test_a_box_wider_than_the_row_when_widened_turns_its_markings_at_the_base_pitch(tmp_path: Path) -> None:
-    """R2069: forty pins widened to their markings would pass the row, so the box keeps 2 M and reads them bottom-up; no error stands."""
+def test_a_box_wider_than_the_page_when_widened_is_drawn_in_parts_with_clear_markings(tmp_path: Path) -> None:
+    """R7109: forty pins widened to their markings pass the page, so the box is drawn in parts; no error stands."""
     result = _built(tmp_path, 20)
-    (box,) = [s for d in drawn_pages(result.model).values() for s in d.symbols if s.key == "generic-box"]
-    assert box.turn
-    xs = sorted({x for _, x in box.offsets})
-    assert min(b - a for a, b in itertools.pairwise(xs)) == 16  # the base pitch, not the 88 G the markings would need
+    assert len([s for d in drawn_pages(result.model).values() for s in d.symbols if s.key == "generic-box"]) > 1
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []
     _assert_clear(result, 20)
 
@@ -74,6 +72,7 @@ def test_a_box_wider_than_the_row_when_widened_turns_its_markings_at_the_base_pi
 def test_that_box_is_recut_at_most_recut_limit_times_per_call(tmp_path: Path, monkeypatch) -> None:
     """R4243: the forty-pin build once made 121 and 125 attempts at a width excess no cut lowers; no `_recut` call makes more than `recut_limit`."""
     widen = importlib.import_module("fransys_layout.core.widen")
+    monkeypatch.setattr(importlib.import_module("fransys_el.wide_boxes"), "overfull_boxes", lambda *_: frozenset())  # one box, as before R7109
     calls, attempt, recut = [0], widen._attempt, widen._recut
     # solve() narrows this box before the first cut (R6647); switched off here so the recut loop still meets the excess
     monkeypatch.setattr(importlib.import_module("fransys_layout.core.solve"), "page_room", lambda *_: SimpleNamespace(w=math.inf))

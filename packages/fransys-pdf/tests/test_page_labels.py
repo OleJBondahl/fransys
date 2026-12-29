@@ -10,10 +10,10 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
 from _build import compile_pdf as _compile
 from _build import document, drawing_set, layout_page, location, model, unit
+from _model_build_cover import CABINET_PAGES
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import SheetKey, document_sheets_of
-from fransys_model.vocab import DocumentPreset
 from fransys_model.vocab import PageKind as K
 
 _NOTES = "\n\n".join(f"Paragraph {i}. " + "A long note sentence. " * 60 for i in range(12))
@@ -33,7 +33,7 @@ def _fixture():
     )
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=_NOTES,

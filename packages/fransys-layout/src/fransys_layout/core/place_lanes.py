@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .arrow_reserve import end_widths, leg_fit, leg_pins, leg_rows, leg_unit, reserve
 from .band import arrow_box, lane_offset, lane_rows
-from .clearance import Keep, KeepKind
+from .clearance import NOBODY, Keep, KeepKind
 from .cut_end_rooms import arrow_ends, arrow_leads, arrow_poles, cut_ends
 from .errors import CoreError
 from .flow_values import Reach
@@ -66,20 +66,20 @@ def _arrow_at(at: int, step: int, key: ArrowKey, stand: Stand) -> Box:
     return arrow_box(stand.options, "E" if step > 0 else "W", at, stand.y, key)
 
 
-def _free(x: int, step: int, key: ArrowKey, stand: Stand, own: Collection[str]) -> tuple[int, bool] | None:
+def _free(x: int, step: int, key: ArrowKey, stand: Stand, own: Collection[str]) -> int | None:
     """`x` moved out (step -1 left, +1 right) along clear track to the next grid line where the arrow marker fits (R881, R906, R936, R1333).
 
-    The answer is (x, blocked). The walk stops at the first foreign footprint or marker on the trunk's line: the end then stays at `x`, blocked.
+    The walk stops at the first foreign footprint or marker on the trunk's line: the end then stays at `x`.
     None: no stand, the content box ends the walk (layout-0507). A foreign wire is crossed (R1023) only where the end then stands a cell clear of it.
     """
     g, ly = stand.reach, stand.y
     at = x
-    while (hit := fit(_arrow_at(at, step, key, stand), stand.keeps, (), stand.limits)) is not None:
+    while (hit := fit(_arrow_at(at, step, key, stand), stand.keeps, NOBODY, stand.limits)) is not None:
         if not hit:
-            return at, False
+            return at
         nxt = (max(k.box.x + k.box.w for k in hit) // g + 1) * g if step > 0 else (min(k.box.x for k in hit) - 1) // g * g
         if not may_cross(Box(min(at, nxt), ly, abs(nxt - at), 0), (nxt, ly), stand.keeps, own, g):
-            return x, True
+            return x
         at = nxt
     return None
 
@@ -88,7 +88,8 @@ def _back(x: int, step: int, key: ArrowKey, stand: Stand, inner: int) -> int | N
     """The stand for an end `_free` found none for: the first clear grid step from `x` back toward the page, down to the hull end `inner` (R1488)."""
     g = stand.reach
     return next(
-        (a for a in range(x - step * g, inner - step, -step * g) if fit(_arrow_at(a, step, key, stand), stand.keeps, (), stand.limits) == ()), None
+        (a for a in range(x - step * g, inner - step, -step * g) if fit(_arrow_at(a, step, key, stand), stand.keeps, NOBODY, stand.limits) == ()),
+        None,
     )
 
 
@@ -137,20 +138,19 @@ def _bare_ends(
 
 
 class LaneEnds(NamedTuple):
-    """Per lane j its drawn (x0, x1), whether its arrow's box stood at each end and whether it stands blocked.
+    """Per lane j its drawn (x0, x1) and whether its arrow's box stood at each end.
 
-    They are `Trunk.lane_ends`, `.stood`, `.reach` and `.blocked`.
+    They are `Trunk.lane_ends`, `.stood` and `.reach`.
     """
 
     ends: tuple[tuple[int, int] | None, ...]
     stood: tuple[tuple[bool, bool], ...]
     reach: tuple[Reach, ...] = ()
-    blocked: tuple[tuple[bool, bool], ...] = ()
     arrows: tuple[Keep, ...] = ()  # the marker keeps of the arrows that stood: the next trunks keep clear of them (ONE-PLACEMENT-B1)
 
 
-def _standing(at: tuple[int, int], step: int, lane: Stand, own: Collection[str], inner: int) -> tuple[int, bool] | None:
-    """The (x, blocked) stand of an arrow end: `_free` out along the lane (`lane.y` is its y), else a clear `_back` toward the page (R1488).
+def _standing(at: tuple[int, int], step: int, lane: Stand, own: Collection[str], inner: int) -> int | None:
+    """The x of an arrow end's stand: `_free` out along the lane (`lane.y` is its y), else a clear `_back` toward the page (R1488).
 
     `at` is the end's x and its lane j: the arrow's (pin, kind) key is `lane.keys`.
     """
@@ -161,22 +161,22 @@ def _standing(at: tuple[int, int], step: int, lane: Stand, own: Collection[str],
     lane = lane._replace(options=lane.fits[step > 0].get(j, lane.options))
     if (out := _free(x, step, key, lane, own)) is not None:
         return out
-    return None if (back := _back(x, step, key, lane, inner)) is None else (back, False)
+    return _back(x, step, key, lane, inner)
 
 
 def _walked(
     at: tuple[int, tuple[int, int], tuple[int, int]], ly: int, stand: Stand, mine: Collection[str]
-) -> tuple[tuple[int, int], tuple[bool, bool], tuple[bool, bool]]:
-    """Lane j's end walked clear at each pole end, whether each found a stand and whether it stands blocked; an end with none stays at its hull.
+) -> tuple[tuple[int, int], tuple[bool, bool]]:
+    """Lane j's end walked clear at each pole end and whether each found a stand; an end with none stays at its hull.
 
     `at` is the lane j, its bare `end` and its `hull`. A right end walks out, then back toward the page; a left end likewise (R1488).
     """
     j, end, hull = at
     lane = stand._replace(y=ly)
-    lo = _standing((end[0], j), -1, lane, mine, hull[0]) if j in stand.poles[0] else (end[0], False)
-    hi = _standing((end[1], j), 1, lane, mine, hull[1]) if j in stand.poles[1] else (end[1], False)
-    ends = (hull[0] if lo is None else lo[0], hull[1] if hi is None else hi[0])
-    return ends, (lo is not None, hi is not None), (bool(lo and lo[1]), bool(hi and hi[1]))
+    lo = _standing((end[0], j), -1, lane, mine, hull[0]) if j in stand.poles[0] else end[0]
+    hi = _standing((end[1], j), 1, lane, mine, hull[1]) if j in stand.poles[1] else end[1]
+    ends = (hull[0] if lo is None else lo, hull[1] if hi is None else hi)
+    return ends, (lo is not None, hi is not None)
 
 
 def _lane_ends(
@@ -196,10 +196,7 @@ def _lane_ends(
     bare = _bare_ends(owns, fan, _hull([v for _, v in taps]), away, (arrows, stand))
     rows = lane_rows(bare)  # a lane's y has one home: the band row of its drawn lane (R1338 G1)
     lys = [stand.y + lane_offset(rows[j], stand.reach) for j in range(len(bare))]
-    walked = [
-        _walked((j, end, owns[j] or end), lys[j], stand, mine) if end and stand.keeps else (end, (True, True), (False, False))
-        for j, end in enumerate(bare)
-    ]
+    walked = [_walked((j, end, owns[j] or end), lys[j], stand, mine) if end and stand.keeps else (end, (True, True)) for j, end in enumerate(bare)]
     ends = _levelled(tuple(w[0] for w in walked), stand)
     stood = tuple(w[1] for w in walked)
     drawn = (
@@ -208,7 +205,7 @@ def _lane_ends(
         for s in (0, 1)
         if e and stood[j][s] and (key := stand.keys[s].get(j))
     )
-    return LaneEnds(ends, stood, blocked=tuple(w[2] for w in walked), arrows=tuple(drawn))
+    return LaneEnds(ends, stood, arrows=tuple(drawn))
 
 
 def lane_reaches(args: tuple[Any, ...], base: LaneEnds) -> tuple[Reach, ...]:

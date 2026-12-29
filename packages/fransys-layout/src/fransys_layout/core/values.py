@@ -46,13 +46,12 @@ class StandClass(StrEnum):
 
 
 class RowTerm(StrEnum):
-    """The term that set a placed row's height: its cells, its cards, the markers hung at them, its trunks' room or its annexes (R1939).
+    """The term that set a placed row's height: its symbols, the markers hung at them, its trunks' room or its annexes (R1939).
 
     Members are in tie order: of equal reaches the earlier member wins (`row_measure.row_term`).
     """
 
     BODY = "body"
-    BOX = "box"
     MARKER_ROOM = "marker_room"
     STUB = "stub"
     ANNEX = "annex"
@@ -65,18 +64,16 @@ FindingCode = Literal[
     "LANE_WIRE_DROPPED",
     "NO_BLOCK",
     "BLOCK_NOT_PLACED",
-    "HEAD_OFF_LEGS",
     "ALIGN_DROPPED",
     "WIRE_AS_REFERENCE",
     "PAGE_OVERFLOW",
     "LABEL_NO_ROOM",
     "OUTLINE_NO_ROOM",
     "OUTLINE_SPLIT",
-    "KEEP_TOGETHER_SPLIT",
+    "SHEET_OVERFLOWS",
     "FILL_UNDER_MIN",
     "WIDER_THAN_PAGE",
     "REFERENCE_UNPLACED",
-    "REFERENCE_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",
     "WIRE_MEETS_NODE",
     "TAG_ACROSS_BODY",
@@ -121,6 +118,7 @@ class Pin:
 
     end_rank orders the biased ends among themselves, a smaller rank first.
     `mating` is the id of the pin of the same symbol at its mating face, where a mated pin's stub stands; None when it has none.
+    `input_of` names the function a pin takes energy into, the same value on each of its pins; None for any other pin (R6971).
     """
 
     id: str
@@ -131,6 +129,7 @@ class Pin:
     end_bias: int = 0
     end_rank: int = 0
     mating: str | None = None
+    input_of: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,10 +155,9 @@ class Bundle:
 
 @dataclass(frozen=True, slots=True)
 class CutEnd:
-    """A pin whose net continues outside the set; pins of one `line` leave in one stub."""
+    """A pin whose net continues outside the set."""
 
     pin: PinRef
-    line: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,8 +210,7 @@ class Hints:
 
     group_order: tuple[str, ...] = ()
     order_pairs: tuple[tuple[str, str], ...] = ()
-    break_before: tuple[str, ...] = ()  # PAGE-BREAK-HINT: groups whose first block starts a page
-    keep_together: tuple[str, ...] = ()  # LAYOUT-KEEP-TOGETHER: groups whose blocks the cut keeps on one page
+    sheets: tuple[tuple[str, ...], ...] = ()  # SHEET-HINT: the groups of each sheet, each on a run of pages of its own
     frames: tuple[tuple[str, frozenset[str]], ...] = ()  # R900 G9: (unit key, member symbol ids) of each unit frame
 
 
@@ -274,6 +271,7 @@ class PlacementProblem:
         tuple[Annex, ...], ...
     ] = ()  # the annexes at 2, 3, ... digits of a where-text page number (R1883): `widen` swaps them in as pages grow
     unit: str = ""
+    stranded: frozenset[PinRef] = frozenset()  # box pins whose column off the card lost its wire: it starts a page
 
 
 @dataclass(frozen=True, slots=True)
@@ -301,7 +299,7 @@ class Options:
     exact_order_nodes: int = field(kw_only=True)
     label_gap: int = field(kw_only=True)  # the distance a designation keeps from a wire
     # the card's head edge, then its foot edge: pin k of each stands over one x (BOX-SIDES)
-    card_edges: tuple[str, str] = field(kw_only=True)
+    card_edges: tuple[Side, Side] = field(kw_only=True)
     w_tag: float = field(kw_only=True)
     w_arrow: float = field(kw_only=True)
     w_ref: float = field(kw_only=True)
@@ -434,7 +432,7 @@ class Ref:
 class Finding:
     """A finding the placer raised: its code, its text, and optionally its page and subject.
 
-    Where it stands is values, never text: `page` (core number), `other_page` (the page holding the rest),
+    Where it stands is values, never text: `page` (core number),
     `unit` (the set's core id, None for the root set), `row` (the row index on the page)
     and `devices` (the symbols standing in that row, as `row_devices` orders them).
     The layer that prints it names each by its designation.
@@ -447,7 +445,6 @@ class Finding:
     unit: str | None = None
     row: int | None = None
     devices: tuple[str, ...] = ()
-    other_page: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -110,7 +110,7 @@ def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Terminal], Id[Terminal], 
     for far in marker.far:
         ends = next((e for ports in near if (e := stub_far(ctx.model, ports, ctx.pin_ports.get(far, ())))), ())
         if not ends:
-            refuse(f"stub at {marker.end}", f"no conductor to {far} leaves it, so its far end is unknown")
+            refuse(f"reference at {marker.end}", f"no conductor to {far} leaves it, so its far end is unknown")
         found += [end for end in ends if end not in found]
     return tuple(found)
 
@@ -168,7 +168,7 @@ def _refuse_unwritten(ctx: _Ctx, net: str, group: list[Marker]) -> None:
     """Refuse a marker whose pin or page the written layout does not hold."""
     for marker in group:
         if marker.end not in ctx.ports or marker.page not in ctx.pages:
-            refuse(f"marker of {net} on page {marker.page}", f"its pin {marker.end} or page is not in the written layout: pass the kit")
+            refuse(f"reference of {net} on page {marker.page}", f"its pin {marker.end} or page is not in the written layout: pass the kit")
 
 
 def link_markers(w: Written) -> tuple[LinkMarker, ...]:

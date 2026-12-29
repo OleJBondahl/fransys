@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from fransys_layout.core import CutEnd, Facts, Hints, PlacementProblem, leaves_of
 
 from .placement_annexes import label_annexes, wider_annexes
+from .placement_loose import touched_syms
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
     from fransys_layout.core import Net, Options, PinRef, Size
 
     from .scopes import DrawingScope
+
+    type _Split = tuple[Collection[PinRef], Mapping[str, str], Collection[str]]
 
 
 __all__ = ["Restriction", "restriction"]
@@ -69,6 +72,17 @@ def _held(net: Net, pins: Sequence[PinRef], pieces: Mapping[PinRef, str]) -> dic
     return held
 
 
+def _apart(net: Net, pieces: Mapping[PinRef, str], inner: Collection[PinRef]) -> tuple[Net, ...]:
+    """`net` as one `Net` per piece of two pins or more when it ends a unit's inner wire, which joins nothing here (R1542)."""
+    held = _held(net, net.pins, pieces) if any(p in inner for p in net.pins) else {}
+    parts = [(name, part) for name, part in held.items() if len(part) >= _MIN_ENDS]
+    return (
+        tuple(replace(net, id=name, pins=tuple(part), bundle=None if i else net.bundle) for i, (name, part) in enumerate(parts))
+        if len(held) > 1
+        else (net,)
+    )
+
+
 def _net(
     net: Net,
     symbols: Collection[str],
@@ -78,7 +92,7 @@ def _net(
 ) -> tuple[Net, ...]:
     """`net` with the pins inside `symbols`: one `Net` per piece the set itself joins that has a carrier, none when no pin is inside.
 
-    A cut piece names in `cut` the pin that continues outside. `pieces`: each pin's piece (`scopes.piece_names`); the first keeps the bundle.
+    A cut piece names in `cut` each pin that continues outside. `pieces`: each pin's piece (`scopes.piece_names`); the first keeps the bundle.
     `carry` is the `_carriers` boundary, bare and outward pins; `ends` the far ends, to find a conductor between in-set pins.
     """
     pins = tuple(p for p in net.pins if p.sym in symbols)
@@ -90,6 +104,8 @@ def _net(
         cut = _carriers(tuple(part), *carry)
         # one symbol's pins joined by no conductor need no wire between them: only the stub is drawn
         alone = len({p.sym for p in part}) == 1 and not any(a in part and b in part for a, b in ends)
+        if alone and cut:  # nothing joins its pins, so each with its own conductor out carries its own stub
+            cut = tuple(p for p in part if p in cut or (p not in carry[1] and any(a == p and b not in part for a, b in ends)))
         if cut:
             one = replace(net, pins=cut if alone else tuple(part), cut=tuple(CutEnd(p) for p in cut))
             found.append(one if len(held) == 1 else replace(one, id=name, bundle=None if found else net.bundle))
@@ -114,11 +130,6 @@ def _whole(
     return tuple(found)
 
 
-def _lined(net: Net, lines: Mapping[PinRef, str]) -> Net:
-    """`net` with the line of each cut pin named."""
-    return replace(net, cut=tuple(CutEnd(c.pin, lines.get(c.pin, "")) for c in net.cut))
-
-
 def _outward(mates: Iterable[tuple[PinRef, PinRef]], symbols: Collection[str]) -> frozenset[PinRef]:
     """The pins in `symbols` whose mate half stands outside: a cut by the mate."""
     found = set()
@@ -133,25 +144,53 @@ def _inside(pin: PinRef, symbols: Collection[str]) -> bool:
     return pin.sym in symbols
 
 
-def _carried(facts: Facts, scope: DrawingScope, other: Collection[str], unit: Mapping[str, str]) -> Facts:
-    """`facts` less the far ends in `other` (another unit's symbols) of a pin the container carries (model-0188).
+def _carried(
+    facts: Facts, scope: DrawingScope, other: Collection[str], split: tuple[Collection[PinRef], Mapping[PinRef, str]], unit: Mapping[str, str]
+) -> Facts:
+    """`facts` less the far ends `_apart` splits, and less the group ends in `other` (another unit) of a pin the container carries (model-0188).
 
-    A pin is the container's when this scope owns its symbol (R1540): a copy of another unit's pin (away) shows only its face,
-    and only its unit's inner wire (both ends in that unit) stays off this page (R1542).
+    A far end goes only when both ends are inner-wire pins of one unit, and the near pin is not owned here (R1540) or the two ends
+    sit in different pieces on this page (R1542). Every other far end stays: a set keeps a far end only for a pin it owns.
     """
+    inner, pieces = split
     owned = scope.symbols - scope.away | scope.abroad
     edge = {p for u in facts.units for p in u.boundary if p.sym in owned}
     theirs = {p for g in facts.groups for p in g if p.sym in scope.symbols and p not in edge}
-    far = tuple((a, b) for a, b in facts.far_ends if not (b.sym in other and a.sym not in owned and unit[a.sym] == unit[b.sym]))
+    far = tuple(
+        (a, b)
+        for a, b in facts.far_ends
+        if not (
+            a in inner
+            and b in inner
+            and unit[a.sym] == unit[b.sym]
+            and (a.sym not in owned or (a in pieces and b in pieces and pieces[a] != pieces[b]))
+        )
+    )
     groups = tuple(tuple(p for p in g if not (p.sym in other and theirs.intersection(g))) for g in facts.groups)
     return replace(facts, far_ends=far, groups=groups)
 
 
-def _carried_facts(problem: PlacementProblem, scope: DrawingScope, home: str, units: Mapping[str, str]) -> tuple[Facts, set[PinRef]]:
+def _carried_facts(
+    problem: PlacementProblem, scope: DrawingScope, home: str, units: Mapping[str, str], split: tuple[Collection[PinRef], Mapping[PinRef, str]]
+) -> tuple[Facts, set[PinRef]]:
     """The scope's `_carried` facts, and the pins left with no far end: their conductors stay off this page, so a cut has none to name."""
     other = {s.id for s in problem.symbols if units[s.id] != home} - scope.symbols
-    carried = _carried(problem.facts, scope, other, units)
+    carried = _carried(problem.facts, scope, other, split, units)
     return carried, {a for a, _ in problem.facts.far_ends} - {a for a, _ in carried.far_ends}
+
+
+def _seen(
+    problem: PlacementProblem, scope: DrawingScope, scopes: Sequence[DrawingScope], split: _Split, bare: Collection[PinRef]
+) -> tuple[PlacementProblem, set[PinRef]]:
+    """`problem` less the inner pairs whose far pin only its unit's printed document draws, and `bare` plus the pins left no way out (R6981)."""
+    inner, unit, printed = split
+    off = set(printed) - {s for one in scopes if one.of_unit == scope.of_unit for s in one.symbols}
+    lost = {b for a, b in problem.facts.far_ends if a in inner and b in inner and unit[a.sym] == unit[b.sym] and b.sym in off}
+    lost -= {p for g in (*problem.facts.mates, *(u.boundary for u in problem.facts.units)) for p in g}  # a mated or interface pin is not inside
+    far = tuple((a, b) for a, b in problem.facts.far_ends if b not in lost)
+    nets = tuple(replace(n, pins=tuple(p for p in n.pins if p not in lost)) for n in problem.nets)  # a net left whole here is not cut
+    mute = {a for a, b in problem.facts.far_ends if b in lost} - {a for a, b in far if b.sym not in scope.symbols}
+    return replace(problem, nets=nets, facts=replace(problem.facts, far_ends=far)), {*bare, *mute}
 
 
 def _facts(facts: Facts, symbols: frozenset[str], bare: Collection[PinRef], gone: Collection[PinRef]) -> Facts:
@@ -175,12 +214,11 @@ def _facts(facts: Facts, symbols: frozenset[str], bare: Collection[PinRef], gone
 
 
 def _hints(hints: Hints, names: Collection[str], scope: DrawingScope) -> Hints:
-    """The hints whose every name stands in the scope, and the scope's frames (R900 G9)."""
+    """The orders whose every name stands in the scope, the scope's own page hints and its frames (R900 G9, R6858)."""
     return Hints(
         group_order=tuple(g for g in hints.group_order if g in names),
         order_pairs=tuple(p for p in hints.order_pairs if all(n in names for n in p)),
-        break_before=tuple(g for g in hints.break_before if g in names),
-        keep_together=tuple(g for g in hints.keep_together if g in names),
+        sheets=tuple(kept for sheet in hints.sheets if (kept := tuple(g for g in sheet if g in scope.sheets))),
         frames=scope.frames,
     )
 
@@ -193,11 +231,10 @@ class Restriction:
     dropped: frozenset[str]
 
 
-def _scoped(  # noqa: PLR0913, PLR0917 -- the scope cut takes the set's cut facts, as `restriction` does [R1867]
+def _scoped(
     problem: PlacementProblem,
     scope: DrawingScope,
     bare: Collection[PinRef],
-    lines: Mapping[PinRef, str] | None,
     scopes: Sequence[DrawingScope],
     pieces: Mapping[PinRef, str],
 ) -> tuple[tuple[Net, ...], frozenset[str]]:
@@ -209,9 +246,7 @@ def _scoped(  # noqa: PLR0913, PLR0917 -- the scope cut takes the set's cut fact
     ended = {*bare, *(a.pin for a in problem.anchors if a.pin not in outward)}  # an anchored pin ends its net, unless its mate stands outside
     far = problem.facts.far_ends
     cut = [(n, _net(n, scope.symbols, (boundary, ended, outward), far, pieces)) for n in problem.nets if n.id not in joined]
-    nets = tuple(_lined(p, lines or {}) for _, ps in cut for p in ps) + tuple(
-        p for n in problem.nets if n.id in joined for p in _whole(n, scope, boundary, far, pieces)
-    )
+    nets = tuple(p for _, ps in cut for p in ps) + tuple(p for n in problem.nets if n.id in joined for p in _whole(n, scope, boundary, far, pieces))
     dropped = frozenset(o.id for o, ps in cut if not ps and any(p.sym in scope.symbols for p in o.pins))
     return nets, dropped
 
@@ -220,26 +255,32 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
     problem: PlacementProblem,
     scope: DrawingScope,
     bare: Collection[PinRef] = (),
-    lines: Mapping[PinRef, str] | None = None,
     scopes: Sequence[DrawingScope] = (),
     *,
     options: Options,
     tags: Mapping[str, Mapping[str, Size]],
     units: Mapping[str, str],
     pieces: Mapping[PinRef, str] | None = None,
+    inner: Collection[PinRef],
+    printed: Collection[str] = (),
+    boxes: Mapping[str, str] = frozendict(),
 ) -> Restriction:
-    """The problem of one scope, in the scope's unit (R6173), with its cut nets; the whole problem unchanged when it holds all.
+    """The problem of one scope, in its unit (R6173), with its cut nets and `inner` (R1542) joining nothing; the whole problem when it holds all.
 
     `scopes` are every set: a net they share a terminal of is whole where its ends stand (R652). `units` (`scopes.sym_units`) is each symbol's own.
-    `bare` pins never end a cut; `lines` names one's line; `pieces` (`scopes.piece_names`) names each pin's piece: a cut net is one `Net` per piece.
+    `bare` pins never end a cut; `pieces` (`scopes.piece_names`) names each pin's piece: a cut net is one `Net` per piece.
     """
-    home = "" if scope.of_unit is None else scope.of_unit.value  # a copy is paged with its set: its unit
+    home = scope.home  # a copy is paged with its set: its unit
+    problem, bare = _seen(problem, scope, scopes or (scope,), (inner, units, printed), bare)
     inside = tuple(s for s in problem.symbols if s.id in scope.symbols)
+    carried, unnamed = _carried_facts(problem, scope, home, units, (inner, pieces or {}))
     if len(inside) == len(problem.symbols):
         return Restriction(
             replace(
                 problem,
                 symbols=inside,
+                nets=tuple(m for n in problem.nets for m in _apart(n, pieces or {}, inner)),
+                facts=carried,
                 annexes=label_annexes(inside, options, home, tags),
                 wider=wider_annexes(inside, options, home, tags),
                 hints=replace(problem.hints, frames=scope.frames),
@@ -247,16 +288,14 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
             ),
             frozenset(),
         )
-    carried, unnamed = _carried_facts(problem, scope, home, units)
-    nets, dropped = _scoped(problem, scope, {*bare, *unnamed}, lines, scopes, pieces or {})
+    nets, dropped = _scoped(problem, scope, {*bare, *unnamed}, scopes, pieces or {})
+    nets = tuple(m for n in nets for m in _apart(n, pieces or {}, inner))
     anchors = tuple(a for a in problem.anchors if a.pin.sym in scope.symbols)
-    touched = {p.sym for n in nets for p in n.pins} | {a.pin.sym for a in anchors}
-    touched |= {p.sym for u in problem.facts.units if u.id == home for p in u.boundary if any(p in m for m in problem.facts.mates)}  # mated: drawn
+    touched = touched_syms(nets, anchors, problem.facts.mates, boxes)
     syms = tuple(s for s in inside if s.id in touched)
     names = {s.id for s in syms} | {s.group for s in syms if s.group}
     gone = {p for n in problem.nets if n.id in dropped for p in n.pins}  # a dropped net draws no conductor and no stub (drawn_nets `blocked`)
     facts = _facts(carried, frozenset(s.id for s in syms), bare, gone)
-    annexes = label_annexes(syms, options, home, tags)
     part = PlacementProblem(
         problem.area,
         syms,
@@ -264,7 +303,7 @@ def restriction(  # noqa: PLR0913 -- the scope's problem takes the set's cut fac
         facts,
         _hints(problem.hints, names, scope),
         anchors,
-        annexes,
+        label_annexes(syms, options, home, tags),
         wider_annexes(syms, options, home, tags),
         home,
     )

@@ -21,7 +21,7 @@ def test_no_wire_is_drawn_joined_to_a_harness_line(built: fr.BuildResult) -> Non
 
 
 def test_a_cable_of_two_wired_cores_draws_one_trunk(built: fr.BuildResult) -> None:
-    """G07-BUNDLES: a cable path draws as one trunk, a parallel lane line per core, not as separate wires (KI-171)."""
+    """STRAIGHT: a cable path draws as one trunk, a parallel lane line per core, not as separate wires (KI-171)."""
     wires = [w for drawing in drawn_pages(built.model).values() for w in drawing.wires]
     assert {w.style for w in wires} == {"wire", "trunk"}
     lanes = [w for w in wires if w.style == "trunk"]

@@ -29,6 +29,7 @@ def _facts(r, **changes) -> Facts:
         opts.anchor_weight,
         opts.boxpin_weight,
         opts.flip_turn,
+        opts.card_edges[1],
     )
 
 

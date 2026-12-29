@@ -36,7 +36,7 @@ def unit_tag(model: Model, unit: Id[Unit]) -> str | None:
 
 def dashed(text: str) -> str:
     """The printed form of a designation: its text behind the dash (`-U3`, `-Q11`)."""
-    return DESIGNATION_SCHEME.signed(Aspect.PRODUCT, text)
+    return Aspect.PRODUCT.value + text
 
 
 _REFUSED = {IssueCode.LOWER_CASE, IssueCode.WHITESPACE, IssueCode.BAD_LABEL}
@@ -56,8 +56,8 @@ def _fix(tag: str, stray: list[str], issues: tuple[Issue, ...], fixed: str) -> s
 def label_refusal(tag: str, call: str, aspect: Aspect) -> str | None:
     """Why a bare `tag` given to `call` is no IEC 81346 label of `aspect`, naming the fix; `None` when it is one."""
     if not tag or tag[0] in SCHEME.sign_characters():
-        return f"write {tag[1:] or '<tag>'}; {call}() adds the {DESIGNATION_SCHEME.sign(aspect)}"
-    parsed = parse(DESIGNATION_SCHEME.sign(aspect) + tag, bare=aspect)
+        return f"write {tag[1:] or '<tag>'}; {call}() adds the {aspect.value}"
+    parsed = parse(aspect.value + tag, bare=aspect)
     stray = list(dict.fromkeys(c for c in tag if not c.isalnum()))
     codes = {i.code for i in parsed.issues}
     strict = aspect is Aspect.PRODUCT and (tag != tag.upper() or (IssueCode.FREE_LABEL in codes and stray))
@@ -72,8 +72,7 @@ def label_refusal(tag: str, call: str, aspect: Aspect) -> str | None:
 
 def instance_name(tags: Iterable[str]) -> str:
     """How a listing names an instance: `-U3`, nested `-U1-U3`."""
-    sign = DESIGNATION_SCHEME.sign(Aspect.PRODUCT)
-    return DESIGNATION_SCHEME.join((sign, tag) for tag in tags)
+    return DESIGNATION_SCHEME.join((Aspect.PRODUCT.value, tag) for tag in tags)
 
 
 def below[T](owners: Sequence[T], through: T | None) -> Sequence[T]:

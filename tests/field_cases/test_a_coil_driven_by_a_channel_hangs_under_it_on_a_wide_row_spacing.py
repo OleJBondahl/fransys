@@ -33,7 +33,7 @@ def _built() -> Any:
         rail = d.terminal_strip("X2", "DEMO-TB-2.5", COUNT).run("R", COUNT, bridged=True)
         relays = [d.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(COUNT)]
         for i, relay in enumerate(relays):
-            fr.series(plc[PINS[i]], relay.coil.A1, wire=(BU, 0.5))
+            fr.series(getattr(plc, PINS[i]), relay.coil.A1, wire=(BU, 0.5))
             fr.series(relay.coil.A2, rail[i + 1].outer, wire=(BU, 0.5))
     with d.group("L", "Loads"):
         live = d.terminal_strip("X3", "DEMO-TB-2.5-TWIN", 3).run("R", 3, bridged=True)

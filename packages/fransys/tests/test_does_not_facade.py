@@ -14,6 +14,7 @@ _NAMES = {
     "document",
     "export_names",
     "lint",
+    "origin",
     "parts",
     "parts_module",
     "readability",
@@ -39,7 +40,7 @@ def test_every_public_function_has_a_does_not_line() -> None:
     assert not missing, f"no 'Does not' line: {missing}"
 
 
-def test_the_walk_finds_the_seventeen_functions_and_the_check_can_fail() -> None:
+def test_the_walk_finds_the_public_functions_and_the_check_can_fail() -> None:
     assert {name for name, _ in _public_functions()} == _NAMES
     assert not has_does_not("Builds a design.\n\nIt writes nothing.")
     assert not has_does_not(None)

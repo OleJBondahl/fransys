@@ -3,10 +3,9 @@
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys.pipeline import BuildFailedError
 from fransys_author.design import Design
-
-from fransys_model.vocab import DocumentPreset
 
 
 @pytest.fixture
@@ -37,8 +36,9 @@ def _cover(tmp_path, name="cabinet.md", text="# Demo\n"):
 def test_write_produces_a_pdf_and_a_typ_intermediate(parts, design, tmp_path):
     """A document with no drawing pages exports a real PDF and writes its Typst source."""
     document_draft = fr.document(
-        DocumentPreset.SYSTEM,
+        "system",
         None,
+        pages=SYSTEM_PAGES,
         cover=_cover(tmp_path),
     )
     result = built(parts, design.draft(), document_draft)
@@ -48,11 +48,11 @@ def test_write_produces_a_pdf_and_a_typ_intermediate(parts, design, tmp_path):
 
     pdfs = [path for path in written if path.suffix == ".pdf"]
     assert len(pdfs) == 1
-    assert pdfs[0].name == "DEMO-PDF-1-v1.1.pdf"
+    assert pdfs[0].name == "system.pdf"
     assert pdfs[0].read_bytes().startswith(b"%PDF-")
     typs = list(intermediates.glob("*.typ"))
     assert len(typs) == 1
-    assert typs[0].name == "DEMO-PDF-1-v1.1.typ"
+    assert typs[0].name == "system.typ"
     assert typs[0].stat().st_size > 0
 
 
@@ -63,7 +63,7 @@ def test_document_no_drawings_blocks_every_export_but_the_typ_still_writes(parts
     still a scaffold, so `fransys_pdf.check` finds no drawing set for it -- proving decision
     """
     c1 = design.location("C1", "Demo cabinet")
-    document_draft = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=_cover(tmp_path))
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=_cover(tmp_path))
     result = built(parts, design.draft(), document_draft)
     out_dir, intermediates = tmp_path / "out", tmp_path / "intermediates"
 
@@ -87,8 +87,9 @@ def _export_dated(parts, tmp_path, date):
     d.project(title="Demo", number="DEMO-PDF-2", customer="Demo Co", revision=1, author="demo")
     d.revision(1, date=date, text="First issue", created="XX")
     document_draft = fr.document(
-        DocumentPreset.SYSTEM,
+        "system",
         None,
+        pages=SYSTEM_PAGES,
         cover=_cover(tmp_path),
     )
     result = built(parts, d.draft(), document_draft)
@@ -119,8 +120,8 @@ def test_two_documents_with_one_typ_stem_are_refused_naming_both(parts, design, 
     from fransys_model.derive import document_ids
 
     design.location("C1", "Demo cabinet")
-    one = fr.document(DocumentPreset.SYSTEM, None, cover=_cover(tmp_path))
-    two = fr.document(DocumentPreset.SYSTEM, None, cover=_cover(tmp_path, "other.md"))
+    one = fr.document("system", None, pages=SYSTEM_PAGES, cover=_cover(tmp_path))
+    two = fr.document("other", None, pages=SYSTEM_PAGES, cover=_cover(tmp_path, "other.md"))
     result = built(parts, design.draft(), one, two)
     monkeypatch.setattr("fransys._exports.document_stems", lambda model: tuple((i, "cover") for i in document_ids(model)))
     with pytest.raises(ExportNameClashError, match=r"cover\.typ"):

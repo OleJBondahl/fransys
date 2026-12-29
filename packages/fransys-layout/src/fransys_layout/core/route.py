@@ -8,8 +8,11 @@ no path was found for is a `Refused` the reference loop draws as a reference (RE
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import lru_cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
+
+from fransys_model.kernel import UnionFind
 
 from .band import lane_offset
 from .clearance import KeepKind
@@ -36,8 +39,6 @@ from .values import Box, Finding
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from fransys_model.kernel import UnionFind
 
     from .annex_values import AnnexBox
     from .clearance import Keep
@@ -88,7 +89,7 @@ def _admit_port(grid: Occupancy, port: tuple[int, int], owner: str, net: str) ->
 
 
 def _mark_edge_ring(grid: Occupancy) -> None:
-    """A lane keeps one step inside the content box: the grid's outer ring is hard (G09-PAGE)."""
+    """A lane keeps one step inside the content box: the grid's outer ring is hard (PAGE)."""
     s, w, h = grid.step, grid.cols * grid.step, grid.rows * grid.step
     for edge in (Box(0, 0, w, s), Box(0, h - s, w, s), Box(0, 0, s, h), Box(w - s, 0, s, h)):
         grid.mark_box(edge)
@@ -134,7 +135,7 @@ def _grid(env: RouteEnv, fixed: Sequence[Wire], texts: Sequence[Keep] = ()) -> O
     return grid
 
 
-def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
+def _row_wrapped(env: RouteEnv) -> list[CrossLink]:
     """A fan with no trunk and no arrow whose attachments stand in different rows is a link."""
     trunked, piece = {t.fan for t in env.trunks}, joined(env.ink)
     out = []
@@ -142,7 +143,7 @@ def _row_wrapped(env: RouteEnv, linked: frozenset[str]) -> list[CrossLink]:
         net, ends = fan.nets[0], fan.attached
         pts = [pin_point(env, a.pin.sym, a.pin.pin) for a in ends]
         stubbed = net in env.referenced and len({piece.find(key(a.pin)) for a in ends}) == len(ends)  # no two ends joined by ink (layout-0634)
-        if fan.bundled or fan.id in trunked or stubbed or net in linked:
+        if fan.bundled or fan.id in trunked or stubbed:
             continue
         if all(pts) and len({row_of(env.bands, p[1]) for p in pts if p}) > 1:
             out.append(CrossLink(net, ends))
@@ -154,26 +155,51 @@ def _drawn_partner(ink: UnionFind[str], net: str, end: Attach, drawn: Sequence[A
     return next((x for x in drawn if x.net == net and x.pin.sym != end.pin.sym and ink.find(key(end.pin)) == ink.find(key(x.pin))), None)
 
 
+def _join(union: UnionFind[str], ends: Sequence[Attach]) -> None:
+    for a in ends[1:]:
+        union.union(key(ends[0].pin), key(a.pin))
+
+
+def _part_wires(links: Sequence[Sequence[Attach]], trunks: Sequence[Sequence[Attach]]) -> list[list[Attach]]:
+    """The ends each wire of one ink part joins: links that meet in a pin share a wire, and links a trunk joins stay apart (no loop)."""
+    wired, met = UnionFind[str](), UnionFind[str]()
+    for ends in trunks:
+        _join(met, ends)
+    for ends in links:
+        _join(wired, ends)
+        _join(met, ends)
+    first = links[0][0]
+    wires: dict[str, list[Attach]] = {}
+    for ends in links:
+        if met.find(key(ends[0].pin)) != met.find(key(first.pin)):
+            _join(wired, (first, ends[0]))
+            _join(met, (first, ends[0]))
+    for a in dict.fromkeys(a for ends in links for a in ends):
+        wires.setdefault(wired.find(key(a.pin)), []).append(a)
+    return list(wires.values())
+
+
 def _links_here(env: RouteEnv) -> list[CrossLink]:
-    """Each link's ends here that the cut's ink and a cell's through pins join, one wire per ink part (layout-0634).
+    """Each net's link ends here that the cut's ink and a cell's through pins join, one wire per group of links no trunk joins (layout-0634).
 
     A tag pair joins its ends (layout-0440); a part already lost is withheld, its pins carry a reference (REFERENCE-PAIR).
     An end alone in its part, whose ink conductor reaches a pin a trunk draws, joins that pin: the trunk lacks the end.
     """
     ink = ink_parts(env)
-    wrapped = _row_wrapped(env, frozenset(ln.net for ln in env.cross_links))
-    todo = [ln for ln in wrapped if lost_key(ln.net, tuple(a.pin for a in ln.ends)) not in env.lost]
+    links = [*_row_wrapped(env), *(ln for ln in env.cross_links if not ln.tagged)]
+    todo: list[CrossLink] = []
     trunked = {t.fan for t in env.trunks}
     drawn = [a for f in env.fans.values() if f.id in trunked for a in f.attached if a.pin.sym in env.placed]
-    for link in (ln for ln in env.cross_links if not ln.tagged):
-        parts: dict[str, list[Attach]] = {}
-        for a in (a for a in link.ends if a.pin.sym in env.placed):
-            parts.setdefault(ink.find(key(a.pin)), []).append(a)
-        for p in parts.values():
-            if len(p) == 1 and (x := _drawn_partner(ink, link.net, p[0], drawn)):
-                p.append(x)
-            if len(p) > 1 and lost_key(link.net, tuple(a.pin for a in p)) not in env.lost:
-                todo.append(CrossLink(link.net, tuple(p)))
+    for net in dict.fromkeys(ln.net for ln in links):
+        parts: dict[str, dict[int, list[Attach]]] = {}
+        for k, a in ((k, a) for k, ln in enumerate(links) if ln.net == net for a in ln.ends if a.pin.sym in env.placed):
+            parts.setdefault(ink.find(key(a.pin)), {}).setdefault(k, []).append(a)
+        trunks = [[a for a in f.attached if a.net == net] for f in env.fans.values() if f.id in trunked]
+        for part in parts.values():
+            wires = _part_wires(list(part.values()), trunks)
+            if len(wires) == len(wires[0]) == 1 and (x := _drawn_partner(ink, net, wires[0][0], drawn)):
+                wires[0].append(x)
+            todo += [CrossLink(net, tuple(p)) for p in wires if len(p) > 1 and lost_key(net, tuple(a.pin for a in p)) not in env.lost]
     return [replace(link, part=sum(o.net == link.net for o in todo[:k])) for k, link in enumerate(todo)]
 
 
@@ -230,6 +256,8 @@ def _shorn(env: RouteEnv, wires: Sequence[Wire], rises: Sequence[Rise], risen: S
     return tuple(w for w in out if w.points[0] != w.points[-1])
 
 
+# kept: a later round routes the same page again, 528 of 1056 routings and 569 of 1072 CPU s on a 30-page set (R6855)
+@lru_cache(maxsize=1024)  # above one round's routings, or nothing hits
 def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     """One page's routes, the nets it gave up on, and its findings; `fixed` is stage 6a's, laid before the markers."""
     drawn = guard(env, _grid(env, ()), _fixed_wires(env, fixed or fixed_page(env)))

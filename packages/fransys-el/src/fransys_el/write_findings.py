@@ -76,8 +76,7 @@ def _located(model: Model, pages: Mapping[int, Page], names: Mapping[str, str], 
     if found.page is None:
         return text
     unit = _unit_label(names, found.code, found.unit)
-    other = None if found.other_page is None else _sheet(model, pages, found, found.other_page)
-    where = finding_where(_sheet(model, pages, found, found.page), unit, found.row, (names[d] for d in found.devices), other)
+    where = finding_where(_sheet(model, pages, found, found.page), unit, found.row, (names[d] for d in found.devices))
     return f"{where}: {text}"
 
 

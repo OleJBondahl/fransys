@@ -7,11 +7,13 @@ import fransys_render
 
 from fransys_model.derive import (
     DiagramSheet,
+    PageForm,
     covered_documents,
     diagram_sheets,
     document_ids,
+    document_page_kinds,
     document_sheets_of,
-    is_system_document,
+    has_form,
     pdf_texts,
 )
 from fransys_model.kernel import Origin, evolve
@@ -53,5 +55,6 @@ def with_front_count(model: Model, library: Library, settings: Settings) -> tupl
 def with_diagram_count(model: Model, counts: Mapping[Id[Document], int], diagrams: tuple[DiagramSheet, ...]) -> Model:
     """`model` with each `FrontPages` record's diagram sheet count written, after the diagram layout placed the sheets."""
     old = tuple(record.id for record in front_pages_records(counts))
-    found = {document: len(diagram_sheets(model, document, diagrams)) if is_system_document(model, document) else 0 for document in counts}
+    shown = (one for one in counts if has_form(document_page_kinds(model, one), PageForm.BLOCK_DIAGRAM))
+    found = dict.fromkeys(counts, 0) | {one: len(diagram_sheets(model, one, diagrams)) for one in shown}
     return evolve(model, remove=old, put=front_pages_records(counts, found), origin=_ORIGIN)

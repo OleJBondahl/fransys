@@ -8,6 +8,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pypdfium2
 from _field_designs import fc_design, written_pdf
+from _model_build_cover import CABINET_PAGES
 
 _WORDS = "This drawing is the property of Demo Co and may not be copied or shown to a third party"
 _LEGEND = " ".join([_WORDS] * 4) + " Demo Co ENDING"  # 366 characters, the last word distinctive
@@ -25,8 +26,9 @@ def _build(root: Path, notice: str, *, customer: str = "Demo Co", author: str = 
     cover = root / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
     document = fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC,
+        "cabinet",
         cabinet,
+        pages=CABINET_PAGES,
         cover=cover,
         notice=notice,
     )

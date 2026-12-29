@@ -130,11 +130,11 @@ def test_a_core_index_within_range_is_not_an_error(parts):
     w1.core(2, t1.outer, t2.outer)
 
 
-def test_a_float_cross_section_is_refused(parts):
+def test_a_float_cross_section_is_accepted(parts):
     d = Design(parts)
-    bad_cross_section: Any = 0.75  # deliberately the wrong type, to reach the runtime guard
-    with pytest.raises(AuthorError, match="float"):
-        d.wiring(colour="BU", cross_section=bad_cross_section)
+    d.wiring(colour="BU", cross_section=0.75)  # ty: ignore[invalid-argument-type] -- a float is read through str (R6824)
+    with pytest.raises(AuthorError, match="cross_section 'thick' is not a number"):
+        d.wiring(colour="BK", cross_section="thick")
 
 
 def test_a_str_or_decimal_cross_section_is_accepted(parts):
@@ -144,14 +144,12 @@ def test_a_str_or_decimal_cross_section_is_accepted(parts):
     d.wiring(colour="BU", cross_section=Decimal("0.75"))
 
 
-def test_a_float_cross_section_override_on_a_call_is_also_refused(parts):
+def test_a_float_cross_section_override_on_a_call_is_also_accepted(parts):
     d = Design(parts)
     x1 = d.strip("X1")
     t1, t2 = x1.terminal("TEST-TB"), x1.terminal("TEST-TB")
     wire = d.wiring(colour="BU", cross_section="0.75")
-    bad_cross_section: Any = 1.5
-    with pytest.raises(AuthorError, match="float"):
-        wire(t1.inner, t2.inner, cross_section=bad_cross_section)
+    wire(t1.inner, t2.inner, cross_section=1.5)  # ty: ignore[invalid-argument-type] -- a float is read through str (R6824)
 
 
 def test_neither_name_nor_tag_is_an_error(parts):
@@ -293,12 +291,11 @@ def test_an_unrecognised_signal_type_lists_the_valid_ones(parts):
         k1.fn("coil").plc("nonsense", "SIG")
 
 
-def test_a_float_scale_bound_is_refused(parts):
+def test_a_float_scale_bound_is_accepted(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
-    bad_eng: Any = (0.0, 10.0)
-    with pytest.raises(AuthorError, match="float"):
-        k1.fn("coil").scale("m", raw=(0, 100), eng=bad_eng)
+    bounds: Any = (0.0, 10.5)  # past the type: the signature says str or Decimal
+    k1.fn("coil").scale("m", raw=(0, 100), eng=bounds)
 
 
 def test_str_or_decimal_scale_bounds_are_accepted(parts):

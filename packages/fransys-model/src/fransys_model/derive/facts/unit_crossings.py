@@ -4,46 +4,47 @@ A crossing here is subtree arithmetic on `Item.unit`: an end on an item inside a
 whose other item is outside it. That is not `units.crosses_unit` (different `Item.unit`).
 """
 
+from fransys_model.derive.facts.same_pin import same_pin
 from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.unit_reach import unused_functions
 from fransys_model.derive.facts.units import standalone
 from fransys_model.derive.facts.units import units as unit_ids
-from fransys_model.elecdef import Gender
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-from fransys_model.vocab.facets.connector import ConnectorFacet
 from fransys_model.vocab.tables import (
     conductors,
-    facets_of,
     functions,
     mates,
     terminals,
     units,
 )
-lazy from fransys_model.vocab.core import Function, Item, Unit
+lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 lazy from fransys_model.vocab.units import UnusedBoundary
 
-_GENDERED = frozenset({Gender.MALE, Gender.FEMALE})
+
+def _on_pin(model: Model, port: Id[Terminal]) -> frozenset[Id[Function]]:
+    return frozenset(terminals(model)[each].function for each in same_pin(model, port))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def ends(model: Model) -> tuple[tuple[Id[Function], Id[Item], Id[Item], Id[object]], ...]:
-    """Each conductor's two ends as (function, its item, other item, record)."""
+def ends(model: Model) -> tuple[tuple[Id[Function], Id[Item], Id[Item], Id[object], frozenset[Id[Function]]], ...]:
+    """Each conductor's and mate's two ends as (function, its item, other item, record, the functions on its pin)."""
     all_functions, all_ports = functions(model), terminals(model)
-    found: list[tuple[Id[Function], Id[Item], Id[Item], Id[object]]] = []
-    for record, fn_a, fn_b in (
-        *((c.id, all_ports[c.a].function, all_ports[c.b].function) for c in conductors(model).values()),
-        *((m.id, m.a, m.b) for m in mates(model).values()),
+    found: list[tuple[Id[Function], Id[Item], Id[Item], Id[object], frozenset[Id[Function]]]] = []
+    for record, fn_a, fn_b, pin_a, pin_b in (
+        *((c.id, all_ports[c.a].function, all_ports[c.b].function, _on_pin(model, c.a), _on_pin(model, c.b)) for c in conductors(model).values()),
+        *((m.id, m.a, m.b, frozenset({m.a}), frozenset({m.b})) for m in mates(model).values()),
     ):
         item_a, item_b = all_functions[fn_a].item, all_functions[fn_b].item
-        found += [(fn_a, item_a, item_b, record), (fn_b, item_b, item_a, record)]
+        found += [(fn_a, item_a, item_b, record, pin_a), (fn_b, item_b, item_a, record, pin_b)]
     return tuple(found)
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _item_pairs(model: Model) -> dict[Id[Function], tuple[tuple[Id[Item], Id[Item]], ...]]:
     grouped: dict[Id[Function], list[tuple[Id[Item], Id[Item]]]] = {}
-    for function, item, other, _record in ends(model):
-        grouped.setdefault(function, []).append((item, other))
+    for _function, item, other, _record, pin in ends(model):
+        for function in pin:
+            grouped.setdefault(function, []).append((item, other))
     return {function: tuple(pairs) for function, pairs in grouped.items()}
 
 
@@ -61,7 +62,7 @@ def crossed_units(model: Model, item: Id[Item], other: Id[Item]) -> tuple[Id[Uni
 
 
 def crosses_out_of(model: Model, unit: Id[Unit], function: Id[Function]) -> bool:
-    """Whether a conductor or mate end on `function` leaves `unit`; declared `Node`s do not count."""
+    """Whether a conductor or mate end on `function`, or on a pin of its, leaves `unit`; declared `Node`s do not count."""
     subtree = unit_index(model).subtree_of[unit]
     return any(end_crosses(model, subtree, item, other) for item, other in _item_pairs(model).get(function, ()))
 
@@ -105,18 +106,3 @@ def open_boundaries(model: Model) -> tuple[tuple[Id[Unit], Id[Function]], ...]:
         if not (crosses_out_of(model, unit, function) or function in declared)
         if not offered_up(model, unit, function)
     )
-
-
-@digest_cached(DIGEST_CACHE_SIZE)
-def _genders(model: Model) -> dict[Id[Function], Gender]:
-    by_template = {facet.subject: facet.connector.gender for facet in facets_of(model, ConnectorFacet).values()}
-    return {
-        function.id: gender
-        for function in functions(model).values()
-        if function.template is not None and (gender := by_template.get(function.template)) in _GENDERED
-    }
-
-
-def function_gender(model: Model, function: Id[Function]) -> Gender | None:
-    """The connector gender of `function` when its template states male or female, else `None`."""
-    return _genders(model).get(function)

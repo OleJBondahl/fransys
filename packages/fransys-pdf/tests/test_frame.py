@@ -20,6 +20,7 @@ from _build import (
     sheet_format,
     source,
 )
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_pdf._background import PAGE_COUNTER_LABEL
 from sheet_formats import a3
 
@@ -28,7 +29,7 @@ from fransys_model.derive import SheetKey, document_sheets_of, harness_cables_fo
 from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.kernel import make_id, render_id
 from fransys_model.layout import SheetFormat
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 K = PageKind
 _SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm"></svg>'
@@ -45,7 +46,7 @@ def _cabinet(fmt: SheetFormat | None = None):
     page = layout_page("p1", drawing_set=ds, number=1, sheet_format=fmt)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -70,7 +71,7 @@ def _format(name: str, **numbers) -> SheetFormat:
     return SheetFormat(id=make_id(SheetFormat, key), key=key, name=name, **fields)
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 @pytest.mark.parametrize(
     ("height", "has_block"), [pytest.param(257, True, marks=pytest.mark.rule("BARE-FRAME-PAGE"), id="BARE-FRAME-PAGE"), (258, False)]
 )
@@ -149,7 +150,7 @@ def test_no_header_or_footer_argument_on_any_page_kind():
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=c1,
         cover="# Cover",
         notes="Some notes.",
@@ -171,7 +172,7 @@ def _harness_with_one_cable():
     cf = cable_facet("w1", subject=cable.id, length_mm=1500)
     doc = document(
         "d1",
-        preset=DocumentPreset.SYSTEM,
+        pages=SYSTEM_PAGES,
         cover="# Cover",
         notes=None,
     )

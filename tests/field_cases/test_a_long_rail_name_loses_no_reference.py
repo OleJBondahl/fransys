@@ -17,7 +17,7 @@ def test_every_reference_of_a_long_named_rail_has_its_wire(rail: str) -> None:
     d.dc_supply("S", plus=plus, minus=minus, voltage=24, names=(rail, "0V"))
     fr.series(plus, getattr(plc.power, "24V"), wire=("BU", 0.5))
     fr.series(minus, getattr(plc.power, "0V"), wire=("BU", 0.5))
-    fr.series(plus, (switch := d.device("S1", "DEMO-PB-NO"))["A"], wire=("BU", 0.5))
-    fr.series(switch["B"], plc.di_1[1], wire=("BU", 0.5))
+    fr.series(plus, (switch := d.device("S1", "DEMO-PB-NO")).sw.A, wire=("BU", 0.5))
+    fr.series(switch.sw.B, plc.di_1[1], wire=("BU", 0.5))
     result = fr.build(d, cabinet_document(cab))
     assert not {f.code for f in result.findings} & _LOST

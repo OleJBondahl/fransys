@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from fransys_model.derive import (
     document_facts,
     document_unit,
-    preset_headings,
     subject_label,
     unit_release,
 )
@@ -38,8 +37,8 @@ def document_release(model: Model, record: DocumentRow) -> UnitReleaseId | None:
 
 
 def document_heading(model: Model, record: DocumentRow) -> str:
-    """`<preset words> — <subject label>`, the words alone when the label is empty."""
-    words = preset_headings(model)[record.preset]
+    """`<document name> — <subject label>`, the name alone when the label is empty."""
+    words = record.name
     subject = subject_label(model, record.id)
     if not subject:
         return words

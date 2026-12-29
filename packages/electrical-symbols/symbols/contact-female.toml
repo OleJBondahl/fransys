@@ -8,7 +8,7 @@ reference = { standard = "IEC 60617", number = "contact-female" }
 # A mate makes equal pin names conductive, no conductor crosses it
 ports = [
   { id = "in", at = [0, -2], dir = "N", description = "wire side" },
-  { id = "mate", at = [1, 2], dir = "S", description = "mating side" },
+  { id = "mate", at = [0, 2], dir = "S", description = "mating side" },
 ]
 
 elements = [
@@ -17,6 +17,7 @@ elements = [
 ]
 
 lint_allow = [
+  { rule = "port-off-geometry", reason = "the mating port stands on the socket's axis, in line with the wire port and a plug's mating port, not on the arc" },
   { rule = "through-missing", reason = "a contact continues through its mate, which makes equal pin names conductive (model Mate), not through a path of this symbol" },
   { rule = "port-isolated", reason = "a contact continues through its mate, which makes equal pin names conductive (model Mate), not through a path of this symbol" },
 ]

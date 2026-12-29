@@ -5,11 +5,12 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
 import typst
 from _build import document, drawing_set, layout_page, location, model, source, unit
+from _model_build_cover import CABINET_PAGES
 
 from electrical_symbols import LIBRARY, font_dir
 from fransys_model.derive import document_sheets_of, page_index_rows
 from fransys_model.kernel import render_id
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 _SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'
 _NOTES = "\n\n".join(f"Paragraph {i}. " + "A long note sentence. " * 60 for i in range(100))
@@ -22,7 +23,7 @@ def _fixture(notes: str | None):
     pages = tuple(layout_page(f"a{i}", drawing_set=ds1, number=i) for i in range(1, 4))
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=u,
         cover="# Cover",
         notes=notes,

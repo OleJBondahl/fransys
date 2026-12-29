@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from fransys_author._origin import caller_origin
 from fransys_author._partless import box_records, check_partless
+from fransys_author._values import names
 from fransys_author.errors import AuthorError
 from fransys_author.handles import _item_from_stamped
 
@@ -23,6 +24,7 @@ def check_box(part: object, *, tag: str | None, external: bool, terminals: tuple
     if terminals is None:
         msg = "a device with no part needs terminals=: the pin names its box draws"
         raise AuthorError(msg)
+    names(terminals, "terminals=")
 
 
 def with_box(scope: Scope, item: Item, terminals: tuple[str, ...]) -> Item:

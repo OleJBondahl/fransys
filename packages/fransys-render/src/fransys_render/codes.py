@@ -57,13 +57,14 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         who="consumer",
         cause=(
             "A one-line title-block field (title, number, customer, revision, date, author, "
-            "page title, scope or sheet counter) does not fit its cell."
+            "page title, scope or sheet counter) or a label from `[words]` does not fit its cell."
         ),
         fix=(
             "Shorten the field the message names. Write: d.project(title=<shorter text>, "
             "number=<number>, customer=<shorter text>, revision=<n>, author=<shorter text>) "
-            "for the title, number, customer, revision or author, or "
-            "d.group(<name>, <shorter text>) for a page title: the text of a block the page draws."
+            "for the title, number, customer, revision or author. For a page title or scope: "
+            "d.group(<name>, <shorter text>), d.location(<name>, <shorter text>) or "
+            "fr.unit(<name>, title=<shorter text>). For a label or a fixed page title: its [words] entry."
         ),
         page="findings-render",
     ),

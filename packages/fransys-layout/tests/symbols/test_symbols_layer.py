@@ -10,7 +10,7 @@ from diagram_models import station
 from sheet_formats import a3
 from symdef import ReferenceCellError
 
-from electrical_symbols import LIBRARY, generic_box, marking_slot
+from electrical_symbols import LIBRARY
 from fransys_layout.core import CoreError
 from fransys_layout.core.values import Box, Orientation, Size
 from fransys_layout.symbols import (
@@ -105,18 +105,6 @@ def test_a_strip_row_footprint_leaves_the_text_slot_out() -> None:
     assert row.row_footprint.w < row.footprint.w
 
 
-def test_inked_strings_are_listed_and_never_sized() -> None:
-    """KI-1531 (R6473.4): `inked` adds texts to a view and leaves body, footprint, pins and ink as they were."""
-    symbol = generic_box({"A": 40, "B": 40})
-    kw = {"order": ["A", "B"], "text_slot": "tag", "text": "U1", "text_height": 8}
-    marks = {marking_slot("A"): "A1234567", marking_slot("B"): "B1"}
-    bare = views(symbol, ("R0",), **kw).views["R0"]
-    inked = views(symbol, ("R0",), inked=marks, **kw).views["R0"]
-    assert not bare.texts
-    assert len(inked.texts) == 2
-    assert replace(inked, texts=()) == bare
-
-
 def test_no_r0_is_refused() -> None:
     symbol, _shape = _coil()
     with pytest.raises(CoreError, match="no R0"):
@@ -205,3 +193,11 @@ def test_no_orientation_asked_measures_the_text_alone_at_the_label_the_views_giv
     assert alone.views == {}
     assert alone.label == views(symbol, ("R0",), **kw).label
     assert alone.label.w > 0
+
+
+def test_an_empty_slot_takes_no_room_and_a_slot_with_a_text_does() -> None:
+    symbol = library_symbol(LIBRARY, "ground")
+    bare, named = (measured_slots(symbol, "R0", texts, LIBRARY, 8)[1] for texts in ({}, {"marking.ground": "M"}))
+    assert bare.h < named.h
+    for marks, room in (({}, bare), ({"marking.ground": "M"}, named)):
+        assert views(symbol, ("R0",), order=[], text_slot="tag", text="", text_height=8, marks=marks).views["R0"].footprint == room

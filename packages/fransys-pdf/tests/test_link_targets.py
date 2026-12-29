@@ -5,13 +5,13 @@ from decimal import Decimal
 
 import fransys_render
 from _build import document, drawing_set, layout_page, location, model, source, unit
+from _model_build_cover import CABINET_PAGES
 from fransys_pdf._links import page_links
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import SheetRow, document_sheets_of
 from fransys_model.derive.page_nav import PageAnchor, ReferenceLink
 from fransys_model.kernel import render_id
-from fransys_model.vocab import DocumentPreset
 
 _LINK = re.compile(r"link\(<([^>]+)>")
 _LABEL = re.compile(r'#label\("([^"]+)"\)|<([^>\s]+)>(?!,)')
@@ -28,7 +28,7 @@ def _document_source():
     u = unit("u1", name="pump-cabinet")
     ds = drawing_set("ds1", location=c1, unit=u, number=1)
     pages = (layout_page("a1", drawing_set=ds, number=1), layout_page("a2", drawing_set=ds, number=2))
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover", notes=None)
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover", notes=None)
     m = model(c1, u, ds, *pages, doc)
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'
     svgs = {render_id(p.id): svg for p in pages}

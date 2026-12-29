@@ -62,4 +62,4 @@ def lay_out_if_needed(
 
 def diagram_sheets_of(diagrams: DiagramLayout) -> tuple[DiagramSheet, ...]:
     """The `DiagramSheet` of every sheet `diagrams` placed: what derive and pdf read (R588)."""
-    return tuple(DiagramSheet(unit=unit, number=number) for unit, number in diagrams.sheet_places())
+    return tuple(DiagramSheet(reading=unit, number=number) for unit, number in diagrams.sheet_places())

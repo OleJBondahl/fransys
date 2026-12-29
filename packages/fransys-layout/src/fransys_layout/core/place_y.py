@@ -11,7 +11,7 @@ from fransys_model.kernel import natural_key
 from .arrow_reserve import annex_room, end_widths
 from .clearance import Keep, KeepKind, reach
 from .constraints import Graph
-from .cut_end_rooms import arrow_room
+from .cut_end_rooms import arrow_room, stub_room
 from .errors import CoreError
 from .geometry import cell_anchor, cell_footprint, overlaps, pin_xy, union, view_of
 from .geometry import shift as moved
@@ -35,7 +35,6 @@ from .place_trunk import (
     trunk_constraints,
 )
 from .row_extent import grid_up, held
-from .sides import FEED_SIDE
 from .values import Finding
 
 if TYPE_CHECKING:
@@ -248,7 +247,7 @@ def _row_graph(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int], free: 
     (loose, slack), row = free, env.plan.rows[r]
     _row_constraints(g, r, env)
     for col in row.columns:
-        above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == FEED_SIDE
+        above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == env.options.card_edges[0]
         stack_constraints(g, env.pcs[col], env, rooms, rigid=above and col not in loose and not _binds_itself(env.pcs[col], env, rooms))
         if col in env.attach:
             _attach_y(g, env.pcs[col], env, rooms, (above, col in slack or any(b.trunk for b in env.columns[col].box_pins)))
@@ -276,7 +275,7 @@ def _y_graph(
     if (solved := g.solve()) is None:  # the stacks, rows and joins alone are cyclic: no order to keep out of
         raise YCycleError(_cycle_text(env, g))
     refused = frozenset[str]().union(*(trunk_constraints(g, f, env, tangled) for f in _trunked(env)))  # before the keep-out, which reads their order
-    levels = [{n for n, _ in line} for al in page_aligns(env) for line in al.lines]
+    levels = [{n for n, _ in line} for al in page_aligns(env, g) for line in al.lines]
     for pc in env.pcs.values():
         _keep_out(g, pc, env, solved, levels)
     return g, refused, trunk_levels(g, spans, env.options)
@@ -289,12 +288,16 @@ def _spans(env: PageEnv, x: Mapping[str, int]) -> list[Span]:
     for fan in _trunked(env):
         roles, side = fan_roles(env, fan), fan_side(env, fan)
         for r in range(len(env.plan.rows)):
-            drivers, legs = (tuple(v for a in role if in_row(env, fan, a, r) and (v := attach_x(env, x, at, a)) is not None) for role in roles)
+            stood = [[(v, a.pin.sym) for a in role if in_row(env, fan, a, r) and (v := attach_x(env, x, at, a)) is not None] for role in roles]
+            drivers, legs = (tuple(v for v, _ in role) for role in stood)
             if drivers or legs:
                 xs = (*drivers, *legs)
                 left, right = end_widths(env.refs, env.plan, (fan,), r, env.options)
                 lo, hi = min(xs) - left, max(xs) + right
-                out.append(Span(fan.id, r, lo, hi, fan.lanes, side, drivers, legs, arrow_room(env.refs, env.plan, [fan], [fan], (r, env.options))))
+                ends = tuple(sym for _, sym in stood[1])
+                stub = stub_room(env.refs, env.plan, [fan], r, env.options)
+                arrow = max(arrow_room(env.refs, env.plan, [fan], [fan], (r, env.options)), stub)
+                out.append(Span(fan.id, r, lo, hi, fan.lanes, side, drivers, legs, arrow, ends))
     return out
 
 
@@ -340,7 +343,7 @@ def _steps(env: PageEnv, x: Mapping[str, int], spans: Sequence[Span]) -> dict[St
     flags = pair_steps(env)
     first = _larger(step_rooms(env, x), flags)
     g, _, _ = _y_graph(env, spans, (frozenset(), frozenset()), first)
-    solved = accept(g, page_aligns(env))
+    solved = accept(g, page_aligns(env, g))
     return _larger(step_rooms(env, x, solved.y), flags) if solved else first
 
 
@@ -360,12 +363,12 @@ def place_y(env: PageEnv, x: Mapping[str, int]) -> tuple[dict[str, int], tuple[F
     tangled, refused = _settle(env, spans, rooms)
     base, _, _ = _y_graph(env, spans, (tangled, frozenset()), rooms)
     pushed = clear_foreign(base, env, x, spans)
-    result = accept(base, page_aligns(env))
+    result = accept(base, page_aligns(env, base))
     slack = {c for c in env.attach if any(n.startswith(f"cell:{c}:") for n in pushed)}
     if result is None:  # a push the classes refuse: its trunk hangs its legs loose, a pushed attached column hangs at least wire_min
         base, _, _ = _y_graph(env, spans, (tangled | tangled_trunks(base), slack), rooms)
         clear_foreign(base, env, x, spans)
-        result = accept(base, page_aligns(env))
+        result = accept(base, page_aligns(env, base))
     if result is None:
         raise YCycleError(_cycle_text(env, base))
     findings = (*_loosened(env, refused), *(_dropped(env, a) for a in result.dropped))

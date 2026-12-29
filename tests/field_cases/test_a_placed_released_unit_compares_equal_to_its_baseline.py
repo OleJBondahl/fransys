@@ -1,5 +1,5 @@
 """Field case: a released unit nested in a parent that places it (place=) or names supplies on its terminal strip.
-The bug: the parent's placement node and supply nets moved the unit's compared rows, so `fr.verify` gave BASELINE_DIFFERS.
+The bug: the parent's placement node, supply nets and jumper wires moved the unit's compared rows, so `fr.verify` gave BASELINE_DIFFERS.
 Fixed by model-0476 (R2635-R2638): the nested comparison keeps what the unit authored; the standalone bytes do not move."""
 
 import hashlib
@@ -9,6 +9,9 @@ import fransys as fr
 import pytest
 from _model_build_cover import unit_document
 from fransys.colours import RD
+
+from fransys_model.derive import baseline
+from fransys_model.vocab.tables import units
 
 
 class _Io(NamedTuple):
@@ -23,17 +26,24 @@ def _leaf(d: fr.Design) -> _Io:
     return _Io(d.terminal_strip("X2", "DEMO-TB-2.5", 4, interface=True))
 
 
-@pytest.mark.parametrize(("place", "supply"), [("BR", False), (None, False), (None, True), ("BR", True)])
-def test_a_placed_released_unit_compares_equal_to_its_baseline(place: str | None, tmp_path, *, supply: bool) -> None:
-    """The standalone listing keeps its bytes, and the nested unit compares equal to it, placed or supplied or not."""
+@pytest.mark.parametrize(
+    ("place", "supply", "jumper"), [("BR", False, False), (None, False, False), (None, True, False), ("BR", True, False), (None, False, True)]
+)
+def test_a_placed_released_unit_compares_equal_to_its_baseline(place: str | None, tmp_path, *, supply: bool, jumper: bool) -> None:
+    """The standalone listing keeps its bytes, and the nested unit's own listing is those bytes, placed, supplied, jumpered or not."""
     alone = fr.design("demo_parts")
     alone.add(_leaf, "U1")
     fr.release(fr.build(alone, unit_document("demo-leaf"), releases=tmp_path), tmp_path, unit="demo-leaf")
     listing = (tmp_path / "demo-leaf/1.1/baseline/listing.json").read_bytes()
-    # re-recorded at listing_version 20 (R4400)
-    assert hashlib.sha256(listing).hexdigest() == "c75436f20075b152b065c93b39179d9f555f0ad0915b2e2c858cc4f4425d1b32"
+    # re-recorded at listing_version 21 (R4297)
+    assert hashlib.sha256(listing).hexdigest() == "5785a736de7e971c8c4e2be9cfdef4368a2e92625384c7f86b30290a0bf383a0"
     d = fr.design("demo_parts")
     feed = d.add(_leaf, "U1", location=d.location(place, "") if place else None).feed
     if supply:
         d.ac_supply("400V", 230, feed[1], feed[2], feed[3], n=feed[4], names=("L1", "L2", "L3", "N"))
-    assert "BASELINE_DIFFERS" not in [f.code for f in fr.verify(fr.build(d, unit_document("demo-leaf"), releases=tmp_path), tmp_path)]
+    if jumper:
+        fr.series(feed[1], feed[2], wire=(RD, 0.5))
+    built = fr.build(d, unit_document("demo-leaf"), releases=tmp_path)
+    nested = next(iter(units(built.model)))
+    assert baseline.dumps(baseline.listing(built.model, nested)).encode() == listing
+    assert "BASELINE_DIFFERS" not in [f.code for f in fr.verify(built, tmp_path)]

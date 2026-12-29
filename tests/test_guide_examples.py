@@ -8,13 +8,16 @@ import importlib
 import importlib.util
 import re
 import sys
+import textwrap
 import tomllib
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
 import first_party_imports
+import fransys as fr
 import pytest
+from _expected_codes import expect_codes
 from site_markdown import script_of
 
 # The guide pages by filename stem, in nav order, from the nav's one home; `AGENTS.md` is not one
@@ -48,24 +51,28 @@ def _page_blocks(page: str) -> list[str]:
     return _python_blocks(text)
 
 
-def run_blocks(page: str, blocks: list[str]) -> None:
-    """Run `blocks` in one namespace; leave `sys.path`, `sys.modules` and the finder cache as found.
+def run_blocks(page: str, blocks: list[str]) -> dict[int, fr.Design]:
+    """Run `blocks` in one namespace and return the designs they bind; leave `sys.path`, `sys.modules` and the finder cache as found.
 
     The import caches are invalidated before each block: a block that creates a package in the
     working directory within the finder's cached directory mtime tick would not find it.
     """
     path, modules, finders = list(sys.path), set(sys.modules), set(sys.path_importer_cache)
     namespace: dict[Any, Any] = {}
+    designs: dict[int, fr.Design] = {}
     try:
         for block in blocks:
             importlib.invalidate_caches()
             exec(compile(block, f"<{page}.md>", "exec"), namespace, namespace)  # noqa: S102 (the page's own runnable block)
+            # after each block: a later block may rebind the name
+            designs.update({id(value): value for value in namespace.values() if isinstance(value, fr.Design)})
     finally:
         sys.path[:] = path
         for name in set(sys.modules) - modules:
             del sys.modules[name]
         for entry in set(sys.path_importer_cache) - finders:
             del sys.path_importer_cache[entry]
+    return designs
 
 
 def test_guide_page_blocks_run(page, tmp_path, monkeypatch):
@@ -76,6 +83,74 @@ def test_guide_page_blocks_run(page, tmp_path, monkeypatch):
     page_dir.mkdir()
     monkeypatch.chdir(page_dir)
     run_blocks(page, blocks)
+
+
+def _is_correctness(finding: fr.Finding, classes: dict[str, list[str]]) -> bool:
+    return finding.code in classes["correctness"] or (finding.severity is fr.Severity.ERROR and finding.code not in classes["looks"])
+
+
+@pytest.mark.private_input  # reads internal/finding_classes.toml, which the export leaves out (R462)
+@pytest.mark.internal_source
+@pytest.mark.parametrize("worked", ["supplies", "strips", "series", "poles", "earth", "cables", "plc-channels", "units", "board-units"])
+def test_a_worked_design_builds_with_no_correctness_finding(worked, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    classes = tomllib.loads((_ROOT / "internal" / "finding_classes.toml").read_text(encoding="utf-8"))
+    designs = run_blocks(worked, _page_blocks(worked))
+    assert designs
+    assert [f.code for design in designs.values() for f in fr.build(design).findings if _is_correctness(f, classes)] == []
+
+
+def _wrong_fences(page: str, text: str) -> dict[tuple[str, str], str]:
+    return {(page, title): body for title, body in re.findall(r"""```text title="wrong: ([^"]*)"\n(.*?)```""", text, re.DOTALL)}
+
+
+_FENCES = {k: v for p in GUIDE_PAGES for k, v in _wrong_fences(p, files("fransys").joinpath("guide", f"{p}.md").read_text(encoding="utf-8")).items()}
+_LAMP = 'h1 = d.device("H2", "DEMO-LAMP-24")\n{}'
+_UNIT = 'from fransys.colours import BU\n@fr.unit("demo-wrong", revision=1, interface_version=1, date="2026-01-01", text="t", by="AB")\n'
+# (page, fence title) -> (AuthorError words, ERROR code, or "" where Fransys does not refuse (R6766); the code around the fence)
+_WRONG = {
+    ("strips", "one pin takes every load"): ("", "{}"),
+    ("series", "a whole device in a series"): ("say which: K1.<function> in the series", "{}"),
+    ("series", "a chain that starts and ends on loads"): ("", "{}"),
+    ("poles", "three poles into a one-pole lamp"): ("leaves with 3 poles", _LAMP),
+    ("earth", "fr.earth after the build"): ("fr.earth came after the draft was read", "{}"),
+    ("cables", "a cable at the end of a series"): ("a cable sits between two elements", _LAMP),
+    ("plc-channels", "an output request with no output module"): (
+        "PLC_REQUEST_UNSERVABLE",
+        'd = fr.design("demo_parts")\nk1 = d.device("K1", "DEMO-RLY-2CO-24")\n{}',
+    ),
+    ("units", "a place by its name"): ("location= takes a Location from d.location", "{}"),
+    ("units", "a lowercase instance tag"): ("is not an IEC 81346 label: write U3", "{}"),
+    ("board-units", "a board beside a relay in one unit"): ("BOARD_SHARES_UNIT", _UNIT + 'def w(d):\n{}d = fr.design("demo_parts")\nd.add(w, "U1")'),
+}
+
+
+def _outcome(page: str, body: str, template: str) -> str | fr.BuildResult:
+    """The AuthorError of the fence on its page, else the build of the last design it binds."""
+    code = template.format(textwrap.indent(body, "    " if "def " in template else ""))
+    try:
+        designs = run_blocks(page, [*_page_blocks(page), code])
+    except fr.AuthorError as error:
+        return str(error)
+    return fr.build([*designs.values()][-1])
+
+
+@pytest.mark.parametrize("key", [key for key, (expected, _) in _WRONG.items() if expected])
+def test_a_wrong_way_is_refused(key, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    expected, template = _WRONG[key]
+    got = _outcome(key[0], _FENCES[key], template)
+    if isinstance(got, str):
+        assert expected in got
+    else:
+        expect_codes(got, expected)
+
+
+def test_every_wrong_fence_is_listed_and_a_new_fence_or_a_right_call_fails(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    new = _wrong_fences("cables", '```text title="wrong: new"\nx\n```')
+    assert (set(_FENCES) ^ set(_WRONG), set(_FENCES | new) ^ set(_WRONG)) == (set(), set(new))
+    assert not isinstance(_outcome("supplies", "x = 1\n", "{}"), str)
 
 
 def test_a_block_creating_a_package_in_the_cached_tick_still_imports_it(tmp_path, monkeypatch):

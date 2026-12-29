@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK, BU
 
 if TYPE_CHECKING:
@@ -41,7 +42,7 @@ def test_a_marker_stepped_out_from_a_sibling_pin_keeps_its_wire(tmp_path: Path) 
         previous = breaker
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    built = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    built = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
 
     codes = {f.code for f in built.findings}
     assert not codes & {"CONNECTION_NOT_DRAWN", "REFERENCE_NOT_READABLE"}

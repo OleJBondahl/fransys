@@ -180,24 +180,12 @@ class ConductorKind(Enum):
 
 
 @register_enum
-class DocumentPreset(Enum):
-    """The kind of deliverable a `Document` defines.
-
-    Example: `CABINET_SCHEMATIC` is the document of one cabinet. A preset fixes the default
-    page kinds; a new one needs a decision record.
-    """
-
-    CABINET_SCHEMATIC = "cabinet_schematic"
-    SYSTEM = "system"
-
-
-@register_enum
 class PageKind(Enum):
     """A kind of page in a document, in the one canonical page order.
 
     Declaration order is the canonical order: the cover, the drawings, then the notes, the index
-    and the lists. A document's pages are its preset's pages plus `add`, minus `remove`, in this
-    order, so no project specifies one. The set is closed.
+    and the lists. A document's pages are printed in this order, so no project specifies one.
+    The set is closed.
     """
 
     COVER = "cover"
@@ -215,16 +203,3 @@ class PageKind(Enum):
     CABLE_LIST = "cable_list"
     CORE_LIST = "core_list"
     PARTS_LIST = "parts_list"
-
-
-@register_enum
-class OperatedBy(Enum):
-    """What operates a part's contacts, as sold (IEC 60617's "operated by"; parts-0020).
-
-    Example: an e-stop head is `MUSHROOM`; a limit switch is `POSITION`.
-    """
-
-    PUSH = "push"
-    MUSHROOM = "mushroom"
-    TURN = "turn"
-    POSITION = "position"

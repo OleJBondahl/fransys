@@ -24,13 +24,13 @@ def _plant(d, *, mains: bool = True) -> None:
     fr.series(getattr(psu.output, "+"), plus[1].outer, wire=blue)
     loads = iter(plus[n].inner for n in range(1, 6))
     if mains_lamp is not None:
-        fr.series(psu.input.L, mains_lamp["1"], wire=blue)
-        fr.series(psu.input.N, mains_lamp["2"], wire=blue)
+        fr.series(psu.input.L, mains_lamp.lamp[1], wire=blue)
+        fr.series(psu.input.N, mains_lamp.lamp[2], wire=blue)
     fr.series(next(loads), q.coil.A1, wire=blue)
     fr.series(getattr(psu.output, "-"), q.coil.A2, wire=blue)
     fr.series(next(loads), q.aux[13], wire=blue)
-    fr.series(q.aux[14], lamp["1"], wire=blue)
-    fr.series(getattr(psu.output, "-"), lamp["2"], wire=blue)
+    fr.series(q.aux[14], lamp.lamp[1], wire=blue)
+    fr.series(getattr(psu.output, "-"), lamp.lamp[2], wire=blue)
     for pole, pin in enumerate("UVW"):
         fr.series(next(loads), q.main[2 * pole + 1], wire=blue)
         fr.series(q.main[2 * pole + 2], getattr(motor.motor, pin), wire=blue)

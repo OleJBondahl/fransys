@@ -10,7 +10,7 @@ from options_fixtures import core_options
 
 import fransys_layout.core.route as route_module
 from fransys_layout.core import Box, PinRef, PlacementProblem, Size
-from fransys_layout.core.flow_values import Attach, Cell, Column, Fan, Lane
+from fransys_layout.core.flow_values import Attach, Cell, Column, CrossLink, Fan, Lane
 from fransys_layout.core.junctions import page_junctions
 from fransys_layout.core.occupancy import cells_between
 from fransys_layout.core.outputs import Placed, Routes, Trunk, Wire
@@ -44,7 +44,7 @@ PLANTED = {
     "ring": link_across_box,
     "two-rings": two_links_one_gap,
     "bundles": reversing_pair,
-    "row-group": lambda: with_annexes(row_group_three("g"), core_options(marker_boxes=MARKERS)),
+    "row-group": lambda: with_annexes(row_group_three("g"), core_options(marker_boxes=frozendict(MARKERS))),
 }
 
 
@@ -81,7 +81,7 @@ def test_every_map_of_a_routed_page_env_is_frozen(monkeypatch: pytest.MonkeyPatc
     seen: list[RouteEnv] = []
     real = route_module.route_page
     monkeypatch.setattr(route_module, "route_page", lambda env, fixed: (seen.append(env), real(env, fixed))[1])
-    prob, opts = link_across_box(), core_options(marker_boxes=MARKERS)
+    prob, opts = link_across_box(), core_options(marker_boxes=frozendict(MARKERS))
     route_pages(placed_of(prob, opts), cut_of(prob, opts), prob, opts, Laid())
     maps = ("placed", "net_of", "net_pins", "fans", "sides", "blocked_ends", "legs", "leg_lines", "runs", "standing", "splits")
     assert seen
@@ -133,7 +133,7 @@ def test_a_boxed_in_link_is_refused_with_no_wire_and_the_others_still_route() ->
     (env,) = envs_of(link_across_box())
     wall = Box(0, 220, 2000, 180)  # below every footprint: it boxes in n3 (its exit cell at y 224) and none of the gap wires
     placed = {**env.placed, "wall": Placed("wall", 1, 0, 0, "R0", wall, wall, ())}
-    page, failed, _ = route_page(replace(env, placed=placed))
+    page, failed, _ = route_page(replace(env, placed=frozendict(placed)))
     assert [r.net for r in failed] == ["n3"]
     assert len(failed[0].ends or ()) == 3  # every end of the link, R1318 Q2
     assert not [w for w in page.wires if w.net == "n3"]
@@ -154,9 +154,16 @@ def test_a_link_end_on_the_other_pin_of_a_through_cell_is_joined_by_the_conducto
     """layout-0635: the ink pair stands on a.q, the link end on a.p; the cell's through pair joins them, so b is wired to a."""
     pair, nets = frozenset({(PinRef("a", "q"), PinRef("b", "p"))}), {PinRef("a", "p"): "t", PinRef("a", "q"): "t"}
     column = Column("c", (Lane((Cell("a", "R0", "p", "q"),), 0),), (), (), 0, 0)
-    env = replace(three_end_env(), ink=pair, net_of=nets, columns=(column,))
+    env = replace(three_end_env(), ink=pair, net_of=frozendict(nets), columns=(column,))
     assert [[a.pin.sym for a in ln.ends] for ln in _links_here(env)] == [["a", "b"]]
     assert not _links_here(replace(env, columns=()))
+
+
+def test_one_ink_part_is_wired_once_across_the_two_links_of_a_net() -> None:
+    """R7071: a is in one link of the net, b and c in another; the ink conductor a-b crosses the two, so it is wired."""
+    a, b, c = (Attach(None, 0, 0, PinRef(s, "p"), net="t") for s in "abc")
+    env = replace(three_end_env(), ink=frozenset({(a.pin, b.pin)}), cross_links=(CrossLink("t", (a,)), CrossLink("t", (b, c))))
+    assert [[x.pin.sym for x in ln.ends] for ln in _links_here(env)] == [["a", "b"]]
 
 
 def _end_beside_a_trunk_env(*, ink: str, trunked: bool = True) -> RouteEnv:
@@ -165,7 +172,7 @@ def _end_beside_a_trunk_env(*, ink: str, trunked: bool = True) -> RouteEnv:
     fan = Fan("f", ("t",), (Attach(None, 0, 0, PinRef("c", "p"), net="t"),), (), None, 1, "S")
     trunks = (Trunk("f", 1, 100, 40, 200, 1, 0, ((40, 200),)),) if trunked else ()
     pairs = frozenset((PinRef(x, "p"), PinRef(y, "p")) for x, y in ink.split())
-    return replace(env, bands=((16, 64),), fans={"f": fan}, trunks=trunks, ink=pairs)
+    return replace(env, bands=((16, 64),), fans=frozendict({"f": fan}), trunks=trunks, ink=pairs)
 
 
 @pytest.mark.parametrize(
@@ -202,7 +209,7 @@ def test_route_pages_is_the_public_entry_and_matches_the_stage_functions() -> No
         cut,
         prob,
         core_options(
-            marker_boxes=MARKERS,
+            marker_boxes=frozendict(MARKERS),
         ),
     )
     assert routes == routed_of(prob)
@@ -211,13 +218,13 @@ def test_route_pages_is_the_public_entry_and_matches_the_stage_functions() -> No
 def test_the_route_grid_spans_the_content_box_not_the_drawn_extent() -> None:
     """A wire may pass below everything drawn: the grid is the box the caller passes (R424)."""
     opts = core_options(
-        marker_boxes=MARKERS,
+        marker_boxes=frozendict(MARKERS),
         spare_cells=0,
     )
     env = link_env({"a": (40, 40, "S"), "b": (200, 40, "S")}, {"x": ("a", "b")}, opts)
     wall = Box(80, 0, 40, 64)
     placed = {**env.placed, "wall": Placed("wall", 1, 80, 0, "R0", wall, wall, ())}
-    page, failed, _ = route_page(replace(env, placed=placed, area=Size(320, 200)))
+    page, failed, _ = route_page(replace(env, placed=frozendict(placed), area=Size(320, 200)))
     assert failed == ()
     assert max(y for w in page.wires if w.net == "x" for _, y in w.points) >= 64
 
@@ -234,7 +241,7 @@ def test_a_boxed_in_three_end_link_is_refused_with_all_three_ends() -> None:
     env = three_end_env()
     wall = Box(100, 0, 40, 400)
     placed = {**env.placed, "wall": Placed("wall", 1, 0, 0, "R0", wall, wall, ())}
-    _, failed, _ = route_page(replace(env, placed=placed))
+    _, failed, _ = route_page(replace(env, placed=frozendict(placed)))
     assert [r.net for r in failed] == ["t"]
     assert {p.sym for p in failed[0].ends or ()} == {"a", "b", "c"}
 
@@ -249,13 +256,15 @@ def test_a_link_end_does_not_join_a_pin_of_another_nets_trunk() -> None:
     """ROUTE-LINKS-MULTIHOP: the ink part beside a holds c of net u, which the trunk draws; a is net t's, so it joins nothing."""
     env = _end_beside_a_trunk_env(ink="ax xc")
     fan = Fan("f", ("u",), (Attach(None, 0, 0, PinRef("c", "p"), net="u"),), (), None, 1, "S")
-    assert not _links_here(replace(env, fans={"f": fan}))
+    assert not _links_here(replace(env, fans=frozendict({"f": fan})))
 
 
 def test_a_lost_row_wrapped_link_is_withheld() -> None:
     """LOST-LINK-WITHHELD: a fan with ends in two rows is a link until its key is in `env.lost`."""
     a, b = (Attach(None, 0, 0, PinRef(s, "p"), net="t") for s in "ab")
     env = link_env({"a": (40, 40, "S"), "b": (40, 200, "S")}, {})
-    env = replace(env, bands=((16, 64), (176, 224)), fans={"f": Fan("f", ("t",), (a,), (b,), None, 1, "S")})
+    env = replace(
+        env, bands=((16, 64), (176, 224)), fans=frozendict({"f": Fan("f", ("t",), (a,), (b,), None, 1, "S")}), ink=frozenset({(a.pin, b.pin)})
+    )
     assert [ln.net for ln in _links_here(env)] == ["t"]
     assert not _links_here(replace(env, lost=frozenset({lost_key("t", (a.pin, b.pin))})))

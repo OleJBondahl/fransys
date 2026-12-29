@@ -9,7 +9,7 @@ import fransys as fr
 from _factory import folded
 from _field_designs import fc_design
 from _field_shared import relay_cab
-from _model_build_cover import cabinet_document
+from _model_build_cover import SYSTEM_PAGES, cabinet_document
 
 
 @folded
@@ -22,7 +22,7 @@ def _built() -> fr.BuildResult:
         cab = d.location("CAB", "Cabinet")
         d.add(relay_cab, "U1", location=cab)
         schematic = cabinet_document("demo-cab")
-        looms = fr.document(fr.DocumentPreset.SYSTEM, None, cover=looms_cover)
+        looms = fr.document("system", None, pages=SYSTEM_PAGES, cover=looms_cover)
         return fr.build(d, schematic, looms)
 
 

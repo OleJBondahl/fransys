@@ -1,4 +1,4 @@
-"""The text a power symbol prints: a declared rail's name, else its net's name and the declaring unit's tag (R2589, G08-POWER)."""
+"""The text a power symbol prints: a declared rail's name, else its net's name and the declaring unit's tag (R2589, POWER)."""
 
 from fransys_model.derive.facts.closure import net_of
 from fransys_model.derive.facts.item_of_port import item_of_port

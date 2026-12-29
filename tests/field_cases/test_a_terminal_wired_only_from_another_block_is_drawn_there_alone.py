@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 from _drawn_pages import drawn_pages
 from _factory import folded
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.layout import DrawingSet, Page, layout_of
@@ -45,7 +46,7 @@ def built() -> _Built:
     design = fr.design("demo_parts")
     design.add(_unit, "U1", location=None)
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-block", cover=root / "c.md")
+    doc = fr.document("demo-strip-block", "demo-strip-block", pages=CABINET_PAGES, cover=root / "c.md")
     result = fr.build(design, doc)
     fr.write(result, root / "out", intermediates=root / "im")
     return _Built(result, next((root / "im").glob("*.typ")).read_text(encoding="utf-8"))

@@ -3,6 +3,7 @@
 from typing import Any
 
 from _build import document, drawing_set, layout_page, location, model, sheet_format
+from _model_build_cover import CABINET_PAGES
 from sheet_formats import a2
 
 from fransys_model.derive import (
@@ -11,7 +12,7 @@ from fransys_model.derive import (
     mixed_sheet_groups,
     schematic_page_ids,
 )
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 K = PageKind
 _SCHEMATIC = (K.SCHEMATIC,)
@@ -25,7 +26,7 @@ def _cabinet(*formats):
     for index, fmt in enumerate(formats, start=1):
         records += [] if fmt is None else [fmt]
         records.append(layout_page(f"p{index}", drawing_set=ds, number=index, sheet_format=fmt))
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     return model(*records, doc), doc
 
 

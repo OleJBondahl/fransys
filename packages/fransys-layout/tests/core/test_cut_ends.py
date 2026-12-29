@@ -86,7 +86,7 @@ def test_an_arrow_left_with_an_end_in_a_row_without_a_trunk_is_dropped() -> None
     assert link_over_empty_rows([_arrow(0, 1)], {"f:x": frozenset({(1, 0), (1, 1)})}) == [_arrow(0, 1)]
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("REFERENCE-SIDE")
 @pytest.mark.parametrize(
     "case",
     [pytest.param(test_two_arrows_meeting_in_a_row_without_a_trunk_become_one, marks=pytest.mark.rule("CUT-STAND"), id="CUT-STAND")],

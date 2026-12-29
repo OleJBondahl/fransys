@@ -18,7 +18,7 @@ from fransys_model.layout import LinkMarker, PageRole, Shown, layout_of
 w = Written()
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 @pytest.mark.parametrize(
     "groups",
     [pytest.param((), marks=pytest.mark.rule("PAGE-ROLE-FALLBACK"), id="PAGE-ROLE-FALLBACK")],
@@ -31,7 +31,7 @@ def test_a_plan_with_no_groups_is_a_control_page_keyed_ungrouped(groups) -> None
     assert "ungrouped" in pages[plan.page].key
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 @pytest.mark.parametrize(
     "index",
     [pytest.param(0, marks=pytest.mark.rule("PAGE-REDRAW-MERGE"), id="PAGE-REDRAW-MERGE")],
@@ -48,7 +48,7 @@ def test_a_drawn_page_keeps_its_drawing_and_gains_the_marker_symbols(index) -> N
     assert len(new.symbols) == len(old.symbols) + sum(m.page == first for m in markers)
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("NAMED")
 @pytest.mark.parametrize(
     ("reached", "mark"),
     [pytest.param(False, Shown.REFERENCE, marks=pytest.mark.rule("REFERENCE-ONLY-MARK"), id="REFERENCE-ONLY-MARK"), (True, Shown.DRAWN)],

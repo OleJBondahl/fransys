@@ -62,7 +62,6 @@ def test_every_wire_of_a_row_takes_its_rows_colour_from_the_table() -> None:
         assert facets[hint.subject].colour == hint.rows[row.value].colour == HOUSE[row]
 
 
-@pytest.mark.rule("DESIGN-DECIDES")
 def test_the_demo_parts_library_has_no_lint_finding() -> None:
     assert lint(ROOT / "examples/demo-parts/demo_parts") == ()
 
@@ -76,21 +75,18 @@ def _constructors(name: str) -> list[str]:
     ]
 
 
-@pytest.mark.rule("DESIGN-DECIDES")
 @pytest.mark.parametrize(
-    ("record", "writer"),
+    ("record", "writers"),
     [
-        ("OrderHint", "fransys_author.design"),
-        ("PageBreak", "fransys_author.design"),
-        ("KeepTogether", "fransys_author.design"),
-        ("WireRowHint", "fransys_author.wiring"),
+        ("OrderHint", ["fransys_author.design"]),
+        ("GroupSheet", ["fransys_author.design"]),
+        ("WireRowHint", ["fransys_author.wiring", "fransys_model.vocab.parallel_loop"]),
     ],
 )
-def test_each_hint_record_has_one_writer(record: str, writer: str) -> None:
-    assert _constructors(record) == [writer]
+def test_each_hint_record_is_written_only_by_its_named_writers(record: str, writers: list[str]) -> None:
+    assert _constructors(record) == writers  # a parallel loop's hints are written after numbering (R4297)
 
 
-@pytest.mark.rule("DESIGN-DECIDES")
 def test_a_finding_of_a_hinted_wire_names_the_hint() -> None:
     result = _feeder(None)
     expect_codes(result, "WIRE_ROW_UNRESOLVED")

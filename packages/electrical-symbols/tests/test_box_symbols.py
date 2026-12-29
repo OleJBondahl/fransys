@@ -1,7 +1,7 @@
-"""The box symbols (SYMDEF-SLOTS SS5 b): the diagram box, its by-others variant and the card."""
+"""The box symbols (SYMDEF-SLOTS SS5 b): the diagram box and the card."""
 
 import pytest
-from symdef import InvalidValueError, Polyline, Style, body_box, stretch
+from symdef import InvalidValueError, body_box, stretch
 
 from electrical_symbols import G_PER_MODULE, LIBRARY, box_marking_widths
 
@@ -14,10 +14,6 @@ def port_at(symbol, port_id):
 
 def slot_at(symbol, slot_id):
     return next(s.position for s in symbol.slots if s.id == slot_id)
-
-
-def outline(symbol):
-    return next(e for e in symbol.elements if isinstance(e, Polyline))
 
 
 def test_card_natural_width_is_32_and_cut_at_16():
@@ -57,14 +53,6 @@ def test_offsets_on_the_wrong_edge_raise():
     """An x offset names a west port, which is not on a north or south edge."""
     with pytest.raises(InvalidValueError, match="w1"):
         stretch(LIBRARY.get("diagram-box"), "x", 40, {"w1": 2})
-
-
-def test_by_others_variant_draws_the_body_dashed():
-    plain = LIBRARY.get("diagram-box")
-    others = LIBRARY.get("diagram-box-by-others")
-    assert outline(plain).style is Style.SOLID
-    assert outline(others).style is Style.DASHED
-    assert {p.id for p in plain.ports} == {p.id for p in others.ports}
 
 
 def test_transformer_box_names_grow_apart_and_never_overprint():

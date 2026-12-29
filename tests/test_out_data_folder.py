@@ -1,7 +1,7 @@
 """CSV and XML exports sit in `<out_dir>/data/`; the top level keeps PDFs, HTML and `changes.md`.
 
-Decision 0197 (amends 0033): `write` and `release` place them, a rewrite cleans `data/` and the old
-flat files, and `verify` reads each release's own manifest, so a release stored flat still verifies.
+Decision 0197 (amends 0033): `write` and `release` place them, and `verify` reads each release's own
+manifest, so a release stored flat still verifies.
 """
 
 import json
@@ -56,20 +56,6 @@ def test_release_changes_csv_follows_the_export_form(tmp_path):
     manifest = json.loads((second / "baseline" / "manifest.json").read_text(encoding="utf-8"))
     assert "tables/changes.csv" in {entry["path"] for entry in manifest["files"]}
     assert not (second / "data").exists()
-
-
-def test_a_rewrite_over_a_flat_out_folder_leaves_no_flat_csv(tmp_path):
-    result, scope = build_board()
-    (tmp_path / "bom.csv").write_text("stale", encoding="utf-8")
-    (tmp_path / "wb-board-v1.1-bom.csv").write_text("stale", encoding="utf-8")
-    (tmp_path / "wago-R1.xml").write_text("stale", encoding="utf-8")
-    (tmp_path / "notes.txt").write_text("keep", encoding="utf-8")
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "wb-board-v0.9-bom.csv").write_text("stale", encoding="utf-8")
-    fr.write(result, tmp_path, unit=scope)
-    assert _flat_data_files(tmp_path) == []
-    assert not (tmp_path / "data" / "wb-board-v0.9-bom.csv").exists()
-    assert (tmp_path / "notes.txt").read_text(encoding="utf-8") == "keep"
 
 
 def _flatten(folder):

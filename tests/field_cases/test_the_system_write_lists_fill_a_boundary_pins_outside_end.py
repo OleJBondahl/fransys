@@ -9,6 +9,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK
 
 _TB = "DEMO-TB-2.5"
@@ -22,7 +23,7 @@ class _Io(NamedTuple):
 @fr.unit("demo-edge-inner", text="1", by="AB", **_REL)
 def _inner(d: Any) -> _Io:
     x1 = d.terminal_strip("X1", _TB, 1, interface=True)
-    fr.series(x1[1].inner, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(x1[1].inner, d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     return _Io(x1)
 
 
@@ -65,12 +66,12 @@ def written(tmp_path_factory: pytest.TempPathFactory) -> _Written:
     field = d.location("F1", "Field")
     box = d.add(_box, "C1", location=None)
     motor = d.device("M9", "DEMO-MOTOR-4KW", location=field)
-    d.cable("W1", "DEMO-CBL-4G1.5", location=field).core(1, box.X1[1].outer, motor["U"])
+    d.cable("W1", "DEMO-CBL-4G1.5", location=field).core(1, box.X1[1].outer, motor.motor.U)
     (root / "inner.md").write_text("# inner\n", encoding="utf-8")
-    inner = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-edge-inner", cover=root / "inner.md")
-    kind = fr.DocumentPreset.CABINET_SCHEMATIC
-    box_doc = fr.document(kind, "demo-edge-box", cover=root / "inner.md")
-    result = fr.build(d, inner, box_doc, fr.document(kind, field, cover=root / "inner.md"))
+    inner = fr.document("demo-edge-inner", "demo-edge-inner", pages=CABINET_PAGES, cover=root / "inner.md")
+    kind = CABINET_PAGES
+    box_doc = fr.document("demo-edge-box", "demo-edge-box", pages=kind, cover=root / "inner.md")
+    result = fr.build(d, inner, box_doc, fr.document("field", field, pages=kind, cover=root / "inner.md"))
     assert [f.message for f in result.findings if f.severity.name == "ERROR"] == []
     fr.write(result, root / "all", intermediates=root / "im")
     fr.write(result, root / "inner", unit="demo-edge-inner", intermediates=root / "im2")
@@ -128,12 +129,12 @@ def written_unit_cable(tmp_path_factory: pytest.TempPathFactory) -> _Written:
     k9 = d.device("K9", "DEMO-RLY-2CO-24", location=field)
     motor = d.device("M9", "DEMO-MOTOR-4KW", location=field)
     w9 = d.cable("W9", "DEMO-CBL-4G1.5", location=field)
-    w9.core(1, k9.coil.A1, motor["U"])
+    w9.core(1, k9.coil.A1, motor.motor.U)
     x8 = d.terminal_strip("X8", _TB, 1, location=field)
     fr.series(k9.coil.A2, x8[1].outer, wire=(BK, 2.5))
     (root / "cab.md").write_text("# cab\n", encoding="utf-8")
-    cab = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-edge-cab", cover=root / "cab.md")
-    result = fr.build(d, cab, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, field, cover=root / "cab.md"))
+    cab = fr.document("demo-edge-cab", "demo-edge-cab", pages=CABINET_PAGES, cover=root / "cab.md")
+    result = fr.build(d, cab, fr.document("field", field, pages=CABINET_PAGES, cover=root / "cab.md"))
     assert [f.message for f in result.findings if f.severity.name == "ERROR"] == []
     fr.write(result, root / "all", intermediates=root / "im")
     fr.write(result, root / "unit", unit="demo-edge-cab", intermediates=root / "im2")

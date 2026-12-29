@@ -8,7 +8,7 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _field_designs import fc_design, fc_unit
-from _model_build_cover import _COVER, unit_document
+from _model_build_cover import _COVER, SYSTEM_PAGES, unit_document
 from fransys.colours import BK, BU
 
 from fransys_model.derive import document_drawing_sets
@@ -30,8 +30,8 @@ def _board(u: Any) -> Any:
     with u.group("F1", "Board circuit"):
         x = u.device("X1", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
         lamp = u.device("K1", "DEMO-LAMP-24", parent=pcb)
-    fr.series(x[1], lamp["1"], wire=(BK, 0.5))
-    fr.series(x[2], lamp["2"], wire=(BU, 0.5))
+    fr.series(x.x1[1], lamp.lamp[1], wire=(BK, 0.5))
+    fr.series(x.x1[2], lamp.lamp[2], wire=(BU, 0.5))
     return _Io(X1=x)
 
 
@@ -40,8 +40,8 @@ def _cabinet(u: Any) -> _Open:
     board = u.add(_board, "U1")
     lamp = u.device("H1", "DEMO-LAMP-24")
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, board.X1[1], lamp["1"])
-    cable.core(2, board.X1[2], lamp["2"])
+    cable.core(1, board.X1.x1[1], lamp.lamp[1])
+    cable.core(2, board.X1.x1[2], lamp.lamp[2])
     return _Open()
 
 
@@ -63,7 +63,7 @@ def _system_of_two_cabinets() -> fr.BuildResult:
     d = fc_design("Two cabinets")
     d.add(_cabinet, "C1", location=None)
     d.add(_cabinet, "C2", location=None)
-    result = fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER))
+    result = fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER))
     expect_codes(result, "UNPRINTED_SET")
     return result
 

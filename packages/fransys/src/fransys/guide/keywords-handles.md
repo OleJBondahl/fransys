@@ -56,8 +56,8 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 | keyword | default | effect | example |
 |---|---|---|---|
 | [`which`](detail.md#w1core) | required | The core, by colour or by 1-based number. | `w1.core(BN, a, b)` |
-| [`a`](detail.md#w1core) | required | The first pin of the core. With no `b`, the core is a shield core, refused for now (`SCREEN_DISABLED`). | `w1.core(1, x1[1], m1["U"])` |
-| [`b`](detail.md#w1core) | `None` | The second pin of the core. `None` is for a shield core only, which is refused for now. | `w1.core(BN, x1[1], m1["U"])` |
+| [`a`](detail.md#w1core) | required | The first pin of the core. With no `b`, the core is a shield core, refused for now (`SCREEN_DISABLED`). | `w1.core(1, x1[1], m1.motor.U)` |
+| [`b`](detail.md#w1core) | `None` | The second pin of the core. `None` is for a shield core only, which is refused for now. | `w1.core(BN, x1[1], m1.motor.U)` |
 
 ## `Cable.spare`
 
@@ -71,17 +71,21 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 `fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
 
-## `fr.layout.break_before`
+## `fr.layout.sheet`
 
-`fr.layout.break_before(group)` takes one function group: the group starts a new page, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `PAGE_BREAK_GROUP_DRAWS_NOTHING`.
+`fr.layout.sheet(*groups, title=None)` takes function groups: they stand together on a run of pages no other group's circuits enter, at the place of the first in the group order. It takes no page number. A name that is not a group handle, no group, or a group in a second call raises `AuthorError`; a group that draws nothing gives the ERROR `SHEET_GROUP_DRAWS_NOTHING`. A run no page holds spills and gives the WARNING `SHEET_OVERFLOWS`: name fewer groups, draw on a larger paper, or drop the call. The warning covers a run inside one drawing set; groups drawn in two sets share no page and give no finding. It acts in the drawing of the unit that made the call. It also takes the calls of a unit below that has no drawing set of its own. A nested unit's own set takes only its own calls. A call whose set draws nothing of its groups acts nowhere. Example: `fr.layout.sheet(valves, pumps)`, with `valves` from `with d.group(...) as valves`.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`group`](tweak-a-drawing.md#what-you-can-change) | required | The group handle of `with d.group(...) as valves`: its first drawn block starts a new page. | `fr.layout.break_before(valves)` |
+| [`title`](tweak-a-drawing.md#what-you-can-change) | `None` | The title of the run's pages; without it they list their groups. | `fr.layout.sheet(valves, title="Valves")` |
 
-## `fr.layout.keep_together`
+## `fr.layout.connector_view`
 
-`fr.layout.keep_together(*groups)` takes function groups: each group's blocks stay on one page when one page holds them, and the layout places the rest. It takes no page number. A name that is not a group handle, or a second call for the same group, raises `AuthorError`; a group that draws nothing gives the ERROR `KEEP_TOGETHER_GROUP_DRAWS_NOTHING`. A group no page holds, or one that spans units, stands loose and gives the WARNING `KEEP_TOGETHER_SPLIT`: draw on paper A2, make the group smaller, or drop the call. It has no named keyword. Example: `fr.layout.keep_together(valves, pumps)`, with `valves` from `with d.group(...) as valves`.
+`fr.layout.connector_view(view, *connectors)` takes `fr.ConnectorView.BOX` or `fr.ConnectorView.PINS` and connector functions, or devices: a device means all its connector functions. It changes the schematic pages only; the lists do not change, and no finding about wiring does. A handle that has no connector, or two different views for one connector, raises `AuthorError`.
+
+| keyword | default | effect | example |
+|---|---|---|---|
+| [`view`](tweak-a-drawing.md#what-you-can-change) | required | `fr.ConnectorView.BOX` or `fr.ConnectorView.PINS`. | `fr.layout.connector_view(fr.ConnectorView.PINS, x1)`, with `x1 = d.device("X1", "DEMO-HSG-4F")` |
 
 ## Keywords a consumer never passes
 

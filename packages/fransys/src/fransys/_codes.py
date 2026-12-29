@@ -161,7 +161,7 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="release",
         who="consumer",
         cause="A unit being released has no document whose subject is the unit or a unit holding it, so its release would hold no unit PDF.",
-        fix=("Add a document for the unit before you release it. Write: fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, <unit>, cover=<cover>)"),
+        fix=("Add a document for the unit before you release it. Write: fr.document('cab', <unit>, pages=(fr.PageKind.SCHEMATIC,))"),
         page="findings-release",
     ),
     CodeInfo(

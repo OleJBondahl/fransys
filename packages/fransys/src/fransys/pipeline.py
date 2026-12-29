@@ -1,6 +1,7 @@
 """Pipeline: merge drafts, freeze, run passes, findings policy, the render-once memo."""
 
 import dataclasses
+from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
@@ -22,10 +23,11 @@ from fransys_model.derive import (
     assign,
     check_order_hint_cycle,
     check_order_hint_draws_nothing,
-    check_references_off_document,
     check_unprinted_sets,
+    derive_parallel_loops,
     document_sheets_of,
     has_documents,
+    mm_per_division,
     numbering_findings,
     refuses,
     release_identity,
@@ -34,6 +36,7 @@ from fransys_model.derive import (
     unit_ids,
     unit_release,
 )
+from fransys_model.derive.drawing_text import content_extent
 from fransys_model.derive.numbering_pins import NumberingPins, name_findings
 from fransys_model.derive.order import finding_order_key, findings_in_order
 from fransys_model.kernel import (
@@ -48,7 +51,7 @@ from fransys_model.kernel import (
 lazy import electrical_symbols
 lazy from fransys_layout.drawing import Drawing
 lazy from fransys_model.kernel import Draft, Model, Origin
-lazy from fransys_model.layout import Page
+lazy from fransys_model.layout import Page, sheet_format_of
 lazy from fransys_model.vocab import Unit as ModelUnit
 
 from . import _args, _revision_pins, _subjects
@@ -56,7 +59,8 @@ from ._drawing_library import refuse_authored_library, with_drawing_library
 from ._finding_text import described, fix_lines
 from ._front_pages import with_diagram_count, with_front_count
 from ._house import refuse_authored_house, with_house
-from ._layout_need import diagram_sheets_of, lay_out_diagrams_if_needed, lay_out_if_needed, needs_schematic_layout
+from ._layout_need import diagram_sheets_of, lay_out_diagrams_if_needed, lay_out_if_needed
+from ._out_dir import folders
 from ._paper import unsupported_sheet_findings
 from ._release_checks import (
     _pin_source,
@@ -167,26 +171,26 @@ def lint(*libraries: str) -> tuple[Finding, ...]:
     return tuple(findings)
 
 
-def _unit_sources(model: Model, releases: Path) -> dict[Id[ModelUnit], NumberingPins]:
+def _unit_sources(model: Model, releases: Path) -> dict[Id[ModelUnit], tuple[Path, NumberingPins]]:
     """Each unit instance's pin source (`_pin_source`), for those that have one."""
-    found: dict[Id[ModelUnit], NumberingPins] = {}
+    found: dict[Id[ModelUnit], tuple[Path, NumberingPins]] = {}
     for unit in unit_ids(model):
         target = _ReleaseTarget(identity=release_identity(model, unit), path=Path())
         if (source := _pin_source(target, releases)) is not None:
-            found[unit] = source[1]
+            found[unit] = source
     return found
 
 
-def _seed_designation_pins(model: Model, sources: dict[Id[ModelUnit], NumberingPins]) -> Model:
+def _seed_designation_pins(model: Model, sources: dict[Id[ModelUnit], tuple[Path, NumberingPins]]) -> Model:
     """Seed assigned and reserved designation facets from pin sources, before numbering.
 
-    Retired, gone or moved pins become reserved facets once per release (instances share a source).
-    `build` passes no sources without `releases=`.
+    Retired, gone or moved pins are reserved once per release (instances share a source), so no number is reused; an item
+    outside the unit or already tagged is skipped. `build` passes no sources without `releases=`.
     """
     new_facets: list[Any] = []
     origins: dict[Id[Any], Origin] = {}
     seeded_releases: set[Id[UnitRelease]] = set()
-    for unit, source_pins in sources.items():
+    for unit, (_folder, source_pins) in sources.items():
         seeded = seed_pins(model, unit, source_pins)
         new_facets.extend(assigned_facets(model, seeded.assigned, origins))
         new_facets.extend(tag_facets(model, seeded.tags, origins))
@@ -213,12 +217,15 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
     Does not write files, run `check` or raise on findings; does not seed pins when `releases`
     is `None`.
     """
+    folders(releases=releases)
     timer = Timer()
     chosen = fr_settings() if settings is None else settings
     library = library_of(chosen)
     model = timer.run("merge and freeze", _frozen, drafts, chosen, library)
     model, reserved, sources = timer.run("numbering", _assigned, model, releases)
+    model, loop_findings = timer.run("parallel loops", derive_parallel_loops, model)
     model, row_findings = timer.run("wire rows", resolve_wire_rows, model)
+    row_findings = loop_findings + row_findings
     model, plc_findings = timer.run("PLC allocation", allocate_plc, model)
     number_findings = timer.run("numbering findings", _numbering_findings, model, reserved, sources)
     found = timer.run(
@@ -266,14 +273,14 @@ def _frozen(drafts: tuple[Draft | _args.Design, ...], settings: Settings, librar
     return with_drawing_library(with_house(freeze(merged), settings), library)
 
 
-def _assigned(model: Model, releases: Path | None) -> tuple[Model, Reserved, dict[Id[ModelUnit], NumberingPins]]:
+def _assigned(model: Model, releases: Path | None) -> tuple[Model, Reserved, dict[Id[ModelUnit], tuple[Path, NumberingPins]]]:
     """`model` with pins seeded from `releases` and designations assigned; the reserved texts and pin sources travel on."""
     sources = {} if releases is None else _unit_sources(model, releases)
     model, reserved = assign(_seed_designation_pins(model, sources))
     return model, reserved, sources
 
 
-def _numbering_findings(model: Model, reserved: Reserved, sources: dict[Id[ModelUnit], NumberingPins]) -> tuple[Finding, ...]:
+def _numbering_findings(model: Model, reserved: Reserved, sources: dict[Id[ModelUnit], tuple[Path, NumberingPins]]) -> tuple[Finding, ...]:
     """The numbering findings of the assigned `model`, and the new-revision pin findings."""
     return (*numbering_findings(model, reserved), *_revision_pins.new_findings(model, sources))
 
@@ -322,10 +329,11 @@ class _Drawn:
     diagrams: DiagramLayout
     library: Library
     page_svgs: Mapping[str, str]
+    pdf: Mapping[str, object] = dataclasses.field(default_factory=lambda: fr_settings().pdf)
 
     @property
     def digest(self) -> str:
-        return f"{self.model.digest}/{id(self.drawings)}/{id(self.diagrams)}"
+        return f"{self.model.digest}/{id(self.drawings)}/{id(self.diagrams)}/{id(self.pdf)}"
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -334,14 +342,22 @@ class _Read:
 
     model: Model
     library: Library
+    pdf: Mapping[str, object] = dataclasses.field(default_factory=lambda: fr_settings().pdf)  # for the cable engine's room
 
     @property
     def digest(self) -> str:
-        return f"{self.model.digest}/{id(self.library)}"
+        return f"{self.model.digest}/{id(self.library)}/{id(self.pdf)}"
+
+
+def _cable_room(model: Model, pdf: Mapping[str, float]) -> int:
+    """The width in G a cable block may fill on a page body of the build's default sheet."""
+    sheet = sheet_format_of(model, None)
+    width = fransys_pdf.body_size_mm((sheet.content_width_mm, sheet.content_height_mm), pdf)[0]
+    return content_extent(Decimal(str(width)), mm_per_division(model, sheet))
 
 
 def _lay_cables(read: _Read) -> tuple[CableLayout, tuple[Finding, ...]]:
-    return lay_out_cables(read.model, read.library)
+    return lay_out_cables(read.model, read.library, _cable_room(read.model, cast("Mapping[str, float]", read.pdf)))
 
 
 def _draw_svgs(drawn: _Drawn) -> dict[str, str]:
@@ -353,7 +369,7 @@ def _draw_svgs(drawn: _Drawn) -> dict[str, str]:
     model, ink = drawn.model, cast("str", fr_settings().look["ink"])
     return {
         **drawn.page_svgs,
-        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library))[0], drawn.library, ink=ink),
+        **fransys_render.cable_blocks(model, _cables(_Read(model, drawn.library, drawn.pdf))[0], drawn.library, ink=ink),
         **fransys_render.diagram_sheets(model, drawn.library, drawn.diagrams, ink=ink),
     }
 
@@ -397,9 +413,9 @@ def _svgs(drawn: _Drawn) -> dict[str, str]:
     return dict(_svgs_cache(drawn))
 
 
-def _cable_sizes(model: Model, library: Library) -> dict[str, tuple[int, int]]:
+def _cable_sizes(model: Model, library: Library, pdf: Mapping[str, object]) -> dict[str, tuple[int, int]]:
     """Each laid-out cable block's `(width, height)` in G, for the pdf check."""
-    return {key: (b.width, b.height) for key, b in _cables(_Read(model, library))[0].blocks.items()}
+    return {key: (b.width, b.height) for key, b in _cables(_Read(model, library, pdf))[0].blocks.items()}
 
 
 def _laid_out(result: BuildResult) -> bool:
@@ -410,7 +426,7 @@ def _laid_out(result: BuildResult) -> bool:
 def _result_svgs(result: BuildResult) -> dict[str, str]:
     """The drawing of a laid-out `result` (a `Document`, and the sets that laid out); `{}` otherwise."""
     laid_out = _laid_out(result) and has_documents(result.model)
-    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs)
+    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs, result.settings.pdf)
     return _svgs(drawn) if laid_out else {}
 
 
@@ -431,14 +447,16 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
         sheets = diagram_sheets_of(result.diagrams)
         raw.extend(
             fransys_pdf.check(
-                model, svgs, diagrams=sheets, laid=_cable_sizes(model, result.library), pdf=cast("Mapping[str, float]", result.settings.pdf)
+                model,
+                svgs,
+                diagrams=sheets,
+                laid=_cable_sizes(model, result.library, result.settings.pdf),
+                pdf=cast("Mapping[str, float]", result.settings.pdf),
             )
         )
         raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets)))
-        cables, unplaced = _cables(_Read(model, result.library))
+        cables, unplaced = _cables(_Read(model, result.library, result.settings.pdf))
         raw.extend((*unplaced, *block_wire_findings(model, cables), *cable_text_findings(model, cables)))
-        if needs_schematic_layout(model):
-            raw.extend(check_references_off_document(model))
     return tuple(raw)
 
 

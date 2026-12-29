@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core.cut_tall import Tall, _cuts, _fold, _rewrite_block, _wires
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.flow_values import Block, Cell, Column, End, Lane
+from fransys_layout.core.flow_values import Attach, Block, Cell, Column, End, Fan, Lane
 from fransys_layout.core.values import PinRef, RefKind
 
 from .conftest import MARKERS
 from .cut_fixtures import chain, cut_of, elem, net
+
+if TYPE_CHECKING:
+    from fransys_layout.core.flow_values import EndKind
 
 PAGE_H = 822
 
@@ -71,6 +76,63 @@ def test_a_width_cut_joined_column_gives_each_parted_joint_a_tag_pair_on_its_net
     ends = [[(e.column, e.pin) for e in r.ends] for r in fold.joints]
     assert ends == [[(f"c#{chr(97 + k)}", PinRef(f"k{2 * k}", "n")), (f"c#{chr(96 + k)}", PinRef(f"k{2 * k - 1}", "n"))] for k in (1, 2, 3)]
     assert {(r.net, r.kind) for r in fold.joints} == {("h", RefKind.TAG)}
+
+
+@pytest.mark.rule("REFERENCE-PAIR")
+@pytest.mark.parametrize("root", ["open", "fan"])
+def test_a_height_cut_joined_column_writes_each_parted_joint_on_its_net(root: EndKind) -> None:
+    """R6999: the one-cell branch "m" joins the foot of "k3", a later piece; a TAG pair on net f, under a fan a tap at m's own pin."""
+    ids = [f"k{i}" for i in range(4)]
+    lanes = (Lane(tuple(Cell(i, "R0", "n", "s") for i in ids), 0), Lane((Cell("m", "R0", "n", "s"),), 200))
+    feet = (End(root, "f", PinRef("k3", "s"), fan="F"), End("join", "f", PinRef("k3", "s")))
+    col = Column("c", lanes, (End("open"), End("open")), feet, 0, 0)
+    nets = [*chain(ids), net("f", "k3.s", "m.s")]
+    net_of = {p: n.id for n in nets for p in n.pins}
+    syms = {i: elem(i, 40, 96) for i in (*ids, "m")}
+    leg = Attach("c", 0, 3, PinRef("k3", "s"), net="f")
+    fans = (Fan("F", ("f",), (), (leg,), None, 1, "S"),)
+    env = Tall(syms, core_options(marker_boxes=MARKERS), 250, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, fans)
+    fold = _fold(col, env)
+    assert fold is not None
+    last = fold.pieces[-1].id
+    joints = [(r.net, r.kind, [(e.column, e.pin) for e in r.ends]) for r in fold.joints]
+    pair = ("f", RefKind.TAG, [("c#a", PinRef("m", "s")), (last, PinRef("k3", "s"))])
+    tap = (leg, Attach("c", 1, 0, PinRef("m", "s"), net="f"))
+    assert (joints, list(fold.taps)) == (([pair], []) if root == "open" else ([], [tap]))
+
+
+@pytest.mark.rule("REFERENCE-PAIR")
+@pytest.mark.parametrize(
+    ("side", "far", "n", "h", "bounds"),
+    [
+        (0, "k2.n", 3, 80, ((0, 1, 2, 3), (0, 1, 2, 2))),
+        (1, "k2.s", 3, 80, ((0, 1, 2, 3), (0, 1, 2, 2))),
+        (1, "k3.s", 4, 64, ((0, 2, 3, 4), (0, 2, 2, 2))),
+    ],
+    ids=["own-head", "own-foot", "far-foot"],
+)
+def test_a_height_cut_reserves_tag_room_at_each_lane_end_a_joint_tag_stands_at(
+    side: int, far: str, n: int, h: int, bounds: tuple[tuple[int, ...], ...]
+) -> None:
+    """R7039: lane ("m0", "m1") joins a cell of a later piece; its own end and the far lane end hold the tag as a hop cut's ends do."""
+    ids = [f"k{i}" for i in range(n)]
+    joined = PinRef(*far.split("."))
+    lanes = tuple(Lane(tuple(Cell(i, "R0", "n", "s") for i in cells), 200 * n) for n, cells in enumerate((ids, ("m0", "m1"))))
+    ends = [(End("open"), End("open")), (End("open"), End("open"))]
+    ends[side] = (End("open", "f", joined), End("join", "f", joined))
+    nets = [*chain(ids), *chain(["m0", "m1"], "y")]
+    own = PinRef(f"m{side}", "s" if side else "n")
+    hop = next((i for i, n in enumerate(nets) if joined in n.pins), None)
+    if hop is None:
+        nets.append(net("f", far, f"{own.sym}.{own.pin}"))
+    else:
+        nets[hop] = net("f", *(f"{p.sym}.{p.pin}" for p in (*nets[hop].pins, own)))
+    net_of = {p: n.id for n in nets for p in n.pins}
+    syms = {i: elem(i, 40, h) for i in (*ids, "m0", "m1")}
+    env = Tall(syms, core_options(marker_boxes=MARKERS), 200, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, ())
+    fold = _fold(Column("c", lanes, ends[0], ends[1], 0, 0), env)
+    assert fold is not None
+    assert fold.bounds == bounds
 
 
 def _shared(*ids: str) -> tuple[Tall, tuple[Lane, ...]]:

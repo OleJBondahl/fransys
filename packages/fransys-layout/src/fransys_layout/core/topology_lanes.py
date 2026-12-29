@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from itertools import pairwise
+from itertools import combinations, pairwise
 from typing import TYPE_CHECKING
 
 from .flow_values import Cell, facing
@@ -198,23 +198,42 @@ def _clear_wires(
     return at
 
 
+def _pole_block(held: Sequence[Sequence[tuple[str, list[int]]]]) -> list[int]:
+    """The lanes of the topmost symbol two or more lanes hold, above as any lane lists it (R6503); no such symbol: none."""
+    shared = [[(s, o) for s, o in lane if len(o) > 1] for lane in held]
+    under = {s for lane in shared for s, _ in lane[1:]}
+    return next((o for lane in shared for s, o in lane if s not in under), [])
+
+
+def _beside(at: Mapping[int, int], block: Sequence[int], dx: Mapping[int, int], j: int, want: int) -> int:
+    """`want`, but lane `j` off the pole block on a symbol two block lanes hold (PE) stands one pole pitch outside it.
+
+    Its side is that of its own pin, `dx[j]`: walked from the symbol's own pitch it would stand between two poles (R6503).
+    """
+    theirs = [dx[b] for b in block if b in dx]
+    if j in block or not theirs[1:] or not (gaps := [g for a, b in combinations(block, 2) if (g := abs(at[a] - at[b]))]):
+        return want
+    return max(at.values()) + min(gaps) if 2 * dx[j] >= min(theirs) + max(theirs) else min(at.values()) - min(gaps)
+
+
 def _offsets(lanes: Sequence[Lane], syms: Mapping[str, Sym]) -> list[int]:
     """Each lane's wire x in one frame, from lane to lane over the symbols lanes share.
 
-    A symbol stands once, so lane j is at lane i's x plus j's pin dx minus i's, a pole box (the cable box) first, then the
-    topmost symbol. The first path in lane order wins; a second path with another answer is ignored (pins of another pitch).
+    A symbol stands once, so lane j is at lane i's x plus j's pin dx minus i's. The walk starts at the lanes of the topmost
+    shared symbol (the pole block, a pole box first). The first path wins; another path's answer is ignored (other pin pitch).
     """
     held = _held(lanes, syms)
+    block = _pole_block(held)
     at: dict[int, int] = {}
-    for start in range(len(lanes)):
+    for start in (*block[:1], *range(len(lanes))):
         queue = [] if start in at else [start]
         at.setdefault(start, 0)
         for i in queue:
             for sym, others in held[i]:
+                dx = {k: _pin_dx(lanes[k], sym, syms) for k in others}
                 for j in others:
-                    want = at[i] + _pin_dx(lanes[j], sym, syms) - _pin_dx(lanes[i], sym, syms)
                     if j not in at:
-                        at[j] = want
+                        at[j] = _beside(at, block, dx, j, at[i] + dx[j] - dx[i])
                         queue.append(j)
     low = min(at.values())
     return [at[k] - low for k in range(len(lanes))]

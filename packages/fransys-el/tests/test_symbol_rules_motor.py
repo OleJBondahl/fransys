@@ -23,7 +23,7 @@ def test_the_star_delta_motors_start_winding_is_the_motor_and_its_end_stays_a_bo
     assert m.end.id not in kit or kit[m.end.id].key != "motor-3ph-pe"
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize(
     ("names", "symbol"),
     [

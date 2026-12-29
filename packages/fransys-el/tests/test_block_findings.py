@@ -7,18 +7,12 @@ import pytest
 from fransys_el import block_wire_findings, cable_text_findings
 
 from fransys_layout import CableLayout
-from fransys_model.derive.cable_drawing import block_cables
-from fransys_model.kernel import Finding, ModelError, Severity
+from fransys_model.kernel import Finding, Severity
 
 
 def _first(built):
     key, block = next(iter(built.layout.blocks.items()))
     return key, block
-
-
-def _subject(built):
-    _, block = _first(built)
-    return block.subject, block.unit
 
 
 def _with(built, block_edit) -> tuple[Finding, ...]:
@@ -103,20 +97,6 @@ def test_a_link_text_naming_another_cable_is_an_error() -> None:
     found = _with(built, lambda b: replace(b, wires=wires))
     assert [f.code for f in found] == ["HARNESS_WIRE_MISMATCH"]
     assert "-W2:" in found[0].message
-
-
-def test_a_link_row_with_no_cable_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A single wire is never a row link (R4159, model-0166): the row raises, naming it.
-
-    Probe: dropping the `stray` raise in `_rows` (this test fails).
-    """
-    built = cm.flat()
-    subject, unit = _subject(built)
-    core = block_cables(built.frozen, subject, unit)[0].cores[0]
-    monkeypatch.setattr("fransys_el.block_findings.block_wires", lambda *_: (core,))
-    monkeypatch.setattr("fransys_el.block_findings.row_links", lambda *_: (core.conductor,))
-    with pytest.raises(ModelError, match="has no cable"):
-        block_wire_findings(built.frozen, built.layout)
 
 
 @pytest.mark.parametrize("name", sorted(cm.MODELS))

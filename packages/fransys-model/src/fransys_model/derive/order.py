@@ -11,11 +11,13 @@ from fransys_model.derive.designation import item_designation, port_designation
 from fransys_model.derive.designation_label import terminal_of
 from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.children import child_items
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_plc_module
 from fransys_model.derive.facts.roles import function_role, is_internal_port
 from fransys_model.derive.facts.subjects import subject_kind
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.instance_tag import instance_name, instance_tags
-from fransys_model.derive.lookups import position_rank
+from fransys_model.derive.lookups import item_location, position_rank
 from fransys_model.derive.memo import Memo
 from fransys_model.derive.order_authoring import functions_by_authoring_key
 from fransys_model.derive.order_ladder import designation_key, ladder_key, pin_rungs
@@ -31,7 +33,7 @@ from fransys_model.kernel import (
     digest_cached,
     natural_key,
 )
-from fransys_model.layout import DrawingSet, FrameCell, KeepTogether, OrderHint, Page, PageBreak, layout_of, page_slice
+from fransys_model.layout import DrawingSet, FrameCell, GroupSheet, OrderHint, Page, layout_of, page_slice
 from fransys_model.vocab.enums import SubjectKind
 from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, mates, terminals
 from fransys_model.vocab.tables import units as units_table
@@ -73,6 +75,7 @@ __all__ = [
     "locations_in_order",
     "natural_key",
     "order_hint_key",
+    "parallel_order",
     "pin_rungs",
     "placement_key",
     "plc_channel_key",
@@ -135,14 +138,14 @@ def first_seen[T](values: Iterable[T]) -> tuple[T, ...]:
     return tuple(dict.fromkeys(values))
 
 
+def conductors_by_line(model: Model, found: Iterable[Id[Conductor]]) -> tuple[Id[Conductor], ...]:
+    """`found` by the source line that made each, ties in id order: the order an engineer wrote them in."""
+    return tuple(sorted(sorted(found), key=lambda c: (model.origins[c].file, model.origins[c].line)))
+
+
 def terminal_first[T](ends: Sequence[T], terminals: Sequence[T]) -> list[T]:
     """`ends` with the first of its `terminals` moved to the front, the rest in their order (model-0235)."""
     return [*terminals[:1], *(one for one in ends if one not in terminals[:1])]
-
-
-def widest_text(texts: Iterable[str]) -> str:
-    """The longest of `texts` (the first on a tie); "" when there are none."""
-    return max(texts, key=len, default="")
 
 
 def function_order_text(model: Model, function: Id[Function]) -> str:
@@ -169,6 +172,29 @@ def _function_rank(model: Model, key: Id[Function] | Id[Terminal]) -> tuple[Natu
 def functions_in_order(model: Model, keys: Iterable[Id[Function] | Id[Terminal]]) -> tuple[Id[Function] | Id[Terminal], ...]:
     """Function keys (or a pin view's port) in `function_order_text` order, a port by its name; the authoring key ends a full tie."""
     return tuple(sorted(keys, key=lambda key: _function_rank(model, key)))
+
+
+def _port_place(model: Model, port: Id[Terminal]) -> tuple[Id[Unit] | None, Id[AspectNode] | None]:
+    """Where a port's device is: its unit and its `+` location."""
+    item = item_of_port(model, port)
+    return item_unit(model, item), item_location(model, item)
+
+
+def parallel_order(
+    model: Model, ports: Iterable[Id[Terminal]], *, comes_from: Id[Terminal] | None = None, goes_to: Id[Terminal] | None = None
+) -> tuple[Id[Terminal], ...]:
+    """A parallel group's ports in wiring order: one place together, then designation.
+
+    The place of `comes_from` is first and the place of `goes_to` last; the other places follow
+    their first designation. A port listed twice stands once.
+    """
+    ranked = cast("tuple[Id[Terminal], ...]", functions_in_order(model, dict.fromkeys(ports)))
+    start, end = (None if port is None else _port_place(model, port) for port in (comes_from, goes_to))
+    seen: dict[object, int] = {}
+    for port in ranked:
+        seen.setdefault(_port_place(model, port), len(seen))
+    turn = {place: (0 if place == start else 2 if place == end else 1, at) for place, at in seen.items()}
+    return tuple(sorted(ranked, key=lambda port: turn[_port_place(model, port)]))
 
 
 type _Block = tuple[Id[Unit] | None, Id[Item]]
@@ -411,7 +437,7 @@ def placement_key(model: Model, page: Id[Page], cell: FrameCell) -> tuple[int, i
 def stub_far_order(model: Model, ends: Iterable[ConductorEnd | MateEnd]) -> list[ConductorEnd | MateEnd]:
     """A stub's ends in print order: a conductor end before a mate end (S3), the far and near ports' printed designations, then the key (R1581).
 
-    The first end is the one a pin names its line and carrier by: `cut_lines` and `far_port` read it.
+    The first end is the one a pin names its carrier by: `far_port` reads it.
     """
     return sorted(
         ends, key=lambda e: (isinstance(e, MateEnd), port_designation_key(model, e.far), port_designation_key(model, e.port), _end_key(model, e))
@@ -428,8 +454,8 @@ def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found:
     return sorted(found, key=lambda c: (index.get(c, 0), ladder_key(model, c)))
 
 
-def order_hint_key(hint: OrderHint | PageBreak | KeepTogether) -> AuthoringKey:
-    """An order hint's or page break's place in a list: its authoring key (model-0366)."""
+def order_hint_key(hint: OrderHint | GroupSheet) -> AuthoringKey:
+    """An order hint's or sheet's place in a list: its authoring key (model-0366)."""
     return hint.key
 
 

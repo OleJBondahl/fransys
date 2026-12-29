@@ -9,16 +9,28 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from .sides import DRIVE_SIDE
 from .topology_chains import Facts, Node, flipped, group_columns
 from .values import Pin, PinRef
 lazy from .sym_values import Sym
+lazy from .topology_elements import NetEnd
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 
-def _end_score(node: Node, pin_id: str | None, facts: Facts) -> int:
+def _scores(path: tuple[Node, ...], facts: Facts) -> tuple[int, ...]:
+    """Head and foot score; a box input that meets both ends' nets feeds the box beside the chain, so it biases neither (R6971)."""
+    nets = (facts.net_of.get(PinRef(facts.elems[n.elem].sym, pin or ""), "") for n, pin in _ends(path))
+    head, foot = ({_pin_of(facts.syms[e.pin.sym], e.pin.pin).input_of for e in _box_ends(net, facts)} for net in nets)
+    loop = bool((head & foot) - {None})
+    return tuple(_end_score(n, pin, facts, loop=loop) for n, pin in _ends(path))
+
+
+def _box_ends(net: str, facts: Facts) -> list[NetEnd]:
+    return [e for e in facts.ends_by_net.get(net, ()) if e.site == "boxpin"]
+
+
+def _end_score(node: Node, pin_id: str | None, facts: Facts, *, loop: bool) -> int:
     """How much this extreme wants to be head: box pins first, biased ends, then the side."""
     if pin_id is None:
         return 0
@@ -30,7 +42,7 @@ def _end_score(node: Node, pin_id: str | None, facts: Facts) -> int:
         return bias
     if pin.end_bias:
         return side - pin.end_bias * facts.end_bias_weight
-    return side + bias
+    return side if loop else side + bias
 
 
 def _pin_of(sym: Sym, pin_id: str) -> Pin:
@@ -43,19 +55,20 @@ def _boxpin_bias(ref: PinRef, facts: Facts) -> int:
     An anchored symbol's pin on a box net weighs the anchor: plus at a head, minus at a tail.
     """
     net = facts.net_of.get(ref)
-    box_ends = [e for e in facts.ends_by_net.get(net or "", ()) if e.site == "boxpin"]
+    box_ends = _box_ends(net or "", facts)
     if not box_ends:
         return 0
     if ref.sym in facts.anchor_of:
         return facts.anchor_of[ref.sym] * facts.anchor_weight
     box = box_ends[0].pin
-    return facts.boxpin_weight if _pin_of(facts.syms[box.sym], box.pin).side == DRIVE_SIDE else -facts.boxpin_weight
+    return facts.boxpin_weight if _pin_of(facts.syms[box.sym], box.pin).side == facts.drive else -facts.boxpin_weight
 
 
 def orient_chain(path: tuple[Node, ...], facts: Facts, *, turn: bool | None = None) -> tuple[Node, ...]:
     """Put the head first: the extreme that scores higher, the first on a tie; turn forces it."""
     if turn is None:
-        turn = _end_score(path[-1], path[-1].bottom, facts) > _end_score(path[0], path[0].top, facts)
+        head, foot = _scores(path, facts)
+        turn = foot > head
     if turn:
         return tuple(Node(n.elem, n.bottom, n.top) for n in reversed(path))
     return path
@@ -115,7 +128,7 @@ def _ends(path: tuple[Node, ...]) -> tuple[tuple[Node, str | None], ...]:
 
 def _anchored(path: tuple[Node, ...], facts: Facts) -> bool:
     """True when a box-drawn function anchors either extreme of the chain."""
-    return any(abs(_end_score(node, pin, facts)) == facts.anchor_weight for node, pin in _ends(path))
+    return any(abs(score) == facts.anchor_weight for score in _scores(path, facts))
 
 
 def _on_box_end(path: tuple[Node, ...], facts: Facts) -> bool:
@@ -138,6 +151,6 @@ def _bundles_of(path: tuple[Node, ...], facts: Facts) -> frozenset[str]:
 def _group_flips(ids: Sequence[int], paths: Sequence[tuple[Node, ...]], facts: Facts) -> bool:
     gain = 0
     for i in ids:
-        path = paths[i]
-        gain += _end_score(path[-1], path[-1].bottom, facts) - _end_score(path[0], path[0].top, facts)
+        head, foot = _scores(paths[i], facts)
+        gain += foot - head
     return gain > 0

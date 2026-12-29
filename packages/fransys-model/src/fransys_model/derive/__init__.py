@@ -30,6 +30,9 @@ from fransys_model.vocab import (
     UnitRelease,
 )
 from fransys_model.vocab.enums import ItemKind
+from fransys_model.vocab.facets.wire import wire_facet_key
+from fransys_model.vocab.facets.wire_row_hint import wire_row_hint_key
+from fransys_model.vocab.parallel_loop import conductor_key, same_but_block, sorted_pair, spliced
 from fransys_model.vocab.supply_system import rail_phase_problem
 from fransys_model.vocab.tables import (
     aspect_nodes,
@@ -101,7 +104,7 @@ from .document_pages import (
     page_order_key,
 )
 from .document_reading import document_reading
-from .document_scope import document_bom_lines, document_scope
+from .document_scope import document_bom_lines, document_designation_rows, document_scope, document_wire_rows
 from .document_sets import printed_by_release, printing_document, set_context, set_location, set_unit, unit_has_printer
 from .document_sheets import (
     document_sheet_format,
@@ -131,7 +134,7 @@ from .export_names import (
     name_key,
     reference_fragment,
 )
-from .export_set import REPORT_KINDS, export_set, stale_patterns
+from .export_set import REPORT_KINDS, export_set
 from .external import external
 from .facade_reads import (
     document_ids,
@@ -166,8 +169,9 @@ from .facts.closure import (
     rest_rails,
 )
 from .facts.conductor_facts import conductor_ends, is_bridge
+from .facts.contacts import device_coil
 from .facts.cores import cores_past_product
-from .facts.drawn_closure import drawn_groups, drawn_net_of, drawn_physical_nets, drawn_pieces
+from .facts.drawn_closure import drawn_conductors_of, drawn_groups, drawn_net_of, drawn_physical_nets, drawn_pieces
 from .facts.house_settings import export_form_of
 from .facts.joins import port_joins
 from .facts.junctions import junction_at
@@ -191,6 +195,7 @@ from .facts.rail_source import rail_source_unit
 from .facts.roles import (
     changeover_functions,
     conductor_role,
+    connector_ids,
     connector_pin_names,
     function_role,
     has_terminal_template,
@@ -201,16 +206,16 @@ from .facts.same_pin import same_pin_in
 from .facts.strips import strip_of
 from .facts.subjects import is_unit_owned_kind, record_key_text, subject_kind, subject_kind_text
 from .facts.system_document import is_system_document
-from .facts.unit_index import item_unit, unit_index
+from .facts.unit_index import item_unit, unit_index, written_units
 from .facts.unit_names import unit_design_of, unit_list_names, unit_name_unresolved, unit_placed_once, units_named
-from .facts.unit_reach import nested_boundary_functions, unused_functions, wired_inside_outside
+from .facts.unit_reach import live_boundary_functions, nested_boundary_functions, unused_functions, wired_inside_outside
 from .facts.units import crosses_unit
 from .far_pins import far_pins, hangs_on
 from .finding_errors import error_count, errors_of, refuses
 from .finding_marks import finding_marks
 from .finding_where import finding_where
 from .frame_labels import frame_labels
-from .function_scopes import function_abroad, function_replicas, function_scopes, scope_context
+from .function_scopes import function_abroad, function_replicas, function_scopes, inner_wires, prints_where, scope_context
 from .group_role import group_role
 from .harness_blocks import (
     cable_blocks,
@@ -218,7 +223,8 @@ from .harness_blocks import (
     harness_runs,
     requests_harness_pages,
     run_label,
-    system_has_no_top_level_cables,
+    system_has_no_cable_or_harness,
+    undrawn_harnesses,
 )
 from .ids import (
     AspectNodeId,
@@ -250,12 +256,13 @@ from .list_cells import (
 from .lookups import (
     black_box_unit,
     connector_facets,
+    lowest_common_unit,
     terminal_items,
     unit_chain,
 )
 from .loose import function_is_loose
 from .marker_targets import target_lines, widest_target_line
-from .marker_text import reference_targets
+from .marker_text import marker_line_targets, reference_targets
 from .netlist_pins import board_pins, pin_text
 from .numbering_moves import designation_moves, gone_or_moved
 from .numbering_revision import moved_findings, new_in_revision_findings, revision_findings
@@ -265,7 +272,7 @@ from .order import bom_sort_key, natural_key, plc_channel_tie
 from .order_box_sides import side_order_key
 from .order_groups import function_groups_in_order
 from .order_hint_findings import check_order_hint_cycle, check_order_hint_draws_nothing
-from .order_placements import function_placements, where_targets
+from .order_placements import function_placements, symbol_placements, where_targets
 from .overview_field import field_devices, field_fold
 from .overview_fold import fold_level
 from .overview_lanes import (
@@ -301,15 +308,15 @@ from .overview_tree import (
 from .overview_view_rows import diagram_readings, overview_units, overview_view_rows
 from .overview_views import signal_lens, unit_matrix
 from .page_destination import ItemPage, cell_destination, item_pages, sheet_title_text
-from .page_headings import continued_heading, page_headings, preset_headings
-from .page_presets import PRESET_PAGES, document_page_kinds, page_kinds, page_preset
+from .page_headings import continued_heading, page_headings
+from .page_presets import document_page_kinds, has_form, page_preset
 from .page_reference_text import covered_documents, page_reference_text, pdf_page, position_at, position_room
-from .page_references import check_references_off_document, references_off_document
 from .page_titles import page_title, page_title_forms, short_title
 from .passes.numbering import Reserved, assign, numbering_findings
+from .passes.parallel_loops import derive_parallel_loops
 from .passes.plc_allocation import allocate_plc
 from .passes.wire_rows import resolve_wire_rows
-from .pin_views import template_gender
+from .pin_views import connector_view, template_gender
 from .placement_reads import (
     function_item,
     function_ports,
@@ -483,13 +490,11 @@ from .rows_poles import Pole
 from .rows_readability import (
     DrawnPageReading,
     DrawnReading,
-    OffDocumentReference,
 )
 from .rows_ring_out import RingOutKind, RingOutRow, RingOutWords
 from .rows_series_parallel import ParallelRow, SeriesParallel, SeriesRow, SeriesRowPart
 from .rows_sheet import (
     DiagramSheet,
-    FieldOverflow,
     FrameLabels,
     SheetKey,
     Sizes,
@@ -513,7 +518,7 @@ from .sheets import diagram_sheets, sheets
 from .sideless_pins import SidelessPins, sideless_pins
 from .stands import drawn_stands, hidden_pins, power_ends_split, power_identity, rail_drawn_by, stands, stands_among
 from .stub_far import stub_far
-from .stub_text import line_stub_line, stub_texts
+from .stub_text import line_stub_line, stub_texts, where_line
 from .symbol_port_subject import symbol_port_subject
 from .tag_text import item_tag_text, run_point_text, strip_tag_text, tag_text
 from .title_block import document_facts, project_facts
@@ -532,7 +537,6 @@ __all__ = [
     "BRIDGE_PIECE_KEYS",
     "CELL_SEPARATOR",
     "NO_PART",
-    "PRESET_PAGES",
     "REPORT_KINDS",
     "THROW_WORDS",
     "TOP_LEVEL",
@@ -583,7 +587,6 @@ __all__ = [
     "FieldFold",
     "FieldForms",
     "FieldJoin",
-    "FieldOverflow",
     "FindingHold",
     "FindingMark",
     "FoldBox",
@@ -624,7 +627,6 @@ __all__ = [
     "NetlistPart",
     "NetlistPin",
     "Node",
-    "OffDocumentReference",
     "OpenCoreRow",
     "Operating",
     "OverviewBox",
@@ -746,18 +748,19 @@ __all__ = [
     "channel_takes",
     "check_order_hint_cycle",
     "check_order_hint_draws_nothing",
-    "check_references_off_document",
     "check_unprinted_sets",
     "child_items",
     "column_rows",
     "column_values",
     "conductor_colour",
     "conductor_ends",
+    "conductor_key",
     "conductor_of",
     "conductor_role",
     "conductors",
     "connected_ports",
     "connector_facets",
+    "connector_ids",
     "connector_item",
     "connector_items",
     "connector_label",
@@ -765,6 +768,7 @@ __all__ = [
     "connector_rows",
     "connector_rows_of",
     "connector_segments",
+    "connector_view",
     "contact_kind_of",
     "contact_list_key",
     "contents_rows",
@@ -778,15 +782,18 @@ __all__ = [
     "crosses_unit",
     "csv_dialect",
     "current_revision",
+    "derive_parallel_loops",
     "designation_holder",
     "designation_list",
     "designation_moves",
+    "device_coil",
     "diagram_readings",
     "diagram_sheet_key",
     "diagram_sheets",
     "diff_marks",
     "diff_rest",
     "document_bom_lines",
+    "document_designation_rows",
     "document_drawing_sets",
     "document_export_name",
     "document_facts",
@@ -802,8 +809,10 @@ __all__ = [
     "document_sheets_of",
     "document_stems",
     "document_unit",
+    "document_wire_rows",
     "documents",
     "drawing_set_is_replica_only",
+    "drawn_conductors_of",
     "drawn_designations",
     "drawn_groups",
     "drawn_net_of",
@@ -868,11 +877,13 @@ __all__ = [
     "harness_runs",
     "harness_wires",
     "has_documents",
+    "has_form",
     "has_function",
     "has_project",
     "has_terminal_template",
     "hidden_pins",
     "implied_rest",
+    "inner_wires",
     "internal_links",
     "is_black_box_item",
     "is_bridge",
@@ -923,11 +934,14 @@ __all__ = [
     "list_pdf_heading",
     "listing_interface",
     "listing_revision_text",
+    "live_boundary_functions",
     "location_fold",
     "location_node_designation",
     "location_place_title",
     "location_texts",
+    "lowest_common_unit",
     "manifest_rows",
+    "marker_line_targets",
     "mate_pairs",
     "mixed_sheet_groups",
     "mm_per_division",
@@ -973,7 +987,6 @@ __all__ = [
     "owned_contacts",
     "page_headings",
     "page_index_rows",
-    "page_kinds",
     "page_order_key",
     "page_preset",
     "page_reference_text",
@@ -1021,7 +1034,6 @@ __all__ = [
     "power_ends_split",
     "power_identity",
     "power_kind",
-    "preset_headings",
     "previous_release",
     "previous_release_listing",
     "printed_by_release",
@@ -1030,6 +1042,7 @@ __all__ = [
     "printed_strip_tag",
     "printed_tag",
     "printing_document",
+    "prints_where",
     "profile_of",
     "project_facts",
     "protection_symbols",
@@ -1046,7 +1059,6 @@ __all__ = [
     "reference_designation",
     "reference_fragment",
     "reference_targets",
-    "references_off_document",
     "refuses",
     "release_identity",
     "release_names",
@@ -1069,6 +1081,7 @@ __all__ = [
     "ring_out_words",
     "run_label",
     "run_point_text",
+    "same_but_block",
     "same_pin_in",
     "same_version",
     "schematic_functions",
@@ -1091,7 +1104,8 @@ __all__ = [
     "signal_lens",
     "signal_word",
     "sizes_of",
-    "stale_patterns",
+    "sorted_pair",
+    "spliced",
     "standalone",
     "stands",
     "stands_among",
@@ -1110,8 +1124,9 @@ __all__ = [
     "subject_part_mpn",
     "subtree",
     "supply_systems",
+    "symbol_placements",
     "symbol_port_subject",
-    "system_has_no_top_level_cables",
+    "system_has_no_cable_or_harness",
     "tag_text",
     "takes_energy",
     "takes_parents_designation",
@@ -1125,6 +1140,7 @@ __all__ = [
     "title_block_forms",
     "top_level_cables",
     "unconnected_ports",
+    "undrawn_harnesses",
     "unit_boards",
     "unit_boundary_pins",
     "unit_cables",
@@ -1156,9 +1172,13 @@ __all__ = [
     "units_named",
     "unused_functions",
     "view_lookup",
+    "where_line",
     "where_targets",
     "widest_target_line",
+    "wire_facet_key",
     "wire_marking",
+    "wire_row_hint_key",
     "wire_rows",
     "wired_inside_outside",
+    "written_units",
 ]

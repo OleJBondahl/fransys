@@ -15,6 +15,7 @@ from .aspects import AspectNode, Placement
 from .connectivity import Conductor, Junction, Mate, Node, RailGroup
 from .core import Function, Item, Terminal, Unit, UnitRelease
 from .document import Document
+from .parallel_loop import ParallelLoop
 from .project import Project
 from .revision import Revision
 from .supply_system import SupplySystem
@@ -159,6 +160,11 @@ def junctions(model: HasTables) -> frozendict[Id[Junction], Junction]:
 def mates(model: HasTables) -> frozendict[Id[Mate], Mate]:
     """Return every `Mate` in `model`, by id."""
     return table_of(model, Mate)
+
+
+def parallel_loops(model: HasTables) -> frozendict[Id[ParallelLoop], ParallelLoop]:
+    """Return every `ParallelLoop` in `model`, by id."""
+    return table_of(model, ParallelLoop)
 
 
 def rail_groups(model: HasTables) -> frozendict[Id[RailGroup], RailGroup]:

@@ -6,6 +6,7 @@ import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
 from _factory import built as built_once
+from _model_build_cover import CABINET_PAGES
 
 
 class _Io(NamedTuple):
@@ -31,7 +32,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> fr.BuildResult:
     d.add(unit, "U1")
     cover = tmp_path_factory.mktemp("selector") / "cover.md"
     cover.write_text("# Selector\n", encoding="utf-8")
-    return built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "sel", cover=cover))
+    return built_once(d, fr.document("sel", "sel", pages=CABINET_PAGES, cover=cover))
 
 
 def test_supply_a_reaches_the_make_throws_and_the_commons_feed_the_motor(built) -> None:
@@ -70,7 +71,7 @@ def test_the_selector_build_shows_no_wire_meets_net(built) -> None:
     assert "WIRE_MEETS_NODE" not in {f.code for f in built.findings}
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize("case", [pytest.param(test_the_selector_is_drawn_turned_with_its_commons_toward_the_load, id="M1/changeover-selector")])
 def test_symbol_law(built, case) -> None:
     """Class test of M1: a changeover whose throws state side = "line" is drawn turned, its commons toward the load."""

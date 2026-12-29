@@ -12,11 +12,11 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 import pytest
+from _model_build_cover import CABINET_PAGES
 from _pdf_lists import connector_list_page, terminal_list_page
 from fransys_author.design import Design
 
 from fransys_model.derive import document_rows
-from fransys_model.vocab import DocumentPreset
 from fransys_model.vocab.tables import aspect_nodes, documents
 
 # `fransys_pdf`'s own hand-built model helpers are loaded from their file by path, as
@@ -44,8 +44,8 @@ def board_strip():
     """
     c1 = _build.location("C1", "Demo cabinet")
     u = _build.unit("u1", name="io-board")
-    unit_doc = _build.document("d-unit", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
-    location_doc = _build.document("d-loc", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    unit_doc = _build.document("d-unit", pages=CABINET_PAGES, subject=u, cover="# Cover")
+    location_doc = _build.document("d-loc", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     board_part = _build.part("board1", description="Invented board")
     board = _build.item("jb1", description="Board one", part=board_part.id, unit=u.id)
     strip = _build.item("x2", description="Strip two", parent=board.id, unit=u.id)
@@ -134,7 +134,7 @@ def _terminal_page(tmp_path: Path, markings: dict[str, tuple[str | None, str | N
         terminal = strip.terminal(mpn, "T", index=number, group=grp)
         wire(terminal.inner, getattr(k1.fn(f"co_{number}"), f"{number}1"), n=number)
         wire(terminal.outer, getattr(k2.fn(f"co_{number}"), f"{number}1"), n=number)
-    document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     model = fr.build(parts, d.draft(), document).model
     location = next(node.id for node in aspect_nodes(model).values() if node.label.text == "C1")
     (record,) = (r for r in document_rows(model) if r.location == location)
@@ -209,8 +209,8 @@ def board_in_board():
     """
     c1 = _build.location("C1", "Demo cabinet")
     u = _build.unit("u1", name="io-board")
-    unit_doc = _build.document("d-unit", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# Cover")
-    location_doc = _build.document("d-loc", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    unit_doc = _build.document("d-unit", pages=CABINET_PAGES, subject=u, cover="# Cover")
+    location_doc = _build.document("d-loc", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     outer_part = _build.part("outer", description="Outer board")
     inner_part = _build.part("inner", description="Inner board")
     outer = _build.item("jb1", description="Board one", part=outer_part.id, unit=u.id)

@@ -1,6 +1,6 @@
 """Field case: three change-over relays with contacts chained through terminals from a bridged supply run.
 The bug: a straight column wire ran along a contact's outline through a pin of another net (WIRE_OVER_TERMINAL_TIP).
-Fixed by the guard moving a fixed wire off a pin tip it gets no dot at (G06-WIRES)."""
+Fixed by the guard moving a fixed wire off a pin tip it gets no dot at (JOINTS)."""
 
 from typing import Any
 

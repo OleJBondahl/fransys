@@ -1,4 +1,4 @@
-"""G08-POWER (layout-0099 V3): no rail terminal stands a power symbol, in every case.
+"""POWER (layout-0099 V3): no rail terminal stands a power symbol, in every case.
 
 Six cases: the demo skid and the standard placement corpus (machine_panel, panel_di16p, remote_io,
 distribution_board, mcc). Four have rail terminals; distribution_board and mcc have none and assert
@@ -51,7 +51,7 @@ HAS_RAIL = {
 _CASES = [c if c == "demo-skid" else pytest.param(c, marks=pytest.mark.private_input) for c in HAS_RAIL]  # R462
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize("case", _CASES)
 def test_no_rail_terminal_is_drawn_or_stands_a_power_symbol(case: str) -> None:
     model = _model(case)
@@ -100,7 +100,7 @@ def _strip_model(*, rail: bool) -> fr.Model:
     return fr.build(d).model
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_group_is_a_rail_only_when_it_is_flagged() -> None:
     """R885: the same bridged strips are rail terminals flagged, plain terminals unflagged."""
     flagged, plain = _strip_model(rail=True), _strip_model(rail=False)
@@ -111,7 +111,7 @@ def test_a_group_is_a_rail_only_when_it_is_flagged() -> None:
 # INK_WITHOUT_CONDUCTOR: a falling stock of this file's builds on KI-974 (docs/KNOWN-ISSUES.toml, el-0130).
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.private_input
 def test_a_conductor_between_two_flagged_rails_of_one_potential_is_a_bond_and_draws_no_wire() -> None:
     """R3310: remote_io with its 0V runs flagged builds with no ERROR and no dangling end; its core between two 0V rails is a bond."""

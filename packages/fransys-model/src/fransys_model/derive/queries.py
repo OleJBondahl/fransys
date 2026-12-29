@@ -19,6 +19,7 @@ from .connectors import (
 )
 from .designation_list import designation_list
 from .document_unit import document_unit
+from .facts.revisions import current_revision, revision_history
 from .harness import (
     cable_list_rows,
     cable_list_rows_of,
@@ -44,7 +45,6 @@ from .plc_rack import is_plc_module, plc_rack_modules
 from .release_order import release_order, same_version
 from .report_scope import terminal_strips, unit_boards, unit_strips
 from .revision_text import revision_text
-from .revisions import current_revision, revision_history
 from .structure import (
     board_netlist,
     boards,

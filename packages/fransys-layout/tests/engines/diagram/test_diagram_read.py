@@ -37,8 +37,8 @@ def test_box_widths_dashes_and_order_follow_the_model_text():
     for placed in facts.boxes:
         texts = box_lines(model, placed.box, None)
         assert placed.text_widths == tuple(text_width_g(t, height=height) for t in texts)
-        assert placed.dashed == box_dashed(model, placed.box)
-    assert sum(b.dashed for b in facts.boxes) == 2
+    assert not any(b.dashed for b in facts.boxes)
+    assert sum(box_dashed(model, b.box) for b in facts.boxes) == 2
 
 
 def test_lines_keep_line_order_with_label_and_tab_widths():

@@ -13,8 +13,6 @@ if TYPE_CHECKING:
 
     from .placement_env import Env
 
-_NORTH, _SOUTH = "N", "S"  # the sides a box pin faces, its circuit above or below the box (BOX-SIDES)
-
 __all__ = ["anchored"]
 
 
@@ -24,14 +22,15 @@ def _boxes(env: Env) -> set[str]:
 
 
 def anchored(env: Env, syms: Sequence[Sym], far_ends: Iterable[tuple[PinRef, PinRef]]) -> tuple[Series, ...]:
-    """A "tail" `Series` per symbol wired to a box's N pins (layout-0181, R927).
+    """A "tail" `Series` per symbol wired to a box's head-edge pins (layout-0181, R927).
 
-    Candidates are by direct wire, vetoed by net: a symbol whose nets reach a box's S pin has a box at both ends
+    Candidates are by direct wire, vetoed by net: a symbol whose nets reach a box's foot-edge pin has a box at both ends
     and a through pole spreads no candidacy (R932, R941).
     """
     boxes = _boxes(env)
+    head, foot = env.conventions.options.card_edges
     side = {(s.id, p.id): p.side for s in syms if s.id in boxes for p in s.pins}
     nets = [[env.pins[p] for p in n.ports if p in env.pins and p not in env.undrawn] for n in physical_nets(env.model)]
-    south = {p.sym for pins in nets if any(side.get((p.sym, p.pin)) == _SOUTH for p in pins) for p in pins}
-    derived = (a.sym for a, b in (*far_ends, *((b, a) for a, b in far_ends)) if side.get((b.sym, b.pin)) == _NORTH and a.sym not in boxes | south)
+    south = {p.sym for pins in nets if any(side.get((p.sym, p.pin)) == foot for p in pins) for p in pins}
+    derived = (a.sym for a, b in (*far_ends, *((b, a) for a, b in far_ends)) if side.get((b.sym, b.pin)) == head and a.sym not in boxes | south)
     return tuple(Series((sym,), "tail") for sym in dict.fromkeys(derived))

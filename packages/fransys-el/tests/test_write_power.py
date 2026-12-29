@@ -9,7 +9,7 @@ from conventions_fixtures import house
 from fransys.colours import BU
 from fransys_el import (
     ProblemError,
-    build,
+    build_fitted,
     lay_out_drawn,
     placement_anchors,
     symbol_kit,
@@ -51,8 +51,8 @@ def _earth() -> fr.Design:
 def _laid(design: fr.Design) -> tuple[Model, list[PowerSymbol]]:
     model = built(design).model
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, house(), LIBRARY)
-    laid, *_ = lay_out_drawn(model, kit, problem, house(), LIBRARY)
+    kit, _, sets = build_fitted(model, kit, house(), LIBRARY)
+    laid, *_ = lay_out_drawn(model, kit, sets, house(), LIBRARY)
     return model, list(layout_of(laid, PowerSymbol).values())
 
 

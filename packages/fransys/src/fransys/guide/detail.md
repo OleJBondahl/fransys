@@ -35,7 +35,7 @@ below it count. A rail never crosses a unit boundary from its container.
 A net that holds a PLC channel's signal takes `DC_SIGNAL`. A pin whose part states `source_row`
 (a drive's `U`, `V` and `W`) gives its row. A net with none of these is the error
 `WIRE_ROW_UNRESOLVED`, which names the net and the wire; give `wire=(colour, size)` on that series.
-A series of only cables, strips and loads needs no `wire=`.
+A series of only cables, strips and loads, with no parallel group, needs no `wire=`.
 
 ```python title="design.py"
 import fransys as fr
@@ -45,8 +45,8 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 4)
 h1 = d.device("H1", "DEMO-LAMP-24")
 h2 = d.device("H2", "DEMO-LAMP-24")
-fr.series(x1[1], h1[1], wire=(BU, 0.75))
-fr.series(x1[2], h1[2], h2[2], wire=(BU, 0.75))
+fr.series(x1[1], h1.lamp[1], wire=(BU, 0.75))
+fr.series(x1[2], h1.lamp[2], h2.lamp[2], wire=(BU, 0.75))
 ```
 
 ### Equipment others supply
@@ -60,8 +60,8 @@ from fransys.colours import BK
 d = fr.design("demo_parts")
 x8 = d.terminal_strip("X8", None, 4, external=True)
 q8 = d.device("Q8", None, external=True, terminals=("L1", "L2", "L3", "N", "PE"))
-d.ac_supply("S", 400, q8["L1"], q8["L2"], q8["L3"], n=q8["N"])
-fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 1.5))
+d.ac_supply("S", 400, q8.L1, q8.L2, q8.L3, n=q8.N)
+fr.series(x8[1].outer, d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 1.5))
 ```
 
 ### Fixed terminals
@@ -77,11 +77,11 @@ d = fr.design("demo_parts")
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
 h1 = d.device("H1", "DEMO-LAMP-24")
 with d.group("FEED", "Lamp feed"):
-    fr.series(x1[1], h1[1], wire=(BU, 0.75))
-fr.series(x1[2].outer, h1[2], wire=(BU, 0.75))
+    fr.series(x1[1], h1.lamp[1], wire=(BU, 0.75))
+fr.series(x1[2].outer, h1.lamp[2], wire=(BU, 0.75))
 ```
 
-Two conductors on one terminal side are two series to the same side: `fr.series(x1[1].outer, h1[1])` and `fr.series(x1[1].outer, h2[1])` give one terminal whose outer cell prints both far ends. A bridged run takes a new terminal per connection and does not fill points; one terminal per point waits for the junction and harness work (0.24).
+Two conductors on one terminal side are two series to the same side: `fr.series(x1[1].outer, h1.lamp[1])` and `fr.series(x1[1].outer, h2.lamp[1])` give one terminal whose outer cell prints both far ends.
 
 An inline splice is a one-terminal strip off any rail: one series to `s1[1].inner` and one from `s1[1].outer`.
 
@@ -94,8 +94,8 @@ psu = d.device("PSU1", "DEMO-PSU-24-PM")
 h1 = d.device("H1", "DEMO-LAMP-24")
 s1 = d.terminal_strip("X1", "DEMO-TB-2.5").run("S1", 1)
 fr.series(psu.output.P, s1[1].inner, wire=(RD, 1.5))
-fr.series(s1[1].outer, h1[1], wire=(RD, 1.5))
-fr.series(h1[2], psu.output.M, wire=(RD, 1.5))
+fr.series(s1[1].outer, h1.lamp[1], wire=(RD, 1.5))
+fr.series(h1.lamp[2], psu.output.M, wire=(RD, 1.5))
 ```
 
 Both wires print in the connection table and the strip prints in the terminal list; the part is a terminal strip, class X (IEC 81346-2, as in `parts.md`). A splice line in the BOM waits for the junction and harness work.
@@ -134,18 +134,18 @@ x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
 pe = d.terminal_strip("X2", "DEMO-TB-PE-2.5", 2)
 h1 = d.device("H1", "DEMO-LAMP-24")
 w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
-w1.core(BN, x1[1], h1[1])
-w1.core(BK, x1[2], h1[2])
+w1.core(BN, x1[1], h1.lamp[1])
+w1.core(BK, x1[2], h1.lamp[2])
 w1.spare(GY, at=x1[7])
 w1.spare()
 w2 = d.cable("W2", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-w2.core(1, x1[3], h1[1])
+w2.core(1, x1[3], h1.lamp[1])
 w2.spare()
 ```
 
 A core you leave unused is `w1.spare(GY)`, or `w1.spare()` for every conductor core not wired so far.
 `at=x1[7]` parks one on a pin. The cable drawing prints "spare" on its row. A screen (`SH`) is not a
-core: `CABLE_CORES_FEWER` and `spare()` skip it. A product with an `SH` colour prints "shielded" in its
+core: `CABLE_CORES_FEWER` and `spare()` skip it. A product with an `SH` colour prints "screened" in its
 heading. A screen cannot be connected for now: `w2.core(5, pe[1])` is refused with `SCREEN_DISABLED`
 (an ERROR), and a screen you leave open needs no call. A part with `pairs` in its `[cable_product]` table gets a bracket
 and a P1, P2 label over each pair's rows.
@@ -220,8 +220,8 @@ for pole, terminal in enumerate((1, 2, 3)):
 Two drawing effects need a detail call to show, and `drawing.md` states the rules. Point-to-point
 `fr.series` hops of bare pins with no declared supply give layout nets only, and one large connected circuit
 crowds a page. Declare the supply and write each path as a series. Check the result through
-`fr.readability` and the listings, not by position. A terminal point takes only the conductors its part
-states, so two lamps share one terminal of a two-conductor part (`DEMO-TB-2.5-TWIN`). Both layouts, two lamps to a terminal or one each, draw no link marker. The supply feeds a bridged 24 V strip and a bridged 0 V strip, and each lamp lands on a free point of each.
+`fr.readability` and the listings, not by position. Two lamps share one
+terminal of `DEMO-TB-2.5-TWIN` here. Both layouts, two lamps to a terminal or one each, draw no cross-page reference. The supply feeds a bridged 24 V strip and a bridged 0 V strip, and each lamp lands on a free point of each.
 Every conductor is drawn whole.
 The drawing leaves out a bridge: each terminal draws its own wires, and the terminal table shows the bridge.
 
@@ -251,12 +251,12 @@ def built(body):
 
     d = fr.design("demo_parts")
     d.add(cabinet, "U1")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=Path("cover.md"))
+    doc = fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
     return fr.build(d, doc)
 
 
-def markers(own):
-    """Count the link markers of 30 lamp blocks fed from a 24 V and a 0 V run, two lamps to a terminal or one each."""
+def references(own):
+    """Count the cross-page references of 30 lamp blocks fed from a 24 V and a 0 V run, two lamps to a terminal or one each."""
 
     def body(c):
         psu = c.device("G1", "DEMO-PSU-24")
@@ -276,8 +276,8 @@ def markers(own):
     return len(tables.get("layout.link_marker", ()))
 
 
-assert markers(own=False) == 0
-assert markers(own=True) == 0
+assert references(own=False) == 0
+assert references(own=True) == 0
 ```
 
 ## Layout profile

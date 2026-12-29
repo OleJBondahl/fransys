@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import fransys as fr
 import pytest
 from _drawn_pages import designation_line, drawn_pages
+from _model_build_cover import CABINET_PAGES, subject_name
 
 from fransys_model.vocab.tables import functions, items
 
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 
 _OWN = {"hide_unused_pins": True}
 _PARENT = {"hide_unused_pins": False}
-_UNIT_PDF = "demo-switch-box-v1.1.pdf"
+_UNIT_PDF = "demo-switch-box.pdf"
 _BOXES = ("demo-first-box", "demo-second-box")
 
 
@@ -30,7 +31,7 @@ def _release(profile: dict[str, Any] | None) -> Any:
             u.layout.profile(**profile)
         switch = u.device("U9", "DEMO-SW-8P")
         lamp = u.device("P1", "DEMO-LAMP-24")
-        fr.series(switch.p1[1], lamp[1], wire=("WH", 0.75))
+        fr.series(switch.p1[1], lamp.lamp[1], wire=("WH", 0.75))
         fr.series(switch.p2[1], lamp.lamp[2], wire=("WH", 0.75))
         return _Io(switch)
 
@@ -52,15 +53,15 @@ def _build(
     if beside:
         first = d.device("P8", "DEMO-LAMP-24")
         second = d.device("P9", "DEMO-LAMP-24")
-        fr.series(first["1"], second["1"], wire=("WH", 0.75))
-        fr.series(first["2"], second["2"], wire=("WH", 0.75))
+        fr.series(first.lamp[1], second.lamp[1], wire=("WH", 0.75))
+        fr.series(first.lamp[2], second.lamp[2], wire=("WH", 0.75))
     (tmp_path / "own.md").write_text("# Switch box\n", encoding="utf-8")
     (tmp_path / "cab.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-switch-box", cover=tmp_path / "own.md")
+    preset = CABINET_PAGES
+    own = fr.document("demo-switch-box", "demo-switch-box", pages=preset, cover=tmp_path / "own.md")
     documents = [own]
     if beside:
-        documents.append(fr.document(preset, cabinet, cover=tmp_path / "cab.md"))
+        documents.append(fr.document("cabinet", cabinet, pages=preset, cover=tmp_path / "cab.md"))
     return fr.build(d, *documents)
 
 
@@ -166,8 +167,8 @@ def _plc_unit_ports(tmp_path: Path, *, parent_hides: bool, unit_hides: bool) -> 
         d.layout.profile(hide_unused_pins=True)
     d.add(_plc_box(hide=unit_hides), "U1")
     (tmp_path / "plc.md").write_text("# Plc box\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    model = fr.build(d, fr.document(preset, "demo-plc-box", cover=tmp_path / "plc.md")).model
+    preset = CABINET_PAGES
+    model = fr.build(d, fr.document("demo-plc-box", "demo-plc-box", pages=preset, cover=tmp_path / "plc.md")).model
     slots = (name for page in drawn_pages(model).values() for s in page.symbols for name, _ in s.slots)
     return sorted(name.removeprefix("marking.") for name in slots if name.startswith("marking.di_"))
 
@@ -204,9 +205,9 @@ def _edge_box(name: str, profile: dict[str, Any]) -> Any:
         edge = u.device("X1", "DEMO-CONN-2P", interface=True)
         lamp = u.device("P2", "DEMO-LAMP-24")
         other = u.device("P3", "DEMO-LAMP-24")
-        fr.series(lamp["1"], other["1"], wire=("WH", 0.75))
-        fr.series(edge["1"], lamp["2"], wire=("WH", 0.75))
-        fr.series(other["2"], lamp["2"], wire=("WH", 0.75))
+        fr.series(lamp.lamp[1], other.lamp[1], wire=("WH", 0.75))
+        fr.series(edge.x1[1], lamp.lamp[2], wire=("WH", 0.75))
+        fr.series(other.lamp[2], lamp.lamp[2], wire=("WH", 0.75))
         return _EdgeIo(edge)
 
     return box
@@ -217,18 +218,18 @@ def _two_units(tmp_path: Path, first_profile: dict[str, Any], second_profile: di
     d = fr.design("demo_parts", location="C1")
     first = d.add(_edge_box("demo-first-box", first_profile), "U1")
     second = d.add(_edge_box("demo-second-box", second_profile), "U2")
-    fr.series(first.edge["2"], second.edge["2"], wire=("WH", 0.75))
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
+    fr.series(first.edge.x1[2], second.edge.x1[2], wire=("WH", 0.75))
+    preset = CABINET_PAGES
     docs = []
     for name in _BOXES:
         (tmp_path / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
-        docs.append(fr.document(preset, name, cover=tmp_path / f"{name}.md"))
+        docs.append(fr.document(subject_name(name), name, pages=preset, cover=tmp_path / f"{name}.md"))
     return fr.build(d, *docs)
 
 
 def _two_pdfs(result: fr.BuildResult, out: Path) -> tuple[bytes, ...]:
     fr.write(result, out)
-    return tuple((out / f"{name}-v1.1.pdf").read_bytes() for name in _BOXES)
+    return tuple((out / f"{name}.pdf").read_bytes() for name in _BOXES)
 
 
 def test_a_unit_wired_to_another_unit_reads_no_profile_from_it(tmp_path: Path) -> None:
@@ -254,10 +255,10 @@ def _star_box() -> Any:
     @fr.unit("demo-star-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def box(u: fr.Design) -> _StarIo:
         lamp, second, third = (u.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4))
-        fr.series(lamp["1"], second["1"], wire=("WH", 0.75))
-        fr.series(lamp["1"], third["1"], wire=("WH", 0.75))
-        fr.series(lamp["2"], second["2"], wire=("WH", 0.75))
-        fr.series(lamp["2"], third["2"], wire=("WH", 0.75))
+        fr.series(lamp.lamp[1], second.lamp[1], wire=("WH", 0.75))
+        fr.series(lamp.lamp[1], third.lamp[1], wire=("WH", 0.75))
+        fr.series(lamp.lamp[2], second.lamp[2], wire=("WH", 0.75))
+        fr.series(lamp.lamp[2], third.lamp[2], wire=("WH", 0.75))
         return _StarIo(lamp)
 
     return box
@@ -272,17 +273,19 @@ def _star_pdf(tmp_path: Path, *, parent_sets: bool) -> bytes:
         for n in range(3):
             far = d.device(f"P{10 + n}", "DEMO-LAMP-24", location=panel)
             near = d.device(f"P{20 + n}", "DEMO-LAMP-24")
-            fr.series(far["1"], near["1"], wire=("WH", 0.75))
-            fr.series(far["2"], near["2"], wire=("WH", 0.75))
+            fr.series(far.lamp[1], near.lamp[1], wire=("WH", 0.75))
+            fr.series(far.lamp[2], near.lamp[2], wire=("WH", 0.75))
     for name in ("star", "cab", "panel"):
         (tmp_path / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    documents = [fr.document(preset, "demo-star-box", cover=tmp_path / "star.md")]
+    preset = CABINET_PAGES
+    documents = [fr.document("demo-star-box", "demo-star-box", pages=preset, cover=tmp_path / "star.md")]
     if parent_sets:
-        documents += [fr.document(preset, loc, cover=tmp_path / f"{name}.md") for loc, name in ((cabinet, "cab"), (panel, "panel"))]
+        documents += [
+            fr.document(subject_name(loc), loc, pages=preset, cover=tmp_path / f"{name}.md") for loc, name in ((cabinet, "cab"), (panel, "panel"))
+        ]
     result = fr.build(d, *documents)
     fr.write(result, tmp_path / "out")
-    return (tmp_path / "out" / "demo-star-box-v1.1.pdf").read_bytes()
+    return (tmp_path / "out" / "demo-star-box.pdf").read_bytes()
 
 
 def test_a_unit_reference_box_is_sized_from_the_units_own_sets(tmp_path: Path) -> None:

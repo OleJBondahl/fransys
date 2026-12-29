@@ -69,8 +69,8 @@ def _fault(*, series: bool):
         fr.series(dc.plus, f1.element, x1, wire=(BK, 1.5))
         fr.series(dc.minus, x1, wire=(BK, 1.5))
     else:
-        fr.series(dc.plus.pin, f1[1], wire=(BK, 1.5))
-        fr.series(f1[2], x1[3], wire=(BK, 1.5))
+        fr.series(dc.plus.pin, f1.element[1], wire=(BK, 1.5))
+        fr.series(f1.element[2], x1[3], wire=(BK, 1.5))
         fr.series(dc.minus.pin, x1[4], wire=(BK, 1.5))
     return d
 

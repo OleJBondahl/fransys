@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages, markers_in, ref_texts, tag_texts
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.layout import DrawingSet, Page, PowerSymbol, layout_of
 
@@ -54,9 +55,9 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     fr.series(io.gnd[1].outer, h3.lamp[2], wire=("BK", 0.75))
     (tmp_path / "own.md").write_text("# Mixed box\n", encoding="utf-8")
     (tmp_path / "box.md").write_text("# Container\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-mixed-box", cover=tmp_path / "own.md")
-    return fr.build(d, own, fr.document(preset, cabinet, cover=tmp_path / "box.md"))
+    preset = CABINET_PAGES
+    own = fr.document("demo-mixed-box", "demo-mixed-box", pages=preset, cover=tmp_path / "own.md")
+    return fr.build(d, own, fr.document("cabinet", cabinet, pages=preset, cover=tmp_path / "box.md"))
 
 
 def _pages(model: Any, *, container: bool) -> list[Any]:

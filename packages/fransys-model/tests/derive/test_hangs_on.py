@@ -13,7 +13,7 @@ def test_a_box_hangs_only_on_one_function_with_more_ports_hidden_pins_counted() 
     with d.group("G", "Group"):
         k = d.device("K", "DEMO-CTRL-26")
         j1, j2, j3, j4 = (d.device(f"J{n}", "DEMO-PLUG-8") for n in (1, 2, 3, 4))
-        for a, b in ((k.out.OUT01, j1[1]), (j2[1], j3[1]), (k.out.OUT02, j4[1]), (j1[2], j4[2])):
+        for a, b in ((k.out.OUT01, j1.x1[1]), (j2.x1[1], j3.x1[1]), (k.out.OUT02, j4.x1[1]), (j1.x1[2], j4.x1[2])):
             fr.series(a, b, wire=(BU, 0.5))
     model = built(d).model
     of = {tag.text: f.id for f in functions(model).values() if (tag := items(model)[f.item].tag) is not None}

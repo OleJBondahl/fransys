@@ -4,7 +4,7 @@ import itertools
 from typing import TYPE_CHECKING
 lazy from decimal import Decimal
 
-from fransys_model.derive import has_terminal_template
+from fransys_model.derive import has_terminal_template, sorted_pair, spliced
 from fransys_model.kernel import AuthoringKey, Id, make_id
 from fransys_model.vocab import (
     CableFacet,
@@ -22,12 +22,12 @@ from fransys_model.vocab import Item as ModelItem
 lazy from fransys_model.elecdef import ConductorMark
 
 from ._cable_handles import Cable
-from ._decimal import as_decimal
 from ._design_support import _as_function, _identity, _stamped, _strip_text
 from ._earth_net import pe_key
 from ._enums import member
-from ._keys import scoped, sorted_pair, spliced
+from ._keys import scoped
 from ._origin import caller_origin
+from ._values import number, text, whole
 from .errors import AuthorError
 from .handles import Fn, Group, Item, Location, Strip, Terminal, TerminalBlock, _item_from_stamped
 from .instantiate import instantiate
@@ -71,6 +71,8 @@ class BuildScope:
         `external=True` marks it supplied and owned by someone else.
         """
         ident = _identity(name, designation)
+        if position is not None:
+            whole(position, "position", 0)
         key = scoped(self._prefix, ident.name)
         origin = caller_origin()
         parent_id = parent.id if parent is not None else None
@@ -211,14 +213,15 @@ class BuildScope:
             self._design,
             self._prefix,
             self._block,
+            self._unit,
             colour=colour,
-            cross_section=as_decimal(cross_section, field="cross_section"),
+            cross_section=number(cross_section, "cross_section"),
             label=label,
         )
 
     def _wire_hints(self: Scope) -> WireHints:
         """A maker for a wire whose row is resolved after freeze (model-0260)."""
-        return WireHints(self._design, self._prefix, self._block)
+        return WireHints(self._design, self._prefix, self._block, self._unit)
 
     def node(self: Scope, name: str, *ports: Terminal, cls: str = "control", potential: str | None = None) -> None:
         """A declared `Node`; a second net of the same name in the scope is a name clash."""
@@ -231,6 +234,7 @@ class BuildScope:
 
     def series_net(self: Scope, name: str, *ports: Terminal) -> None:
         """Add `ports` to the scope's net `name`; every `node=` of a series naming it joins this one `Node` (SERIES-NET)."""
+        text(name, "node=")
         key = scoped(self._prefix, "net", name)
         net_class = member(NetClass, "control", field="net class")
         proto = Node(id=make_id(Node, key), key=key, name=name, net_class=net_class, ports=(), potential=None)
@@ -274,6 +278,7 @@ class BuildScope:
                 b=_joint(b).id,
                 kind=ConductorKind.BRIDGE,
                 carrier=None,
+                unit=self._unit,
             )
             self._design._add(conductor, origin)
 

@@ -7,6 +7,7 @@ lazy from pathlib import Path
 lazy from types import ModuleType
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.parts_module import parts_module
 
 from fransys_model.kernel import Severity
@@ -71,7 +72,7 @@ def _cabinet(g: ModuleType, cover: Path) -> fr.BuildResult:
     for a, b in control:
         fr.series(a, b, wire=1.0)
     _field(d, g, (f4.element[2], k2.coil.A2), (x1, xpe, m1))
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
+    return fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
 
 
 def _field(d: fr.Design, g: ModuleType, feed: tuple[Any, Any], motor: tuple[Any, Any, Any]) -> None:
@@ -86,16 +87,22 @@ def _field(d: fr.Design, g: ModuleType, feed: tuple[Any, Any], motor: tuple[Any,
     fr.series(getattr(g1.output, "+"), xp[1], wire=1.0)
     fr.series(getattr(g1.output, "-"), xm[1], wire=1.0)
     fr.series(a3.ai_1[2], xm[4], wire=0.5)
-    for a, b in ((x3[1], b2.power[1]), (x3[3], b2.power[3]), (x3[4], b2.out[4]), (x2[1], getattr(b3.loop, "+")), (x2["2"], getattr(b3.loop, "-"))):
+    for a, b in (
+        (x3.x1[1], b2.power[1]),
+        (x3.x1[3], b2.power[3]),
+        (x3.x1[4], b2.out[4]),
+        (x2.x1[1], getattr(b3.loop, "+")),
+        (x2.x1[2], getattr(b3.loop, "-")),
+    ):
         fr.series(a, b, wire=0.5)
-    for a, b in ((x4["1"], h2.lamp.X1), (x4["2"], h2.lamp.X2)):
+    for a, b in ((x4.x1[1], h2.lamp.X1), (x4.x1[2], h2.lamp.X2)):
         fr.series(a, b, wire=1.0)
     cores = {
         ("W1", g.cable_4g2_5): ((x1[1], m1.motor.U), (x1[2], m1.motor.V), (x1[3], m1.motor.W), (xpe[1], m1.motor.PE)),
         ("W2", g.cable_3g1_5): ((feed[0], g1.input.L), (feed[1], g1.input.N), (xpe[2], g1.input.PE)),
-        ("W3", g.cable_2x2x0_5): ((xp[2], x3[1]), (a1.di_1[1], x3["4"]), (xm[3], x3["3"])),
-        ("W4", g.cable_2x2x0_5_screened): ((xp[3], x2[1]), (a3.ai_1[1], x2["2"])),
-        ("W5", g.cable_5x2_5): ((a2.do_1[1], x4[1]), (xm[2], x4["2"])),
+        ("W3", g.cable_2x2x0_5): ((xp[2], x3.x1[1]), (a1.di_1[1], x3.x1[4]), (xm[3], x3.x1[3])),
+        ("W4", g.cable_2x2x0_5_screened): ((xp[3], x2.x1[1]), (a3.ai_1[1], x2.x1[2])),
+        ("W5", g.cable_5x2_5): ((a2.do_1[1], x4.x1[1]), (xm[2], x4.x1[2])),
     }
     for (tag, part), pairs in cores.items():
         cable = d.cable(tag, part)

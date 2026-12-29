@@ -3,14 +3,14 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from symdef import GridBox, from_divisions, measure
+from symdef import from_divisions, measure
 
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.sym_values import PinTurn, Turned
 from fransys_layout.core.values import Size
 
 from ._grid import symdef_orientation, to_box, to_reach
-from .slots import ink_boxes
+from .slots import ink_boxes, keep_out
 from .text import label_sizes
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ class Ask:
     `order` lists the pin ids as the caller's `Sym.pins` run. `table` is a table made once,
     measured at each view and joined to its footprint; `strip` also gives each view its row
     footprint (the hull without the text slot). `marks` are the other slot strings, each slot measured
-    around its string (TEXT-BOX-MEASURED), `inked` ones only listed in a view's texts. The text is measured at `text_height` G.
+    around its string (TEXT-BOX-MEASURED). The text is measured at `text_height` G.
     """
 
     orientations: Sequence[Orientation]
@@ -47,7 +47,6 @@ class Ask:
     text_height: int
     strip: bool = False
     marks: Mapping[str, str] = field(default_factory=dict)
-    inked: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,12 +68,11 @@ def _view(
     turn = symdef_orientation(orient)
     bare = measure(symbol, turn, library, dict(ask.marks) or None, height)
     pitch = int(library.grid.wire_pitch)
-    footprint = to_reach(bare.keepout, pitch)
-    others = [box for name, box in bare.slots.items() if name != ask.text_slot]
-    ink = to_reach(GridBox.union(bare.body, *others), pitch)
+    footprint = to_reach(keep_out(bare, (*ask.marks, ask.text_slot)), pitch)  # the tag is placed later: its slot holds a text
+    ink = to_reach(keep_out(bare, [slot for slot in ask.marks if slot != ask.text_slot]), pitch)
     ports = [bare.ports[p] for p in ask.order]
     pins = tuple(PinTurn(p.x, p.y, p.direction.name) for p in ports)
-    shown = {name: text for name, text in {**ask.marks, **ask.inked}.items() if name != ask.text_slot}
+    shown = {name: text for name, text in ask.marks.items() if name != ask.text_slot}
     texts = tuple(ink_boxes(symbol, orient, shown, library, ask.text_height).values()) if shown else ()
     return Turned(to_box(bare.body), footprint, footprint, pins, ink if ask.strip else None, ink, texts)
 

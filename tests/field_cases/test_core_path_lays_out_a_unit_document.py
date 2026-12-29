@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages
-from _model_build_cover import cabinet_document, unit_document
+from _model_build_cover import CABINET_PAGES, cabinet_document, unit_document
 from fransys.colours import BU
 
 from fransys_model.derive import set_context
@@ -46,8 +46,8 @@ def build_room(tmp_path: Path, *, beyond: bool = False) -> fr.BuildResult:
         fr.series(lamp.lamp[2], far.lamp[1], wire=("WH", 0.75))
         fr.series(x9[2].inner, far.lamp[2], wire=("WH", 0.75))
     (tmp_path / "r.md").write_text("# Room\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, fr.document(preset, room, cover=tmp_path / "r.md"), *extra)
+    preset = CABINET_PAGES
+    return fr.build(d, fr.document("room", room, pages=preset, cover=tmp_path / "r.md"), *extra)
 
 
 def _unit_pages_drawn(result: fr.BuildResult) -> bool:
@@ -100,7 +100,7 @@ def _build_wired(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_wired_cab, "U1", location=None)
     (tmp_path / "cab.md").write_text("# cab\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-int-cab", cover=tmp_path / "cab.md")
+    doc = fr.document("demo-int-cab", "demo-int-cab", pages=CABINET_PAGES, cover=tmp_path / "cab.md")
     return fr.build(d, doc)
 
 

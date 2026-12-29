@@ -2,7 +2,7 @@
 
 from fransys_model.kernel import CodeInfo, Severity
 
-from . import codes_account, codes_block, codes_keep, codes_marker, codes_netlist, codes_set, codes_symbol
+from . import codes_account, codes_block, codes_netlist, codes_set, codes_sheet, codes_symbol
 
 _CORE: tuple[CodeInfo, ...] = (
     CodeInfo(
@@ -11,8 +11,8 @@ _CORE: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A reference marker has no place inside the page: every level of its stagger leaves "
-            "the content box, so layout draws no marker there; the message names its pin and page."
+            "A reference has no place inside the page: every level of its stagger leaves "
+            "the content box, so layout draws no reference there; the message names its pin and page."
         ),
         fix="No call clears this: send this finding as a field case; Fransys found no room for this reference on page N.",
         page="findings-render",
@@ -49,8 +49,7 @@ _CORE: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A wire or a junction dot meets the box of a reference marker on one page, or a wire ends in it; "
-            "the message names the marker and its point."
+            "A wire or a junction dot meets the box of a reference on one page, or a wire ends in it; the message names the reference and its point."
         ),
         fix="No call clears this: every fact is drawn and only the looks suffer. Report it with the smallest model that shows it.",
         page="findings-wires",
@@ -119,8 +118,8 @@ _CORE: tuple[CodeInfo, ...] = (
         severity=Severity.INFO,
         stage="render",
         who="note",
-        cause=("The card of a box is wider than a page; the columns that do not fit stand free of the card on later pages."),
-        fix=("Nothing is wrong; each such column is joined to its pin of <subject> by a drawn tag pair."),
+        cause=("The card of a box is wider than a page; the columns that do not fit stand free of the card, beside it or on a later page."),
+        fix=("Nothing is wrong; each such column is wired to its pin of <subject>, or joined by a drawn tag pair from a later page."),
         page="findings-render",
     ),
     CodeInfo(
@@ -147,15 +146,6 @@ _CORE: tuple[CodeInfo, ...] = (
         who="note",
         cause="A page is filled less than the minimum because no cut of the blocks, measured as placed, fills it more.",
         fix="Nothing is wrong; the page holds all it can without splitting a block.",
-        page="findings-render",
-    ),
-    CodeInfo(
-        code="HEAD_OFF_LEGS",
-        severity=Severity.WARNING,
-        stage="render",
-        who="Fransys",
-        cause="A trunk is cut by a page and its head stands on the page with fewer of its legs.",
-        fix="No call clears this: a Fransys layout limit.",
         page="findings-render",
     ),
     CodeInfo(
@@ -260,8 +250,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
     *codes_symbol.FINDING_CODES,
     *codes_netlist.FINDING_CODES,
     *codes_block.FINDING_CODES,
-    *codes_keep.FINDING_CODES,
-    *codes_marker.FINDING_CODES,
+    *codes_sheet.FINDING_CODES,
     *codes_set.FINDING_CODES,
     *codes_account.FINDING_CODES,
 )

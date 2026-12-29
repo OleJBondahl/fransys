@@ -15,7 +15,7 @@ from .band import abut as band_abut
 from .band import lane_line, lane_span, split_stand
 from .clearance import Keep, KeepKind, footprint_keeps
 from .cut_drawn import cut_splits, cut_stands, mate_ends, mating_stands, wire_only
-from .cut_end_rooms import pole_of
+from .cut_end_rooms import pole_of, stub_right
 from .errors import CoreError
 from .geometry import sized, tag_lines_of, tagged
 from .leg_lines import leg_feet, leg_lines
@@ -79,9 +79,6 @@ class Stand:
     span: int = 0  # the G from the arrow's lane to the last lane below it at its end: the flag stretches over it (BUNDLE-ARROW)
     mating: bool = False
     aside: bool = False  # True: it stands at a sibling of its end pin (`stood_at`), so the pin's own lead cannot reach it
-    blocked: bool = (
-        False  # True: the lane end stands where a wire it cannot cross stops it (Trunk.blocked); a marker placed there is REFERENCE_STOOD_BLOCKED
-    )
     stood: bool = True  # False: the lane end found no stand at placement (Trunk.stood); the marker is REFERENCE_UNPLACED (layout-0507)
 
 
@@ -172,11 +169,10 @@ def stood_at(env: MarkEnv, pin: PinRef) -> PinRef:
     return (env.stands[pin][placed[3]] if placed is not None and pin in env.stands else None) or pin
 
 
-def _past_dot(env: MarkEnv, xy: PinRef, pin: PinRef, kind: RefKind, side: Side) -> tuple[int, int]:
-    """How far a stub at a split pin stands out past the dot of its wire, else (0, 0) (REF-AT-SPLIT)."""
-    if xy != pin or kind is not RefKind.STUB or pin not in env.splits:
-        return 0, 0
-    return split_stand(env.options, side, (pin, "stub"), turns=env.splits[pin])[1]
+def _past_dot(env: MarkEnv, xy: PinRef, key: tuple[PinRef, str], side: Side, at: tuple[int, int]) -> Stand:
+    """`abut` at `at`, or past the dot of its wire for a marker at a split pin (REF-AT-SPLIT)."""
+    dx, dy = split_stand(env.options, side, key, turns=env.splits[xy])[1] if xy == key[0] and xy in env.splits else (0, 0)
+    return abut(env.options, side, at[0] + dx, at[1] + dy, key)
 
 
 def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
@@ -194,8 +190,8 @@ def pin_stand(env: MarkEnv, pin: PinRef, page: int, ref: Ref) -> Stand:
         raise CoreError(msg)
     side = env.sides[(xy.sym, xy.pin, orient)]
     x, y = step_out(side, x, y, env.options.wiring_grid if xy in env.leads else 0)
-    dx, dy = _past_dot(env, xy, pin, kind_of(ref), side)
-    stand = abut(env.options, side, x + dx, y + dy, (pin, str(kind_of(ref))))
+    key = (pin, str(kind_of(ref)))
+    stand = _past_dot(env, xy, key, side, (x, y))
     feet = next((p.footprint for p in env.placed.get(page, ()) if p.sym == xy.sym), None)
     band = None if feet is None else next((b for b in env.bands.get(page, ()) if b[0] <= feet.y < b[1]), None)
     return replace(stand, band=band, mating=at_mate, aside=not at_mate and xy != pin)
@@ -238,8 +234,7 @@ def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> 
     x0, x1, y, stood = lane_line(t, pole, env.options.wiring_grid)
     x0, x1 = _reach_x(t, key[0], pole, 0, x0), _reach_x(t, key[0], pole, 1, x1)
     span = lane_span(t, pole, env.options.wiring_grid, right=side == "E")
-    blocked = t.blocked[pole][side == "E"] if t.blocked else False
-    return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], blocked=blocked, span=max(span, 0))
+    return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], span=max(span, 0))
 
 
 def _fan_of(env: MarkEnv, ref: Ref) -> Fan:
@@ -256,7 +251,7 @@ def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str
     fan = _fan_of(env, ref)
     pole = pole_of(fan, key[0])
     if not trunk.lane_ends[pole]:
-        msg = f"marks: {who(ref)}: pole {pole} of the bundle has no lane end for the stub at {key[0].sym}.{key[0].pin}; "
+        msg = f"marks: {who(ref)}: pole {pole} of the bundle has no lane end for the reference at {key[0].sym}.{key[0].pin}; "
         msg += "give the pole a pin on this page"
         raise CoreError(msg)
     return _lane_stand(env, trunk, key, 0)
@@ -289,7 +284,8 @@ def pinned_stand(env: MarkEnv, ref: Ref, end: RefEnd) -> Stand:
             return leg_stand(env, ref, end, end.row)
         case StandClass.TRUNK_END if (trunk := _end_trunk(env, (end.page, fan), end.row)) is not None and end.pin not in env.leads:
             key = (_named(ref, end), str(kind_of(ref)))
-            return _own_lane_stand(env, ref, trunk, key) if bundled else _lane_stand(env, trunk, key, 0)
+            taken = [k for _, k in env.arrowed.get((end.page, fan, trunk.row), ())]
+            return _own_lane_stand(env, ref, trunk, key) if bundled else _lane_stand(env, trunk, key, int(not stub_right(ref, end, taken)))
     pin = _named(ref, end)
     if wire_only(pin, end.far, env.mates):
         env = replace(env, mating={p: q for p, q in env.mating.items() if p != pin})

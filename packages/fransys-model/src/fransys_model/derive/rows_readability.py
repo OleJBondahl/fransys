@@ -3,8 +3,6 @@
 Row shapes beside `rows.py` (model-0199); they import nothing from it.
 """
 
-from typing import Any
-
 from fransys_model.kernel import Id, value
 from fransys_model.layout import Page
 from fransys_model.vocab.core import Unit
@@ -39,15 +37,3 @@ class DrawnReading:
     """What `fransys_el.readability` returns: one `DrawnPageReading` for each page, in order."""
 
     pages: tuple[DrawnPageReading, ...]
-
-
-@value
-class OffDocumentReference:
-    """A printed reference to a page of another document that its text does not name.
-
-    `subject` is the link marker, `page` the page it stands on, `target` the page it names.
-    """
-
-    subject: Id[Any]
-    page: Id[Page]
-    target: Id[Page]

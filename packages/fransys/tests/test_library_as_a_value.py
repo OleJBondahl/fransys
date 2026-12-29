@@ -6,6 +6,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from _factory import built as door
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_render import bridge_pieces, cable_blocks, diagram_sheets, sheets
 
 from electrical_symbols import LIBRARY
@@ -27,8 +28,8 @@ def _unit(c: Any) -> _Unit:
     x1 = c.terminal_strip("X1", "DEMO-TB-2.5", 4)
     h1 = c.device("H1", "DEMO-LAMP-24")
     w2 = c.cable("W2", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-    w2.core(1, x1[2], h1[2])
-    w2.core(2, x1[3], h1[1])
+    w2.core(1, x1[2], h1.lamp[2])
+    w2.core(2, x1[3], h1.lamp[1])
     return _Unit()
 
 
@@ -43,8 +44,8 @@ def built(tmp_path_factory: pytest.TempPathFactory):
     unit = d.add(_unit, "U1")
     result = door(
         d,
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, unit, cover=cover),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=cover),
+        fr.document("unit", unit, pages=CABINET_PAGES, cover=cover),
     )
     assert LIBRARY.font is not None
     font = dataclasses.replace(LIBRARY.font, family="Other Family")
@@ -87,8 +88,8 @@ def test_a_build_makes_its_library_once_for_the_build_and_every_write(tmp_path, 
     cover.write_text("# C\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_unit, "U1")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = door(d, fr.document(preset, "lib-value", cover=cover), fresh=True)
+    preset = CABINET_PAGES
+    result = door(d, fr.document("lib-value", "lib-value", pages=preset, cover=cover), fresh=True)
     assert result.library is not None
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "tmp")
     fr.write(result, tmp_path / "out")

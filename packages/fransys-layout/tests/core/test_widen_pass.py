@@ -35,7 +35,7 @@ from .widen_fixtures import overflowing_row
 # the name `widen` in core is the function, so the module comes by name
 widen_module = importlib.import_module("fransys_layout.core.widen")
 loop_module = importlib.import_module("fransys_layout.core.route_loop")
-OPTS = replace(PLAIN, marker_boxes=MARKERS, **TAGS)
+OPTS = replace(PLAIN, marker_boxes=frozendict(MARKERS), **TAGS)
 GRID = OPTS.wiring_grid
 
 
@@ -49,7 +49,7 @@ def run(prob: PlacementProblem, demand: int = 0, gap: int = 1):
         page = replace(routes.pages[0], demand=(Demand(gid, demand),))
         routes = replace(routes, pages=(page, *routes.pages[1:]))
     rnd = Round((), (), routes, ())
-    cut2, placement2, rnd2, _, over = widen(cut, placement, rnd, prob, OPTS)
+    cut2, placement2, rnd2, _, over, _ = widen(cut, placement, rnd, prob, OPTS)
     return (cut, placement, rnd), (cut2, placement2, rnd2, over)
 
 
@@ -127,7 +127,7 @@ def test_a_page_the_placement_gave_too_tall_is_cut_again_into_room() -> None:
     page = replace(placement.pages[0], bands=((16, 5000),))
     tall = Placements((page,), placement.findings)
     routes = routed_from(cut, prob, OPTS)
-    cut2, after, _, _, found = widen(cut, tall, Round((), (), routes, ()), prob, OPTS)
+    cut2, after, _, _, found, _ = widen(cut, tall, Round((), (), routes, ()), prob, OPTS)
     assert len(cut2.spec.pages[0].rows) > len(cut.spec.pages[0].rows)  # the recorded 4984 G window is refused: the rows split (R2000)
     assert overflows(after, cut2, prob, OPTS) == ()
     assert found == ()
@@ -260,7 +260,8 @@ def _wide_prob() -> PlacementProblem:
     """`three_columns` with one annex at each of 1, 2 and 3 digits of a where-text page number (R1883), each a wider box."""
     prob = three_columns()
     sets = [
-        tuple(Annex(s.id, Size(8 * k, 8), None, {"R0": (Spot("TR", "TR", 0, 0, "down"),)}, Size(8, 8 * k)) for s in prob.symbols) for k in (1, 2, 3)
+        tuple(Annex(s.id, Size(8 * k, 8), None, frozendict({"R0": (Spot("TR", "TR", 0, 0, "down"),)}), Size(8, 8 * k)) for s in prob.symbols)
+        for k in (1, 2, 3)
     ]
     return replace(prob, annexes=sets[0], wider=tuple(sets[1:]))
 
@@ -288,9 +289,9 @@ def test_a_round_whose_page_count_needs_more_digits_routes_again_with_the_wider_
     cut = cut_of(prob, OPTS)
     placement = _pages_of(prob, 10)
     rnd = Round((), (), routed_from(cut, prob, OPTS), ())
-    _, _, _, problem, _ = widen(cut, placement, rnd, prob, OPTS)
+    _, _, _, problem, _, _ = widen(cut, placement, rnd, prob, OPTS)
     assert problem.annexes == prob.wider[0]
-    _, _, _, same, _ = widen(cut, _pages_of(prob, 1), rnd, prob, OPTS)
+    _, _, _, same, _, _ = widen(cut, _pages_of(prob, 1), rnd, prob, OPTS)
     assert same.annexes == prob.annexes
 
 
@@ -365,7 +366,7 @@ def test_a_label_blocked_after_every_recut_is_asked_for_exactly_label_recut_limi
     monkeypatch.setattr(widen_module, "roomed", lambda problem, needs, *_: replace(problem) if needs else problem)
     monkeypatch.setattr(widen_module, "_widened", lambda c, p, *_: (c, p, ()))
     monkeypatch.setattr(widen_module, "route_round", lambda *_: _blocked(routes, next(wide)))
-    *_, rnd, _, _ = widen(cut, placement, _blocked(routes, 8), prob, replace(OPTS, label_recut_limit=limit))
+    *_, rnd, _, _, _ = widen(cut, placement, _blocked(routes, 8), prob, replace(OPTS, label_recut_limit=limit))
     assert next(wide) - 9 == limit
     assert rnd.routes.pages[0].needs[0].owner == "c:a0"  # still blocked: the finding of the final round names it
 
@@ -396,7 +397,7 @@ def _over_on(monkeypatch, passes: set[int]) -> list[int]:
     return calls
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 def test_widen_runs_again_while_a_page_is_over_and_ends_when_the_next_pass_fits(monkeypatch) -> None:
     """layout-0661: a quiet pass over a page is not the end; the next pass, now with the arrow ends it placed, clears the finding."""
     calls = _over_on(monkeypatch, {1})
@@ -452,7 +453,8 @@ def test_a_blocked_labels_gap_is_widened_first_and_cut_without_it_when_the_page_
         assert tried == want
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("MEASURED")
+@pytest.mark.rule("ROOM-BEFORE-OVERLAP")
 @pytest.mark.parametrize(
     "case",
     [

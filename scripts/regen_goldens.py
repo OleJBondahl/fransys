@@ -78,6 +78,7 @@ def _run(args: list[str], *, capture: bool = False) -> subprocess.CompletedProce
 
 ADDED_NULL_KEYS = (  # (table, key) each schema added as a nullable field
     ("conductor", "block"),  # schema 25 (model-0442)
+    ("conductor", "unit"),  # schema 49 (R6854)
     ("port_template", "connector"),  # schema 28 (model-0448)
     ("port_template", "connector_pin"),  # schema 28
     ("function_template", "box_side"),  # schema 29 (model-0449)
@@ -115,6 +116,7 @@ def _migrate_laid_out() -> None:
         for row in data["tables"].get("layout.profile", ()):
             for key in REMOVED_PROFILE_KEYS:
                 row.pop(key, None)
+            row.setdefault("connector_view", "box")  # schema 53: the view of a connector no hint names
         _aspects_by_name(data)
         for table, key in ADDED_NULL_KEYS:
             for row in data["tables"].get(table, ()):

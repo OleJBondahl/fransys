@@ -60,7 +60,7 @@ def reserved_facets(
                 subject=release_record.id,
                 scope=row.scope,
                 code=row.code,
-                level=level_of(Aspect.PRODUCT, row.text),
+                text=row.text,
             )
         )
         origins[facet_id] = require_origin(model.origins, release_record.id)

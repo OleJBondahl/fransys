@@ -21,8 +21,8 @@ def _built() -> fr.BuildResult:
     cab = d.location("C1", "Cabinet")
     module = d.device("K1", "DEMO-PLC-DO-2", location=cab, description=_OUTPUTS)
     header = d.device("X1", "DEMO-CONN-4P", location=cab, description=_PLUG)
-    fr.series(header[1], module.do_1[1], wire=("WH", 0.5))
-    fr.series(header[2], module.do_2[2], wire=("WH", 0.5))
+    fr.series(header.x1[1], module.do_1[1], wire=("WH", 0.5))
+    fr.series(header.x1[2], module.do_2[2], wire=("WH", 0.5))
     return fr.build(d, unit_document(cab))
 
 

@@ -1,7 +1,6 @@
 """Facet: a designation reserved by a release, never to be reused within its version."""
 
 from fransys_model.kernel import AuthoringKey, Id, Value, record
-from fransys_model.refdef import Level
 from fransys_model.vocab.core import UnitRelease
 
 
@@ -17,7 +16,7 @@ class ReservedDesignationFacet:
     pin's own fields do (`derive.unit_relative_key`'s relative key of the enclosing board or
     harness, `None` for none; the class code, `None` for a part-less item -- the one
     spelling of absence, one record one spelling); `code` never gates reuse, a reserved text
-    is taken by its `level` alone within its group; `level` is the reserved own label.
+    is taken by its `text` alone within its group; `text` is the own label as it was released.
     """
 
     id: Id[ReservedDesignationFacet]
@@ -25,5 +24,5 @@ class ReservedDesignationFacet:
     subject: Id[UnitRelease]
     scope: AuthoringKey | None
     code: str | None
-    level: Level
+    text: str
     ext: frozendict[str, Value] = frozendict()

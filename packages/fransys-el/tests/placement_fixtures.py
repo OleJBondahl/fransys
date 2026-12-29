@@ -6,7 +6,7 @@ import fransys as fr
 from _factory import built
 from conventions_fixtures import drawn_options
 from fransys.colours import BU
-from fransys_el import build
+from fransys_el import build_fitted
 from fransys_el.placement_ids import symbol_key
 from fransys_el.placement_kit import Pick, SymbolKit
 lazy from fransys_el.placement_options import Conventions
@@ -210,7 +210,7 @@ def sid(model: Model, text: str) -> str:
 
 def placed(model: Model, kit: SymbolKit, conventions: Conventions) -> Placements:
     """Problem, then the five stages in the order of the layout tests' `placed_of`."""
-    prob, _ = build(model, kit, conventions, LIBRARY)
+    kit, (prob, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     opts = drawn_options(model, kit, prob, conventions)
     flow = build_flow(prob, opts)
     lists = order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob.symbols, ("row_group", "net"))

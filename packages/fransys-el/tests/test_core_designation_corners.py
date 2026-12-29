@@ -8,7 +8,7 @@ import pytest
 from _card_case import card_case_drafts, lamps_drafts
 from _factory import built
 from conventions_fixtures import drawn_options, house
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.placement_ids import symbol_key
 
 from electrical_symbols import LIBRARY
@@ -25,7 +25,7 @@ def page(request):
     model = built(*drafts).model
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     core = solve(problem, drawn_options(model, kit, problem, conventions))
     names = {symbol_key(model, f): printed_tag(model, f) for f in kit}
     return request.param, core, problem, names
@@ -65,8 +65,8 @@ def test_each_annex_passes_the_ladder_a_corner_and_one_step_out_in_the_order_tl_
     for annex in problem.annexes:
         for spots in annex.spots.values():
             corners = [c for c in ("TL", "BL", "TR", "BR") for _ in (0, 1)]
-            assert [s.name for s in spots] == [*corners, "TL", "TL", "TL", *corners]
-            assert [s.turned for s in spots] == [i in (8, 9, 10) for i in range(19)]
+            assert [s.name for s in spots] == [*corners, "TL", "TL", "TL", *corners, "TL", "BL"]
+            assert [s.turned for s in spots] == [i in (8, 9, 10, 19, 20) for i in range(21)]
             assert [s.clear - spots[0].clear for s in spots[:2]] == [0, step]
 
 

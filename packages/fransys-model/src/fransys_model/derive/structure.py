@@ -10,7 +10,7 @@ from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.junctions import junction_pins
-from fransys_model.derive.facts.roles import function_role
+from fransys_model.derive.facts.roles import board_interface
 from fransys_model.derive.facts.units import (
     boundary,
     enclosing_boards,
@@ -37,8 +37,9 @@ lazy from fransys_model.vocab.core import Function, Item
 from .designation import item_designation
 from .designation_label import footprint_facet, takes_parents_designation
 from .facts.closure import port_groups
+from .facts.unit_index import declared_unit, item_unit
 from .indexes import build_indexes
-from .lookups import board_set, descendants, effective_placement, net_name, require
+from .lookups import board_set, conductor_names, descendants, effective_placement, require, unit_chain
 from .order import in_designation_order, natural_key
 from .order_ladder import ladder_key
 from .rows import BoardNetlist, NetlistNode, NetlistPart
@@ -46,7 +47,7 @@ from .rows import BoardNetlist, NetlistNode, NetlistPart
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from fransys_model.vocab.connectivity import Node
+    from fransys_model.vocab.connectivity import Conductor, Node
     from fransys_model.vocab.core import Terminal
 
 __all__ = [
@@ -68,8 +69,8 @@ __all__ = [
 def board_netlist(model: Model, board: Id[Item]) -> BoardNetlist:
     """`board`'s parts, footprints and nets as one `BoardNetlist`.
 
-    Parts are the footprinted descendants of `board`. Nets join its internal conductors and its
-    declared nets, never `Mate`s; part designations are relative to `board`.
+    Parts: footprinted descendants. Nets: its conductors (without a carrier, written in its unit
+    or below) and declared nets, never `Mate`s; part designations are relative to `board`.
 
     Args:
         model: The model to read.
@@ -85,11 +86,10 @@ def board_netlist(model: Model, board: Id[Item]) -> BoardNetlist:
     idx = build_indexes(model)
     below = descendants(idx.children_by_item, board)
     on_board = {board, *below}
-    board_designation = item_designation(model, board)
     listed, without_footprint = _netlist_parts(model, board, below)
     return BoardNetlist(
         board=board,
-        board_designation=board_designation,
+        board_designation=item_designation(model, board),
         parts=listed,
         nets=_board_nets(model, board, on_board),
         without_footprint=without_footprint,
@@ -129,7 +129,7 @@ def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple
         for conductor in conductors(model).values()
         if _port_on_board(model, on_board, conductor.a)
         and _port_on_board(model, on_board, conductor.b)
-        and (conductor.carrier is None or conductor.carrier in on_board)
+        and (_written_on(model, board, conductor) if conductor.carrier is None else conductor.carrier in on_board)
     ]
     on_board_nets = [net for net in nodes(model).values() if net.ports and all(_port_on_board(model, on_board, p) for p in net.ports)]
     declared_groups = [net.ports for net in on_board_nets]
@@ -137,21 +137,25 @@ def _board_nets(model: Model, board: Id[Item], on_board: set[Id[Item]]) -> tuple
     for net in on_board_nets:
         for port in net.ports:
             declared_by_port.setdefault(port, []).append(net.id)
-    net_by_id = {net.id: net for net in on_board_nets}
     found = []
     for group in port_groups([*conductor_pairs, *declared_groups]):
-        declared_ids = {net_id for port in group.ports for net_id in declared_by_port.get(port, ())}
+        declared = [net for port in group.ports for net in declared_by_port.get(port, ())]
         pins = tuple(
             sorted(
                 group.ports,
                 key=lambda port: (natural_key(item_designation(model, item_of_port(model, port), relative_to=board)), *ladder_key(model, port)[2:]),
             )
         )
-        name = (
-            min((net_name(net_by_id[net_id]), net_id) for net_id in declared_ids)[0] if declared_ids else _undeclared_net_name(model, board, pins[0])
-        )
+        name = conductor_names(model, declared, ()) or _undeclared_net_name(model, board, pins[0])
         found.append(NetlistNode(name=name, pins=pins))
     return tuple(sorted(found, key=lambda net: (natural_key(net.name), ladder_key(model, net.pins[0]))))
+
+
+def _written_on(model: Model, board: Id[Item], conductor: Conductor) -> bool:
+    """Was `conductor` written in `board`'s unit or below? A board in no unit takes every one."""
+    unit = item_unit(model, board)
+    written = declared_unit(conductor)
+    return unit is None or (written is not None and unit in unit_chain(model, written))
 
 
 def _port_on_board(model: Model, on_board: set[Id[Item]], port: Id[Terminal]) -> bool:
@@ -184,9 +188,9 @@ def schematic_functions(model: Model) -> tuple[Id[Function], ...]:
     """Every `Function` the schematic engine actually attempts to draw, in `Id` order.
 
     Excludes a cable item's own function and every function on or under a board item
-    (`enclosing_boards`), with two exceptions. A `CONNECTOR` function on or under a board is always
-    drawn: the board is a black box on the cabinet page, its edge connectors are not. A
-    non-`CONNECTOR` function stays when the nearest enclosing board `is_sole_unit_root`: a board
+    (`enclosing_boards`), with two exceptions. A `board_interface` function (a connector or a screw
+    terminal) is always drawn: the board is a black box on the cabinet page, its interface is not.
+    Any other function stays when the nearest enclosing board `is_sole_unit_root`: a board
     that is the whole content of its `Unit` is drawn like any unit's set. One predicate for layout
     and render, since neither package may import the other.
 
@@ -204,7 +208,7 @@ def _excluded(model: Model, item_id: Id[Item], function: Id[Function]) -> bool:
     if is_cable(model, item_id) or item_id in junction_pins(model):
         return True
     board_chain = enclosing_boards(model, item_id)
-    if not board_chain or function_role(model, function).pin_group:
+    if not board_chain or board_interface(model, function):
         return False
     return not is_sole_unit_root(model, board_chain[-1])
 

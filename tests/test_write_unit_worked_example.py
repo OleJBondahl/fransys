@@ -12,13 +12,13 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 import pytest
-from _model_build_cover import system_document
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, subject_name, system_document
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
 from test_units_worked_example import _PROJECT, _system_design, pump_cabinet
 
 from fransys_model.derive import unit_name_unresolved, unit_release
-from fransys_model.kernel import Id, SchemaError
+from fransys_model.kernel import Id
 from fransys_model.vocab import Document as ModelDocument
 from fransys_model.vocab.tables import units as units_table
 
@@ -40,7 +40,7 @@ _PUMP1_WRITE_FILES = frozenset(
         "demo-pump-cabinet-v1.2-bom.csv",
         "demo-pump-cabinet-v1.2-cables.csv",
         "demo-pump-cabinet-v1.2-cores.csv",
-        "demo-pump-cabinet-v1.2.pdf",
+        "pump1_cabinet.pdf",
         "demo-pump-cabinet-v1.2-designations.csv",
         "demo-pump-cabinet-v1.2-plc.csv",
         "demo-pump-cabinet-v1.2-terminals.csv",
@@ -56,7 +56,7 @@ _PUMP1_WRITE_FILES = frozenset(
 # Confirmed by running `fr.write(result, tmp_path, unit=pump1_board)`, not guessed.
 _PUMP1_BOARD_WRITE_FILES = frozenset(
     {
-        "demo-io-board-v1.3.pdf",
+        "pump1_board.pdf",
         "demo-io-board-v1.3-bom.csv",
         "demo-io-board-v1.3-cables.csv",
         "demo-io-board-v1.3-cores.csv",
@@ -74,10 +74,10 @@ _PUMP1_BOARD_WRITE_FILES = frozenset(
 # `fr.write(result, tmp_path / "all", unit=None)`, not guessed.
 _ALL_WRITE_FILES = frozenset(
     {
-        "demo-io-board-v1.3-P1-U1.pdf",
-        "demo-io-board-v1.3-P2-U1.pdf",
-        "demo-pump-cabinet-v1.2-P1.pdf",
-        "demo-pump-cabinet-v1.2-P2.pdf",
+        "pump1_board.pdf",
+        "pump2_board.pdf",
+        "pump1_cabinet.pdf",
+        "pump2_cabinet.pdf",
         "P-1001-v1.1-bom.csv",
         "P-1001-v1.1-cables.csv",
         "P-1001-v1.1-cores.csv",
@@ -85,7 +85,7 @@ _ALL_WRITE_FILES = frozenset(
         "P-1001-v1.1-designations.csv",
         "P-1001-v1.1-overview.html",
         "P-1001-v1.1-plc.csv",
-        "P-1001-v1.1.pdf",
+        "system.pdf",
         "P-1001-v1.1-terminals.csv",
         "P-1001-v1.1-wires.csv",
     }
@@ -139,15 +139,16 @@ def built(_covers):
     pump1_board = _unit_id(probe_model, name="demo-io-board", prefix="pump1")
     pump2_cabinet = _unit_id(probe_model, name="demo-pump-cabinet", prefix="pump2")
 
-    cabinet_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, pump1_cabinet, cover=_covers["cabinet"])
-    board_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, pump1_board, cover=_covers["board"])
-    system_doc = fr.document(fr.DocumentPreset.SYSTEM, None, cover=_covers["system"])
+    cabinet_doc = fr.document("pump1_cabinet", pump1_cabinet, pages=CABINET_PAGES, cover=_covers["cabinet"])
+    board_doc = fr.document("pump1_board", pump1_board, pages=CABINET_PAGES, cover=_covers["board"])
+    system_doc = fr.document("system", None, pages=SYSTEM_PAGES, cover=_covers["system"])
     # pump2's cabinet set is printed too (UNPRINTED_SET)
-    cabinet2_doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, pump2_cabinet, cover=_covers["cabinet"])
+    cabinet2_doc = fr.document("pump2_cabinet", pump2_cabinet, pages=CABINET_PAGES, cover=_covers["cabinet"])
 
     board2_doc = fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC,
+        "pump2_board",
         _unit_id(probe_model, name="demo-io-board", prefix="pump2"),
+        pages=CABINET_PAGES,
         cover=_covers["board"],
     )
     result = fr.build(parts, draft, cabinet_doc, cabinet2_doc, board_doc, board2_doc, system_doc)
@@ -192,8 +193,7 @@ def test_write_unit_pump1_excludes_the_nested_boards_connector_list(pump1_cabine
 
 def test_write_unit_none_and_pump2_also_succeed(built, tmp_path):
     """The fixture fix (field terminals now really wired, U5): the whole-model write and
-    pump2's own both succeed too, no `BuildFailedError` anywhere -- there is no more unresolved
-    `BOUNDARY_UNCONNECTED` in this fixture for any of the three to trip over.
+    pump2's own both succeed too, no `BuildFailedError` anywhere.
     """
     result, _pump1_cabinet, pump2_cabinet, _pump1_board = built
     assert [f.code for f in fr.check(result)].count("INK_WITHOUT_CONDUCTOR") == 0  # a board trace is a conductor (R2626)
@@ -218,18 +218,10 @@ def test_write_unit_pump1_board_writes_exactly_its_own_file_set(built, tmp_path)
 
 def test_document_subject_none_is_the_system_preset(tmp_path):
     cover = _cover(tmp_path, "system.md", "# System\n")
-    draft = fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover)
+    draft = fr.document("system", None, pages=SYSTEM_PAGES, cover=cover)
     record = _only_record(draft)
     assert record.location is None
     assert record.unit is None
-
-
-def test_document_subject_none_with_a_non_system_preset_raises(tmp_path):
-    """Confirmed empirically, not guessed: the model's own `Document.__post_init__` already
-    refuses a `system`-shaped subject (none of the three) on any other preset."""
-    cover = _cover(tmp_path, "cabinet.md", "# Cabinet\n")
-    with pytest.raises(SchemaError):
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, None, cover=cover)
 
 
 @pytest.mark.parametrize("subject", [lambda u: u, lambda u: u.unit_id], ids=["unit-scope", "raw-unit-id"])
@@ -238,7 +230,7 @@ def test_document_subject_a_unit(tmp_path, subject):
     u = d.scope("cab").unit("demo-unit", revision=1, interface="1")
     u.revision(1, date="2026-01-01", text="First release", created="XX")
     cover = _cover(tmp_path, "cabinet.md", "# Cabinet\n")
-    draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, subject(u), cover=cover)
+    draft = fr.document(subject_name(subject(u)), subject(u), pages=CABINET_PAGES, cover=cover)
     record = _only_record(draft)
     assert record.unit == u.unit_id
     assert record.location is None
@@ -249,9 +241,9 @@ def test_document_subject_a_plain_scope_or_bare_design_raises_type_error(tmp_pat
     d = Design(fr.parts())
     plain_scope = d.scope("cab")
     with pytest.raises(TypeError, match="unit"):
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, plain_scope, cover=cover)
+        fr.document("plain_scope", plain_scope, pages=CABINET_PAGES, cover=cover)
     with pytest.raises(TypeError, match="unit"):
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, d, cover=cover)
+        fr.document("d", d, pages=CABINET_PAGES, cover=cover)
 
 
 # -- write(unit=)'s own refusal ------------------------------------------------------------
@@ -376,7 +368,7 @@ def test_write_by_name_of_a_unit_placed_once_keeps_reference_and_its_placed_pdf(
     wire_field_to_switch(d, field[1], switch.fn("x1")[1], cable_tag="WM1S")
     draft = d.draft()
     cabinet = _unit_id(fr.build(parts, draft).model, name="demo-pump-cabinet", prefix="pump1")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=_cover(tmp_path, "cover.md", "# Cabinet\n"))
+    document = fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=_cover(tmp_path, "cover.md", "# Cabinet\n"))
     result = fr.build(parts, draft, document, system_document())
     for index, scope in enumerate((cabinet, "demo-pump-cabinet")):
         written = fr.write(result, tmp_path / str(index), unit=scope)

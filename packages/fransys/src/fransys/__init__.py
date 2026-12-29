@@ -57,10 +57,12 @@ from fransys import derive
 from fransys_model import elecdef
 from fransys_model.derive.docs_site import version_url
 from fransys_model.kernel import Draft, Finding, FreezeError, MergeConflictError, Model, Severity
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.layout import ConnectorView
+from fransys_model.vocab import PageKind
 
 from . import colours as colours
 from ._exports import export_names, write
+from ._origin import origin
 from ._release_cmds import diff, rebaseline, release, verify
 from ._release_reader import Release, releases
 from ._report import report
@@ -120,10 +122,10 @@ __all__ = [
     "BuildFailedError",
     "BuildResult",
     "Cable",
+    "ConnectorView",
     "DcSupply",
     "Design",
     "Device",
-    "DocumentPreset",
     "Draft",
     "Finding",
     "Fn",
@@ -162,6 +164,7 @@ __all__ = [
     "layout",
     "lint",
     "mate",
+    "origin",
     "pair",
     "parallel",
     "parts",

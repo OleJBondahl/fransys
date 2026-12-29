@@ -5,6 +5,7 @@ Fixed by model-0192, a cross-reference partner names the page and column of the 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,8 +30,8 @@ def _unit() -> Any:
                     lamp = u.device(f"R{block * _COUNT + i + 1}", "DEMO-LAMP-24")
                     fr.series(strip[1 + i].inner, fuse.element[1], wire=("RD", 50))
                     fr.series(fuse.element[2], k.main[1], wire=("RD", 50))
-                    fr.series(k.main[2], lamp["1"], wire=("RD", 50))
-                    fr.series(lamp["2"], rl.co_1[11], wire=("RD", 50))
+                    fr.series(k.main[2], lamp.lamp[1], wire=("RD", 50))
+                    fr.series(lamp.lamp[2], rl.co_1[11], wire=("RD", 50))
                     fr.series(rl.co_1[14], rl.co_2[21], wire=("RD", 50))
         with u.group("CTRL", "Control block"):
             for i, (k, rl) in enumerate(zip(contactors, relays, strict=True)):
@@ -46,5 +47,5 @@ def _built(tmp_path: Path) -> fr.BuildResult:
     d = fr.design("demo_parts")
     d.add(_unit(), "U1")
     (tmp_path / "own.md").write_text("# Control\n", encoding="utf-8")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-ctl", cover=tmp_path / "own.md")
+    cover = fr.document("demo-ctl", "demo-ctl", pages=CABINET_PAGES, cover=tmp_path / "own.md")
     return fr.build(d, cover)

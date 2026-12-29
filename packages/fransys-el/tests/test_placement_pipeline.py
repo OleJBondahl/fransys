@@ -11,7 +11,7 @@ import pytest
 from _factory import built
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import build
+from fransys_el import build_fitted
 from placement_fixtures import demo_model, kit_for, placed
 
 from electrical_symbols import LIBRARY
@@ -74,7 +74,7 @@ def test_the_same_model_gives_the_same_placement_twice(demo: Placements) -> None
 
 def strip_members(model: Model, conventions: Conventions) -> frozenset[str]:
     """The symbol ids of the one row group the problem holds: the strip's terminals."""
-    prob, _ = build(model, kit_for(model), conventions, LIBRARY)
+    _, (prob, _), _ = build_fitted(model, kit_for(model), conventions, LIBRARY)
     groups = {s.row_group for s in prob.symbols if s.row_group}
     assert len(groups) == 1
     return frozenset(s.id for s in prob.symbols if s.row_group)

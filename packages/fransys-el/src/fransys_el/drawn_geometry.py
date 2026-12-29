@@ -53,8 +53,12 @@ def wire_name(w: DrawnWire) -> str:
     return f"wire {w.id} (net {w.net})" if w.net else f"wire {w.id}"
 
 
+def _hits(points: Sequence[XY], box: Box, ports: Sequence[XY]) -> bool:
+    return _runs(points, box, ports) or any(x in (box.x, box.x + box.w) and y in (box.y, box.y + box.h) for x, y in points[1:-1])
+
+
 def through_bodies(part: PagePart) -> list[str]:
-    """One member per (wire, box) sharing interior where the wire ends at none of the box's own ports.
+    """One member per (wire, box) sharing interior where the wire ends at none of the box's own ports, or a bend on its corner.
 
     A wire may end inside a box only at its own pin, and a run from the pin across the body counts (KI-1283); a table head counts too (R1055, R1058).
     A marker is `over_markers`'s.
@@ -65,7 +69,7 @@ def through_bodies(part: PagePart) -> list[str]:
             continue
         box = symbol.outline
         ports = [(symbol.x, symbol.y), *(part.ports[p] for p in symbol.ports if p in part.ports)]
-        found += [f"{wire_name(w)} / {symbol.key} at ({box.x}, {box.y})" for w in part.drawing.wires if _runs(w.points, box, ports)]
+        found += [f"{wire_name(w)} / {symbol.key} at ({box.x}, {box.y})" for w in part.drawing.wires if _hits(w.points, box, ports)]
     return found
 
 

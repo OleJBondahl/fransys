@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import fransys as fr
 import pytest
-from _wire_records import wire_records
+from _wire_records import built_wires, wire_records
 from author_catalogue import _library, _part
 from fransys_author import AuthorError
 from fransys_author.surface import design
@@ -66,8 +66,9 @@ class _Bridge(SeriesBridge):
         self.seen: list[Any] = []
 
     @override
-    def _series_between(self, design: Ledger, before: Any, after: Any, series: str) -> None:
+    def _series_between(self, design: Ledger, before: Any, after: Any, series: str) -> list[Any]:
         self.seen.append((before, after))
+        return []
 
 
 def test_breaker_contactor_overload_motor_equal_the_engine_script(lib: Draft) -> None:
@@ -121,11 +122,11 @@ def test_a_parallel_of_a_button_and_a_contactor_aux_in_a_one_pole_series(lib: Dr
     t0, t1 = (twin._engine.item(m, designation=t, name=t) for t, m in (("S5", "TEST-BTN-NC"), ("S1", "TEST-BTN-NO")))
     tk = twin._engine.item("TEST-KM-3P", designation="K1", name="K1")
     out = t0.fn("contact")[22]
-    wiring(out, t1.fn("contact")[13])
+    wiring(out, tk.fn("aux")[13])  # K1 before S1: designation order, not the call's (R4297)
     wiring(t1.fn("contact")[13], tk.fn("aux")[13])
     wiring(t1.fn("contact")[14], tk.fn("aux")[14])
-    wiring(tk.fn("aux")[14], tk.fn("coil").A1)
-    assert wire_records(d) == wire_records(twin)
+    wiring(t1.fn("contact")[14], tk.fn("coil").A1)
+    assert built_wires(lib, d) == built_wires(lib, twin)
 
 
 def test_a_one_port_function_ends_a_series(lib: Draft) -> None:
@@ -254,7 +255,7 @@ def test_a_series_element_without_ends_or_a_bridge_without_between_cannot_be_mad
             make()
 
 
-def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_the_order_listed(lib: Draft) -> None:
+def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_designation_order(lib: Draft) -> None:
     d = design(lib, location="C1")
     s0, a1, a2, b1, b2 = (d.device(t, "TEST-BTN-NO") for t in ("S5", "S1", "S2", "S3", "S4"))
     fr.series(s0.contact, fr.parallel(a1.contact, a2.contact), fr.parallel(b1.contact, b2.contact), wire=WIRE)
@@ -267,6 +268,6 @@ def test_a_parallel_followed_by_a_parallel_is_a_loop_through_each_group_in_the_o
     wiring(t1[14], t2[14])
     wiring(t2[14], t3[13])
     wiring(t3[13], t4[13])
-    ends = [{frozenset((r.a, r.b)) for r in wire_records(x) if isinstance(r, Conductor)} for x in (d, twin)]
+    ends = [{frozenset((r.a, r.b)) for r in built_wires(lib, x) if isinstance(r, Conductor)} for x in (d, twin)]
     assert len(ends[0]) == 5
     assert ends[0] == ends[1]

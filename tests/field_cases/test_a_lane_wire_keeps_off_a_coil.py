@@ -3,6 +3,7 @@
 lazy from pathlib import Path
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 
 def test_the_wire_of_one_throw_does_not_run_along_the_coil_under_the_other(tmp_path: Path) -> None:
@@ -21,5 +22,5 @@ def test_the_wire_of_one_throw_does_not_run_along_the_coil_under_the_other(tmp_p
     fr.series(first.co_1[14], between[2], second.co_1[14])
     fr.series(second.co_1[11], minus)
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     assert [f.message for f in fr.check(result) if f.code == "OVERLAP" or f.severity is fr.Severity.ERROR] == []

@@ -7,7 +7,7 @@ from typing import Final
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._ends import Parallel
-from fransys_author.surface._home import handles_of, home_of
+from fransys_author.surface._home import connector_functions, handles_of, home_of
 from fransys_author.surface._links import engine_handle
 from fransys_author.surface._pair import join_pair
 from fransys_author.surface._series import wire_series
@@ -16,6 +16,7 @@ lazy from fransys_author.handles import Group, Terminal, TerminalBlock
 lazy from fransys_author.surface._cable import Cable
 lazy from fransys_author.surface._device import Device
 lazy from fransys_author.surface._handles import Fn
+lazy from fransys_model.layout import ConnectorView
 
 _MINIMUM: Final = 2
 
@@ -80,6 +81,12 @@ class _LayoutVerbs:
     """`fr.layout`: the layout advice that reads its home from its handles."""
 
     @staticmethod
+    def connector_view(view: ConnectorView, *connectors: object) -> None:
+        """Draw connectors as `PINS` (single pins) or `BOX`, a device meaning all of its own; only schematic pages change."""
+        home = home_of("fr.layout.connector_view", handles_of(connectors))
+        home._engine.connector_view(view, [f for c in connectors for f in connector_functions(c)])
+
+    @staticmethod
     def order(*groups: Group) -> None:
         """Advise that each neighbour pair of function groups is drawn in this order.
 
@@ -88,20 +95,12 @@ class _LayoutVerbs:
         home_of("fr.layout.order", handles_of(groups))._engine.order(*groups)
 
     @staticmethod
-    def break_before(group: Group) -> None:
-        """Advise that function group `group` starts a page; the layout places the rest.
+    def sheet(*groups: Group, title: str | None = None) -> None:
+        """Advise that the function groups stand together on a run of pages no other group's circuits enter.
 
-        Does not name a page number: the page cut still decides every other break.
+        Does not name a page number. A run no page holds whole gives the WARNING SHEET_OVERFLOWS.
         """
-        home_of("fr.layout.break_before", handles_of((group,)))._engine.break_before(group)
-
-    @staticmethod
-    def keep_together(*groups: Group) -> None:
-        """Advise that the function groups stay on one page; the layout places the rest.
-
-        Does not name a page number. A group no page holds stays loose and gives the WARNING KEEP_TOGETHER_SPLIT.
-        """
-        home_of("fr.layout.keep_together", handles_of(groups))._engine.keep_together(*groups)
+        home_of("fr.layout.sheet", handles_of(groups))._engine.sheet(*groups, title=title)
 
 
 layout: Final = _LayoutVerbs()

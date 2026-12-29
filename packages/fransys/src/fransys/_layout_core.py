@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, cast
 
 from fransys_el import (
     ProblemError,
-    build,
+    build_fitted,
     house_conventions,
     lay_out_drawn,
     problem_finding,
@@ -64,10 +64,10 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
             sheet=sheet_for(model, PageKind.SCHEMATIC),
             tints=cast("tuple[str, ...]", settings().look["ref_tints"]),
         )
-        problem, skipped = build(model, kit, conventions, library)
+        kit, (_, skipped), sets = build_fitted(model, kit, conventions, library)
     except ProblemError as error:
         return model, (problem_finding(error, model),), NO_DRAWINGS, {}
-    laid, found, drawn = lay_out_drawn(model, kit, problem, conventions, library)
+    laid, found, drawn = lay_out_drawn(model, kit, sets, conventions, library)
     svgs, failed = page_svgs(laid, drawn, library)
     findings = (
         *skipped_findings(model, skipped),

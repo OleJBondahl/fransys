@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 from fransys_author.surface._removed import refuse_moved
 lazy from fransys_author.design import Design as EngineDesign
+lazy from fransys_model.layout import ConnectorView
 
 if TYPE_CHECKING:
     from fransys_author.surface.design import Design
@@ -19,13 +20,12 @@ class Layout:
         """Hold the engine `Design`; `d.layout` makes these."""
         self._engine = engine
 
-    def profile(self, *, hide_unused_pins: bool | None = None) -> None:
+    def profile(self, *, hide_unused_pins: bool | None = None, connector_view: ConnectorView | None = None) -> None:
         """Advise the layout numbers of the model, at most one profile.
 
         Does not draw anything; a keyword left out keeps its house value.
         """
-        given = {} if hide_unused_pins is None else {"hide_unused_pins": hide_unused_pins}
-        self._engine.profile(**given)
+        self._engine.profile(**{n: v for n, v in (("hide_unused_pins", hide_unused_pins), ("connector_view", connector_view)) if v is not None})
 
     if not TYPE_CHECKING:
 

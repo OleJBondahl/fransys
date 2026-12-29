@@ -20,8 +20,8 @@ def _t1_sides() -> tuple[dict[str, list[str]], FunctionKind, int]:
         lamps = [d.device(f"P{i}", "DEMO-LAMP-24") for i in range(3)]
     d.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     d.dc_supply("CONTROL", psu.output)
-    plus = [psu.dc_ok[13], *(lamp["1"] for lamp in lamps)]
-    minus = [*(lamp["2"] for lamp in lamps), psu.dc_ok[14]]
+    plus = [psu.dc_ok[13], *(lamp.lamp[1] for lamp in lamps)]
+    minus = [*(lamp.lamp[2] for lamp in lamps), psu.dc_ok[14]]
     for rail, members in ((getattr(psu.output, "+"), plus), (getattr(psu.output, "-"), minus)):
         fr.series(rail, *members, wire=(BU, 0.5))  # a chain: no pin takes more than two conductors
     doc = unit_document(cab)

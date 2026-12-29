@@ -13,7 +13,7 @@ items = [
   "guide/index.md",
   "guide/engineer.md",
   "guide/selfcheck.md",
-  { group = "Parts", pages = ["guide/parts.md", "guide/part-file-fields.md"] },
+  { group = "Parts", pages = ["guide/parts.md", "guide/part-file-fields.md", "guide/own-symbols.md"] },
   { group = "Write a design", pages = ["guide/authoring.md", "guide/supplies.md", "guide/strips.md", "guide/plc-channels.md", "guide/series.md", "guide/cables.md", "guide/poles.md", "guide/earth.md", "guide/detail.md", "guide/units.md", "guide/board-units.md", "guide/documents.md"] },
   { group = "Build and release", pages = ["guide/build.md", "guide/release-baseline.md"] },
   { group = "Read a model", pages = ["guide/reading.md", "guide/readability.md"] },
@@ -54,6 +54,7 @@ items = ["examples/index.md"]
 [[tab]]
 title = "Releases"
 items = [
+  "guide/moving-to-0.28.md",
   "guide/moving-to-0.27.md",
   "guide/moving-to-0.26.md",
   "guide/moving-to-0.25.md",

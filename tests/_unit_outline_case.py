@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 __all__ = ["TERMINALS", "unit_outline_case_drafts"]
@@ -53,6 +54,6 @@ def unit_outline_case_drafts() -> tuple[fr.Design, Any, Any]:
     cover.write_text("# Room\n", encoding="utf-8")
     return (
         d,
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=cover),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-switch-cab", cover=cover),
+        fr.document("room", room, pages=CABINET_PAGES, cover=cover),
+        fr.document("demo-switch-cab", "demo-switch-cab", pages=CABINET_PAGES, cover=cover),
     )

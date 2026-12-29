@@ -103,7 +103,7 @@ def test_the_pdf_links_equal_reference_links(tmp_path, monkeypatch):
         }
 
     assert seen
-    assert sum(len(found) for _, links in seen for found in links.values()) == 2
+    assert sum(len(found) for _, links in seen for found in links.values()) == 12  # 2 marker lines and 10 coil places
     assert all(links == expected(document) for document, links in seen)
 
 

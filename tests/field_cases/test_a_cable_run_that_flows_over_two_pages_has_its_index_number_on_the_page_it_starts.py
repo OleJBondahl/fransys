@@ -7,6 +7,7 @@ import re
 import fransys as fr
 import pypdfium2 as pdfium
 import pytest
+from _model_build_cover import SYSTEM_PAGES
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +25,7 @@ def pdf_pages(tmp_path_factory: pytest.TempPathFactory) -> list[str]:
             d.cable(f"W{p * 20 + k + 1}", "DEMO-CBL-3X0.34", location=field).core(1, a.x1[1], b.x1[1])
     a, b = d.device("AZ", "DEMO-IO-2X", location=field), d.device("BZ", "DEMO-IO-2X", location=field)
     d.cable("WZ", "DEMO-CBL-8G0.75", location=field).core(1, a.x2[1], b.x2[1])
-    fr.write(fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover)), root)
+    fr.write(fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=cover)), root)
     pdf = pdfium.PdfDocument(next(root.glob("*.pdf")))
     return [pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf))]
 

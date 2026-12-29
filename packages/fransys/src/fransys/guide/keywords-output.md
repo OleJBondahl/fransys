@@ -34,21 +34,29 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 ## `fr.document`
 
-`fr.document(preset, subject, ...)` takes the preset and the subject as positional arguments.
+`fr.document(name, covers, ...)` takes the name and what it covers as positional arguments.
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`preset`](documents.md#presets-cover-and-notes-text) | required | The `fr.DocumentPreset` that fixes the deliverable's default page kinds (documents.md). | `fr.document(fr.DocumentPreset.SYSTEM, None, cover=Path("cover.md"))` |
-| [`subject`](documents.md#subjects) | required | What the document is about: what `d.location(...)` returns, a unit release name, a unit instance, or `None` for the whole-system preset (the system preset also takes a unit, for its own block diagram and cable list). Another value raises `TypeError`. | `fr.document(preset, "pump-board", cover=cover)` |
-| [`cover`](documents.md#presets-cover-and-notes-text) | required | The Markdown cover file, stored verbatim. Its stem is the document's key. A missing file raises `FileNotFoundError`. A `<stem>.notes.md` beside it becomes the notes page. Both use [this Markdown subset](documents.md#cover-and-notes-markdown). | `cover=Path("cover.md")` |
-| [`logo`](documents.md#presets-cover-and-notes-text) | `None` | An SVG file for the title block's logo cell. `None` leaves the cell empty. A missing file raises. | `logo=Path("logo.svg")` |
-| [`notice`](documents.md#presets-cover-and-notes-text) | `''` | The title block's IP notice text, printed on every page of this document. Empty leaves the cell empty. | `notice="Property of Demo Ltd"` |
+| [`name`](documents.md#name-pages-cover-and-notes-text) | required | The file's name and the document's key; two documents with one name are refused. | `fr.document("pumps", None, pages=(fr.PageKind.SCHEMATIC,))` |
+| [`covers`](documents.md#subjects) | required | What the document covers: what `d.location(...)` returns, a unit release name, a unit instance, or `None` for the whole system. Another value raises `TypeError`. | `fr.document("board", "pump-board", pages=pages)` |
+| [`pages`](documents.md#name-pages-cover-and-notes-text) | required | A tuple of `fr.PageKind`; the PDF prints them in a fixed order. | `pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC)` |
+| [`cover`](documents.md#name-pages-cover-and-notes-text) | `None` | The Markdown cover file, stored verbatim: required when `pages` holds `COVER`, refused when not. A missing file raises `FileNotFoundError`. A `<stem>.notes.md` beside it becomes the notes page. Both use [this Markdown subset](documents.md#cover-and-notes-markdown). | `cover=Path("cover.md")` |
+| [`logo`](documents.md#name-pages-cover-and-notes-text) | `None` | An SVG file for the title block's logo cell. `None` leaves the cell empty. A missing file raises. | `logo=Path("logo.svg")` |
+| [`notice`](documents.md#name-pages-cover-and-notes-text) | `''` | The title block's IP notice text, printed on every page of this document. Empty leaves the cell empty. | `notice="Property of Demo Ltd"` |
 
 ## `fr.readability`
 
 | keyword | default | effect | example |
 |---|---|---|---|
 | `result` | required | The `BuildResult` to measure. It reads the drawings and the block-diagram layout (`BuildResult.diagrams`) the build kept and lays nothing out again; the call returns one row per drawn page, each naming its unit. | `fr.readability(result)` |
+
+## `fr.origin`
+
+| keyword | default | effect | example |
+|---|---|---|---|
+| [`result`](tweak-a-drawing.md#the-loop) | required | The `BuildResult` whose page SVGs the value was read from. | `fr.origin(result, value)` |
+| [`text`](tweak-a-drawing.md#from-the-svg-to-the-control) | required | A `data-item`, `data-function`, `data-group` or `data-port` value. The call returns a tuple of `Origin`: the record's line first, then for a port the lines that connected its drawn net. Any other text raises `FransysError`. | `fr.origin(result, element.get("data-port"))` |
 
 ## `fr.settings`
 

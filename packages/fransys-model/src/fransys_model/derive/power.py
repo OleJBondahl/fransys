@@ -34,7 +34,7 @@ def _potential_kind(model: Model, potential: str) -> PowerKind:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def wire_pieces(model: Model) -> tuple[PhysicalNet, ...]:
-    """The physical nets split where a bridge joined them: the ports one wire, link or mate joins (G08-POWER, R3641).
+    """The physical nets split where a bridge joined them: the ports one wire, link or mate joins (POWER, R3641).
 
     The one reader of "joined by wires" for power: the kind, the text and the stands count these, never a bridge,
     except one between two flagged rail terminals: a rail is declared, so its terminals are one rail.
@@ -96,7 +96,7 @@ def _untied_rails(model: Model) -> frozendict[Id[Terminal], RailGroup]:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def one_zero_volt(model: Model) -> bool:
-    """Whether at most one physical net is a 0 V potential: a declared GROUND net or an `M` rail (G08-POWER)."""
+    """Whether at most one physical net is a 0 V potential: a declared GROUND net or an `M` rail (POWER)."""
     named = ((net, net_potential(model, net.id)) for net in nodes(model).values())
     zero = [p for net, at in named if at is not None and _potential_kind(model, at) is PowerKind.GROUND for p in net.ports]
     zero += [p for p, group in _port_rails(model).items() if group.mark is ConductorMark.M]
@@ -253,7 +253,7 @@ def is_pe_conductor(model: Model, conductor: Id[Conductor]) -> bool:
 def is_rail_bond(model: Model, conductor: Id[Conductor]) -> bool:
     """Whether both ends of `conductor` are flagged rail terminals: two rails of one potential bonded, a link and never a wire (R3310).
 
-    The one home of "bond" for the drawing sheets; G08-POWER leaves it off like a bridge.
+    The one home of "bond" for the drawing sheets; POWER leaves it off like a bridge.
     """
     return all(is_rail_terminal(model, item_of_port(model, p)) for p in conductor_ends(model, conductor))
 

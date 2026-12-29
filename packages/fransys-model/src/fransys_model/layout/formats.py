@@ -10,6 +10,8 @@ from decimal import Decimal
 from fransys_model.kernel import AuthoringKey, Id, Value, make_id, record
 from fransys_model.vocab.core import Unit
 
+from .enums import ConnectorView
+
 
 @record(kind="layout.sheet_format")
 class SheetFormat:
@@ -39,7 +41,8 @@ class SheetFormat:
 class Profile:
     """The tunable numbers of the layout rules; at most one per unit and one for the top.
 
-    `hide_unused_pins` hides, on drawings only, a box-drawn pin with no conductor. Text heights
+    `hide_unused_pins` hides, on drawings only, a box-drawn pin with no conductor. `connector_view`
+    draws every connector without a `ConnectorViewHint` of its own. Text heights
     are the library's fixed heights, never a profile's. The layout numbers the drawings use are
     the `[profile]` table (`HouseProfile`, `tuning_of`). `unit` is the unit whose own drawings the
     profile governs, `None` for the top design's; `profile_of(model, unit)` returns that unit's
@@ -52,6 +55,7 @@ class Profile:
     # On, a box-drawn pin with no conductor and a function with none are
     # not drawn; the lists keep every pin.
     hide_unused_pins: bool = False
+    connector_view: ConnectorView = ConnectorView.BOX
     ext: frozendict[str, Value] = frozendict()
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES, subject_name
 
 _UNIT: dict[str, Any] = {
     "revision": 1,
@@ -31,8 +32,8 @@ class _Supply(NamedTuple):
 def _supply_cab(u: Any) -> _Supply:
     t1 = u.device("T1", "DEMO-PSU-24", interface=("output",))
     lamp = u.device("H2", "DEMO-LAMP-24")
-    fr.series(lamp["1"], getattr(t1.output, "+"), wire=("WH", 0.5))
-    fr.series(lamp["2"], getattr(t1.output, "-"), wire=("WH", 0.5))
+    fr.series(lamp.lamp[1], getattr(t1.output, "+"), wire=("WH", 0.5))
+    fr.series(lamp.lamp[2], getattr(t1.output, "-"), wire=("WH", 0.5))
     return _Supply(t1)
 
 
@@ -41,8 +42,8 @@ def _design() -> fr.Design:
     def container(c: Any) -> _Open:
         io = c.add(_supply_cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
-        fr.series(lamp["1"], getattr(io.T1.output, "+"), wire=("WH", 0.5))
-        fr.series(lamp["2"], getattr(io.T1.output, "-"), wire=("WH", 0.5))
+        fr.series(lamp.lamp[1], getattr(io.T1.output, "+"), wire=("WH", 0.5))
+        fr.series(lamp.lamp[2], getattr(io.T1.output, "-"), wire=("WH", 0.5))
         return _Open()
 
     d = fr.design("demo_parts")
@@ -53,7 +54,7 @@ def _design() -> fr.Design:
 def _svgs(design: fr.Design, unit: str) -> list[str]:
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, unit, cover=root / "c.md")
+    cover = fr.document(subject_name(unit), unit, pages=CABINET_PAGES, cover=root / "c.md")
     fr.write(fr.build(design, cover), root / "out", intermediates=root / "inter")
     return [svg.read_text("utf-8") for svg in (root / "inter").glob("layout.page-*.svg")]
 

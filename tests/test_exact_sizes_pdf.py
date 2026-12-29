@@ -15,6 +15,7 @@ import fransys_parts
 import fransys_render
 import pytest
 import typst
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from _pdf_lists import source
 from _pdf_measure import capital_boxes, font_names, stroke_widths, text_objects
 from root_library import freeze, role_height_mm
@@ -34,14 +35,7 @@ from fransys_model.layout import (
     SheetFormat,
 )
 from fransys_model.refdef import level_of
-from fransys_model.vocab import (
-    Aspect,
-    AspectNode,
-    Document,
-    DocumentPreset,
-    Project,
-    Revision,
-)
+from fransys_model.vocab import Aspect, AspectNode, Document, Project, Revision
 
 pytestmark = pytest.mark.wp("pdf")
 
@@ -118,7 +112,8 @@ def _model(*, module_mm: str = "2.5"):
     document = Document(
         id=make_id(Document, ("document", "d1")),
         key=("document", "d1"),
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name="d1",
+        pages=CABINET_PAGES,
         location=location.id,
         cover="# HEKone\n\n## HEKtwo\n\n### HEKthree\n\nHEKbody",
         notes="HEKnotes",
@@ -231,24 +226,28 @@ def units_pdfs(tmp_path_factory) -> list[bytes]:
         parts,
         draft,
         fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
+            "pump1-demo-pump-cabinet",
             _unit_id(probe, name="demo-pump-cabinet", prefix="pump1"),
+            pages=CABINET_PAGES,
             cover=covers / "cabinet.md",
         ),
         fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
+            "pump1-demo-io-board",
             _unit_id(probe, name="demo-io-board", prefix="pump1"),
+            pages=CABINET_PAGES,
             cover=covers / "board.md",
         ),
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=covers / "system.md"),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=covers / "system.md"),
         fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
+            "pump2-demo-pump-cabinet",
             _unit_id(probe, name="demo-pump-cabinet", prefix="pump2"),
+            pages=CABINET_PAGES,
             cover=covers / "cabinet.md",
         ),
         fr.document(
-            fr.DocumentPreset.CABINET_SCHEMATIC,
+            "pump2-demo-io-board",
             _unit_id(probe, name="demo-io-board", prefix="pump2"),
+            pages=CABINET_PAGES,
             cover=covers / "board.md",
         ),
     )

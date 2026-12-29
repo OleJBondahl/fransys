@@ -11,7 +11,6 @@ from fransys_model.derive.facts.closure import board_nets
 from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.drawn_closure import drawn_groups
 from fransys_model.derive.facts.junctions import junction_at, junction_ports
-from fransys_model.derive.facts.mates import mate_pairs
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.order import stub_far_order
 from fransys_model.derive.placement_reads import function_ports, port_function
@@ -25,16 +24,16 @@ __all__ = ["far_pins", "hangs_on"]
 
 def reach(model: Model, near: Iterable[Id[Terminal]]) -> list[ConductorEnd | MateEnd]:
     """Every conductor end and mate end at any `near` port, lowest far port first; a junction's terminal is its pin (R5986)."""
-    by_port, at_pin = build_indexes(model).conductors_by_port, junction_ports(model)
+    index, at_pin = build_indexes(model), junction_ports(model)
     drawn = drawn_conductors(model)
     found: list[ConductorEnd | MateEnd] = []
     for port in near:
         for held in (port, *at_pin.get(port, ())):
-            for conductor in filter(drawn.__contains__, by_port.get(held, ())):
+            for conductor in filter(drawn.__contains__, index.conductors_by_port.get(held, ())):
                 a, b = conductor_ends(model, conductor)
                 if (far := junction_at(model, b if a == held else a)) != port:
                     found.append(ConductorEnd(conductor=conductor, port=port, far=far))
-        found += (MateEnd(mate=m, port=port, far=b if a == port else a) for m, a, b in mate_pairs(model) if port in (a, b))
+        found += (MateEnd(mate=m, port=port, far=far) for m, far in index.mates_by_port.get(port, ()))
     return stub_far_order(model, found)
 
 

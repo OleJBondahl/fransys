@@ -6,7 +6,7 @@ One home for the Author cell and its siblings (CL6, decision layout-0230); pdf r
 from fransys_model.derive.document_unit import document_unit
 from fransys_model.derive.facts.house_settings import revision_form_of
 from fransys_model.derive.facts.revision_label import revision_label
-from fransys_model.derive.revisions import current_revision
+from fransys_model.derive.facts.revisions import current_revision
 from fransys_model.derive.unit_release import unit_release
 from fransys_model.vocab.tables import projects
 lazy from fransys_model.kernel import Id, Model

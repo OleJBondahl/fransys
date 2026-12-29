@@ -1,15 +1,15 @@
 """The row shapes of the sheet's text: font sizes, title-block fields and their printed strings."""
 
 from dataclasses import dataclass
+from typing import Any
 
 from fransys_kernel import render_id
 from fransys_model.kernel import value
 lazy from fransys_model.kernel import Id
-lazy from fransys_model.vocab import Document, PageKind, Unit
+lazy from fransys_model.vocab import Document, PageKind
 
 __all__ = [
     "DiagramSheet",
-    "FieldOverflow",
     "FrameLabels",
     "SheetKey",
     "Sizes",
@@ -52,27 +52,16 @@ class TitleBlockFields:
 
 
 @value
-class FieldOverflow:
-    """One field whose text missed its cell: the field name and the base text that did not fit."""
-
-    field: str
-    shown: str
-
-
-@value
 class TitleBlockStrings:
     """What a title block prints, after the cut.
 
     - `printed`: slot id (`title`, `number`, `revision`, `revision_date`, `customer`, `author`,
       `page_title`, `scope`) to the shown text, cut with `…` when it missed.
     - `notice`: the notice's wrapped lines, no more than the cell holds.
-    - `unfit`: each field that missed its cell; `notice_unfit`: the notice needs more lines.
     """
 
     printed: frozendict[str, str]
     notice: tuple[str, ...]
-    unfit: tuple[FieldOverflow, ...]
-    notice_unfit: bool
 
 
 @value
@@ -104,16 +93,16 @@ def sheet_key_text(key: SheetKey) -> str:
 
 @value
 class DiagramSheet:
-    """One block diagram sheet: its reading (`None` is the absolute one) and its number 1..n.
+    """One block diagram sheet: its reading (`None` is the absolute one, a document id a keep document's) and its number.
 
     The facade builds one per sheet the diagram engine placed; `diagram_sheet_key` names it.
     """
 
-    unit: Id[Unit] | None
+    reading: Id[Any] | None
     number: int
 
 
 def diagram_sheet_key(sheet: DiagramSheet) -> str:
     """The key of a diagram sheet's SVG: render writes it, pdf looks it up."""
-    reading = "" if sheet.unit is None else render_id(sheet.unit)
+    reading = "" if sheet.reading is None else render_id(sheet.reading)
     return f"diagram:{reading}:{sheet.number}"

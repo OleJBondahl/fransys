@@ -180,6 +180,14 @@ def test_a_tag_stands_at_the_wired_pin_whichever_way_its_conductor_is_listed(lis
     assert [e.pin.sym for e in ref.ends if e.pin] == [pin, "BOX"]
 
 
+def test_at_one_position_an_arrow_ends_at_the_pin_with_the_conductor_over_the_cut() -> None:
+    """R7113: A1 and B1 share a position and A1 sorts first; the conductor over the cut leaves B1."""
+    lane = ((1, PinRef("A1", "p")), (1, PinRef("B1", "p")), (2, PinRef("C1", "p")))
+    wires = ((PinRef("B1", "p"), PinRef("C1", "p")),)
+    (arrow,) = references(_cut(), PLAN, (PAGE, rows_of(PLAN), RANKS), frozenset(), ({"f:x": (lane,)}, wires))
+    assert [e.pin.sym for e in arrow.ends if e.pin] == ["B1", "C1"]
+
+
 @pytest.mark.parametrize(
     ("pins", "pages", "wires", "tagged"),
     [

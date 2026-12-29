@@ -42,8 +42,8 @@ def _load_unit(key: str, groups_n: int) -> Any:
         groups = []
         with u.group("IN", "IN") as g:
             fuse = u.device("FI", "DEMO-FUSE-DC-160")
-            fr.series(xc[1].inner, fuse[1], wire=_W)
-            dc = u.dc_supply("S", plus=fuse[2], minus=xc[2].inner, voltage=24)
+            fr.series(xc[1].inner, fuse.element[1], wire=_W)
+            dc = u.dc_supply("S", plus=fuse.element[2], minus=xc[2].inner, voltage=24)
             rail = u.terminal_strip("XP", "DEMO-TB-2.5", groups_n * _PER + 1, bridged=True)
             fr.series(dc.plus, rail[1].inner, wire=_W)
         groups.append(g)
@@ -56,8 +56,8 @@ def _load_unit(key: str, groups_n: int) -> Any:
                     fr.series(rail[n + 1].inner, relay.coil.A1, wire=_W)
                     fr.series(relay.coil.A2, xg[n].inner, wire=_W)
                     fr.series(rail[n + 1].outer, relay.co_1[11], wire=_W)
-                    fr.series(relay.co_1[14], lamp["1"], wire=_W)
-                    fr.series(lamp["2"], xg[n].outer, wire=_W)
+                    fr.series(relay.co_1[14], lamp.lamp[1], wire=_W)
+                    fr.series(lamp.lamp[2], xg[n].outer, wire=_W)
                     n += 1
             groups.append(g)
         fr.layout.order(*groups)

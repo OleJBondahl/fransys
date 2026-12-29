@@ -2,19 +2,26 @@
 
 from typing import TYPE_CHECKING
 
-from symdef import from_divisions, measure, orient
+from symdef import GridBox, from_divisions, measure, orient
 from symdef import ink_boxes as symdef_ink_boxes
 
 from ._grid import symdef_orientation, to_box, to_reach
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
+
+    from symdef import Measure
 
     from fransys_layout.core.values import Box, Orientation
 
     from .shape import LibrarySymbol, SymbolLibrary
 
-__all__ = ("ink_boxes", "measured_slots")
+__all__ = ("ink_boxes", "keep_out", "measured_slots")
+
+
+def keep_out(found: Measure, held: Iterable[str]) -> GridBox:
+    """The room of a measured symbol: its body, which holds the ports, and each slot in `held`, one that holds a text (EMPTY-SLOT-NO-ROOM)."""
+    return GridBox.union(found.body, *(box for slot, box in found.slots.items() if slot in held))
 
 
 def measured_slots(
@@ -30,7 +37,7 @@ def measured_slots(
     no string is its reserved box. symdef's `measure` is the one measure (it unites the string's extent).
     """
     found = measure(symbol, symdef_orientation(orient), library, texts or None, from_divisions(library.grid, height))
-    return {name: to_box(box) for name, box in found.slots.items()}, to_reach(found.keepout, int(library.grid.wire_pitch))
+    return {name: to_box(box) for name, box in found.slots.items()}, to_reach(keep_out(found, texts), int(library.grid.wire_pitch))
 
 
 def ink_boxes(symbol: LibrarySymbol, orient_to: Orientation, texts: Mapping[str, str], library: SymbolLibrary, height: int) -> Mapping[str, Box]:

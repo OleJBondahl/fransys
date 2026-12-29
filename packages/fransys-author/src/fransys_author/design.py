@@ -4,16 +4,30 @@ import itertools
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast, override
 
+from fransys_model.derive import same_but_block, spliced
 from fransys_model.kernel import AuthoringKey, Draft, Id, MergeConflictError, Origin, Record, make_id
-from fransys_model.layout import KeepTogether, OrderHint, PageBreak
-from fransys_model.vocab import Aspect, AspectNode, Boundary, Conductor, Placement, Project, Revision, UnitRelease, WireRowHint
+from fransys_model.layout import ConnectorView, ConnectorViewHint, GroupSheet, OrderHint
+from fransys_model.vocab import (
+    Aspect,
+    AspectNode,
+    Boundary,
+    Conductor,
+    ParallelLoop,
+    Placement,
+    Project,
+    Revision,
+    UnitRelease,
+    WireRowHint,
+)
+from fransys_model.vocab import Function as ModelFunction
 from fransys_model.vocab import Item as ModelItem
 from fransys_model.vocab import Terminal as ModelTerminal
 from fransys_model.vocab import Unit as ModelUnit
 
+from . import _values
 from ._catalogue import build_catalogue
 from ._design_support import _name_clash_message
-from ._keys import scoped, spliced
+from ._keys import scoped
 from ._level import written_level
 from ._nets import Nodes
 from ._origin import caller_origin
@@ -33,6 +47,17 @@ if TYPE_CHECKING:
 
 
 _MINIMUM_ORDER_GROUPS = 2
+
+
+def _group_handles(verb: str, example: str, groups: tuple[object, ...]) -> None:
+    """Refuse the first of `groups` that is not a group handle, naming the call to write."""
+    for group in groups:
+        if not isinstance(group, Group):
+            msg = (
+                f"fr.layout.{verb} takes group handles, got {group!r} ({type(group).__name__}): "
+                f"pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.{verb}({example})"
+            )
+            raise AuthorError(msg)
 
 
 class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
@@ -137,44 +162,43 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
         if len(groups) < _MINIMUM_ORDER_GROUPS:
             msg = f"fr.layout.order needs at least {_MINIMUM_ORDER_GROUPS} groups, got {len(groups)}"
             raise AuthorError(msg)
-        for group in groups:
-            if not isinstance(group, Group):
-                msg = (
-                    f"fr.layout.order takes group handles, got {group!r} ({type(group).__name__}): "
-                    "pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.order(pumps, valves)"
-                )
-                raise AuthorError(msg)
+        _group_handles("order", "pumps, valves", groups)
         origin = caller_origin()
         for before, after in itertools.pairwise(groups):
             key = scoped(self._prefix, "order", spliced(before.key), spliced(after.key))
             record = OrderHint(id=make_id(OrderHint, key), key=key, before=before.id, after=after.id)
             self._design._add(record, origin)
 
-    def break_before(self, group: Group) -> None:
-        """Start a page at `group`: one `page_break` hint naming the group, no page number."""
-        key = self._hint_authoring_id("break_before", "page_break", PageBreak, group)
-        self._design._add(PageBreak(id=make_id(PageBreak, key), key=key, group=group.id), caller_origin())
+    def connector_view(self, view: ConnectorView, functions: Iterable[Id[ModelFunction]]) -> None:
+        """One `connector_view` hint per function; a second, different view is an AuthorError."""
+        for function in functions:
+            key = scoped((), "connector_view", spliced(cast("Any", self._design._draft.record_of(function)).key))
+            hint = ConnectorViewHint(id=make_id(ConnectorViewHint, key), key=key, function=function, view=view)
+            if (first := self._design._draft.origin_of(hint.id)) is None:
+                self._design._add(hint, caller_origin())
+            elif cast("ConnectorViewHint", self._design._draft.record_of(hint.id)).view is not view:
+                msg = f"fr.layout.connector_view gives {'/'.join(key[1:])} both views, first at {first.file}:{first.line}: keep one call"
+                raise AuthorError(msg)
 
-    def keep_together(self, *groups: Group) -> None:
-        """Keep each group on one page: one `keep_together` hint per group, no page number."""
-        for group in groups:
-            key = self._hint_authoring_id("keep_together", "keep_together", KeepTogether, group)
-            self._design._add(KeepTogether(id=make_id(KeepTogether, key), key=key, group=group.id), caller_origin())
-
-    def _hint_authoring_id(self, verb: str, kind: str, record: type[PageBreak | KeepTogether], group: Group) -> AuthoringKey:
-        """The key of the hint `verb` writes for `group`; a non-group or a repeat is an AuthorError at the call."""
-        if not isinstance(group, Group):
-            msg = (
-                f"fr.layout.{verb} takes a group handle, got {group!r} ({type(group).__name__}): "
-                f"pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.{verb}(pumps)"
-            )
+    def sheet(self, *groups: Group, title: str | None = None) -> None:
+        """Give `groups` a run of pages of their own: one `group_sheet` record, no page number."""
+        if not groups:
+            msg = "fr.layout.sheet needs at least one group, got none"
             raise AuthorError(msg)
-        key = scoped(self._prefix, kind, spliced(group.key))
-        if (first := self._design._draft.origin_of(make_id(record, key))) is not None:
-            label = cast("AspectNode", self._design._draft.record_of(group.id)).label.text
-            msg = f"fr.layout.{verb}(={label}) is given twice, first at {first.file}:{first.line}: drop one call"
-            raise AuthorError(msg)
-        return key
+        _group_handles("sheet", "pumps", groups)
+        origin = caller_origin()
+        for i, group in enumerate(groups):
+            if first := self._design._sheeted.get(group.id) or (origin if group in groups[:i] else None):
+                label = cast("AspectNode", self._design._draft.record_of(group.id)).label.text
+                msg = (
+                    f"fr.layout.sheet: ={label} is given twice, first at {first.file}:{first.line}, "
+                    f"again at {origin.file}:{origin.line}: keep it in one call"
+                )
+                raise AuthorError(msg)
+        self._design._sheeted |= dict.fromkeys((group.id for group in groups), origin)
+        key = scoped(self._prefix, "sheet", spliced(groups[0].key))
+        record = GroupSheet(id=make_id(GroupSheet, key), key=key, groups=tuple(g.id for g in groups), title=title, unit=self._unit)
+        self._design._add(record, origin)
 
     # -- shared placement --------------------------------------------------------------
 
@@ -219,6 +243,7 @@ class Design(Scope):
         "_nets",
         "_project_version",
         "_series",
+        "_sheeted",
         "_spelled",
     )
 
@@ -228,7 +253,8 @@ class Design(Scope):
         self._nets = Nodes()
         self._spelled: dict[Id[AspectNode], str] = {}  # a scope name as first written, by node id (R5722)
         self._series: list[SeriesPower] = []  # what each series said of power, in call order
-        self._hints: list[tuple[SeriesPower | None, WireRowHint, Origin]] = []  # row hints, written when the draft is read
+        self._sheeted: dict[Id[AspectNode], Origin] = {}  # each group on a sheet: its call (SHEET-HINT)
+        self._hints: list[tuple[SeriesPower | None, WireRowHint | ParallelLoop, Origin]] = []  # row hints, written when the draft is read
         self._bridged: list[frozenset[Id[ModelTerminal]]] = []  # per `bridge` call: every port of its terminals (S3)
         self._catalogue = build_catalogue(parts)
         self._project_version: int | None = None
@@ -258,6 +284,8 @@ class Design(Scope):
                 "or pass version= to d.revision(...)"
             )
             raise AuthorError(msg)
+        for field, value in (("title", title), ("number", number), ("customer", customer), ("author", author)):
+            _values.text(value, field)
         key = ("project",)
         record = Project(
             id=make_id(Project, key),
@@ -318,7 +346,7 @@ class Design(Scope):
         self._write_hints()
         return self._draft
 
-    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint, origin: Origin) -> None:
+    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint | ParallelLoop, origin: Origin) -> None:
         """Hold `hint` until the draft is read: a series is a power path only over every bridge, so its flag waits."""
         self._hints.append((power, hint, origin))
 
@@ -341,9 +369,8 @@ class Design(Scope):
             raise AuthorError(_name_clash_message(record, first, origin))
 
     def _made_again(self, record: Record) -> bool:
-        """Whether `record` is a wire made before, in another block: the first block stands (model-0442)."""
-        old = self._draft.record_of(record.id)
-        return isinstance(record, Conductor) and isinstance(old, Conductor) and replace(record, block=old.block) == old
+        """Whether `record` is a wire or group made before, in another block: the first block stands (model-0442)."""
+        return isinstance(record, Conductor | ParallelLoop) and same_but_block(self._draft.record_of(record.id), record)
 
     def _extend(self, records: Iterable[Record], origin: Origin) -> None:
         for record in records:

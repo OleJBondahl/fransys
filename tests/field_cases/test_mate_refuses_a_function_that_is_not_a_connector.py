@@ -1,4 +1,4 @@
-"""Field case: a mate and a harness line are refused with MATES_DISABLED (R1216) and `fr.write` raises.
+"""Field case: a mate and a harness inside a unit are refused with MATES_DISABLED (R1216, R6553) and `fr.write` raises.
 The plug-to-coil case (`MATE_NOT_CONNECTOR`) is deleted: its only concern was a mate, which 0.22 refuses (R1249)."""
 
 from typing import NamedTuple
@@ -36,21 +36,31 @@ def _design_unit_mate(_cover: Path) -> tuple[fr.Design, tuple[fr.Draft, ...]]:
     return d, ()
 
 
-def _design_harness(_cover: Path) -> tuple[fr.Design, tuple[fr.Draft, ...]]:
+class _One(NamedTuple):
+    X1: fr.Device
+
+
+@fr.unit("demo-harness-child", revision=1, interface_version=1, date="2026-02-02", text="First", by="XX")
+def _harness_child(u: fr.Design) -> _One:
+    u.harness("W1")
+    return _One(u.device("X1", _PLUG, interface=True, unused=True))
+
+
+def _design_unit_harness(_cover: Path) -> tuple[fr.Design, tuple[fr.Draft, ...]]:
     d = fr.design("demo_parts")
-    d.harness("W1")
+    d.add(_harness_child, "U1")
     return d, ()
 
 
 _MATE_FIX = "mate across two units"
 _HARNESS_FIX = "draw the connection as a cable or wires"
-_CASES = [(_design_mate, _MATE_FIX), (_design_unit_mate, _MATE_FIX), (_design_harness, _HARNESS_FIX)]
+_CASES = [(_design_mate, _MATE_FIX), (_design_unit_mate, _MATE_FIX), (_design_unit_harness, _HARNESS_FIX)]
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("REFUSED")
 @pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("REFUSE-MATES-AND-HARNESS-LINES"), id="REFUSE-MATES-AND-HARNESS-LINES")])
 @pytest.mark.parametrize(("make", "fix"), [pytest.param(make, fix, id=make.__name__) for make, fix in _CASES])
-def test_write_refuses_a_mate_and_a_harness_line(
+def test_write_refuses_a_mate_and_a_harness_inside_a_unit(
     _rule: None, make: Callable[[Path], tuple[fr.Design, tuple[fr.Draft, ...]]], fix: str, tmp_path: Path
 ) -> None:
     cover = tmp_path / "cover.md"

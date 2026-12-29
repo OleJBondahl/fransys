@@ -27,8 +27,8 @@ _DEFINES = {
     ("Unit", "id"): "unit",
     ("Sym", "group"): "group",
     ("Sym", "item"): "item",
-    ("Sym", "child_of"): "child",
     ("Sym", "row_group"): "child",
+    ("Pin", "input_of"): "input",
 }
 # Pin names, sides, turns and spot names are no ids; they stay.
 _NOT_IDS = {

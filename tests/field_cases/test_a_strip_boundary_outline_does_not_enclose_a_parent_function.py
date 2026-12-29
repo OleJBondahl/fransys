@@ -5,13 +5,19 @@ Fixed by layout-0169, a black box never encloses a function that is not the unit
 import tempfile
 from pathlib import Path
 from typing import Any, NamedTuple
+from xml.etree import ElementTree as ET
 
 import fransys as fr
+import pytest
 from _drawn_facts import box_boxes
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
+from fransys import pipeline
 
 from fransys_layout.core.geometry import overlaps, shift
 from fransys_layout.core.values import Box
+from fransys_model.kernel import render_id
+from fransys_model.vocab import units
 
 _UNIT: dict[str, Any] = {
     "revision": 1,
@@ -58,15 +64,15 @@ def _built(cab: Any, pins: Any) -> fr.BuildResult:
         io = c.add(cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
         first, second = pins(io)
-        fr.series(lamp["1"], first, wire=("WH", 0.5))
-        fr.series(lamp["2"], second, wire=("WH", 0.5))
+        fr.series(lamp.lamp[1], first, wire=("WH", 0.5))
+        fr.series(lamp.lamp[2], second, wire=("WH", 0.5))
         return _Open()
 
     d = fr.design("demo_parts")
     d.add(container, "C1", location=None)
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-container", cover=root / "c.md")
+    cover = fr.document("demo-container", "demo-container", pages=CABINET_PAGES, cover=root / "c.md")
     return fr.build(d, cover)
 
 
@@ -93,3 +99,22 @@ def test_no_parent_function_is_drawn_inside_the_unit_outline() -> None:
         xs, ys = [x for x, _ in one.points], [y for _, y in one.points]
         box = Box(x=min(xs), y=min(ys), w=max(xs) - min(xs), h=max(ys) - min(ys))
         assert not overlaps(box, body)
+
+
+@pytest.mark.rule("SVG-IDENTITY")
+def test_every_outlines_data_unit_names_a_unit() -> None:
+    model = _built(_strip_cab, _strip_pins).model
+    named = {dict(one.data).get("unit") for drawing in drawn_pages(model).values() for one in drawing.outlines}
+    assert named
+    assert named <= {render_id(unit) for unit in units(model)}
+
+
+def test_every_outline_of_the_page_carries_its_own_id() -> None:
+    pages = pipeline._result_svgs(_built(_strip_cab, _strip_pins)).values()
+    drawn = [list(ET.fromstring(page).iter()) for page in pages]  # noqa: S314 - this build's own page SVG
+    assert any(e.get("class") == "outline" for page in drawn for e in page)
+    for page in drawn:
+        ids = [e.get("id") for e in page if e.get("id") is not None]
+        assert len(ids) == len(set(ids))
+        assert all(i and i.split() == [i] for i in ids)
+        assert all(e.get("id") for e in page if e.get("class") == "outline")

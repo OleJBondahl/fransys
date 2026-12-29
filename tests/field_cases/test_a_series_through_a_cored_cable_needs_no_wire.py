@@ -17,7 +17,7 @@ def _design(**series) -> fr.Design:
     return d
 
 
-def _cores(d: fr.Design) -> list[tuple[int, str, str]]:
+def _cores(d: fr.Design) -> list[tuple[int | None, str, str]]:
     return [(r.core, r.colour, r.end_b) for r in model_derive.core_list_rows(fr.build(d).model)]
 
 

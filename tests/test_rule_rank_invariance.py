@@ -87,11 +87,11 @@ def test_reversing_the_ids_of_every_set_leaves_the_layout_as_it_was(
         assert [(n, d) for n, d in _differs(solves, mode) if d] == [], mode
 
 
-def test_the_control_respelling_leaves_the_layout_as_it_was(
-    solves: list[tuple[Any, Any, Any]],
-) -> None:
-    """Every id with a prefix: no comparison changes, so `unrename` must give the same layout."""
-    assert [(n, d) for n, d in _differs(solves, "control") if d] == []
+def test_the_control_respelling_leaves_the_layout_as_it_was() -> None:
+    """Every id with a prefix: no comparison changes, so `unrename` must give the same layout. A harness self-test, so one build."""
+    solves_ = _solved("machine_panel")
+    assert solves_
+    assert [(n, d) for n, d in _differs(solves_, "control") if d] == []
 
 
 def test_renaming_twice_gives_the_problem_back() -> None:
@@ -158,13 +158,11 @@ def test_bank40_markers_and_hub_choice_are_equal_at_salts_default_and_d() -> Non
 
 @pytest.mark.parametrize("salt", ["-", *_SALTS])
 def test_bank40_overflows_no_page_and_strands_no_leg_at_any_salt(salt: str) -> None:
-    """R1673: the cut reserves the legs its placement stands, so the bank of 40 has no page over, no row too wide and no head off its legs."""
+    """R1673: the cut reserves the legs its placement stands, so the bank of 40 has no page over and no row too wide."""
     laid = _salted(salt, "bank40")
     codes = {entry.split("*")[0] for lay in laid for entry in lay["findings"]}
     assert laid
     assert not codes & {"PAGE_OVERFLOW", "OUT_OF_PAGE", "WIDER_THAN_PAGE"}
-    # KI-636, R1735: R1719's arrow room makes rows taller, so one head's page holds 18 of 40 legs; every leg is joined (looks)
-    assert [entry for lay in laid for entry in lay["findings"] if entry.startswith("HEAD_OFF_LEGS")] == []
 
 
 def test_bank40_trunks_with_legs_hold_their_leg_depth_in_the_room_the_row_keeps() -> None:

@@ -1,6 +1,6 @@
 """The drawing scopes of the core path: one per location of the placed functions (PAGE-02, Ruling 50).
 
-`drawing_scopes` splits the kit's symbols by the location of their function; `frame_titles`, `bare_pins` and `cut_lines` read the model for them.
+`drawing_scopes` splits the kit's symbols by the location of their function; `frame_titles` and `bare_pins` read the model for them.
 """
 
 from dataclasses import dataclass
@@ -13,23 +13,27 @@ from fransys_model.derive import (
     function_is_idle_terminal,
     function_item,
     function_replicas,
+    function_role,
     function_scopes,
+    inner_wires,
     item_unit,
     port_function,
     scope_context,
-    stub_far,
     unit_index,
     unit_parent,
+    written_units,
 )
 from fransys_model.derive.drawing_text import external_frame_title, frame_title
 from fransys_model.derive.order import locations_in_order, units_in_order
 from fransys_model.kernel import render_id
+from fransys_model.layout import GroupSheet, layout_of
 
 from .kit_keys import function_of
+from .placement_groups import label_of
 from .placement_ids import net_key, pin_ports, symbol_key
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping
 
     from fransys_layout.core import PinRef
     from fransys_model.kernel import Id, Model
@@ -40,7 +44,7 @@ if TYPE_CHECKING:
     type _Key = tuple[Id[Unit] | None, Id[AspectNode] | None]
 
 
-__all__ = ["DrawingScope", "bare_pins", "cut_lines", "drawing_scopes", "frame_titles", "piece_names"]
+__all__ = ["DrawingScope", "bare_pins", "drawing_scopes", "frame_titles", "piece_names"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,11 +63,17 @@ class DrawingScope:
     abroad: frozenset[str] = frozenset()
     frames: tuple[tuple[str, frozenset[str]], ...] = ()
     owner: Id[Unit] | None = None
+    sheets: frozenset[str] = frozenset()
 
     @property
     def away(self) -> frozenset[str]:
         """The symbols drawn here but homed in another set: copies and replicas."""
         return self.copies | self.replicas
+
+    @property
+    def home(self) -> str:
+        """The unit id's value the set's problem is paged under, "" for the top level."""
+        return "" if self.of_unit is None else self.of_unit.value
 
 
 type _Filed = dict[tuple[Id[Unit] | None, Id[AspectNode] | None], set[str]]
@@ -78,7 +88,9 @@ def _filed(model: Model, kit: SymbolKit) -> tuple[_Filed, _Filed, _Filed, _Filed
     for function in kit:
         home, *copies = function_scopes(model, function_of(model, function))
         replicas = function_replicas(model, function_of(model, function))
-        for key in function_abroad(model, function_of(model, function)):
+        # A pin cell's replica keeps no stub to its inner wire; a terminal replica keeps its join (R652, R6212).
+        faces = frozenset() if function_role(model, function_of(model, function)).terminal else replicas
+        for key in function_abroad(model, function_of(model, function)) - faces:
             abroad.setdefault(key, set()).add(symbol_key(model, function))
         key_of = symbol_key(model, function)
         for key in (home, *copies):
@@ -153,6 +165,13 @@ def _scope_keys(model: Model, found: Iterable[_Key]) -> list[_Key]:
     return ordered + [(unit, None) for unit in units if (unit, None) in keys]
 
 
+def _sheeted(model: Model, units: Collection[Id[Unit] | None], unit: Id[Unit] | None) -> frozenset[str]:
+    """The groups whose sheet the sets drawn inside `unit` take: called in it, or below it in a unit with no set (R6858)."""
+    hints = layout_of(model, GroupSheet).values()
+    taken = (h for h in hints if next((u for u in written_units(model, h) if u in units), None) == unit)
+    return frozenset(label_of(model, g) for h in taken for g in h.groups)
+
+
 def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
     """The scopes of the kit's functions, filed as today's engine files them (layout-0081).
 
@@ -161,6 +180,7 @@ def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
     """
     found, copied, replicated, abroad = _filed(model, kit)
     framed = _framed(model, kit)
+    drawn = {scope_context(key) for key in found}
     return tuple(
         DrawingScope(
             scope_context((unit, place)),
@@ -171,6 +191,7 @@ def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
             frozenset(abroad.get((unit, place), ())),
             tuple((k, frozenset(s)) for k, s in framed.get((unit, place), {}).items()),
             unit,
+            _sheeted(model, drawn, scope_context((unit, place))),
         )
         for unit, place in _scope_keys(model, found)
     )
@@ -191,20 +212,6 @@ def bare_pins(model: Model, kit: SymbolKit) -> frozenset[PinRef]:
     return frozenset(found)
 
 
-def cut_lines(model: Model, kit: SymbolKit) -> Mapping[PinRef, str]:
-    """The line each pin leaves by: the harness `derive.stub_far` names and the connector it joins.
-
-    The pins of one connector of one harness are one line (R481); a pin with no harness has none.
-    """
-    found = {}
-    for pin, names in pin_ports(model, kit).items():
-        ends = stub_far(model, names)
-        function = port_function(model, names[0])
-        if ends and ends[0][2] is not None and function is not None:
-            found[pin] = f"{ends[0][2].value}/{function.value}"
-    return found
-
-
 def piece_names(
     model: Model, kit: SymbolKit, scope: DrawingScope, joins: Iterable[tuple[Id[Terminal], Id[Terminal]]], wired: Iterable[Iterable[Id[Terminal]]]
 ) -> Mapping[PinRef, str]:
@@ -216,7 +223,7 @@ def piece_names(
     of_port = {port: pin for pin, ports in pin_ports(model, kit).items() if pin.sym in scope.symbols for port in ports}
     group_of = {port: frozenset(group) for group in wired for port in group}
     names: dict[PinRef, str] = {}
-    for piece in drawn_pieces(model, of_port, joins):
+    for piece in drawn_pieces(model, of_port, joins, inner=frozenset(inner_wires(model, scope.of_unit))):
         by_group = {g: net_key(model, piece if g is None else [p for p in piece if p in g]) for g in {group_of.get(p) for p in piece}}
         names.update({of_port[port]: by_group[group_of.get(port)] for port in piece})
     return names

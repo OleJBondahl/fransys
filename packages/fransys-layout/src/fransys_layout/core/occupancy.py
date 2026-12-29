@@ -69,6 +69,7 @@ class Occupancy:
     admitted: dict[XY, set[tuple[str, str]]] = field(default_factory=dict)
     history: dict[tuple[XY, str], int] = field(default_factory=dict)
     labelled: set[XY] = field(default_factory=set)  # the cells a standing label covers, a subset of `hard`
+    log: list[tuple[str, Sequence[XY]]] = field(default_factory=list)  # every wire marked, so a lift undoes its own
     share_cost: int = 0  # above 0 a path may share a present cell and pays for it
 
     def _harden(self, cells: Iterable[XY], owners: frozenset[str]) -> None:
@@ -97,6 +98,7 @@ class Occupancy:
         self.admitted.setdefault(cell, set()).add((owner, net))
 
     def mark_wire(self, net: str, points: Sequence[XY]) -> None:
+        self.log.append((net, points))
         for p in points:
             self.ends.setdefault((p[0] // self.step, p[1] // self.step), []).append(net)
         for a, b in pairwise(points):
@@ -109,10 +111,7 @@ class Occupancy:
                 self.runs[(False, a[0])].append((min(a[1], b[1]), max(a[1], b[1]), net))
 
     def unmark_wire(self, net: str, points: Sequence[XY]) -> None:
-        """Reverse `mark_wire` for one point list; the net's other wires and its pin ends stay.
-
-        A mark `remove_net` took off with its link (a net holding a rise and a link) is already gone.
-        """
+        """Reverse `mark_wire` for one point list; the net's other wires and its pin ends stay."""
         for p in points:
             cell = (p[0] // self.step, p[1] // self.step)
             if net in self.ends.get(cell, ()):

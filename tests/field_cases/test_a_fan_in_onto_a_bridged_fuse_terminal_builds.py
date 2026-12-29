@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages, tag_texts
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.layout import DrawingSet, Page, layout_of
@@ -51,7 +52,7 @@ def test_a_fan_in_onto_a_bridged_fuse_terminal_builds(tmp_path: Path) -> None:
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_cab, "U1")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=tmp_path / "cover.md"))
+    result = fr.build(d, fr.document("cab", "cab", pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     assert result.model is not None
 
 
@@ -133,7 +134,7 @@ def test_the_wire_from_the_fuse_terminal_reaches_the_fan_in_without_a_u_turn(
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_cab, "U1")
-    model = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=tmp_path / "cover.md")).model
+    model = fr.build(d, fr.document("cab", "cab", pages=CABINET_PAGES, cover=tmp_path / "cover.md")).model
     (page,) = (p for p in drawn_pages(model).values() if tag_texts(p, "-X1:24V:6"))
     ends = [_terminal(page, "X2:1"), _terminal(page, "X2:2")]
     routes = _paths(page, _terminal(page, "X1:24V:6"), ends)
@@ -148,7 +149,7 @@ def test_the_top_level_set_draws_no_terminal_that_no_wire_meets(tmp_path: Path) 
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_cab, "U1")
-    model = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=tmp_path / "cover.md")).model
+    model = fr.build(d, fr.document("cab", "cab", pages=CABINET_PAGES, cover=tmp_path / "cover.md")).model
     pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
     loose = []
     for pid, drawing in drawn_pages(model).items():

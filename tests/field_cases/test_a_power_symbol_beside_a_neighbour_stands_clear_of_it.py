@@ -19,7 +19,7 @@ def _build() -> fr.BuildResult:
         fr.series(q0.main[2], g1.input.L, wire=(BK, 1.5))
         fr.series(g1.input.N, q0.main[3], wire=(BK, 1.5))
         fr.series(q0.main[4], ac.N, wire=(BK, 1.5))
-        fr.earth(pe[1], g1["PE"])
+        fr.earth(pe[1], g1.input.PE)
         d.dc_supply("24VDC", g1.output)
     doc = cabinet_document(d.location("CAB", "Cabinet"))
     return fr.build(d, doc)

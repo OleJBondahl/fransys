@@ -19,8 +19,8 @@ def _supply(u: Any) -> _Io:
     psu = u.device("T1", "DEMO-PSU-24")
     u.ac_supply("MAINS", 230, psu.input.L, n=psu.input.N)
     dc = u.dc_supply("S", psu)
-    fr.series(dc.plus, x[1], wire=0.5)
-    fr.series(dc.minus, x[2], wire=0.5)
+    fr.series(dc.plus, x.x1[1], wire=0.5)
+    fr.series(dc.minus, x.x1[2], wire=0.5)
     return _Io(x)
 
 
@@ -37,8 +37,8 @@ def _box(u: Any) -> _Io:
 def _load(u: Any) -> _Io:
     x = u.device("X1", "DEMO-CONN-2P", interface=True)
     coil = u.device("K1", "DEMO-CTR-3P-24").coil
-    fr.series(x[1], coil.A1, wire=0.5)
-    fr.series(x[2], coil.A2, wire=0.5)
+    fr.series(x.x1[1], coil.A1, wire=0.5)
+    fr.series(x.x1[2], coil.A2, wire=0.5)
     return _Io(x)
 
 
@@ -46,7 +46,7 @@ def test_every_conductor_is_drawn() -> None:
     d = fr.design("demo_parts", location="PLANT")
     d.location("PLANT", "Plant room")
     sup, box, load = (d.add(u, name, location=None) for u, name in ((_supply, "U1"), (_box, "U2"), (_load, "U3")))
-    fr.series(sup.a[1], box.a.P, wire=0.5)
-    fr.series(box.b.P, load.a[1], wire=0.5)
-    fr.series(sup.a[2], load.a[2], wire=0.5)
+    fr.series(sup.a.x1[1], box.a.P, wire=0.5)
+    fr.series(box.b.P, load.a.x1[1], wire=0.5)
+    fr.series(sup.a.x1[2], load.a.x1[2], wire=0.5)
     assert_every_connection_drawn(fr.build(d, *(unit_document(f"face-{n}") for n in ("sup", "box", "load"))))

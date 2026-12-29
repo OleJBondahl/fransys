@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from _page_drawings import page_drawings
 from fransys.colours import BU
 
@@ -33,11 +34,11 @@ def card_case_drafts(channels: int = 32, cards: int = 1) -> tuple[Any, ...]:
     with d.group("B", "Relays"):
         for i, pin in enumerate(pins):
             relay = d.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
-            fr.series(boxes[pin][pin], relay.coil.A1, wire=(BU, 0.5))
+            fr.series(getattr(boxes[pin], pin), relay.coil.A1, wire=(BU, 0.5))
             fr.series(relay.coil.A2, zero[i + 1].outer, wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
     return d, doc
 
 
@@ -50,7 +51,7 @@ def lamps_drafts() -> tuple[Any, ...]:
     fr.series(first.coil.A1, second.coil.A2, wire=(BU, 0.5))
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    return d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
 
 
 def page_count(result) -> int:

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, cast
 lazy from collections.abc import Mapping, Sequence
 lazy from decimal import Decimal
 
+from fransys_author import _values
 from fransys_author.errors import AuthorError
 from fransys_author.surface._supplies_dc import (
     MID,
@@ -61,27 +62,12 @@ def _declare(
             raise AuthorError(msg) from exc
 
 
-def _refuse_branch(design: Ledger, name: str, pins: tuple[Terminal, ...]) -> None:
-    """A pin of a fuse or breaker feeds a branch; it is no source (authoring guide, author-0055)."""
-    for pin in pins:
-        if design._pairing_facts.protective(pin):
-            msg = (
-                f"ac_supply {name!r}: pin {pin.name} of {pin.key[0]} belongs to a fuse or "
-                "breaker, and a fused branch is not a supply. Start the branch as a second series "
-                "from the common feed, or wire a branch looped at its line screws with "
-                "fr.series(pin, pin, wire=...), one hop per pole"
-            )
-            raise AuthorError(msg)
-
-
 def _phases(design: Ledger, name: str, phases: tuple[Terminal | TerminalBlock, ...]) -> tuple[Terminal, ...]:
     """The phase pins as ports; only one or three phases make a supply."""
     if len(phases) not in _ONE_OR_THREE:
         msg = f"ac_supply {name!r} takes 1 or 3 phase pins, not {len(phases)}"
         raise AuthorError(msg)
-    ports = tuple(_port(design, pin) for pin in phases)
-    _refuse_branch(design, name, ports)
-    return ports
+    return tuple(_port(design, pin) for pin in phases)
 
 
 def _ac_names(phases: int, names: tuple[str, ...] | None, *, has_n: bool) -> tuple[str, ...]:
@@ -89,6 +75,7 @@ def _ac_names(phases: int, names: tuple[str, ...] | None, *, has_n: bool) -> tup
     default = tuple(mark.marking for mark, _ in _AC[:phases]) + ((_NEUTRAL.marking,) if has_n else ())
     if names is None:
         return default
+    _values.names(names, "names=")
     if len(names) != len(default):
         msg = f"names= is one per phase pin, then one for n: expected {len(default)}, not {names!r}"
         raise AuthorError(msg)
@@ -129,7 +116,6 @@ class Supplies:
         ]
         if n is not None:
             neutral = _port(self._ledger, n)
-            _refuse_branch(self._ledger, name, (neutral,))
             rail = SupplyRail(_NEUTRAL.marking, neutral, printed[-1], _NEUTRAL, None, rail_row(_NEUTRAL))
             rails.append((rail, "0"))
         _declare(self._ledger, name, "ac", rails)

@@ -6,16 +6,18 @@ re-derives it. A boxed function is one no authored choice or symbol rule names.
 
 from typing import TYPE_CHECKING
 
-from electrical_symbols import GENERIC_BOX_KEY
+from electrical_symbols import GENERIC_BOX_KEY, default_order
 from fransys_model.derive import (
     BoxCandidate,
     box_port_text,
     function_ports,
     item_box_views,
+    port_function,
     port_name,
 )
-from fransys_model.kernel import render_id
+from fransys_model.kernel import natural_key, render_id
 
+from .drawn_texts import box_marks
 from .kit_keys import box_ports
 from .placement_kit import Pick
 
@@ -26,7 +28,9 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function, Terminal
 
-__all__ = ["box_picks", "named_picks"]
+    from .placement_kit import PickKey, SymbolKit
+
+__all__ = ["box_picks", "named_picks", "split_boxes"]
 
 
 def _candidate(model: Model, function: Function, channels: AbstractSet[Id[Function]]) -> BoxCandidate:
@@ -61,7 +65,7 @@ def box_picks(
     found: dict[Id[Function], Pick] = {}
     views = item_box_views(model, candidates, wired)
     for view in (v for v in views if not v.lone):
-        names = {p: box_port_text(name_of[f], port_name(model, p)) for f in view.members for p in box_ports(model, f)}
+        names = {p: box_port_text(name_of[f], port_name(model, p)) for f in view.members for p in box_ports(model, f, *view.members)}
         rest = tuple(f for f in view.members if f != view.lead)
         found[view.lead] = Pick(GENERIC_BOX_KEY, 1, frozendict(names), rest)
     grouped = {f for view in views if not view.lone for f in view.members}
@@ -101,3 +105,23 @@ def named_picks(
             picks[0].key, 1, frozendict({p: s for pick in picks for p, s in pick.ports.items()}), tuple(f for f in view.members if f != view.lead)
         )
     return merged
+
+
+def split_boxes(model: Model, kit: Mapping[PickKey, Pick], room: Mapping[PickKey, int]) -> tuple[SymbolKit, dict[PickKey, PickKey]]:
+    """`kit` with each box of `room` drawn as parts of at most that many pins, in marking order, and each key's box.
+
+    The first part keeps the box's key, each later one is keyed by its first port; a member function goes with its first port.
+    """
+    found, home = dict(kit), {k: k for k in kit}
+    for key, step in room.items():
+        pick = kit[key]
+        port_of = {name: port for port, name in pick.ports.items()}
+        ports = [port_of[n] for n in default_order(box_marks(model, pick), natural_key)]
+        left = set(pick.members)
+        for at in range(0, len(ports), step):
+            chunk = ports[at : at + step]
+            mine = tuple(f for f in dict.fromkeys(port_function(model, p) for p in chunk) if f in left)
+            left -= set(mine)
+            part = key if at == 0 else chunk[0]
+            found[part], home[part] = Pick(pick.key, 1, frozendict({p: pick.ports[p] for p in chunk}), mine, key), key
+    return frozendict(found), home

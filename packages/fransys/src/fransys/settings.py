@@ -10,7 +10,8 @@ lazy from collections.abc import Mapping
 
 from fransys_model.vocab import PageKind
 
-from ._settings_library import build_library, merged_font
+from ._out_dir import inside
+from ._settings_library import build_library, merged_font, symbol_texts
 from ._settings_merge import SettingsError, Table, merged_tables, paper_by_kind
 
 __all__ = ["Settings", "SettingsError", "settings"]
@@ -39,9 +40,10 @@ class Settings:
 
     `paper` holds `default` (a format name) and `formats` (name to the sheet's numbers);
     `paper_by_kind` names a format for one `PageKind`. `pdf`, `look` and `layout` hold the other
-    tables. `font` is empty for our font, else `name` and the two font
-    `files` paths. A key in `pdf`, `look` or `layout` raises only when it is unknown or of another
-    type than ours. `table(name)` gives any merged table of our TOML files; `table_names` lists them. Make one with
+    tables. `font` is empty for our font, else `name` and the two font `files` paths.
+    `symbols` holds the text of each symbol file of `[symbols] folder`, by file stem.
+    A key in `pdf`, `look` or `layout` raises only when it is unknown or of another type than ours.
+    `table(name)` gives any merged table of our TOML files; `table_names` lists them. Make one with
     `fr.settings()`, pass it to `fr.build`.
     """
 
@@ -51,6 +53,7 @@ class Settings:
     pdf: frozendict[str, object]
     look: frozendict[str, object]
     layout: frozendict[str, object]
+    symbols: frozendict[str, str]
     _merged: frozendict[str, frozendict[str, object]] = dataclasses.field(init=False, repr=False, compare=False)
 
     @property
@@ -108,8 +111,10 @@ def _merge(path: str | Path | None, paper: Mapping[PageKind, str] | None) -> Set
     consumer = {} if file is None else _read(file)
     where = "our defaults" if file is None else str(file)
     tables = merged_tables(ours, consumer, where)
+    _check_data_dir(tables["export"], where)
     font = _font_table(consumer, file, where)
-    build_library(font, _build_tables(tables), where)
+    symbols = symbol_texts(tables["symbols"], where, None if file is None else file.parents[0])
+    build_library(font, _build_tables(tables), where, symbols)
     kinds = paper_by_kind(tables["paper"], {**_HOUSE_BY_KIND, **dict(paper or {})})
     built = Settings(
         paper=_frozen_table(tables["paper"]),
@@ -118,10 +123,18 @@ def _merge(path: str | Path | None, paper: Mapping[PageKind, str] | None) -> Set
         pdf=_frozen_table(tables["pdf"]),
         look=_frozen_table(tables["look"]),
         layout=_frozen_table(tables["layout"]),
+        symbols=frozendict(symbols),
     )
     merged = frozendict({n: _frozen_table(t) for n, t in tables.items() if n != "paper"})
     object.__setattr__(built, "_merged", merged)  # init=False: never a constructor keyword
     return built
+
+
+def _check_data_dir(export: Table, where: str) -> None:
+    """Refuse a `data_dir` that leaves the output folder."""
+    if not inside(cast("str", export["data_dir"])):
+        msg = f'{where}: [export] "data_dir" must be a folder inside the output folder'
+        raise SettingsError(msg)
 
 
 def _font_table(consumer: Table, path: Path | None, where: str) -> dict[str, object]:
@@ -131,8 +144,8 @@ def _font_table(consumer: Table, path: Path | None, where: str) -> dict[str, obj
 
 
 def _build_tables(tables: Mapping[str, Table]) -> dict[str, Table]:
-    """The merged `lines` and `dash` tables `build_library` hands to symdef whole."""
-    return {"lines": tables["lines"], "dash": tables["dash"]}
+    """The merged `lines`, `dash` and `symbols` tables `build_library` hands to symdef whole."""
+    return {"lines": tables["lines"], "dash": tables["dash"], "symbols": tables["symbols"]}
 
 
 def _read(file: Path) -> Table:

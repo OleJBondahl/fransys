@@ -8,6 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 from _expected_codes import expect_codes
+from _model_build_cover import CABINET_PAGES
 from fransys_el import lay_out_core
 from fransys_el.drawn_netlist import drawn_netlist, is_marker
 lazy import pytest
@@ -35,8 +36,8 @@ def _build(tmp_path: Path) -> fr.BuildResult:
     cable = d.cable("W11", "DEMO-CBL-4G1.5", length_m=25)
     fr.series(strip.out, cable, m.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    return fr.build(d, fr.document(preset, "demo-mini-mcc", cover=tmp_path / "c.md"))
+    preset = CABINET_PAGES
+    return fr.build(d, fr.document("demo-mini-mcc", "demo-mini-mcc", pages=preset, cover=tmp_path / "c.md"))
 
 
 def test_a_motor_outside_the_cabinet_is_drawn_on_a_printed_page(tmp_path: Path) -> None:
@@ -64,8 +65,8 @@ def test_a_motor_no_unit_feeds_gives_the_unprinted_set_error(tmp_path: Path) -> 
     b = d.device("M3", "DEMO-MOTOR-4KW", location=field)
     fr.series(a.motor, d.cable("W12", "DEMO-CBL-4G1.5", length_m=5), b.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = fr.build(d, fr.document(preset, "demo-mini-mcc", cover=tmp_path / "c.md"))
+    preset = CABINET_PAGES
+    result = fr.build(d, fr.document("demo-mini-mcc", "demo-mini-mcc", pages=preset, cover=tmp_path / "c.md"))
     expect_codes(result, "UNPRINTED_SET")
     (found,) = [f for f in result.findings if f.code == "UNPRINTED_SET"]
     assert found.severity is fr.Severity.ERROR
@@ -97,7 +98,7 @@ def test_a_bundled_motor_cable_cut_at_the_cabinet_boundary_draws_its_leads_to_th
     with d.group("M1", "Motor 1"):
         fr.series(strip.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), d.device("M1", "DEMO-MOTOR-4KW").motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-feeder", cover=tmp_path / "c.md"))
+    fr.build(d, fr.document("demo-feeder", "demo-feeder", pages=CABINET_PAGES, cover=tmp_path / "c.md"))
     floating, stubs = [], 0
     for part in caught[-1].pages.values():
         ends = {p for w in part.drawing.wires for p in (w.points[0], w.points[-1])}

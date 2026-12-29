@@ -149,7 +149,7 @@ def test_a_size_that_is_not_positive_raises(size) -> None:
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))
     k1 = d.device("K1", "DEMO-CTR-3P-24")
-    with pytest.raises(fr.AuthorError, match="positive cross-section"):
+    with pytest.raises(fr.AuthorError, match="wire= size must be above 0"):
         fr.series(dc.plus, k1.coil, dc.minus, wire=size)
 
 
@@ -250,7 +250,6 @@ def test_a_supplied_series_through_a_cable_gives_cable_rows_and_no_wire_row_on_t
     fr.series(ac, x1, w1, m1.motor, wire=2.5)
     result = built(d)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
-    assert "PE_CORE_WITHOUT_SERIES" not in {f.code for f in result.findings}
     (cable,) = fr.derive.cable_items(result.model)
     cores = [(c.colour, c.end_a_designation, c.end_b_designation) for c in fr.derive.cable_rows(result.model, cable)]
     assert cores == [("BN", "-M1:U", "-X1:1"), ("BK", "-M1:V", "-X1:2"), ("GY", "-M1:W", "-X1:3"), ("GNYE", "-M1:PE", "-X1:PE:1")]

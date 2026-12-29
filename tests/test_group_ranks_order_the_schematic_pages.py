@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.layout import Page, layout_of
@@ -47,7 +48,7 @@ def _groups_in_page_order(tmp_path: Path, *, ranked: bool) -> list[str]:
     cover.write_text("# Cabinet\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(cabinet, "U1")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=cover))
+    result = fr.build(d, fr.document("cab", "cab", pages=CABINET_PAGES, cover=cover))
     pages = sorted(layout_of(result.model, Page).values(), key=lambda p: (p.drawing_set, p.number))
     return [names[g.group] for p in pages for g in p.groups]
 

@@ -6,8 +6,10 @@ arguments. An identity argument that is not a record of that kind in the model r
 """
 
 from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable
 
 from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive.facts.net_facts import is_earth_net
 from fransys_model.derive.facts.unit_index import descendants, require, unit_index
 from fransys_model.derive.facts.units import item_chain
 from fransys_model.derive.placement_reads import node_label
@@ -17,6 +19,7 @@ from fransys_model.kernel import (
     Model,
     digest_cached,
     key_text,
+    natural_join,
     parent_chain,
 )
 from fransys_model.vocab import Aspect
@@ -26,6 +29,7 @@ from fransys_model.vocab.tables import (
     aspect_nodes,
     facets_of,
     items,
+    nodes,
     parts,
     placements,
     units,
@@ -70,6 +74,7 @@ __all__ = [
     "item_location",
     "list_context",
     "location_label",
+    "lowest_common_unit",
     "net_name",
     "no_conductor_at",
     "position_rank",
@@ -85,6 +90,15 @@ __all__ = [
 def net_name(net: Node) -> str:
     """The name a net goes by in a netlist: `Node.name`, else its authoring key joined by `/`."""
     return net.name if net.name is not None else key_text(net)
+
+
+def conductor_names(model: Model, own: Iterable[Id[Node]], joined: Iterable[Id[Node]]) -> str | None:
+    """The names of the `own` nets and of the non-earth `joined` ones, joined; `None` if there is none.
+
+    A bond to PE therefore adds no earth name to a live conductor (R6725).
+    """
+    found = {*own, *(net for net in joined if not is_earth_net(model, net))}
+    return natural_join({net_name(nodes(model)[net]) for net in found}) or None
 
 
 def connector_facets(model: Model) -> frozendict[Id[FunctionTemplate], ConnectorFacet]:
@@ -214,6 +228,17 @@ def unit_chain(model: Model, unit: Id[Unit]) -> list[Id[Unit]]:
     """`unit`, its parent, its parent's parent, ... up to the top-level ancestor."""
     all_units = units(model)
     return list(parent_chain(lambda current: all_units[current].parent, unit))
+
+
+def lowest_common_unit(model: Model, a: Id[Unit] | None, b: Id[Unit] | None) -> Id[Unit] | None:
+    """The lowest unit whose subtree holds both `a` and `b`; `None` if either is `None` or no unit holds both.
+
+    A conductor belongs to this unit, and a boundary pin's replica stands in its set (REPLICA-SET).
+    """
+    if a is None or b is None:
+        return None
+    chain_b = set(unit_chain(model, b))
+    return next((candidate for candidate in unit_chain(model, a) if candidate in chain_b), None)
 
 
 def black_box_unit(model: Model, unit: Id[Unit], set_unit: Id[Unit] | None) -> Id[Unit]:

@@ -77,8 +77,8 @@ def test_w2_with_no_channel_of_the_asked_kind_it_binds_and_the_mismatch_names_bo
     assert "rewire it to a di channel, or ask for do" in mismatch.message
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
-@pytest.mark.parametrize("direct", [pytest.param(True, marks=pytest.mark.rule("PLC-WIRED-PICK"), id="PLC-WIRED-PICK"), False])
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("direct", [pytest.param(True, id="PLC-WIRED-PICK"), False])
 def test_w4_two_channels_equally_near_are_an_error_and_bind_nothing_not_even_by_queue(*, direct: bool) -> None:
     plant, first, second = _two(Signal.DI, Signal.DI)
     (spare,) = _site(plant, Site("rack-c", "mod-c", "C1", 1))

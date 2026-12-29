@@ -4,10 +4,10 @@ import dataclasses
 from typing import TYPE_CHECKING, Any, cast
 
 from fransys_author._draft_view import draft_view
-from fransys_author._keys import scoped, spliced
+from fransys_author._keys import scoped
 from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
-from fransys_model.derive import nested_boundary_functions
+from fransys_model.derive import nested_boundary_functions, spliced
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Boundary, Function
 

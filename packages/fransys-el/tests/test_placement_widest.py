@@ -8,8 +8,9 @@ lazy from collections.abc import Mapping
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from conventions_fixtures import TINTS, house
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
 from fransys_el.placement_ids import symbol_ids
 from fransys_el.placement_markers import marker_boxes_value, tag_boxes_value
 from fransys_el.placement_views import marker_boxes
@@ -59,10 +60,10 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
     @fr.unit("demo-star", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def star(u: fr.Design) -> _Io:
         lamp, second, third = (u.device(f"P{n}", "DEMO-LAMP-24") for n in (2, 3, 4))
-        fr.series(lamp["1"], second["1"], wire=("WH", 0.75))
-        fr.series(lamp["1"], third["1"], wire=("WH", 0.75))
-        fr.series(lamp["2"], second["2"], wire=("WH", 0.75))
-        fr.series(lamp["2"], third["2"], wire=("WH", 0.75))
+        fr.series(lamp.lamp[1], second.lamp[1], wire=("WH", 0.75))
+        fr.series(lamp.lamp[1], third.lamp[1], wire=("WH", 0.75))
+        fr.series(lamp.lamp[2], second.lamp[2], wire=("WH", 0.75))
+        fr.series(lamp.lamp[2], third.lamp[2], wire=("WH", 0.75))
         return _Io(lamp)
 
     d = fr.design("demo_parts", location="C1")
@@ -71,14 +72,14 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
         d.add(star, "U1")
     for n in range(parent_lamps):
         first, second = d.device(f"P{10 + n}", "DEMO-LAMP-24"), d.device(f"P{50 + n}", "DEMO-LAMP-24")
-        fr.series(first["1"], second["1"], wire=("WH", 0.75))
-        fr.series(first["2"], second["2"], wire=("WH", 0.75))
+        fr.series(first.lamp[1], second.lamp[1], wire=("WH", 0.75))
+        fr.series(first.lamp[2], second.lamp[2], wire=("WH", 0.75))
     with tempfile.TemporaryDirectory() as tmp:
         cover = Path(tmp) / "cover.md"
         cover.write_text("# Star\n", encoding="utf-8")
-        preset = fr.DocumentPreset.CABINET_SCHEMATIC
-        own = [fr.document(preset, "demo-star", cover=cover)] if own_document else []
-        return built(d, *own, fr.document(preset, cabinet, cover=cover)).model
+        preset = CABINET_PAGES
+        own = [fr.document("demo-star", "demo-star", pages=preset, cover=cover)] if own_document else []
+        return built(d, *own, fr.document("cabinet", cabinet, pages=preset, cover=cover)).model
 
 
 def _unit_fit(parent_lamps: int):
@@ -111,8 +112,8 @@ def _records(laid) -> list[Any]:
 
 def _laid_markers(model, kit):
     conventions = house()
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    laid, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
+    laid, *_ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     return laid, _records(laid)
 
 

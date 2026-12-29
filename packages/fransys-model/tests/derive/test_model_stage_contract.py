@@ -100,10 +100,10 @@ def test_core_list_rows_are_by_core_number_and_equal_the_rows_of_the_listed_cabl
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
     h1 = d.device("H1", "DEMO-LAMP-24")
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-    w1.core(1, x1[1], h1[1])
+    w1.core(1, x1[1], h1.lamp[1])
     w1.spare(3, at=x1[7])
     w1.spare()
-    fr.series(h1[2], x1[2], wire=(BN, 0.75))
+    fr.series(h1.lamp[2], x1[2], wire=(BN, 0.75))
     model = fr.build(d).model
     rows = model_derive.core_list_rows(model)
     assert [row.core for row in rows] == [1, 2, 3, 4]
@@ -125,8 +125,8 @@ def test_the_terminal_role_flag_is_the_terminal_kind_on_every_item_of_a_strip_a_
         strip = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
         cb = d.device("CB", "DEMO-MCB-3P", location=l0)
         cn = d.device("CN", "DEMO-CONN-2P", location=l0)
-        fr.series(cb[1], cn[1], wire=(BN, 0.5))
-        fr.series(cb[2], strip[1], wire=(BN, 0.5))
+        fr.series(cb.element[1], cn.x1[1], wire=(BN, 0.5))
+        fr.series(cb.element[2], strip[1], wire=(BN, 0.5))
     model = fr.build(d).model
     assert {ItemKind.TERMINAL, ItemKind.STRIP, ItemKind.DEVICE} <= {item_kind(model, i) for i in items(model)}
     for item in items(model):

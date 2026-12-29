@@ -1,8 +1,9 @@
 """The DC half of `dc_supply`: its source pins, nominal voltage and rails."""
 
-from decimal import Decimal
 from typing import TYPE_CHECKING, cast
+lazy from decimal import Decimal
 
+from fransys_author import _values
 from fransys_author._catalogue import part_pair
 from fransys_author.errors import AuthorError
 from fransys_author.surface._handles import Fn
@@ -80,7 +81,7 @@ def _dc_facts(
     mid = _marked(design, fn, MID, given.get(MID))
     if mid in (plus, minus) and MID not in given:
         mid = None  # a pin the call names as L+ or L- is not also its mid
-    volts = _nominal(design, fn) if voltage is None else Decimal(str(voltage))
+    volts = _nominal(design, fn) if voltage is None else _values.number(voltage, "voltage=")
     if plus is None or minus is None or volts is None:
         facts = (("L+ pin", plus), ("L- pin", minus), ("nominal voltage", volts))
         msg = f"{where} lacks {', '.join(text for text, found in facts if found is None)}"
@@ -98,7 +99,7 @@ def _bare_facts(
         missing = ", ".join(text for text, found in facts if found is None)
         msg = f"dc_supply {name!r} has no source, so it needs {missing}"
         raise AuthorError(msg)
-    return plus, minus, given.get(MID), Decimal(str(voltage))
+    return plus, minus, given.get(MID), _values.number(voltage, "voltage=")
 
 
 def _dc_rails(
@@ -108,6 +109,8 @@ def _dc_rails(
     stated: ConductorMark | None = None,
 ) -> list[tuple[SupplyRail, str | Decimal]]:
     """Without a mid, minus is 0 V (named by its `stated` mark, if any); with one, mid is 0 V and minus is -volts."""
+    if names is not None:
+        _values.names(names, "names=")
     if names is not None and len(names) not in _TWO_OR_THREE:
         msg = f"names= is (plus, minus) or (plus, minus, mid), not {names!r}"
         raise AuthorError(msg)

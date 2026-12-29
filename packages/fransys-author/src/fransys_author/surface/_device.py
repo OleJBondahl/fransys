@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Any, Literal, Never, cast, overload, override
 lazy from collections.abc import Mapping
 lazy from types import EllipsisType
 
+from fransys_author import _values
 from fransys_author._catalogue import part_pair
 from fransys_author.errors import AuthorAttributeError, AuthorError
 from fransys_author.handles import attribute_pin
@@ -11,10 +12,10 @@ from fransys_author.surface._box import check_box, with_box
 from fransys_author.surface._handles import Fn, Terminal, pick
 from fransys_author.surface._tags import bare
 lazy from fransys_author.design import Scope
-lazy from fransys_author.handles import Item, Location, Strip, TerminalBlock
+lazy from fransys_author.handles import Item, Location, Strip, TerminalBlock, refuse_string_pin, typed_spelling
 lazy from fransys_author.surface import _contacts
 lazy from fransys_author.surface._mount import mount
-lazy from fransys_author.surface._parent import parent_item
+lazy from fransys_author.surface._parent import own_handle, parent_item
 lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Item as ModelItem
 lazy from fransys_model.vocab import identifier
@@ -25,13 +26,13 @@ if TYPE_CHECKING:
     from fransys_author.surface.design import Design
 
 
-class Device[K: str | int = Any, R = Fn]:
-    """One device: `Q1`. A function by name (`Q1.coil`), a pin by `[ ]` (`Q1[2]`, `Q1["A1"]`).
+class Device[K: str = Any, R = Fn]:
+    """One device: `Q1`. A function by name (`Q1.coil`); a pin is on its function (`Q1.main[2]`).
 
     `K` is the names it accepts and `R` what a name gives: any and `Fn` by default; none on `TypedDevice`, whose stub names them;
     a pin on `BoxDevice`, which is then a `Device[Any, Terminal]`, not a bare `Device`.
 
-    Does not guess: an unknown function or pin raises and lists the candidates.
+    Does not have pins of its own, a box with no part aside: the refusal names the function spelling.
     """
 
     def __init__(self, label: str, item: Item, scope: Scope | None = None, designation: str | None = None) -> None:
@@ -57,21 +58,25 @@ class Device[K: str | int = Any, R = Fn]:
     def _pins(self) -> list[tuple[str, Terminal]]:
         return [(f.name, pin) for f in self._item.functions for pin in f.ports]
 
+    def _is_box(self) -> bool:
+        return all(f.name == "box" for f in self._item.functions)
+
+    def _pin(self, marking: str, error: type[AuthorError]) -> Terminal:
+        pins = self._pins()
+        on = [] if self._is_box() else [identifier(fn) for fn, pin in pins if pin.name == marking]
+        if not on:
+            return pick(self._label, marking, pins, error)
+        spellings = natural_join(typed_spelling(marking, f"{self._label}.{fn}") for fn in on)
+        msg = f"{self._label} has no pins of its own: write {spellings}"
+        raise error(msg)
+
     @override
     def __dir__(self) -> list[str]:
         """The attribute names, and for a part-less box its pins too, so completion lists them."""
-        boxed = all(f.name == "box" for f in self._item.functions)
-        pins = {identifier(pin.name) for _, pin in self._pins()} if boxed else set()
+        pins = {identifier(pin.name) for _, pin in self._pins()} if self._is_box() else set()
         return sorted({*super().__dir__(), *pins})
 
-    def __getitem__(self, m: K) -> Terminal:
-        """The pin marked `m` on any function; an integer needs no quotes.
-
-        Does not guess: an unknown or doubled marking raises and names the candidates.
-        """
-        return pick(self._label, str(m), self._pins())
-
-    if TYPE_CHECKING:  # a name is a function; an untyped part's pin is `Q1["A1"]`
+    if TYPE_CHECKING:  # a name is a function; only `BoxDevice` declares `[ ]`
 
         def __getattr__(self, name: K) -> R:
             """The function `name` (`Q1.coil`).
@@ -81,22 +86,31 @@ class Device[K: str | int = Any, R = Fn]:
 
     else:
 
-        def __getattr__(self, name: str) -> Fn | Terminal:
-            """The function `name` (`Q1.coil`), else the one pin of that name (`Q1.A1`).
+        def __getitem__(self, m: int) -> Terminal:
+            """A box's pin `E1[1]`.
 
-            Does not guess: an unknown name raises an `AttributeError` that lists the functions.
+            Does not serve a device with a part, or a string.
+            """
+            if isinstance(m, str) and self._is_box():
+                refuse_string_pin(m, self._label)
+            return self._pin(str(m), AuthorError)
+
+        def __getattr__(self, name: str) -> Fn | Terminal:
+            """The function `name` (`Q1.coil`), else a box's pin of that name (`E1.U`).
+
+            Does not guess: an unknown name raises an `AttributeError` that lists the candidates.
             """
             if name.startswith("__") or "_item" not in vars(self):  # copy, unpickle: no recursion
                 raise AuthorAttributeError(name)
+            box, pins = self._is_box(), self._pins()
             for function in self._item.functions:
-                if name in (function.name, identifier(function.name)):
+                if not box and name in (function.name, identifier(function.name)):
                     return Fn(self._label, function, self._scope)
-            pins = self._pins()
             pin_name = attribute_pin(name, pins)
             if any(pin.name == pin_name for _, pin in pins):
-                return pick(self._label, pin_name, pins)
-            names = natural_join(f.name for f in self._item.functions)
-            msg = f"{self._label} has no function or pin {name!r}; functions: {names}"
+                return self._pin(pin_name, AuthorAttributeError)
+            listed = natural_join((typed_spelling(p.name, self._label) for _, p in pins) if box else (f.name for f in self._item.functions))
+            msg = f"{self._label} has no function or pin {name!r}; {'pins' if box else 'functions'}: {listed}"
             raise AuthorAttributeError(msg)
 
 
@@ -173,6 +187,7 @@ def _named(item: Item | TerminalBlock, what: str, *, spec: bool | tuple[str, ...
     functions = item.functions if isinstance(item, Item) else (item.function,)
     if spec is True:
         return list(functions)
+    _values.names(spec, f"{what}=")
     have = {f.name: f for f in functions}
     for name in spec:
         if name not in have:
@@ -208,7 +223,9 @@ def _parent_handle(design: "Design", parent: "Device | TerminalStrip | None") ->
     """The handle `parent=` nests under: a device's item, a strip, or a refusal."""
     if parent is None:
         return None
-    return parent._item if isinstance(parent, Device) else parent_item(design, parent)
+    holder = parent._item if isinstance(parent, Device) else parent_item(design, parent)
+    own_handle("d.device parent=", design, parent)
+    return holder
 
 
 class Devices:
@@ -308,6 +325,8 @@ class Devices:
         check_box(part, tag=designation, external=external, terminals=terminals)
         mpn = _checked_mpn(self, part, designation, name, contacts)
         holder = _parent_handle(self, parent)
+        if mounted_on is not None:
+            own_handle("d.device mounted_on=", self, mounted_on)
         key = self._claim(name or designation or "", per_group=True)
         item = self._engine.item(
             mpn,

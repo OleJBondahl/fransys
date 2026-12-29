@@ -25,11 +25,11 @@ if TYPE_CHECKING:
 
     from .placement_kit import SymbolKit
 
-__all__ = ["anchors_of", "stood"]
+__all__ = ["anchors_of", "stand_extents", "stood"]
 
 _TURNS = tuple(Orientation)[:4]
 # (quarter turns round the pin side, reach in steps): straight out first, then along the owner;
-# the deeper straight-out reaches stagger the symbols of pins closer than one outline
+# the deeper straight-out reaches stagger close pins; the deepest stands last (LADDER-OPEN steps on from it)
 _APPROACHES = (
     (0, 1),
     (0, 2),
@@ -99,6 +99,31 @@ def _keeps(model: Model, key: str, port: Id[Terminal], library: Library, height:
     for turn in _TURNS:
         slot = marking_slot(_first_port(library, key))
         found[turn] = measured_slots(symbol, turn.name, {slot: text} if text else {}, library, height)[1]
+    return found
+
+
+def stand_extents(
+    model: Model, ports: Mapping[Id[Terminal], str], sides: Mapping[str, str], library: Library, height: int
+) -> dict[str, tuple[int, int]]:
+    """How far the name of the power symbol straight out of each n or s pin takes its box left and right of the pin, in G.
+
+    A side the name does not widen takes none. `ports` is each port to its pin name, `sides` each pin name's box side;
+    a mating port stands across the body.
+    """
+    power = stands_among(model, ports)
+    found: dict[str, tuple[int, int]] = {}
+    for port, name in ports.items():
+        pin = name.removesuffix(".mate")
+        if port not in power or sides.get(pin) not in ("n", "s"):
+            continue
+        out = Direction.N if (sides[pin] == "n") == (pin == name) else Direction.S
+        key = power_symbol_key(power[port].value)
+        at = (_keeps(model, key, port, library, height), _pins(library, key))
+        pose = _pose(key, out, 0, 1, at)
+        box, named = pose.outline, at[0][Orientation[pose.turn]]
+        bare = measured_slots(library_symbol(library, key), pose.turn, {}, library, height)[1]
+        left, right = found.get(pin, (0, 0))
+        found[pin] = max(left, -box.x if named.x < bare.x else 0), max(right, box.x + box.w if named.x + named.w > bare.x + bare.w else 0)
     return found
 
 

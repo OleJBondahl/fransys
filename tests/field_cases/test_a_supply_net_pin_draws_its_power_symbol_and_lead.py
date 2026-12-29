@@ -1,10 +1,11 @@
 """Field case: a lamp on a DC supply's rail draws its supply-net pin with a power symbol and a lead.
 The bug: the page carried no power symbol and no lead, so the supply-net pins printed bare.
-Fixed by el-0045 (designer R285, R293), each PowerSymbol is drawn at its origin with a lead to the pin (rule G08-POWER)."""
+Fixed by el-0045 (designer R285, R293), each PowerSymbol is drawn at its origin with a lead to the pin (rule POWER)."""
 
 from typing import TYPE_CHECKING
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.layout import PowerSymbol, layout_of
@@ -24,7 +25,7 @@ def _build(tmp_path: Path) -> fr.BuildResult:
         fr.series(live, q.aux, h.lamp, rail, wire=(BU, 0.5))
         fr.series(live, q.coil, rail, wire=(BU, 0.5))
     (tmp_path / "c.md").write_text("# C\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, d.location("CAB", "Cabinet"), cover=tmp_path / "c.md")
+    doc = fr.document("CAB", d.location("CAB", "Cabinet"), pages=CABINET_PAGES, cover=tmp_path / "c.md")
     return fr.build(d, doc)
 
 

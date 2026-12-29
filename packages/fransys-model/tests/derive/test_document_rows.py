@@ -3,6 +3,7 @@
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 
 from fransys_model.derive import (
     document_row,
@@ -30,8 +31,8 @@ def model(tmp_path_factory):
     plain = root / "sys.md"
     plain.write_text("# System\n", encoding="utf-8")
     drafts = (
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover, logo=logo),
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=plain),
+        fr.document("c1", c1, pages=CABINET_PAGES, cover=cover, logo=logo),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=plain),
     )
     return built(d, *drafts).model
 
@@ -41,11 +42,7 @@ def test_rows_equal_the_record_fields_in_table_order(model):
     rows = document_rows(model)
     assert len(rows) == 2
     for row, rec in zip(rows, records, strict=True):
-        assert (row.id, row.preset, row.location) == (
-            rec.id,
-            rec.preset,
-            rec.location,
-        )
+        assert (row.id, row.name, row.location) == (rec.id, rec.name, rec.location)
         assert (row.cover, row.notes, row.logo) == (rec.cover, rec.notes, rec.logo)
         assert document_row(model, rec.id) == row
 

@@ -17,13 +17,23 @@ type PortId = Id[ModelTerminal]
 
 
 class Hop(NamedTuple):
-    """The ports joined between element `a` and element `b`; a cable between makes no wire."""
+    """The ports joined between element `a` and element `b`; a cable between lands the crossing pair."""
 
     a: int
     b: int
     pairs: list[tuple[Terminal, Terminal]]
-    made: bool
     width: int  # the poles of one conductor group: pair `n` is pole `n % width`, and a loop is one net per pole
+    counts: tuple[int, int]  # the members of the two elements: over one each side, the pole's wires are a record
+
+    def chains(self, pole: int) -> list[list[list[Terminal]]]:
+        """The port groups of pole `pole`'s records: both sides of a join, else one record per side of a cable."""
+        path = self.pairs[pole :: self.width]
+        first = self.counts[0]
+        if self.b == self.a + 1:
+            ports = [path[0][0], *(b for _, b in path)]
+            return [[ports[:first], ports[first:]]]
+        sides = [path[: first - 1], path[first - 1 :]]
+        return [[[side[0][0], *(b for _, b in side)]] for side in sides if side]
 
 
 def hops(elements: Sequence[object], found: list[list[Ends]]) -> list[Hop]:
@@ -36,10 +46,11 @@ def hops(elements: Sequence[object], found: list[list[Ends]]) -> list[Hop]:
         earlier, later = found[i], found[j]
         names = (label_of(elements[i]), label_of(elements[j]))
         chain = [(a.load, b.load) for a, b in pairwise(earlier)]  # a loop: the earlier group's loads in a chain,
-        chain.append((earlier[-1].load, later[0].line))  # its last load to the first line,
+        if j == i + 1:  # a cable between replaces only this wire
+            chain.append((earlier[-1].load, later[0].line))  # its last load to the first line,
         chain += [(a.line, b.line) for a, b in pairwise(later)]  # the later group's lines in a chain
         pairs = [xy for src, dst in chain for xy in pair(src, dst, names)]
-        joins.append(Hop(i, j, pairs, made=j == i + 1, width=max(1, len(earlier[0].load))))
+        joins.append(Hop(i, j, pairs, max(1, len(earlier[0].load)), (len(earlier), len(later))))
     return joins
 
 

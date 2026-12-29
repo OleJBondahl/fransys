@@ -73,7 +73,7 @@ def test_a_cable_core_has_no_wire_marking() -> None:
     assert wire_marking(plant.model(), core, "all") is None
 
 
-@pytest.mark.rule("G10-TEXT")
+@pytest.mark.rule("WORDS")
 @pytest.mark.parametrize("size", [pytest.param("12345678901234567890123456789.5", marks=pytest.mark.rule("SIZE-TEXT"), id="SIZE-TEXT")])
 def test_a_size_is_spelled_by_decimal_text_in_the_drawing_and_the_list(size: str) -> None:
     """Fails if `normalize()` rounds a long size to 28 digits, or a list cell or `quantity_text` prints `str(mm2)` ("1.50")."""

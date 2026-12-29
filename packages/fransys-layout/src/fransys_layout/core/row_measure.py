@@ -39,16 +39,12 @@ def _span(box: Box) -> tuple[int, int]:
 def row_term(page: PagePlacement, index: int, devices: tuple[str, ...], row_blocks: tuple[Block, ...], reserves: _Reserves) -> tuple[int, RowTerm]:
     """The one term function: (reach, term) of the tallest reach in row `index`; a tie goes to the earlier `RowTerm` member."""
     footprints = {p.sym: p.footprint for p in page.placed}
-    cards = {b.anchor for b in row_blocks if b.holds_box}
-    cells = [_span(footprints[s]) for s in devices if s in footprints and s not in cards]
-    held = [_span(footprints[s]) for s in devices if s in footprints and s in cards]
-    base = [*cells, *held]
+    base = [_span(footprints[s]) for s in devices if s in footprints]
     hung = [_span(h) for s in devices for h in page.hangings.get(s, ())]
     lines = [(t.y - t.room[0], t.y + t.room[1]) for t in page.trunks if t.row == index]
     drop = max((reserves[key].y for b in row_blocks if (key := b.anchor or b.id) in reserves), default=0)
     reach = (
-        (RowTerm.BODY, _reach(cells)),
-        (RowTerm.BOX, _reach(held)),
+        (RowTerm.BODY, _reach(base)),
         (RowTerm.MARKER_ROOM, _reach([*base, *hung])),
         (RowTerm.STUB, _reach([*base, *lines])),
         (RowTerm.ANNEX, _reach(base) + drop),

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 
@@ -34,7 +35,7 @@ def _pdf_and_source() -> tuple[bytes, str]:
     _plant(d)
     work = Path(tempfile.mkdtemp())
     (work / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=work / "cover.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=work / "cover.md")
     result = fr.build(d, doc)
     fr.write(result, work / "out", intermediates=work / "im")
     (pdf,) = (work / "out").glob("*.pdf")
@@ -59,7 +60,7 @@ def test_no_drawn_wire_ends_on_the_run_of_another_net() -> None:
     _plant(d)
     work = Path(tempfile.mkdtemp())
     (work / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=work / "cover.md"))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=work / "cover.md"))
     for drawing in drawn_pages(result.model).values():
         for wire in drawing.wires:
             for a, b in pairwise(wire.points):

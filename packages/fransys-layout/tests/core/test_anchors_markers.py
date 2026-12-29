@@ -37,6 +37,12 @@ def test_with_no_markers_the_first_pose_stands() -> None:
     assert _fit([ON_STUB, BESIDE], (0, 0), (), FRAME) is ON_STUB
 
 
+def test_the_search_stops_at_the_first_good_pose() -> None:
+    poses = iter((BESIDE, ON_STUB))
+    assert _fit(poses, (0, 0), (), FRAME) is BESIDE
+    assert next(poses) is ON_STUB
+
+
 def _item(outline: Box) -> Anchored:
     return Anchored("K1", "1", 1, 0, 0, "R90", outline, (0, 0), ((0, 0), (0, 0)))
 
@@ -63,7 +69,7 @@ def _anchors_over(*ys: tuple[str, int], outline: Box = NEAR) -> tuple[PlacementP
     return problem, Placements((page,))
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_anchors_are_posed_by_pin_position_not_by_id() -> None:
     problem, placement = _anchors_over(("K1", 300), ("K2", 200))
     posed, found = anchor_pages(placement, problem, OPTIONS)
@@ -71,7 +77,7 @@ def test_anchors_are_posed_by_pin_position_not_by_id() -> None:
     assert found == ()
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_an_anchor_that_fits_nowhere_is_a_finding_that_names_it(monkeypatch: pytest.MonkeyPatch) -> None:
     problem, placement = _anchors_over(("K1", 300), outline=Box(-2000, -40, 16, 16))
     posed, found = anchor_pages(placement, problem, OPTIONS)
@@ -83,7 +89,7 @@ def test_an_anchor_that_fits_nowhere_is_a_finding_that_names_it(monkeypatch: pyt
     assert [f.code for f in route_loop.routed(placement, None, problem, OPTIONS, Laid((), {})).findings] == ["PLACEMENT_PROBLEM"]  # ty: ignore[invalid-argument-type] - the stub never reads the cut
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 @pytest.mark.parametrize(("netted", "reach"), [(True, 16), (False, 8)])
 def test_an_anchored_pin_that_ends_a_net_takes_the_first_pose_with_a_free_lead_point(*, netted: bool, reach: int) -> None:
     """STAND-TAP: a lead of one step leaves no grid point for the pin's wire; a pin with no net takes pose 0."""
@@ -94,3 +100,23 @@ def test_an_anchored_pin_that_ends_a_net_takes_the_first_pose_with_a_free_lead_p
     (posed,), found = anchor_pages(placement, problem, OPTIONS)
     assert found == ()
     assert posed.port == (108, 300 - reach)
+
+
+@pytest.mark.rule("POWER")
+def test_an_anchor_whose_poses_are_all_taken_steps_further_along_its_lead() -> None:
+    """LADDER-OPEN; it takes the straight-out pose last in the list, as `placement_anchors._APPROACHES` puts the deepest reach."""
+    problem, placement = _anchors_over(("K1", 300), ("K2", 300))
+    near, deep = (Pose("R90", (0, -r), Box(-8, -r, 16, 16), (0, -r)) for r in (32, 40))
+    problem = replace(problem, nets=(), anchors=tuple(replace(a, poses=(("N", near), ("N", deep))) for a in problem.anchors))
+    (first, second), found = anchor_pages(placement, problem, OPTIONS)
+    assert found == ()
+    assert first.port == (108, 268)
+    assert second.port[0] == 108
+    assert second.port[1] < 260
+
+
+def test_a_stepped_pose_beats_a_fitting_one_whose_lead_crosses_a_body() -> None:
+    problem, placement = _anchors_over(("K1", 300))
+    down, up = (Pose("R90", (0, r), Box(-8, y, 16, 16), (0, r)) for r, y in ((40, 40), (-40, -8)))
+    problem = replace(problem, nets=(), anchors=(replace(problem.anchors[0], poses=(("N", down), ("N", up))),))
+    assert anchor_pages(placement, problem, OPTIONS)[0][0].port[1] < 260

@@ -47,6 +47,10 @@ _JOINED = _part(
 )
 
 
+# the function each wired port name stands on
+_FUNCTION_OF = {"P": "main", "N": "main", "OUT": "main", "CS": "cs", "CSP": "cs"}
+
+
 class _Open(NamedTuple):
     pass
 
@@ -59,14 +63,18 @@ def _build(root: Any, mpn: str, *, unused: tuple[str, ...], wires: tuple[str, ..
         board = u.device("A1", mpn, unused=unused)
         for index, path in enumerate(wires, 1):
             head, _, pin = path.partition(".")
-            near = getattr(board, head)[int(pin)] if pin else board[path]
-            fr.series(near, u.device(f"X{index}", "DEMO-CONN-2P")[1], wire=("WH", 0.5))
+            near = getattr(board, head)[int(pin)] if pin else getattr(getattr(board, _FUNCTION_OF[path]), path)
+            fr.series(near, u.device(f"X{index}", "DEMO-CONN-2P").x1[1], wire=("WH", 0.5))
         return _Open()
 
+    return _built(root, _unit)
+
+
+def _built(root: Any, unit: Any) -> fr.BuildResult:
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(root))
         design = fr.design("demo_parts", _PACKAGE)
-        design.add(_unit, "U1")
+        design.add(unit, "U1")
         return fr.build(design, unit_document("fld-shared-pin"))
 
 
@@ -125,6 +133,22 @@ def test_a_function_whose_wire_nothing_else_uses_is_refused(
     assert _refusals(result) == refused
 
 
+def test_a_shared_pin_wired_across_a_unit_leaves_its_idle_boundary_function_unused(library: Any) -> None:
+    class _Io(NamedTuple):
+        board: Any
+
+    @fr.unit("fld-shared-inner", revision=1, interface_version=1, date="2026-12-22", text="t", by="X")
+    def _inner(u: Any) -> _Io:
+        return _Io(u.device("A1", "FLD-DET-HDR", interface=("j1", "cs"), unused=("cs",)))
+
+    @fr.unit("fld-shared-pin", revision=1, interface_version=1, date="2026-12-22", text="t", by="X")
+    def _unit(u: Any) -> _Open:
+        fr.series(u.device("X1", "DEMO-CONN-2P").x1[1], u.add(_inner, "B").board.j1[1], wire=("WH", 0.5))
+        return _Open()
+
+    assert _refusals(_built(library, _unit)) == 0
+
+
 @pytest.mark.parametrize(("wires", "printed"), [(("P", "N", "OUT"), ()), (("j1.1", "j1.2"), ("P", "N"))], ids=["main", "header pins"])
 def test_a_joined_header_is_wired_once_at_the_pin_the_engineer_wired(library: Any, wires: tuple[str, ...], printed: tuple[str, ...]) -> None:
     result = _build(library, "FLD-DET-HDR", unused=("cs", "sw"), wires=wires)
@@ -133,3 +157,4 @@ def test_a_joined_header_is_wired_once_at_the_pin_the_engineer_wired(library: An
     drawn = drawn_pages(result.model).values()
     texts = [v for d in drawn for s in d.symbols for _, v in s.slots] + [t.text for d in drawn for t in d.texts]
     assert all(name in texts for name in printed)
+    assert sum(len(d.wires) for d in drawn) == len(wires)

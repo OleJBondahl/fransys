@@ -268,7 +268,11 @@ def test_a_net_the_router_draws_no_wire_for_is_flagged_or_given_its_fallback(pin
     nets = [net(f"x{i}", *p) for i, p in enumerate(pins)]
     prob = PlacementProblem(Size(240, 120), tuple(elem(s) for s in "abc"), tuple(nets), Facts(far_ends=conductors(nets)), Hints())
     layout = solved_of(prob)
-    assert check_every_net(layout, prob, OPTIONS) == [] or any(f.code == "CONNECTION_NOT_ACCOUNTED" for f in layout.findings)
+    # R7039: every lane is cut to single cells and b still holds two joint tags, so 120 G refuses the page, the lost net's own
+    lost = check_every_net(layout, prob, OPTIONS)
+    over = [f.page for f in layout.findings if f.code == "PAGE_OVERFLOW"]
+    assert lost
+    assert all(any(f" on page {page}:" in msg for page in over) for msg in lost)
 
 
 def _ref(kind: RefKind, *pins: PinRef, ref_id: int = 0) -> Ref:

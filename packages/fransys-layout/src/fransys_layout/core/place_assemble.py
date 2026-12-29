@@ -173,7 +173,6 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
         lanes.stood,
         room=held_room(fan, env, r),
         reach=lanes.reach,
-        blocked=lanes.blocked,
     )
 
 

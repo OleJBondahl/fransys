@@ -51,7 +51,7 @@ def test_a_spot_with_only_a_near_wire_places_the_label_and_one_under_a_wire_refu
     """R1118: a wire inside label_gap that does not touch is soft, so the only spot places; a wire through it is hard."""
     near = Wire("n1", 1, ((56, 64), (56, 96)), "straight")  # 4 from the TL box, inside the gap of 8; through the rung one step out
     through = Wire("n1", 1, ((70, 64), (70, 96)), "straight")
-    side = Wire("n2", 1, ((72, 92), (80, 92)), "straight")  # walls the turned rungs left of the body (R1849)
+    side = Wire("n2", 1, ((72, 92), (80, 92), (80, 120)), "straight")  # walls the turned rungs left of the body and under it (R1849, R7164)
     right = Wire("n3", 1, ((90, 64), (90, 80)), "straight")  # walls the corner above the body (R6643), so only TL is left
     soft, found = _corner(on_page((("S1", 88, 96),), wires=(near, side, right)), corner_order=("TL",))
     assert (soft.spot, soft.box, found) == ("TL", Box(60, 80, 16, 8), ())

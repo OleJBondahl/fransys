@@ -25,7 +25,7 @@ declared order; anywhere else it raises.
 
 `fr.parallel(a, b)` is an element of a series: each member sits between the previous load and the next
 line. The connection table prints the loop an electrician builds: the feed to the first member, then member to
-member, in the order you list the members. No pin takes more than two wires.
+member. Members at one location are kept together, starting where the wire comes from. Inside a location they follow their designations, not the order you list them. A cable beside the group lands on the first member of that order, its protective core on the first that has a PE port. No pin takes more than two wires.
 
 A branch across several elements is a second series, from the split to the join. Below, the second
 series wires S1:NC to K3, K3 to K4 and K4 to the coil K2:A1 in WH 0.5.

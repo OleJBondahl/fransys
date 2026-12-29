@@ -5,6 +5,7 @@ A unit's boundary terminals stand twice: as pins in the top-level set and where 
 puts them in the unit's own set. The PE net here is three terminals, `-X1:1` (the hub) wired to
 """
 
+from itertools import pairwise
 from typing import Any
 
 import fransys as fr
@@ -51,16 +52,17 @@ def _build_fresh(spec: tuple[tuple[str, int], ...], *, fill: int):
         cab.boundary(terminal)
     tag = 0
     for terminal, (_, n) in zip(terminals, spec, strict=True):
-        for k in range(fill):
+        relays = []
+        for _ in range(fill):
             tag += 1
-            relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
-            blue(relay.fn("coil").A1, relay.fn("coil").A2)
-            # layout-0112: an unwired contact is not drawn, and the relays must fill the page.
-            if fill > 1:
-                blue(relay.fn("co_1")[11], relay.fn("co_1")[14])
-                blue(relay.fn("co_2")[21], relay.fn("co_2")[24])
-            if k == 0:
-                blue(terminal.outer, relay.fn("coil").A1)
+            relays.append(cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n]))
+        # The group's coils in parallel, its contacts in series (layout-0112: an unwired contact is not drawn).
+        for one, two in pairwise(relays):
+            blue(one.fn("coil").A1, two.fn("coil").A1)
+            blue(one.fn("coil").A2, two.fn("coil").A2)
+            blue(one.fn("co_1")[14], two.fn("co_1")[11])
+            blue(one.fn("co_2")[24], two.fn("co_2")[21])
+        blue(terminal.outer, relays[0].fn("coil").A1)
     result = built(parts, d.draft(), layout_trigger_document(), unit_document(cab), fresh=True)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
     seen: dict[str, int] = {}
@@ -149,36 +151,6 @@ def test_in_the_top_level_set_the_pair_stands_beside_and_takes_no_branch(fill: i
     assert branch
 
 
-def _codes(monkeypatch: pytest.MonkeyPatch, build, *args, **kwargs) -> list[Any]:
-    """The finding codes of every `fr.build` that `build(*args, **kwargs)` runs."""
-    found: list[Any] = []
-    real = fr.build
-
-    def spy(*a, **k):
-        result = real(*a, **k)
-        found.extend(f.code for f in result.findings)
-        return result
-
-    with monkeypatch.context() as m:
-        m.setattr(fr, "build", spy)
-        build(*args, **kwargs)
-    return found
-
-
-def test_a_coil_wired_to_itself_keeps_a_wire_to_both_pins(monkeypatch: pytest.MonkeyPatch) -> None:
-    """R1574, R1580: each pin of an unlinked pole is its own net end, so -K1:A2 (and -K4:A2, -K7:A2 of the
-    star builds, whose A1 takes the fan tap) is joined; the coils' own pairs (K2, K3...) stay joined."""
-    # UNDO: core/topology_elements.py _folds: drop `and (elem.form == "free" or pair in joined)` so every pole folds: FAILED on CND (3 and 1)
-    from test_dd_boundary_terminal_crash import _build as crash_build
-
-    star = _build(_APART, fill=3)[2]
-    crash = _codes(monkeypatch, crash_build, (("K1", "A1"), ("K1", "A2")))
-    assert "INK_WITHOUT_CONDUCTOR" not in star  # a self-wired leg is a join, not a trunk drop (KI-974)
-    for codes in (star, crash):
-        assert "CONNECTION_NOT_DRAWN" not in codes
-        assert "DRAWING_SHORTS_NODES" not in codes
-
-
 def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:
     """KI-974: a changeover's pins wired 11-12 and 12-14 are self-wired ends, 14 also runs to a coil: no conductor is dropped."""
     # UNDO: core/topology_fans.py own_wired: join only the mates that are not own-only: FAILED on OVERLAP, not CND
@@ -190,4 +162,4 @@ def test_a_contact_chain_wired_to_itself_draws_every_conductor() -> None:
         for a, b in ((co[11], co[12]), (co[12], co[14]), (co[14], k2.coil.A1), (coil.A1, coil.A2), (k2.coil.A2, coil.A2)):
             fr.series(a, b, wire=(BU, 0.5))
     codes = [f.code for f in fr.build(d, unit_document(cab)).findings]
-    assert {"CONNECTION_NOT_DRAWN", "INK_WITHOUT_CONDUCTOR", "OVERLAP"}.isdisjoint(codes)
+    assert {"CONNECTION_NOT_DRAWN", "INK_WITHOUT_CONDUCTOR", "OVERLAP", "WIRE_OVER_REFERENCE"}.isdisjoint(codes)

@@ -253,9 +253,7 @@ def _reserved_texts(model: Model, unit: Id[Unit] | None, scope: Id[Item] | None)
     release_id = unit_release(model, unit).id
     group_scope = unit_relative_key(model, scope) if scope is not None else None
     return frozenset[str](
-        facet.level.text
-        for facet in facets_of(model, ReservedDesignationFacet).values()
-        if facet.subject == release_id and facet.scope == group_scope
+        facet.text for facet in facets_of(model, ReservedDesignationFacet).values() if facet.subject == release_id and facet.scope == group_scope
     )
 
 

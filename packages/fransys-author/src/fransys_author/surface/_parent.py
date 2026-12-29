@@ -25,6 +25,15 @@ def parent_item(design: Design, parent: object) -> Strip:
     return cast("Strip", as_parent())
 
 
+def own_handle(call: str, design: Design, handle: object) -> None:
+    """Refuse a handle another `fr.design` made; its units are this design."""
+    mine = design._engine._design
+    scope = getattr(handle, "_scope", None)  # no handle: its own refusal follows
+    if getattr(scope, "_design", mine) is not mine:
+        msg = f"{call} belongs to another design: pass a handle this design made"
+        raise AuthorError(msg)
+
+
 def cable_parent_item(parent: object) -> Item:
     """The device item a cable is fitted to, or an `AuthorError` naming what `parent=` takes."""
     item = getattr(parent, "_item", None)

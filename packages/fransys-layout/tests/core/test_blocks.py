@@ -126,6 +126,20 @@ def test_card_overfull_spilled_columns_become_free_blocks_with_a_finding() -> No
     assert [(f.code, f.subject) for f in lists.findings] == [("CARD_OVERFULL", "A1")]
 
 
+def test_a_cards_spilled_columns_stand_right_after_it_with_no_page_break() -> None:
+    syms, cols = box_case(40, 64, north=20)
+    lists = build([*syms, sym("z1", "Z")], [*cols, column("z", "z1")])
+    assert ids(lists) == ["A1", "c18", "c19", "c20", "c38", "c39", "c40", "z"]
+    assert not any(b.forced_break_before for b in flat(lists))
+
+
+def test_a_stranded_pin_starts_its_columns_page() -> None:
+    syms, cols = box_case(40, 64, north=20)
+    problem = replace(problem_of(syms), stranded=frozenset({PinRef("A1", "p20")}))
+    lists = assign_blocks(FlowGraph(tuple(cols), (), (), (), ()), problem, core_options())
+    assert [b.columns[0] for b in lists.blocks if b.forced_break_before] == ["c20"]
+
+
 def test_a_blocks_width_is_the_row_width_of_its_current_columns() -> None:
     syms, cols = loose("A", "A", "A")
     block = flat(build(syms, cols, [fan("f1", "c1", "c2", "c3")]))[0]

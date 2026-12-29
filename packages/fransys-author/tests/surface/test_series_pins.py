@@ -55,29 +55,30 @@ def _records(d: Design) -> list[tuple[str, str, str | None, str | None]]:
 def test_a_pin_only_series_writes_the_records_detail_wire_wrote(case: str) -> None:
     d, *devices = _devices()
     pins, wire = _CALLS[case]
-    by_name = {device._label: device for device in devices}
-    fr.series(*(by_name[name][pin] for name, pin in pins), wire=wire)
+    x1, h1, h2 = devices
+    by_name = {"X1": x1.x1, "H1": h1.lamp, "H2": h2.lamp}
+    fr.series(*(by_name[name][int(pin)] for name, pin in pins), wire=wire)
     assert _records(d) == _OLD[case]
 
 
 def test_a_pin_in_the_middle_is_a_node_both_hops_land_on() -> None:
     d, j, h, g = _devices()
-    fr.series(j["1"], h["1"], g["1"], wire=0.75)
+    fr.series(j.x1[1], h.lamp[1], g.lamp[1], wire=0.75)
     assert {r[1] for r in _records(d) if r[0] == "wire"} == {"H1.1-X1.1", "H1.1-H2.1"}
 
 
 def test_a_middle_pin_tuple_of_the_wrong_width_is_refused_with_the_count() -> None:
     _, j, h, g = _devices()
     with pytest.raises(AuthorError, match=r"leaves with 1 pole .* takes 2 poles"):
-        fr.series(j["1"], (h["1"], h["2"]), g["1"], wire=0.75)
+        fr.series(j.x1[1], (h.lamp[1], h.lamp[2]), g.lamp[1], wire=0.75)
 
 
 def test_a_wire_carries_the_function_block_it_was_written_in() -> None:
     """model-0442: `Conductor.block` is the `d.group` block of the call, none outside one."""
     d, j1, h1, h2 = _devices()
     with d.group("B", "Load") as block:
-        fr.series(j1[1], h1.lamp[1], wire=0.75)
-    fr.series(j1["2"], h2.lamp[1], wire=0.75)
+        fr.series(j1.x1[1], h1.lamp[1], wire=0.75)
+    fr.series(j1.x1[2], h2.lamp[1], wire=0.75)
     blocks = {c.block for c in d.draft().records() if isinstance(c, Conductor) and c.kind.value == "wire"}
     assert blocks == {block.id, None}
 
@@ -89,7 +90,7 @@ def test_a_link_wire_writes_one_link_of_its_kind_and_no_wire() -> None:
     from fransys_model.vocab import ConductorKind
 
     d, j1, h1, _ = _devices()
-    fr.series(j1["1"], h1["1"], wire=surface.BUSBAR)
+    fr.series(j1.x1[1], h1.lamp[1], wire=surface.BUSBAR)
     (conductor,) = (r for r in d._engine._design._draft._records.values() if isinstance(r, Conductor))
     assert conductor.kind is ConductorKind.BUSBAR
     assert not any(isinstance(r, WireFacet | WireRowHint) for r in d._engine._design._draft._records.values())
@@ -100,7 +101,7 @@ def test_a_wire_of_another_conductor_kind_is_refused() -> None:
 
     _, j1, h1, _ = _devices()
     with pytest.raises(AuthorError, match=r"fr\.BUSBAR"):
-        fr.series(j1["1"], h1["1"], wire=ConductorKind.MOUNT)
+        fr.series(j1.x1[1], h1.lamp[1], wire=ConductorKind.MOUNT)
 
 
 def test_a_series_naming_one_terminal_twice_is_refused_naming_the_fix(lib: Any) -> None:

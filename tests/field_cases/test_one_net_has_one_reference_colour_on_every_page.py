@@ -10,6 +10,7 @@ import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages, markers_in, ref_texts
 from _field_designs import fc_design
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 _NUMBER = re.compile(r"#(\d+)")
@@ -32,7 +33,7 @@ def tags() -> list[tuple[str, str]]:
     fr.series(j2.x1[2], j3.x1[2], wire=wire)
     fr.series(j1.x1[1], j2.x1[1], wire=wire)
     (root / "cover.md").write_text("# Tints\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "cover.md"))
+    result = fr.build(d, fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=root / "cover.md"))
     assert [f.code for f in result.findings if f.severity.name == "ERROR"] == []
     return [
         (m[1], str(marker.tint or ""))

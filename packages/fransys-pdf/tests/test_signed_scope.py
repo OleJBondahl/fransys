@@ -15,11 +15,12 @@ from _build import (
     model,
     project,
 )
+from _model_build_cover import CABINET_PAGES
 from fransys_pdf._geometry import document_heading
 
 from electrical_symbols import LIBRARY
 from fransys_model.derive import SheetKey, document_row, document_sheets_of, subject_label
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 K = PageKind
 
@@ -38,7 +39,7 @@ def _schematic_background(*nodes):
     page = layout_page("p1", drawing_set=ds, number=1)
     doc = document(
         "d1",
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        pages=CABINET_PAGES,
         subject=subject,
         cover="# Cover",
         notes=None,
@@ -49,7 +50,7 @@ def _schematic_background(*nodes):
 
 def test_a_location_documents_subject_label_is_the_bare_label():
     c1 = location("C1", "Demo cabinet")
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=c1, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=c1, cover="# Cover")
     m = model(c1, doc)
     record = document_row(m, doc.id)
     assert subject_label(m, record.id) == "C1 Demo cabinet"
@@ -58,7 +59,7 @@ def test_a_location_documents_subject_label_is_the_bare_label():
 
 def test_a_nested_locations_subject_label_stays_as_main_printed_it():
     room, cabinet = _nested_cabinet()
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=cabinet, cover="# Cover")
+    doc = document("d1", pages=CABINET_PAGES, subject=cabinet, cover="# Cover")
     m = model(room, cabinet, doc)
     assert subject_label(m, doc.id) == "C1 Demo cabinet"
 

@@ -20,6 +20,9 @@ from fransys_model.layout import (
 lazy from fransys_model.kernel import Id, Model, ModelError
 lazy from fransys_model.vocab.core import Item, Terminal, Unit
 
+lazy from .stands import drawn_stands
+lazy from .stub_far import stub_far
+
 
 def off_stub_line(form: StubText, cable: str, *, north: bool, far: str, ports: Iterable[str]) -> str:
     """One off stub's text, `-W3 → +EXT-M1:U1 U2`: what layout measures and derive prints.
@@ -33,6 +36,18 @@ def off_stub_line(form: StubText, cable: str, *, north: bool, far: str, ports: I
     tails = form.port_join.join(port.removeprefix(":") for port in ports if port)
     joined = f"{far}{form.port_sep}{tails}" if tails else far
     return " ".join(part for part in (cable, arrow, joined) if part)
+
+
+def where_line(model: Model, page: Id[Page] | None, ports: Sequence[Id[Terminal]], position: str) -> str:
+    """A where-text's line: `position`, behind each cable landing on one of the symbol's `ports` that stands a power symbol.
+
+    `page` is the reading page, `None` before the pages exist (the room a line takes); an empty `position` leaves the cables alone.
+    """
+    stood = drawn_stands(model)
+    near = [port for port in ports if port in stood]
+    unit = None if page is None else set_context(layout_of(model, DrawingSet)[layout_of(model, Page)[page].drawing_set])
+    cables = (printed_designation(model, c, unit=unit) for *_, c in (stub_far(model, near) if near else ()) if c is not None)
+    return " ".join(filter(None, (*dict.fromkeys(cables), position)))
 
 
 def line_stub_line(form: StubText, line: str, *, north: bool, far: Sequence[tuple[str, str]]) -> str:

@@ -28,8 +28,8 @@ def _cab(u: fr.Design) -> _Io:
     feeds = tuple(x1.run(f"L{k}", 1) for k in range(1, 4))
     pe1 = x1.run("PE", 1, rail=fr.PE)
     lamp, n1 = u.device("H1", "DEMO-LAMP-24"), x1.run("N", 1)
-    fr.series(feeds[0][1].inner, lamp["1"], wire=(BN, 0.5))
-    fr.series(lamp["2"], n1[1].inner, wire=(BU, 0.5))
+    fr.series(feeds[0][1].inner, lamp.lamp[1], wire=(BN, 0.5))
+    fr.series(lamp.lamp[2], n1[1].inner, wire=(BU, 0.5))
     x3 = u.terminal_strip("X3", "DEMO-TB-2.5", pe="DEMO-TB-PE-2.5", interface=True)
     out = tuple(x3.run(f"L{k}", 2, bridged=True) for k in range(1, 4))
     for run, feed in zip(out, feeds, strict=True):

@@ -23,6 +23,7 @@ def symbol_body(  # noqa: PLR0913 -- the toolkit's keywords, forwarded [internal
     *,
     texts: Mapping[str, str] | None = None,
     weights_mm: Mapping[Weight, float] | None = None,
+    font_weight: Weight = Weight.NORMAL,
 ) -> str:
     """`symbol` drawn by the toolkit in mm at its own origin, in the drawing's pens and font.
 
@@ -38,4 +39,5 @@ def symbol_body(  # noqa: PLR0913 -- the toolkit's keywords, forwarded [internal
         font_mm=float(font_mm),
         library=library,
         texts=texts,
+        font_weight=font_weight,
     )

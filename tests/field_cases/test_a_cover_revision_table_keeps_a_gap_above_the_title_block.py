@@ -10,6 +10,7 @@ import fransys as fr
 import pypdfium2
 import pytest
 from _field_designs import written_pdf
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BK
 from pypdfium2 import raw
 
@@ -32,7 +33,7 @@ def _pdf(root: Path) -> Path:
     d.terminal_strip("X1", "DEMO-TB-2.5", 3, location=cabinet)
     cover = root / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)
+    document = fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=cover)
     return written_pdf(fr.build(d, document), root)
 
 
@@ -96,12 +97,12 @@ def test_a_drawing_page_counts_every_cover_page_whatever_the_history_length(tmp_
     d.add(build, "U1")
     cover = tmp_path / "cover.md"
     cover.write_text("# Motor starter\n\nA starter.\n\n## Notes\n\n" + "- A generic note line.\n" * 18, encoding="utf-8")
-    document_ = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "starter", cover=cover)
+    document_ = fr.document("starter", "starter", pages=CABINET_PAGES, cover=cover)
     result = fr.build(d, document_, settings=fr.settings(paper={fr.PageKind.SCHEMATIC: paper}))
     fr.write(result, out_dir=tmp_path / "out")
     (pdf,) = (tmp_path / "out").glob("*.pdf")
     (document,) = documents(result.model)
     first = next(iter(drawn_pages(result.model, document)))
-    cover_pages = len(list(takewhile(lambda page: "Cover" in page.get_textpage().get_text_range(), pypdfium2.PdfDocument(pdf))))
+    cover_pages = len(list(takewhile(lambda page: "Cover" in "".join(page.get_textpage().get_text_range().split()), pypdfium2.PdfDocument(pdf))))
     assert pdf_page(result.model, first) - 1 == cover_pages
     assert (cover_pages > 1) == (rows > 17 and paper == "A3")

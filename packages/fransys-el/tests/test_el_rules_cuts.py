@@ -6,7 +6,7 @@ import fransys as fr
 import pytest
 from _factory import built
 from conventions_fixtures import TINTS, house
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
 from fransys_el.placement_annexes import _ladder
 from fransys_el.placement_env import make_env
 from fransys_el.placement_ids import pin_ports as kit_pins
@@ -16,14 +16,12 @@ from fransys_el.placement_options import options
 from fransys_el.placement_syms import syms_of
 from fransys_el.read_markers import drawn_marker
 from fransys_el.restrict import _joined
-from fransys_el.scopes import DrawingScope, bare_pins, cut_lines, home_unit, pin_ports
-from kit_instances import INSTANCES
+from fransys_el.scopes import DrawingScope, bare_pins, home_unit
 from placement_fixtures import demo_model, kit_for
 from ring_cases import box_kit, channels_model
 
 from electrical_symbols import LIBRARY, MARKER_TURNED
 from fransys_layout.core import Net, PinRef, Size
-from fransys_model.derive import port_function
 from fransys_model.layout import LinkMarker, Side, layout_of
 
 
@@ -39,10 +37,12 @@ def test_a_net_joined_through_a_shared_terminal_needs_no_stub_while_all_its_ends
     assert _joined(net, 2, [_scope("A", "B"), _scope("B", "C"), _scope("C")]) is None
 
 
-def test_a_pin_no_conductor_leaves_or_an_idle_terminal_is_bare() -> None:
+@pytest.mark.rule("REFERENCE-TRUE")
+@pytest.mark.parametrize("pins", [pytest.param(2, marks=pytest.mark.rule("UNIT-CUT-STUB-TEXT"), id="UNIT-CUT-STUB-TEXT")])
+def test_a_pin_no_conductor_leaves_or_an_idle_terminal_is_bare(pins) -> None:
     """An unused contact's pins and an unwired strip terminal are bare; the wired coil pins and wired terminal are not."""
     d = fr.design("demo_parts", location="CAB")
-    strip = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
+    strip = d.terminal_strip("X1", "DEMO-TB-2.5", pins)
     coil = d.device("K1", "DEMO-RLY-2CO-24").coil
     for pin, side in (("A1", strip[1].outer), ("A2", strip[1].inner)):
         fr.series(getattr(coil, pin), side, wire=("BU", 0.5))
@@ -52,21 +52,7 @@ def test_a_pin_no_conductor_leaves_or_an_idle_terminal_is_bare() -> None:
     assert {("K1", "in"), ("K1", "out"), ("1", "s")}.isdisjoint(bare)
 
 
-@pytest.mark.rule("G12-UNIT-SCOPE")
-@pytest.mark.parametrize(
-    "instance",
-    [pytest.param("w07", marks=pytest.mark.rule("UNIT-CUT-STUB-TEXT"), id="UNIT-CUT-STUB-TEXT")],
-)
-def test_a_cut_pins_line_is_its_harness_and_function_text(instance) -> None:
-    """Each pin of a harnessed connector leaves by `harness/function`, the function being the pin's own."""
-    model = INSTANCES[instance]()
-    kit = symbol_kit(model, LIBRARY)
-    lines, ports = cut_lines(model, kit), pin_ports(model, kit)
-    assert lines
-    assert all(line.split("/")[1] == port_function(model, ports[pin][0]).value for pin, line in lines.items())  # ty: ignore[missing-union-attribute]  # port_function may be None, a test fixture always has one
-
-
-@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.rule("ACCOUNTED")
 @pytest.mark.parametrize(
     "count",
     [pytest.param(1, marks=pytest.mark.rule("LONE-PIN-NO-NET"), id="LONE-PIN-NO-NET")],
@@ -80,7 +66,7 @@ def test_a_lone_port_is_no_net(count) -> None:
     assert _net(env, [port] * count, unit_of) is None
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("MEASURED")
 @pytest.mark.parametrize(
     ("kind", "widest"),
     [pytest.param("arrow", True, marks=pytest.mark.rule("ARROW-MARKER-WIDEST"), id="ARROW-MARKER-WIDEST"), ("stub", False)],
@@ -93,7 +79,7 @@ def test_an_arrow_kind_takes_the_wide_boxes_and_any_other_kind_the_fitted_boxes(
     assert any(boxes.get((p, kind), boxes[None, kind]) != boxes[None, kind] for p in pins) is not widest
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("REFERENCE-SIDE")
 @pytest.mark.parametrize(
     ("facing", "turned"),
     [pytest.param(Side.S, True, marks=pytest.mark.rule("MARKER-TURNED-ON-PIN"), id="MARKER-TURNED-ON-PIN"), (Side.E, False)],
@@ -102,7 +88,7 @@ def test_an_arrows_symbol_height_is_the_records_and_a_tags_its_own_while_a_facin
     """The arrow holds the lanes its flat edge covers (max of own and record height); over or under a pin the turned symbol is drawn."""
     model = channels_model(8)
     kit, conventions = box_kit(model), house()
-    laid = lay_out_drawn(model, kit, build(model, kit, conventions, LIBRARY)[0], conventions, LIBRARY)[0]
+    laid = lay_out_drawn(model, kit, build_fitted(model, kit, conventions, LIBRARY)[2], conventions, LIBRARY)[0]
     rec = next(r for r in layout_of(laid, LinkMarker).values() if r.key[3] == "tag")
 
     def drawn(kind: str, side: Side):
@@ -113,7 +99,7 @@ def test_an_arrows_symbol_height_is_the_records_and_a_tags_its_own_while_a_facin
     assert (drawn("tag", facing).key == MARKER_TURNED) is turned
 
 
-@pytest.mark.rule("G10-TEXT")
+@pytest.mark.rule("TEXT")
 @pytest.mark.parametrize(
     ("over_a_step", "adds"),
     [pytest.param(1, True, marks=pytest.mark.rule("LABEL-FAR-RUNG-HEIGHT"), id="LABEL-FAR-RUNG-HEIGHT"), (0, False)],
@@ -122,12 +108,12 @@ def test_a_far_rung_adds_one_rung_per_corner_only_when_the_label_is_taller_than_
     """`_ladder` grows by `len(corner_order)` with `far_rung` for a label above the wiring grid, and not at or below it."""
     opts = options(house(), LIBRARY)
 
-    step, ladder = opts.wiring_grid, lambda h, *, far: len(_ladder(Size(20, h), opts, 40, far_rung=far, beside_upright=False))
+    step, ladder = opts.wiring_grid, lambda h, *, far: len(_ladder(Size(20, h), opts, Size(16, 40), far_rung=far, beside_upright=False))
     extra = len(opts.corner_order) if adds else 0
-    assert ladder(step + over_a_step, far=True) == 2 * len(opts.corner_order) + 3 + extra  # corners, turned pair, centred
+    assert ladder(step + over_a_step, far=True) == 2 * len(opts.corner_order) + 5 + extra  # corners, turned pair, centred, column
 
 
-@pytest.mark.rule("G10-TEXT")
+@pytest.mark.rule("TEXT")
 @pytest.mark.parametrize("name", [pytest.param("Pump running", marks=pytest.mark.rule("DEVICE-CAPTION"), id="DEVICE-CAPTION")])
 def test_the_lines_a_device_caption_adds_find_room(tmp_path, name: str) -> None:
     """DEVICE-CAPTION: with the option on, a tag's description and figure lines are drawn and clear of every other text."""

@@ -267,11 +267,11 @@ Best = list[tuple[Cost, int, RowState | None]]
 
 
 def kept_spans(cut: Cut, sizes: Sequence[Sequence[tuple[int, int]]]) -> list[range]:
-    """The page ends no cut may take: inside each kept group, and each host with its hung boxes, one page holds (KEEP-TOGETHER-PAGE).
+    """The page ends no cut may take: inside each sheet, and each host with its hung boxes, one page holds (SHEET-HINT).
 
-    Overlapping spans merge while one page holds the merge; else the later one is loose, groups before hosts.
+    Overlapping spans merge while one page holds the merge; else the later one is loose, sheets before hosts.
     """
-    spans = [[q for q, it in enumerate(cut.seq) if it.group == g] for g in dict.fromkeys(it.group for it in cut.seq if it.group)]
+    spans = [[q for q, it in enumerate(cut.seq) if it.sheet == s] for s in dict.fromkeys(it.sheet for it in cut.seq if it.sheet)]
     spans += [[q for q, it in enumerate(cut.seq) if it.host == h] for h in dict.fromkeys(it.host for it in cut.seq if it.host)]
     out: list[range] = []
     for a in spans:
@@ -342,7 +342,7 @@ def page_findings(cut: Cut, plan: Plan, first: int, unit: str) -> tuple[Finding,
         if not last and fill(state, cut) < cut.options.min_fill:
             out.append(_thin_page(cut, unit, i, fill(state, cut), first + p))
         out += _split_sets(cut, range(i, k + 1), row, first + p)
-    return (*out, *_split_groups(cut, plan, first))
+    return (*out, *_split_sheets(cut, plan, first))
 
 
 def _split_sets(cut: Cut, span: range, row: Mapping[int, int], number: int) -> list[Finding]:
@@ -360,20 +360,18 @@ def _split_sets(cut: Cut, span: range, row: Mapping[int, int], number: int) -> l
     ]
 
 
-def _split_groups(cut: Cut, plan: Plan, first: int) -> list[Finding]:
-    """KEEP_TOGETHER_SPLIT once for each kept group whose items stand on more than one page, naming the pages."""
-    pages_of: dict[str, list[int]] = {}
+def _split_sheets(cut: Cut, plan: Plan, first: int) -> list[Finding]:
+    """SHEET_OVERFLOWS once for each sheet whose items stand on more than one page, naming the pages."""
+    pages_of: dict[tuple[str, ...], list[int]] = {}
     for p, (i, k, _) in enumerate(plan):
-        for g in dict.fromkeys(cut.seq[q].group for q in range(i, k + 1)):
-            if g is not None:
-                pages_of.setdefault(g, []).append(first + p)
-    return [
-        Finding(
-            "KEEP_TOGETHER_SPLIT",
-            f"group ={g} is kept together but no page holds it whole: it stands on pages {', '.join(map(str, n))}",
-            min(n),
-            g,
-        )
-        for g, n in pages_of.items()
-        if len(n) > 1
-    ]
+        for sheet in dict.fromkeys(cut.seq[q].sheet for q in range(i, k + 1)):
+            if sheet is not None:
+                pages_of.setdefault(sheet, []).append(first + p)
+    return [Finding("SHEET_OVERFLOWS", _overflow_text(sheet, n), min(n), sheet[0]) for sheet, n in pages_of.items() if len(n) > 1]
+
+
+def _overflow_text(sheet: Sequence[str], pages: Sequence[int]) -> str:
+    names = " and ".join(f"={g}" for g in sheet)
+    verb, fix = ("do", "name fewer groups in the call") if len(sheet) > 1 else ("does", "make the group smaller")
+    at = ", ".join(map(str, pages))
+    return f"{names} {verb} not fit one page (pages {at}): {fix}, or draw on a larger paper with fr.settings(paper=...)"

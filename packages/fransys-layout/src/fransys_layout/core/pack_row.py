@@ -189,13 +189,13 @@ def _card_columns(g: Graph, spec: RowSpec, block: str, box: str, cols: Sequence[
         g.after(col_node(c), slot_node(block, HIGH), hi)
 
 
-def _one_column(spec: RowSpec, a: str, b: str) -> bool:
+def _one_column(spec: RowSpec, box: str, a: str, b: str) -> bool:
     """Two pins one column stands on: the lane offset sets their distance, no pitch edge."""
     if spec.options.box_pins == "fixed":
         return False
-    for col, (_, first, _) in spec.attach.items():
+    for col, (of, first, _) in spec.attach.items():
         pins = {first, *(p for p, _ in spec.more_pins.get(col, ()))}
-        if a in pins and b in pins:
+        if of == box and a in pins and b in pins:
             return True
     return False
 
@@ -203,7 +203,7 @@ def _one_column(spec: RowSpec, a: str, b: str) -> bool:
 def pin_pitches(spec: RowSpec) -> dict[tuple[str, str, str], int]:
     """(box, pin, next pin) to its pitch: the column's reach plus a grid where one pin holds a column and the other none, else the minimum.
 
-    Never below the symbol's own pin spacing (G05-PIN-LINE, KEEP-OUT). A block's value, so a cut window never changes it.
+    Never below the symbol's own pin spacing (STRAIGHT, KEEP-OUT). A block's value, so a cut window never changes it.
     """
     out: dict[tuple[str, str, str], int] = {}
     for block in spec.blocks:
@@ -222,7 +222,7 @@ def pin_pitches(spec: RowSpec) -> dict[tuple[str, str, str], int]:
 def _pin_chain(g: Graph, spec: RowSpec, box: str, pins: Sequence[str], extra: int) -> None:
     ends = _ends(spec, box)
     for a, b in pairwise(pins):
-        if _one_column(spec, a, b):
+        if _one_column(spec, box, a, b):
             continue
         if spec.options.box_pins == "fixed":
             g.equal(pin_node(box, a), pin_node(box, b), spec.pin_pitch[box, a, b])

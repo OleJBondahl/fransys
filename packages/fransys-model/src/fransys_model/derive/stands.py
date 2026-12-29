@@ -84,8 +84,8 @@ def stands(model: Model) -> frozendict[Id[Terminal], PowerKind]:
     """Each port of a rail net, mapped to the net's `PowerKind`; a wire or a signal is absent.
 
     Built on `power.port_power_kind`, the one rail rule, so a two-port net is never a stand. A port
-    of a rail terminal is absent: the terminal is not drawn (G08-POWER). So is a port that ends a
-    boundary rail wire: the wire is drawn to the terminal's replica, not also to a symbol (G08-POWER).
+    of a rail terminal is absent: the terminal is not drawn (POWER). So is a port that ends a
+    boundary rail wire: the wire is drawn to the terminal's replica, not also to a symbol (POWER).
     """
     return _rails(model)[0]
 
@@ -142,6 +142,7 @@ def stands_among(model: Model, ports: Collection[Id[Terminal]]) -> dict[Id[Termi
     }
 
 
+@digest_cached(DIGEST_CACHE_SIZE)
 def hidden_pins(model: Model) -> frozenset[Id[Terminal]]:
     """The pins the sheets do not show: the stand ports `drawn_stands` leaves off, and with `[export] hide_pe` every PE pin (`is_pe_pin`)."""
     left_off = stands(model).keys() - drawn_stands(model).keys()

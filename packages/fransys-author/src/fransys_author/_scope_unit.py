@@ -2,19 +2,22 @@
 
 from typing import TYPE_CHECKING, cast
 
+from fransys_model.derive import spliced
 from fransys_model.kernel import Id, make_id
 from fransys_model.layout import Profile as ModelProfile
 from fransys_model.vocab import Aspect, AspectNode, Boundary, Revision, UnusedBoundary, UnusedTerminal
 from fransys_model.vocab import Unit as ModelUnit
+lazy from fransys_model.layout import ConnectorView
 lazy from fransys_model.vocab import Operating
 
 from ._design_support import _PROFILE_DEFAULTS, _PROFILE_REQUIRED, _as_function, _validated_fields
-from ._keys import scoped, spliced
+from ._keys import scoped
 from ._level import written_level
 from ._origin import caller_origin
+from ._values import text
 from .errors import AuthorError
 from .handles import Fn, Group, Item, Location, Terminal, TerminalBlock
-lazy from ._decimal import ProfileNumber
+lazy from ._values import ProfileNumber
 
 if TYPE_CHECKING:
     from .design import Scope
@@ -112,9 +115,10 @@ class UnitScope:
     def _write_revision(self: Scope, record: Revision) -> None:
         # Not `_add`: its name-clash AuthorError words a `name=` fix; two instances of one
         # release writing different entry text are the draft's own `MergeConflictError`.
+        text(record.text, "revision text")
         self._design._draft.add(record, origin=caller_origin())
 
-    def profile(self: Scope, **numbers: ProfileNumber) -> None:
+    def profile(self: Scope, **numbers: ProfileNumber | ConnectorView) -> None:
         """A `layout.profile`; at most one per unit, and one for the top design.
 
         Inside a unit body it is the unit's own profile: it governs the unit's own drawings

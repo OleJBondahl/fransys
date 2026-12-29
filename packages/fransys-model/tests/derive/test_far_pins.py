@@ -165,9 +165,9 @@ def test_a_port_set_joins_only_what_its_own_conductors_join() -> None:
     plant.wire(plug, dev, key="w1")
     plant.wire(socket, far, key="w2")
     model = plant.model()
-    assert {frozenset(p) for p in drawn_pieces(model, [plug, dev, socket, far])} == {frozenset((plug, dev)), frozenset((socket, far))}
-    assert len(drawn_pieces(model, [dev, far])) == 2  # the conductors' other ends are off the set: nothing joins the two
-    assert drawn_pieces(model, [dev, far], [(dev, far)]) == (tuple(sorted((dev, far))),)  # a pair the drawing holds at one point
+    assert {frozenset(p) for p in drawn_pieces(model, [plug, dev, socket, far], inner=())} == {frozenset((plug, dev)), frozenset((socket, far))}
+    assert len(drawn_pieces(model, [dev, far], inner=())) == 2  # the conductors' other ends are off the set: nothing joins the two
+    assert drawn_pieces(model, [dev, far], [(dev, far)], inner=()) == (tuple(sorted((dev, far))),)  # a pair the drawing holds at one point
 
 
 def test_a_far_end_splits_at_the_printed_marking_not_the_port_name() -> None:

@@ -81,7 +81,7 @@ def cable_lines(plugs: int, edges: tuple[tuple[int, int], ...]) -> tuple[Diagram
         return 2 - used[n] % 2
 
     for k, (a, b) in enumerate(edges, start=1):
-        d.cable(f"W{k}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a][pin(a)], devices[b][pin(b)])
+        d.cable(f"W{k}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a].x1[pin(a)], devices[b].x1[pin(b)])
     return diagram_lines(fr.build(d, system_document()))
 
 

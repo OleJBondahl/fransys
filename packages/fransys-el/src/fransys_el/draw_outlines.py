@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from fransys_layout.drawing import DrawnOutline, DrawnText
 
+from .drawn_identity import text_data
 from .drawn_ids import outline_id
 
 if TYPE_CHECKING:
@@ -31,4 +32,6 @@ def drawn_outlines(layout: CoreLayout, pages: Mapping[int, Page], titles: Mappin
         key, text = titles[o.key]
         corners = ((b.x, b.y), (b.x + b.w, b.y), (b.x + b.w, b.y + b.h), (b.x, b.y + b.h))
         ident = outline_id(o.key, o.page, o.run)
-        yield pages[o.page].id, DrawnOutline(ident, key, corners, DrawnText(text, o.label, "TAG", "NW", ident) if text else None)
+        label = DrawnText(text, o.label, "TAG", "NW", ident, data=text_data(ident)) if text else None
+        unit = (("unit", o.key),) if key == "unit-outline" else ()  # a by-others frame's key names an item, not a unit
+        yield pages[o.page].id, DrawnOutline(ident, key, corners, label, kind="outline", data=unit)

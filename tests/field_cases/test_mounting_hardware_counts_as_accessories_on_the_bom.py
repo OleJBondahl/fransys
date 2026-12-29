@@ -8,6 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import bom_lines, item_designation, item_functions
 
@@ -24,11 +25,11 @@ def _built(root: Path) -> tuple[fr.BuildResult, list[Any]]:
         sleeves = [
             d.device(None, _SLEEVE, name=f"{tag}_sleeve_{n}", parent=fuse) for tag, fuse in zip(("f1", "f2"), fuses, strict=True) for n in "ab"
         ]
-        fr.series(fuses[0][1], fuses[1][1], wire=("BN", 1.5))
-        fr.series(fuses[0][2], h1[1], wire=("BK", 1.5))
-        fr.series(fuses[1][2], h1[2], wire=("BU", 1.5))
+        fr.series(fuses[0].element[1], fuses[1].element[1], wire=("BN", 1.5))
+        fr.series(fuses[0].element[2], h1.lamp[1], wire=("BK", 1.5))
+        fr.series(fuses[1].element[2], h1.lamp[2], wire=("BU", 1.5))
     (root / "cover.md").write_text("# board\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=root / "cover.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=root / "cover.md")
     return fr.build(d, doc), sleeves
 
 

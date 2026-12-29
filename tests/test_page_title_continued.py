@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import fransys as fr
 import pytest
 from _factory import built as built_once
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import continued_heading, page_title
 from fransys_model.layout import Page, layout_of
@@ -30,7 +31,7 @@ def _titles(root: Path, relays: int, groups: int) -> tuple[list[str], Model]:
         fr.series(getattr(devs[-1].coil, pin), getattr(devs[0].coil, pin), wire=("WH", 0.75))
     cover = root / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    model = built_once(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=cover)).model
+    model = built_once(d, fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=cover)).model
     return [page_title(model, p) for p in sorted(layout_of(model, Page).values(), key=lambda p: p.number)], model
 
 

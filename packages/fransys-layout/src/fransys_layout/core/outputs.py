@@ -76,9 +76,6 @@ class Trunk:
     """The G the solve held above and below the trunk line (`place_trunk.held_room`): the spans read it, never recompute it."""
     reach: tuple[Reach, ...] = ()
     """Per tap and side, the lane end it sets as the outermost live tap (`place_lanes.lane_reaches`, R3982); the router takes it."""
-    blocked: tuple[tuple[bool, bool], ...] = ()
-    """Per lane j, whether its arrow's end stands blocked at the (left, right) end: no clear stand, the walk stopped at a wire it cannot cross
-    (REFERENCE_STOOD_BLOCKED). Empty: none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -335,6 +332,7 @@ class CoreLayout:
     narrow: frozenset[str] = frozenset()
     carriers: tuple[tuple[PinRef, PinRef, Carrier], ...] = ()
     """How each conductor end is carried at its near pin, as `end_carriers` read it from the finished layout."""
+    rise: int = 0
 
 
 @dataclass(frozen=True, slots=True)

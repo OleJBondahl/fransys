@@ -132,8 +132,8 @@ def test_a_pipe_table_is_one_table_element_with_runs_in_its_cells():
     assert unsupported((table,)) == ()
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
-@pytest.mark.parametrize("table", [pytest.param(_TABLE, marks=pytest.mark.rule("NOTES-MARKDOWN"), id="NOTES-MARKDOWN")])
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("table", [pytest.param(_TABLE, id="NOTES-MARKDOWN")])
 def test_a_table_is_drawn_through_the_table_builder_and_compiles(table: str):
     source = to_typst(parse(f"before\n\n{table}\n\nafter"), rule=_RULE)
     assert "table(columns: (0pt, 1fr, 1fr)" in source

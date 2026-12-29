@@ -1,15 +1,16 @@
 """Surface mixin for cables: `cable` and the `Cable` handle with its cores ."""
 
-from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, override
+lazy from decimal import Decimal
 lazy from types import EllipsisType
 
+from fransys_author._values import positive
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Location, Terminal, TerminalBlock
-from fransys_author.surface._carry import earth_pin, element_name, refuse_carried
+from fransys_author.surface._carry import earth_pin
 from fransys_author.surface._device import part_ref
 from fransys_author.surface._pairing import Ends, SeriesBridge, label_of, pair
-from fransys_author.surface._parent import cable_parent_item
+from fransys_author.surface._parent import cable_parent_item, own_handle
 from fransys_author.surface._strip import TerminalStrip
 from fransys_author.surface._tags import required_tag
 from fransys_author.surface._unit_strip import take_pe
@@ -20,6 +21,7 @@ lazy from fransys_author.surface._device import Device
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
+    from fransys_author.surface._pairing import Landed
     from fransys_author.surface.design import Design
 
 _MM_PER_M = 1000
@@ -30,15 +32,8 @@ def _length_mm(length_m: float | str | Decimal | None) -> int | None:
     """Metres as the engine's whole millimetres; read through `str`, so 4.35 is 4350."""
     if length_m is None:
         return None
-    if isinstance(length_m, bool) or not isinstance(length_m, int | float | str | Decimal):
-        msg = f"length_m is a number of metres, not {length_m!r}"
-        raise AuthorError(msg)
-    try:
-        mm = Decimal(str(length_m)) * _MM_PER_M
-    except InvalidOperation:
-        msg = f"length_m {length_m!r} is not a number"
-        raise AuthorError(msg) from None
-    if not mm.is_finite() or mm != mm.to_integral_value():
+    mm = positive(length_m, "length_m") * _MM_PER_M
+    if mm != mm.to_integral_value():
         msg = f"length_m {length_m!r} is not a whole number of millimetres"
         raise AuthorError(msg)
     return int(mm)
@@ -114,10 +109,13 @@ class Cable(SeriesBridge):
         if b is None:
             self._screen_end(index, a)
             return
+        self._join(index, a, b)
+
+    def _join(self, index: int, a: Terminal | TerminalBlock | TerminalStrip, b: Terminal | TerminalBlock | TerminalStrip) -> list[Landed]:
         ends = (_outer(a, self._ledger), _outer(b, self._ledger))
-        refuse_carried(self._ledger, ends)
         self._claim(index)
-        self._cable.core(index, *ends)
+        core = self._cable.core(index, *ends)
+        return [("cores", core, end.id) for end in ends]
 
     def _screen_end(self, index: int, a: Terminal | TerminalBlock | TerminalStrip) -> None:
         if self._colours[index - 1] != RESERVED_CODES["shield"]:
@@ -161,34 +159,24 @@ class Cable(SeriesBridge):
         """Whether a neighbour has a PE port or a PE terminal for a protective core."""
         return any(ends.pe is not None or (isinstance(element, TerminalStrip) and element._pe_mpn) for element, ends in sides)
 
-    def _land_pe(self, design: Ledger, pe_core: int | None, sides: tuple[_Side, _Side]) -> None:
+    def _land_pe(self, design: Ledger, pe_core: int | None, sides: tuple[_Side, _Side]) -> list[Landed]:
         """Land the GNYE core on a neighbour's PE port; else mark it spare (CC4, author-0044).
 
         A load's PE port takes the far end, the strip's next free PE terminal the near end. A side
         with none stays open, earthed as `fr.earth` earths a pin; with no PE end at all it is spare.
         """
         if pe_core is None or pe_core in self._used:
-            return
-        series = self._by[pe_core]
+            return []
         found = [self._pe_end(design, element, ends) for element, ends in sides]
         landed = tuple(port for port in found if port is not None)
         if not landed:
             self.spare(pe_core)
-            return
+            return []
         if len(landed) == len(found):
-            self.core(pe_core, *landed)
-        else:
-            self._claim(pe_core)
-            self._cable.open_core(pe_core, landed[0])
-            earth_pin(design, landed[0])
-        self._carry(design, sides, found, series)
-
-    @staticmethod
-    def _carry(design: Ledger, sides: tuple[_Side, _Side], found: list[Terminal | None], series: str) -> None:
-        """Remember each load PE port the core landed on, so a later wire there is refused."""
-        for (element, ends), port in zip(sides, found, strict=True):
-            if ends.pe is not None and port is not None:
-                design._carried[port.id] = (f"{element_name(element)}:{port.name}", series)
+            return self._join(pe_core, *landed)
+        self._claim(pe_core)
+        spare, earth = self._cable.open_core(pe_core, landed[0]), earth_pin(design, landed[0])
+        return [("spare", spare, landed[0].id), ("earth", earth, landed[0].id)]
 
     def _refuse_without_pe(self, before: _Side, after: _Side, poles: int) -> None:
         """GNYE never carries a pole: no PE end and too few other cores refuses the series."""
@@ -211,17 +199,16 @@ class Cable(SeriesBridge):
                 )
                 raise AuthorError(msg)
 
-    def _core_pairs(self, pairs: list[tuple[Terminal, Terminal]], taken: set[int]) -> None:
+    def _core_pairs(self, pairs: list[tuple[Terminal, Terminal]], taken: set[int]) -> list[Landed]:
         """Wire each pair on the next free core outside `taken`, or refuse when too few remain."""
         free = [i for i in self._conductor_cores() if i not in taken]
         if len(free) < len(pairs):
             msg = f"{self._label} has {len(free)} free cores for {len(pairs)} poles: use a cable with more cores"
             raise AuthorError(msg)
-        for index, (a, b) in zip(free, pairs, strict=False):
-            self.core(index, a, b)
+        return [landed for index, (a, b) in zip(free, pairs, strict=False) for landed in self._join(index, a, b)]
 
     @override
-    def _series_between(self, design: Ledger, before: _Side, after: _Side, series: str = "a series") -> None:
+    def _series_between(self, design: Ledger, before: _Side, after: _Side, series: str = "a series") -> list[Landed]:
         """Core i joins `before`'s load i to `after`'s line i, in core order without GNYE.
 
         Each pass of a cable takes its next free cores, so a return leg takes the next core.
@@ -232,12 +219,12 @@ class Cable(SeriesBridge):
         if pe_core is not None:
             self._refuse_without_pe(before, after, len(pairs))
         taken = self._used | ({pe_core} if pe_core else set())
-        self._core_pairs(pairs, taken)
+        landed = self._core_pairs(pairs, taken)
         if pe_core is None:
             self._refuse_pe_end(before, after)
         else:
             self._by.setdefault(pe_core, series)
-        self._land_pe(design, pe_core, (before, after))
+        return landed + self._land_pe(design, pe_core, (before, after))
 
 
 class Cables:
@@ -260,7 +247,10 @@ class Cables:
         """
         required_tag(designation, "cable")
         mm = _length_mm(length_m)
-        parent_id = None if parent is None else cable_parent_item(parent)
+        parent_id = None
+        if parent is not None:
+            parent_id = cable_parent_item(parent)
+            own_handle("d.cable parent=", self, parent)
         key = self._claim(name or designation, per_group=True)
         engine = self._engine.cable(
             part_ref(part),

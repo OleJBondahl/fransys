@@ -1,11 +1,11 @@
-"""The words a page kind, a document preset and a drawing page print as their heading (pdf-0044).
+"""The words a page kind and a drawing page print as their heading (pdf-0044).
 
 `page_headings` is the title-block `page_title` of each list-like page kind; the schematic and
 harness drawing carry their own title and scope per page, so they are not in it. Each heading is
 a `[words]` entry of the house settings.
 """
 
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 lazy from fransys_model.kernel import Model
 
 from .facts.house_settings import word
@@ -15,7 +15,6 @@ __all__ = [
     "diagram_title",
     "harness_drawing_title",
     "page_headings",
-    "preset_headings",
     "schematic_title",
 ]
 
@@ -33,10 +32,6 @@ _PAGE_WORDS: dict[PageKind, str] = {
     PageKind.CABLE_LIST: "cable_list",
     PageKind.CORE_LIST: "core_list",
     PageKind.PARTS_LIST: "parts_list",
-}
-_PRESET_WORDS: dict[DocumentPreset, str] = {
-    DocumentPreset.CABINET_SCHEMATIC: "cabinet_schematic",
-    DocumentPreset.SYSTEM: "system",
 }
 
 
@@ -58,11 +53,6 @@ def harness_drawing_title(model: Model) -> str:
 def page_headings(model: Model) -> dict[PageKind, str]:
     """The heading of each list-like page kind."""
     return {kind: word(model, key) for kind, key in _PAGE_WORDS.items()}
-
-
-def preset_headings(model: Model) -> dict[DocumentPreset, str]:
-    """The heading words of each document preset."""
-    return {preset: word(model, key) for preset, key in _PRESET_WORDS.items()}
 
 
 def continued_heading(model: Model, title: str) -> str:

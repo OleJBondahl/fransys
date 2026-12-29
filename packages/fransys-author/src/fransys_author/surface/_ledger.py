@@ -30,7 +30,6 @@ class Ledger:
     container: Ledger | None = None
     interface: frozenset[Id[Function]] = frozenset()  # the functions the unit returned, set once its build ends (R4679)
     _wired_commons: set[PortId] = field(default_factory=set)  # changeover commons a series wired (S7)
-    _carried: dict[PortId, tuple[str, str]] = field(default_factory=dict)  # a load's PE pin -> (label, series)
     _taken_channels: set[Id[Function]] = field(default_factory=set)  # PLC channels a series took (C6.5)
 
     @cached_property

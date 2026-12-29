@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 
 
 class Io(NamedTuple):
@@ -38,12 +39,10 @@ def result(tmp_path_factory: pytest.TempPathFactory) -> fr.BuildResult:
     d.add(unit(_board), "U1")
     cover = tmp_path_factory.mktemp("isolator") / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "board", cover=cover))
+    return fr.build(d, fr.document("board", "board", pages=CABINET_PAGES, cover=cover))
 
 
 def test_the_isolators_reference_is_not_blocked_on_its_own_lanes(result: fr.BuildResult) -> None:
     findings = fr.check(result)
 
-    blocked = [f.message for f in findings if f.code == "REFERENCE_STOOD_BLOCKED"]
-    assert [m for m in blocked if "tag marker at -U1-Q1/1.out" in m] == []
     assert sum(f.code == "WIRE_OVER_REFERENCE" for f in findings) <= 1  # one stands on its own stem

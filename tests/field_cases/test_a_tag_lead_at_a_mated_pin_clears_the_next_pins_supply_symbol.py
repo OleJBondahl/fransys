@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 import pytest
-from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 from fransys.colours import BK, RD, WH
 
@@ -73,9 +72,9 @@ def _box(u: fr.Design) -> _Box:
         p2 = u.device(None, "DEMO-HSG-4F", name="p2")
         fr.mate(p2, pcb.j2)
         _feed(plus, minus, p1.x1[1], p1.x1[2])
-        for i, target in enumerate((load["OUT1-"], load["SGND"], load["S24V"]), 1):
+        for i, target in enumerate((load.out_1.OUT1_minus, load.supply_control.SGND, load.supply_control.S24V), 1):
             fr.series(p2.x1[i], target, wire=(WH, 0.25))
-    fr.layout.break_before(group)
+    fr.layout.sheet(group)
     u.dc_supply("Bus", plus=bus_pos, minus=bus_neg, voltage=900, names=("DC+", "DC-"))
     with u.group("OUT", "Contacts"):
         first, second = (u.device(tag, "DEMO-RLY-2CO-24") for tag in ("Q1", "K2"))
@@ -84,7 +83,7 @@ def _box(u: fr.Design) -> _Box:
     return _Box()
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_a_tag_lead_at_a_mated_pin_clears_the_next_pins_supply_symbol(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     package = tmp_path / "fieldcase_lead_parts"
     (package / "parts").mkdir(parents=True)
@@ -96,4 +95,4 @@ def test_a_tag_lead_at_a_mated_pin_clears_the_next_pins_supply_symbol(tmp_path: 
     design.layout.profile(hide_unused_pins=True)
     result = fr.build(design, unit_document(design.add(_unit("box", _box), "U1")))
     assert [f"{f.code} {f.message}" for f in result.findings if f.severity is fr.Severity.ERROR] == []
-    expect_codes(result, "TEXT_HIDES_TEXT")  # a supply symbol's text hides a reference beside it: not this case's defect
+    assert "TEXT_HIDES_TEXT" not in {f.code for f in result.findings}  # the pin's supply name no longer reaches under the reference (R6885)

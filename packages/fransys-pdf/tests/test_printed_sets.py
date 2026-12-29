@@ -1,6 +1,7 @@
 """The drawing sets a document prints are one fact, `derive.document_drawing_sets` (model-0201)."""
 
 from _build import document, drawing_set, layout_page, location, model, unit
+from _model_build_cover import CABINET_PAGES
 from fransys_pdf._drawings import schematic_pages
 
 from fransys_model.derive import (
@@ -9,7 +10,7 @@ from fransys_model.derive import (
     document_row,
     printed_drawing_sets,
 )
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 K = PageKind
 
@@ -22,7 +23,7 @@ def _fixture():
     own = drawing_set("own", location=c1, unit=u, number=2)
     p_top = layout_page("p_top", drawing_set=top, number=1)
     p_own = layout_page("p_own", drawing_set=own, number=1)
-    doc = document("d1", preset=DocumentPreset.CABINET_SCHEMATIC, subject=u, cover="# c")
+    doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# c")
     m = model(c1, u, top, own, p_top, p_own, doc)
     return m, document_row(m, doc.id), top, own, p_own
 

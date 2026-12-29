@@ -7,17 +7,18 @@ They moved to render with the title block (render-0019); the models come from th
 import dataclasses
 from decimal import Decimal
 
+import pytest
 from _build import _ORIGIN, document, drawing_set, layout_page, location, model
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_render import sheet_check, sheets
 from library_records import drawing_library
 
 from electrical_symbols import LIBRARY
-from fransys_model.derive import document_sheets_of, title_block_forms
+from fransys_model.derive import DiagramSheet, document_sheets_of, title_block_forms
 from fransys_model.kernel import Severity, evolve, make_id
-from fransys_model.layout import SheetFormat
-from fransys_model.vocab import DocumentPreset
+from fransys_model.layout import SheetFormat, Words, layout_of
 
-_PRESET = DocumentPreset.CABINET_SCHEMATIC
+_PRESET = CABINET_PAGES
 
 
 def _cabinet(fmt: SheetFormat | None = None):
@@ -26,7 +27,7 @@ def _cabinet(fmt: SheetFormat | None = None):
     page = layout_page("p1", drawing_set=ds, number=1, sheet_format=fmt)
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notes=None,
@@ -84,7 +85,7 @@ def _notice_model(notice: str):
     c1 = location("C1", "Demo cabinet")
     doc = document(
         "d1",
-        preset=_PRESET,
+        pages=_PRESET,
         subject=c1,
         cover="# Cover",
         notice=notice,
@@ -188,3 +189,39 @@ def test_the_title_block_forms_list_the_document_fields_then_each_pages_and_the_
     assert names.count("scope") == len({p.group for p in pages})
     titled = [f for f in forms if f.field == "page_title"]
     assert [f.forms for f in titled] == [(p.fields.page_title, *p.fields.page_title_shorter) for p in pages]
+
+
+_LONG = "Overlong " * 30
+
+
+def _worded(m, key: str):
+    """`m` with the `[words]` entry `key` far wider than any title-block cell."""
+    record = next(iter(layout_of(m, Words).values()))
+    new = dataclasses.replace(record, words=frozendict({**record.words, key: _LONG}))
+    return evolve(evolve(m, remove=(record.id,)), put=(new,), origin=_ORIGIN)
+
+
+@pytest.mark.parametrize(
+    ("preset", "key", "where"),
+    [
+        (SYSTEM_PAGES, "block_diagram", "BLOCK_DIAGRAM"),
+        (_PRESET, "schematic", "SCHEMATIC"),
+        (_PRESET, "parts_list", "PARTS_LIST"),  # the control: a list page always had a group
+    ],
+)
+def test_a_page_without_a_group_has_its_over_wide_title_found(preset, key, where):
+    """Two diagram sheets print one title and give one finding."""
+    c1 = location("C1", "Demo cabinet")
+    doc = document("d1", pages=preset, subject=None if preset is SYSTEM_PAGES else c1, cover="# Cover")
+    m = _worded(model(c1, doc), key)
+    listings = document_sheets_of(m, tuple(DiagramSheet(reading=None, number=n) for n in (1, 2)))
+    (finding,) = _only(sheet_check(m, listings), "TITLE_BLOCK_TEXT_OVERFLOW")
+    assert finding.message.startswith(f"page_title ({where}): ")
+
+
+def test_an_over_wide_words_label_is_found_once():
+    m, doc = _cabinet()
+    m = _worded(m, "customer")
+    (finding,) = _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_TEXT_OVERFLOW")
+    assert finding.subjects == (doc.id,)
+    assert finding.message.startswith("label.customer ([words]): ")

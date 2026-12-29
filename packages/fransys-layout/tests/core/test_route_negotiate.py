@@ -6,11 +6,10 @@ from dataclasses import replace
 
 import pytest
 
-from fransys_layout.core import PinRef, route_negotiate
+from fransys_layout.core import route_negotiate
 from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.outputs import Wire
 from fransys_layout.core.route import _span, route_page
-from fransys_layout.core.route_env import Rise
 from fransys_layout.core.route_negotiate import _costliest, _crossed, _lift, negotiate
 
 from .negotiate_fixtures import (
@@ -126,10 +125,23 @@ def test_lifting_a_rise_takes_its_own_wire_off_and_leaves_the_trunk_of_its_net()
     rise = Wire("T", 1, ((24, 8), (24, 40)), "routed")
     for w in (trunk, rise):
         grid.mark_wire(w.net, w.points)
-    _lift(grid, Rise("T", PinRef("s", "1"), (24, 40), (24, 8), "routed"), (rise,))
+    _lift(grid, [(rise.net, rise.points)])
     assert (3, 3) not in grid.used
     assert (3, 1) in grid.used
     assert (5, 1) in grid.used
+
+
+def test_every_lift_keeps_the_fixed_trunk_and_leaves_no_mark_of_a_dead_end() -> None:
+    """R7176: one of the two links fails; each net's fixed trunk stays on the map, alone for the failed one."""
+    env, fresh = _one_gap()
+    grid = fresh()
+    for y, net in ((8, "A"), (96, "B")):
+        grid.mark_wire(net, ((24, y), (56, y)))
+    result = negotiate(env, grid, list(env.cross_links))
+    (lost,) = result.failed
+    for y, net in ((8, "A"), (96, "B")):
+        assert (net, "h") in grid.used[(5, y // STEP)]
+    assert sum(n == lost.net for marks in grid.used.values() for n, _ in marks) == 5  # the trunk's cells alone
 
 
 def _crossings(seed: int, ripup_worst: int) -> int:
@@ -158,9 +170,9 @@ def test_a_ripup_round_that_changes_nothing_ends_the_ripup(monkeypatch: pytest.M
     laid: list[str] = []
     relay = route_negotiate._relay
 
-    def counted(env, grid, item, old):
+    def counted(env, grid, item, old, marks):
         laid.append(item.key)
-        return relay(env, grid, item, old)
+        return relay(env, grid, item, old, marks)
 
     monkeypatch.setattr(route_negotiate, "_relay", counted)
     _run(seeded_scene(IDLE))

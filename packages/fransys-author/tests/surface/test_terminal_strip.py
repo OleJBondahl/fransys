@@ -124,13 +124,11 @@ def test_a_series_takes_its_terminals_in_the_open_block(lib: Draft) -> None:
     assert _groups_of(d, x1[1]) == [p1.id]
 
 
-@pytest.mark.rule("G01-CONNECTED")
+@pytest.mark.rule("NETS")
 @pytest.mark.parametrize(
     ("label", "outcome"),
     [
-        pytest.param(
-            "PE", pytest.raises(AuthorError, match="no PE terminal part"), marks=pytest.mark.rule("AUTHOR-STRIP-RUNS"), id="AUTHOR-STRIP-RUNS"
-        ),
+        pytest.param("PE", pytest.raises(AuthorError, match="no PE terminal part"), id="AUTHOR-STRIP-RUNS"),
         ("pe", nullcontext()),
     ],
 )

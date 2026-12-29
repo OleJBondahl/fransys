@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import fransys as fr
 import pytest
 from _core_solves import caught_solves
+from _model_build_cover import CABINET_PAGES
 
 from fransys_layout.core.topology import build_flow
 
@@ -29,14 +30,14 @@ def test_a_load_on_a_cross_link_is_not_folded_and_keeps_its_own_pins(shape: str,
         x = d.device("A1", None, terminals=("P", "M"), external=True)
     with d.group("W", "Wiring"):
         for a, b in {
-            "ring": [(x["P"], c.A1), (c.A1, lp[1]), (c.A2, lp[2]), (lp[2], x["M"])],
-            "star": [(x["P"], c.A1), (c.A1, lp[1]), (x["M"], c.A2), (x["M"], lp[2])],
+            "ring": [(x.P, c.A1), (c.A1, lp[1]), (c.A2, lp[2]), (lp[2], x.M)],
+            "star": [(x.P, c.A1), (c.A1, lp[1]), (x.M, c.A2), (x.M, lp[2])],
             "no_box": [(k[14], c.A1), (k[14], lp[1]), (c.A2, foot[1]), (lp[2], foot[1])],
         }[shape]:
             fr.series(a, b)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    result, caught = caught_solves(lambda: fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)))
+    result, caught = caught_solves(lambda: fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)))
 
     assert caught
     joined: set[str | None] = set()

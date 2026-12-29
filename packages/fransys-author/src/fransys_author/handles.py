@@ -4,9 +4,10 @@ Later calls take handles, never a designation string: no code parses a designati
 """
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Never, Protocol
 lazy from decimal import Decimal
 
+from fransys_model.derive import has_terminal_template
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import AuthoringKey, Id, make_id, natural_join
 from fransys_model.vocab import (
@@ -30,13 +31,13 @@ from fransys_model.vocab import Unit as ModelUnit
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.elecdef import TerminalRole
 
-from ._decimal import as_decimal
 from ._enums import member
 from ._hint_writes import _write_placement
 from ._keys import scoped
 from ._origin import caller_origin
 from ._partless import terminal_records
 from ._plc_call import refuse_plc, refuse_scale
+from ._values import number
 from .errors import AuthorAttributeError, AuthorError
 from .instantiate import instantiate as instantiate_
 
@@ -44,7 +45,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from fransys_model.kernel import Draft, Origin, Record
-    from fransys_model.vocab import WireRowHint
+    from fransys_model.vocab import ParallelLoop, WireRowHint
 
     from ._catalogue import Catalogue
     from ._power import SeriesPower
@@ -61,7 +62,7 @@ class _Recorder(Protocol):
 
     def _add(self, record: Record, origin: Origin) -> None: ...
 
-    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint, origin: Origin) -> None: ...
+    def _add_hint(self, power: SeriesPower | None, hint: WireRowHint | ParallelLoop, origin: Origin) -> None: ...
 
     def _extend(self, records: Iterable[Record], origin: Origin) -> None: ...
 
@@ -122,8 +123,7 @@ def _pin_attribute(self: Fn | Item, name: str) -> Terminal:
 def _pin_item(self: Fn | Item, marking: int) -> Terminal:
     """The `__getitem__` of `Fn` and `Item`: the port marked `marking`, an integer (`fn[2]`); a string is refused."""
     if isinstance(marking, str):
-        msg = f"a pin is not looked up by a string, {marking!r}: write {typed_spelling(marking)}"
-        raise AuthorError(msg)
+        refuse_string_pin(marking)
     return _pin_attribute(self, str(marking))
 
 
@@ -175,7 +175,7 @@ class Fn:
     def scale(self, unit: str | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
         """Engineering-unit scaling for this function; returns `self`.
 
-        `eng` holds `str` or `Decimal`, never `float` (an `AuthorError`). `unit=None` writes no unit.
+        `eng` holds numbers or their text; a float is read through `str`. `unit=None` writes no unit.
         """
         refuse_scale(self._recorder, self, unit)
         key = scoped(self.key, "scaling")
@@ -186,8 +186,8 @@ class Fn:
             unit=unit,
             raw_min=raw[0],
             raw_max=raw[1],
-            eng_min=as_decimal(eng[0], field="eng"),
-            eng_max=as_decimal(eng[1], field="eng"),
+            eng_min=number(eng[0], "eng"),
+            eng_max=number(eng[1], "eng"),
         )
         self._recorder._add(facet, caller_origin())
         return self
@@ -359,7 +359,11 @@ class Strip:
         if mpn is None:
             stamped = terminal_records(key, self.id)
         else:
-            bundle = self._recorder._catalogue.bundle(self._recorder._catalogue.find(mpn))
+            part = self._recorder._catalogue.find(mpn)
+            bundle = self._recorder._catalogue.bundle(part)
+            if not has_terminal_template(bundle.function_templates):
+                msg = f"strip terminal: part {part.mpn!r} is not a terminal part: give a terminal part, or None"
+                raise AuthorError(msg)
             stamped = instantiate_(bundle, key, parent=self.id)
         if self._unit is None:
             return stamped
@@ -403,10 +407,16 @@ def attribute_pin(name: str, found: Sequence[tuple[str, Terminal]]) -> str:
     return named.pop() if len(named) == 1 else name
 
 
-def typed_spelling(marking: str) -> str:
-    """How a pin marked `marking` is written: `[13]` for a number, `.A1` for a name, `getattr(fn, '+')` for `+`."""
+def typed_spelling(marking: str, owner: str = "") -> str:
+    """How pin `marking` of `owner` is written: `[13]` for a number, `.A1` for a name, `getattr(fn, '+')` for `+`."""
     name = identifier(marking)
-    return f"[{marking}]" if marking.isdigit() else f"getattr(fn, {marking!r})" if name[0] == "_" else f".{name}"
+    return f"{owner}[{marking}]" if marking.isdigit() else f"getattr({owner or 'fn'}, {marking!r})" if name[0] == "_" else f"{owner}.{name}"
+
+
+def refuse_string_pin(marking: str, owner: str = "") -> Never:
+    """Raise the refusal of a pin looked up by a string, with the typed spelling."""
+    msg = f"a pin is not looked up by a string, {marking!r}: write {typed_spelling(marking, owner)}"
+    raise AuthorError(msg)
 
 
 def _port_named(ports: Sequence[Terminal], name: str, *, owner: str) -> Terminal:

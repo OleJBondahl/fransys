@@ -31,7 +31,7 @@ def _codes(scene: Scene) -> list[str]:
     return [one.code for one in lint_diagram(scene)]
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
+@pytest.mark.rule("ROOM-BEFORE-OVERLAP")
 @pytest.mark.parametrize("code", [pytest.param("DIAGRAM_BOX_OVERLAP", marks=pytest.mark.rule("DIAGRAM-CLEAR"), id="DIAGRAM-CLEAR")])
 def test_box_overlap_names_both_boxes(code: str) -> None:
     (found,) = lint_diagram(_scene([_box(A, 0, 0), _box(B, 8, 0)]))

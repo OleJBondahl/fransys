@@ -5,14 +5,14 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "fransys"
 READS = frozenset({"read_text", "read_bytes", "open", "iterdir", "glob", "rglob", "is_file", "is_dir"})
-# `documents.py` reads a cover, notes and logo; `_exports.py`'s `out_dir` globs are the write side.
+# `documents.py` reads a cover, notes and logo; `_out_dir.py` reads an output folder, the write side.
 # `settings.py` reads our packaged TOML files and a consumer's settings file, not a release folder.
 # `_settings_library.py` reads a consumer's font files, named in the settings file.
 # `_help_names.py` reads the packaged guide pages (`help KEY`), not a release folder.
 ALLOWED = {
     "_release_reader.py": READS,
     "documents.py": READS,
-    "_exports.py": {"glob", "is_file"},
+    "_out_dir.py": {"glob", "rglob", "read_text", "is_file", "is_dir", "iterdir"},
     "settings.py": {"read_text"},
     "_settings_library.py": {"read_bytes", "is_file"},
     "_help_names.py": {"iterdir", "read_text"},

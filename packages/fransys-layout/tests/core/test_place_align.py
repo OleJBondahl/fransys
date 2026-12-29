@@ -96,8 +96,8 @@ def test_strip_terminals_level_in_a_row_a_gap_apart_are_one_run_each() -> None:
     assert _runs(row_group_three(None)) == []
 
 
-def _at(sym: str, x: int) -> Placed:
-    return Placed(sym, 1, x, 0, "R0", Box(x, 0, 16, 16), Box(x, 0, 16, 16), ())
+def _at(sym: str, x: int, y: int = 0) -> Placed:
+    return Placed(sym, 1, x, y, "R0", Box(x, y, 16, 16), Box(x, y, 16, 16), ())
 
 
 def test_neighbours_within_one_pitch_stay_one_run_and_a_wider_gap_cuts_it() -> None:
@@ -106,6 +106,19 @@ def test_neighbours_within_one_pitch_stay_one_run_and_a_wider_gap_cuts_it() -> N
     assert _beside(["a", "b", "c", "d"], placed) == [["a", "b", "c", "d"]]
     assert _beside(["a", "b", "c", "d", "e"], placed) == [["a", "b", "c", "d"], ["e"]]
     assert _beside(["a", "b"], {"a": placed["a"], "b": _at("b", 33)}) == [["a"], ["b"]]
+
+
+def test_a_terminal_on_another_level_or_left_of_the_last_starts_a_run() -> None:
+    """STRIP-TAG-ONCE: a run is level and reads left to right, also where no Align was lost (R6960)."""
+    placed = {"a": _at("a", 16), "below": _at("below", 32, y=48), "back": _at("back", 0)}
+    assert _beside(["a", "below"], placed) == [["a"], ["below"]]
+    assert _beside(["a", "back"], placed) == [["a"], ["back"]]
+
+
+def test_a_wider_footprint_that_starts_left_of_the_last_terminal_stays_in_its_run() -> None:
+    """STRIP-TAG-ONCE: left to right is the symbols' order; a label widening a footprint leftwards cuts no run."""
+    wide = Placed("b", 1, 32, 0, "R0", Box(32, 0, 16, 16), Box(0, 0, 48, 16), ())
+    assert _beside(["a", "b"], {"a": _at("a", 16), "b": wide}) == [["a", "b"]]
 
 
 def test_a_strip_terminal_at_neither_end_of_its_column_is_a_run_of_one() -> None:

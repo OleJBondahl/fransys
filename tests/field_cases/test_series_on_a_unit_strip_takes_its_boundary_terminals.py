@@ -1,5 +1,5 @@
 """Field case: a container series over a nested unit's interface strip, which must reach its boundary terminals.
-The bug: a container added new terminals to the unit, while the unit's own boundary terminals stayed BOUNDARY_UNCONNECTED.
+The bug: a container added new terminals to the unit, while the unit's own boundary terminals stayed open.
 Fixed by author-0023, series and wire reach a unit's boundary terminals, and a container never adds a terminal to a unit."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -60,7 +60,6 @@ def _terminals(result: fr.BuildResult) -> set[tuple[str, ...]]:
 def test_series_lands_on_the_free_boundary_terminals() -> None:
     result = _container(3)
     assert len(_terminals(result)) == 4
-    assert "BOUNDARY_UNCONNECTED" not in {f.code for f in result.findings}
     assert _landed(result) == {
         ("U1", "X1", "terminal", "1"),
         ("U1", "X1", "terminal", "2"),
@@ -78,12 +77,12 @@ def test_wire_on_a_unit_strip_takes_its_boundary_terminals() -> None:
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(3, pe_unused=True), "U1")
     for tag in ("M1", "M2", "M3"):
-        fr.series(s.x1, d.device(tag, "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+        fr.series(s.x1, d.device(tag, "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     result = fr.build(d)
     assert len(_terminals(result)) == 4
     assert {k[-1] for k in _landed(result)} == {"1", "2", "3"}
     with pytest.raises(AuthorError, match=r"(?s)X1.*U1"):
-        fr.series(s.x1, d.device("M4", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+        fr.series(s.x1, d.device("M4", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
 
 
 def test_a_pe_conductor_on_a_unit_without_a_pe_run_raises() -> None:
@@ -103,7 +102,7 @@ def test_core_on_a_unit_strip_takes_its_boundary_terminal() -> None:
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(3, touch=True, unused=(2, 3), pe_unused=True), "U1")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5")
-    w1.core(1, s.x1, d.device("M1", "DEMO-MOTOR-4KW")["U"])
+    w1.core(1, s.x1, d.device("M1", "DEMO-MOTOR-4KW").motor.U)
     result = fr.build(d)
     assert len(_terminals(result)) == 4
     assert _landed(result) == {("U1", "X1", "terminal", "1")}
@@ -112,7 +111,7 @@ def test_core_on_a_unit_strip_takes_its_boundary_terminal() -> None:
 def _assert_free_after_wiring(pin_of: Callable[[fr.TerminalStrip], Any]) -> None:
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(4), "U1")
-    fr.series(pin_of(s.x1), d.device("M5", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(pin_of(s.x1), d.device("M5", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     fr.series(
         s.x1,
         d.cable("W1", "DEMO-CBL-4G1.5"),
@@ -169,13 +168,13 @@ def test_a_hop_lands_on_the_strip_side_that_faces_the_unit_of_the_other_end() ->
     """R1507: a pin outside the unit lands outer; the same series written inside the unit lands inner."""
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(1, pe_unused=True), "U1")
-    fr.series(s.x1, d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(s.x1, d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     assert _sides(fr.build(d)) == {"external"}
 
     @fr.unit("demo-inside", revision=1, interface_version=1, date="2026-10-06", text="1", by="AB")
     def inside(u: fr.Design) -> _Io:
         x1 = u.terminal_strip("X1", _TB, 1, interface=True)
-        fr.series(x1, u.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+        fr.series(x1, u.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
         return _Io(x1)
 
     e = fr.design("demo_parts", location="C1")
@@ -187,13 +186,13 @@ def test_a_lone_terminal_hop_lands_on_the_side_that_faces_the_unit_of_the_other_
     """R1507 for a Terminal element (x1[1]): outer from the container, inner from inside the unit."""
     d = fr.design("demo_parts", location="C1")
     s = d.add(_strip_unit(1, pe_unused=True), "U1")
-    fr.series(s.x1[1], d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(s.x1[1], d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     assert _sides(fr.build(d)) == {"external"}
 
     @fr.unit("demo-lone", revision=1, interface_version=1, date="2026-10-06", text="1", by="AB")
     def lone(u: fr.Design) -> _Io:
         x1 = u.terminal_strip("X1", _TB, 1, interface=True)
-        fr.series(x1[1], u.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+        fr.series(x1[1], u.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
         return _Io(x1)
 
     e = fr.design("demo_parts", location="C1")

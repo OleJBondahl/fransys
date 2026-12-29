@@ -1,19 +1,23 @@
-"""The findings a pin source gives a revision: moved designations and new floating ones.
+"""The findings a pin source gives a revision: moved and new designations, and old names printed again.
 
 Model-0281. `path` is the release folder the pins were read from, a value for the message.
 """
 
 lazy from pathlib import Path
 
-from fransys_model.derive.facts.unit_index import unit_index
+from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.vocab import ref
 from fransys_model.vocab.codes import finding
+from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import AuthoringKey, Finding, Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
+from .designation import printed_designation
+from .designation_label import own_designation_or_none
+from .instance_tag import dashed
 from .numbering_moves import designation_moves
 from .numbering_pins import pins
-from .numbering_seed import instances
+from .numbering_seed import instances, is_label
 from .unit_relative_key import unit_relative_key
 lazy from .rows_baseline import NumberingPins
 
@@ -43,11 +47,30 @@ def moved_findings(model: Model, unit: Id[Unit], source: NumberingPins, path: Pa
     ]
 
 
-def new_in_revision_findings(model: Model, unit: Id[Unit], source: NumberingPins) -> list[Finding]:
-    """`DESIGNATION_NEW_IN_REVISION`: a floating item or instance no pin matches, numbered."""
+def _old_name_findings(model: Model, unit: Id[Unit], source: NumberingPins, path: Path) -> list[Finding]:
+    """`DESIGNATION_OLD_NAME_TAKEN`: a released name, no label today, printed by a device its key does not pair."""
+    old = {dashed(row.text): (row.text, getattr(row, "key", ())) for row in (*source.retired, *source.items) if not is_label(row.text)}
+    inside = unit_index(model).items_of.get(unit, frozenset())
+    printing = (item for item in items(model).values() if item.id in inside and own_designation_or_none(model, item) is not None)
+    return [
+        finding(
+            "DESIGNATION_OLD_NAME_TAKEN",
+            (item.id,),
+            f"{ref(item.id)} prints {text!r}, which {path / 'baseline' / 'numbering.json'} released as the one name {old[text][0]!r}",
+            subject=ref(item.id),
+            value=repr(old[text][0]),
+        )
+        for item in printing
+        if (text := printed_designation(model, item.id, unit=unit)) in old
+        and (item_unit(model, item.id) != unit or unit_relative_key(model, item.id) != old[text][1])
+    ]
+
+
+def new_in_revision_findings(model: Model, unit: Id[Unit], source: NumberingPins, path: Path) -> list[Finding]:
+    """What a build says of `unit`: each new floating item or instance, then each old name printed again."""
     known = {(row.key, row.scope, row.code) for row in source.items}
     subjects = _subjects(model, unit)
-    return [
+    new = [
         finding(
             NEW_IN_REVISION,
             (subjects[row.key],),
@@ -56,13 +79,14 @@ def new_in_revision_findings(model: Model, unit: Id[Unit], source: NumberingPins
         for row in pins(model, unit).items
         if not row.authored and (row.key, row.scope, row.code) not in known
     ]
+    return [*new, *_old_name_findings(model, unit, source, path)]
 
 
 def revision_findings(model: Model, unit: Id[Unit], source: NumberingPins, path: Path) -> list[Finding]:
-    """What `source` says about `unit`'s revision: moved designations, then new floating ones."""
+    """What `source` says about `unit`'s revision: moved designations, then the build's findings."""
     return [
         *moved_findings(model, unit, source, path),
-        *new_in_revision_findings(model, unit, source),
+        *new_in_revision_findings(model, unit, source, path),
     ]
 
 

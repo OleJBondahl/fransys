@@ -7,14 +7,18 @@ from typing import TYPE_CHECKING
 
 from .anchors import anchor_misses, reserved
 from .blocks import assign_blocks
+from .blocks_card import passes_page
+from .blocks_members import attached_boxes
 from .cut import cut_pages
 from .cut_account_check import end_carriers, unaccounted
 from .fallback import announced, handed
 from .geometry import page_room
 from .order import order_blocks
-from .outline import framed
+from .outline import framed, widened
 from .outputs import CoreLayout, Marker, Placements, Routes
 from .place import place_pages
+from .route import route_page
+from .route_labels import titled
 from .route_loop import reseated, route_round
 from .row_measure import row_measures
 from .solve_steps import annotate, scored
@@ -24,9 +28,12 @@ from .values import PinRef
 from .widen import HOST_KEYS, widen
 
 if TYPE_CHECKING:
+    from .flow_values import BlockList, CutResult, FlowGraph
+    from .outputs import Refused
+    from .route_loop import Round
     from .values import Options, PlacementProblem
 
-__all__ = ("solve",)
+__all__ = ("overfull_boxes", "solve")
 
 
 def solve(problem: PlacementProblem, options: Options) -> CoreLayout:
@@ -39,6 +46,7 @@ def solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         layout = _hung(laid, options)
         more = _wide(layout, problem, options) - slim
         if not more:
+            route_page.cache_clear()  # kept for one layout: no page input outlives its set (R6888)
             return replace(layout, narrow=slim)
         slim |= more
 
@@ -77,17 +85,30 @@ def _score(layout: CoreLayout, gone: tuple[tuple[object, list[str]], ...]) -> tu
     return sum(len(r.ends) == 1 for r in layout.routes.failed), sum(set(hit) != {"marker"} for _, hit in gone), len(gone)
 
 
+def overfull_boxes(problem: PlacementProblem, options: Options) -> frozenset[str]:
+    """The boxes whose card is wider than a page, read before a solve (WIDE-BOX-PARTS)."""
+    held = _prepared(problem, options)
+    flow = build_flow(held, options)
+    on: dict[str, list[str]] = {}
+    for column, box in attached_boxes(flow).items():
+        on.setdefault(box, []).append(column)
+    return frozenset(s.id for s in held.symbols if passes_page(s, on.get(s.id, ()), flow, held, options))
+
+
+def _prepared(problem: PlacementProblem, options: Options) -> PlacementProblem:
+    """The problem the stages read: its anchors reserved and its outlines framed."""
+    return framed(reserved(problem, options.wiring_grid), options)
+
+
 def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
     """Flow, blocks, order, cut, place, mark, route round the markers, widen, then text, score.
 
     `widen` cuts, places, marks and routes again once. Findings run in stage order.
     """
-    problem = framed(reserved(problem, options.wiring_grid), options)
+    problem = _prepared(problem, options)
     flow = build_flow(problem, options)
-    lists = order_blocks(assign_blocks(flow, problem, options), flow, options, problem.symbols, HOST_KEYS)
-    cut = cut_pages(lists, flow, problem, options)
-    placement = place_pages(cut, problem, options)
-    cut, placement, rnd, problem, over = widen(cut, placement, route_round(cut, placement, problem, options), problem, options)
+    lists, cut, placement, rnd, problem = _first_round(problem, flow, options)
+    cut, placement, rnd, problem, over, rise = widen(cut, placement, rnd, problem, options)
     markers, missed, routes = rnd.markers, rnd.missed, rnd.routes
     refused = {f.page for f in over}  # a page PAGE_OVERFLOW names keeps that refusal alone (KI-1684)
     notes = replace(annotate(placement, markers, problem, options), annexes=reseated(cut, placement, problem, options, rnd))
@@ -113,8 +134,30 @@ def _solve(problem: PlacementProblem, options: Options) -> CoreLayout:
         found,
         row_measures(placement, cut, problem, options),
         carriers=end_carriers(cut, placement, rnd, problem),
+        rise=rise,
     )
-    return scored(layout, problem, cut.flow)
+    return scored(titled(layout, problem, options), problem, cut.flow)
+
+
+def _first_round(problem: PlacementProblem, flow: FlowGraph, options: Options) -> tuple[BlockList, CutResult, Placements, Round, PlacementProblem]:
+    """Blocks to the first route round, again while a column off its card loses a wire (SPILL-BESIDE-CARD) or a frame has no room."""
+    while True:
+        lists = order_blocks(assign_blocks(flow, problem, options), flow, options, problem.symbols, HOST_KEYS)
+        cut = cut_pages(lists, flow, problem, options)
+        placement = place_pages(cut, problem, options)
+        rnd = route_round(cut, placement, problem, options)
+        stranded = _stranded(cut, rnd.lost) - problem.stranded
+        roomy = widened(problem, frozenset(f.subject for f in placement.findings if f.code == "OUTLINE_NO_ROOM"), options)
+        if not stranded and roomy is problem:
+            return lists, cut, placement, rnd, problem
+        problem = replace(roomy, stranded=problem.stranded | stranded)
+
+
+def _stranded(cut: CutResult, lost: tuple[Refused, ...]) -> frozenset[PinRef]:
+    """The box pins of the columns off their card whose wire to the pin was lost."""
+    off = {c for b in cut.blocks.blocks if b.kind == "column" for c in b.columns}
+    pins = {end.pin for c in cut.flow.columns if c.id in off for end in c.box_pins}
+    return frozenset(pins & {p for r in lost for p in r.ends})
 
 
 def _wired(problem: PlacementProblem, placement: Placements, routes: Routes, markers: tuple[Marker, ...]) -> frozenset[tuple[PinRef, str]]:

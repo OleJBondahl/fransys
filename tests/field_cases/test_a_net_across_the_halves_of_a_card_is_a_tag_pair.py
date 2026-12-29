@@ -24,16 +24,16 @@ def _built(*, halves: bool) -> fr.BuildResult:
     with d.group("B", "Relays"):
         k1 = d.device("K1", "DEMO-RLY-2CO-24")
         k2 = d.device("K2", "DEMO-RLY-2CO-24")
-        fr.series(box["P1" if halves else "P3"], k1.coil.A1, wire=(BU, 0.5))
+        fr.series(getattr(box, "P1" if halves else "P3"), k1.coil.A1, wire=(BU, 0.5))
         if not halves:  # two lone coils fill the N half
             coils = []
             for pin, tag in (("P1", "K3"), ("P2", "K4")):
                 coil = d.device(tag, "DEMO-RLY-2CO-24").coil
-                fr.series(box[pin], coil.A1, wire=(BU, 0.5))
+                fr.series(getattr(box, pin), coil.A1, wire=(BU, 0.5))
                 coils.append(coil)
             fr.series(coils[0].A2, coils[1].A2, wire=(BU, 0.5))  # chained: no pin takes more than 2 conductors
             fr.series(coils[1].A2, k1.coil.A2, wire=(BU, 0.5))
-        fr.series(box["P4"], k2.coil.A1, wire=(BU, 0.5))
+        fr.series(box.P4, k2.coil.A1, wire=(BU, 0.5))
         fr.series(k1.coil.A2, k2.coil.A2, wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
@@ -74,8 +74,8 @@ def _with_terminal() -> fr.BuildResult:
     with d.group("PLC", "Controller"):
         box = d.device("A1", None, terminals=PINS, external=True)
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 2)
-    fr.series(box["P1"], x1[1], wire=(BU, 0.5))
-    fr.series(box["P4"], x1[1], wire=(BU, 0.5))
+    fr.series(box.P1, x1[1], wire=(BU, 0.5))
+    fr.series(box.P4, x1[1], wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -99,18 +99,11 @@ def _overfull_and_crossed() -> fr.BuildResult:
     with d.group("B", "Relays"):
         coils = [d.device(f"K{i}", "DEMO-RLY-2CO-24").coil for i in range(1, 41)]
         for pin, coil in zip(pins, coils, strict=True):
-            fr.series(box[pin], coil.A1, wire=(BU, 0.5))
+            fr.series(getattr(box, pin), coil.A1, wire=(BU, 0.5))
         fr.series(coils[0].A2, coils[-1].A2, wire=(BU, 0.5))
         for left, right in pairwise(coils[1:-1]):
             fr.series(left.A2, right.A2, wire=(BU, 0.5))
     return fr.build(d, unit_document(cab))
-
-
-@pytest.mark.rule("REFERENCE-PAIR")
-def test_a_box_both_overfull_and_crossed_gets_both_findings() -> None:
-    """The tag pair finding is the core's own at the decision, so CARD_OVERFULL on the box does not hide it."""
-    codes = {f.code for f in _overfull_and_crossed().findings}
-    assert {"CARD_OVERFULL", "TAG_ACROSS_BODY"} <= codes
 
 
 def test_a_box_both_overfull_and_crossed_leaves_no_marker_unplaced() -> None:

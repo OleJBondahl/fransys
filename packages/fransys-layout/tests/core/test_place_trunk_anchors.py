@@ -1,4 +1,4 @@
-"""G08-POWER: a trunk leaves the room an anchored item on a card's pin row reaches (R510)."""
+"""POWER: a trunk leaves the room an anchored item on a card's pin row reaches (R510)."""
 
 from __future__ import annotations
 
@@ -52,17 +52,17 @@ def _gap(prob: PlacementProblem, hung: str | None = None) -> int:
     return y[box_y_node("A1")] - y[trunk_node(fan.id, at[1])]
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_trunk_leaves_a_card_rows_anchored_item_room() -> None:
     assert _gap(_card_leg(anchored=True)) >= REACH
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_card_row_with_no_anchored_item_keeps_its_gap() -> None:
     assert _gap(_card_leg(anchored=False)) < REACH
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 def test_a_trunk_that_ends_before_the_anchored_item_keeps_its_gap() -> None:
     """The trunk stops at p1, so the item on p2 stands beyond its end and asks no room."""
     assert _gap(_card_leg(anchored=True, held=("A1.p1",))) < REACH

@@ -21,10 +21,10 @@ lazy from .sym_values import Sym
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from .values import Orientation
+    from .values import Orientation, Side
 
 PAIR = 2
-Rank = tuple[bool, bool, NaturalKey]
+Rank = tuple[bool, int, NaturalKey]
 
 Ends = dict[str, tuple[NetEnd, ...]]
 
@@ -60,6 +60,7 @@ class Facts:
     anchor_weight: int
     boxpin_weight: int
     flip_turn: Orientation
+    drive: Side  # the foot of Options.card_edges (R2761)
     bundle_of: Mapping[str, str] = field(default_factory=dict)
     anchor_of: Mapping[str, int] = field(default_factory=dict)
 
@@ -215,14 +216,14 @@ class MemberDraft(LaneDraft):
 
 
 def fold_parallel(
-    ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym], loose: AbstractSet[str]
+    ends_by_net: Ends, elems: Mapping[str, Elem], sized: tuple[Mapping[str, Sym], Mapping[str, int]], loose: AbstractSet[str]
 ) -> tuple[Ends, dict[str, tuple[str, ...]]]:
     """Two or more pin pairs on the same two nets, either way up, fold into one column, a lane each.
 
     The parent keeps the nets and its chain; the members leave them, and a net left with fewer
     than two ends is dropped. Returns the thinned ends and parent key to member keys.
     """
-    folds = _parallel_groups(ends_by_net, elems, syms, loose)
+    folds = _parallel_groups(ends_by_net, elems, sized, loose)
     members = {m for ms in folds.values() for m in ms}
     out: Ends = {}
     for net, ends in ends_by_net.items():
@@ -242,7 +243,9 @@ def _nets_by_role(ends_by_net: Ends) -> dict[str, dict[str, str]]:
     return on
 
 
-def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping[str, Sym], loose: AbstractSet[str]) -> dict[str, tuple[str, ...]]:
+def _parallel_groups(
+    ends_by_net: Ends, elems: Mapping[str, Elem], sized: tuple[Mapping[str, Sym], Mapping[str, int]], loose: AbstractSet[str]
+) -> dict[str, tuple[str, ...]]:
     """Group the pin pairs of one-element symbols by their unordered pair of nets.
 
     Out of scope: a longer series run, pin pairs of one multi-pair symbol, and a group whose net
@@ -257,13 +260,13 @@ def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], syms: Mapping
     out: dict[str, tuple[str, ...]] = {}
     for pair, keys in by_pair.items():
         if len(keys) >= PAIR and not pair & loose and not any(e.site == "through" for n in pair for e in ends_by_net[n]):
-            parent = _pick_parent(keys, pair, ends_by_net, elems, syms)
+            parent = _pick_parent(keys, pair, ends_by_net, elems, sized)
             out[parent] = tuple(k for k in keys if k != parent)
     return out
 
 
-def _parent_rank(key: str, sym: Sym, outside: AbstractSet[str | None]) -> Rank:
-    return sym.child_of is not None, sym.item is None or sym.item not in outside, natural_key(key)
+def _parent_rank(key: str, sym: Sym, outside: AbstractSet[str | None], rank: int) -> Rank:
+    return sym.item is None or sym.item not in outside, rank, natural_key(key)
 
 
 def _pick_parent(
@@ -271,13 +274,14 @@ def _pick_parent(
     pair: frozenset[str],
     ends_by_net: Ends,
     elems: Mapping[str, Elem],
-    syms: Mapping[str, Sym],
+    sized: tuple[Mapping[str, Sym], Mapping[str, int]],
 ) -> str:
-    """The member that is no child item, then the one sharing its item with an outside element."""
+    """The member sharing its item with an outside element, then the builder's first (`order.sym_ranks`)."""
+    syms, ranks = sized
     outside = {syms[elems[e.elem].sym].item for net in pair for e in ends_by_net[net] if e.elem and e.elem not in keys}
 
     syms_of = {k: syms[elems[k].sym] for k in keys}
-    return min(keys, key=lambda k: _parent_rank(k, syms_of[k], outside))
+    return min(keys, key=lambda k: _parent_rank(k, syms_of[k], outside, ranks[elems[k].sym]))
 
 
 def _pin_refs(cell: Cell) -> tuple[PinRef, PinRef]:

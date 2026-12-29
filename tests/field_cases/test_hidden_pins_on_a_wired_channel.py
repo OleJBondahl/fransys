@@ -16,8 +16,8 @@ def _build(*, hide: bool, crossed: bool) -> fr.BuildResult:
     module = d.device("K1", "DEMO-PLC-AI-4", location=cab)
     header = d.device("X1", "DEMO-CONN-2P", location=cab)
     first, second = ("2", "1") if crossed else ("1", "2")
-    fr.series(header[1], getattr(module.ai_1, first), wire=("WH", 0.5))
-    fr.series(header[2], getattr(module.ai_1, second), wire=("WH", 0.5))
+    fr.series(header.x1[1], getattr(module.ai_1, first), wire=("WH", 0.5))
+    fr.series(header.x1[2], getattr(module.ai_1, second), wire=("WH", 0.5))
     return fr.build(d, unit_document(cab))
 
 
@@ -28,7 +28,8 @@ def _channel_ports(result: fr.BuildResult) -> list[tuple[str, int, str]]:
     return [(n, offsets[n], side) for n, side in sides.items() if n.startswith("ai_1.")]
 
 
-@pytest.mark.parametrize("crossed", [False, True])
+@pytest.mark.rule("STRAIGHT")
+@pytest.mark.parametrize("crossed", [pytest.param(False, marks=pytest.mark.rule("CARD-PIN-PAIR"), id="CARD-PIN-PAIR"), True])
 @pytest.mark.rule("CARD-PIN-PAIR")
 def test_hiding_keeps_a_wired_channel_as_it_is(*, crossed: bool) -> None:
     """0 ERROR with the switch on, and channel 1's ports equal those of the build without it."""

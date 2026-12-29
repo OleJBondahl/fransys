@@ -8,7 +8,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="render",
         who="Fransys",
-        cause=("No wire or marker accounts for a conductor end, or a wire and a stub both do, or two stubs do (CORE-ACCOUNT); the message names it."),
+        cause=("No wire or reference accounts for a conductor end, or two of them do (CORE-ACCOUNT); the message names it."),
         fix="No call clears this: send the smallest model that shows it.",
         page="findings-wires",
     ),

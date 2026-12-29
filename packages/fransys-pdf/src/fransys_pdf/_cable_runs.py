@@ -16,16 +16,14 @@ from ._typst import literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from fransys_model.derive import SheetRow
-
     from ._doc import Doc
 
 
-def body_size_mm(sheet: SheetRow, pdf: Mapping[str, float]) -> tuple[float, float]:
-    """The width and height in mm that a run's blocks may fill on `sheet`'s page body, by the `[pdf]` margin and header."""
+def body_size_mm(content_mm: tuple[float, float], pdf: Mapping[str, float]) -> tuple[float, float]:
+    """The width and height in mm a cable run's blocks may fill on a page whose sheet has `content_mm` (width, height)."""
     return (
-        sheet.content_width_mm - 2 * pdf["page_margin_mm"],
-        sheet.content_height_mm - 2 * pdf["page_margin_mm"] - pdf["cable_run_header_mm"],
+        content_mm[0] - 2 * pdf["page_margin_mm"],
+        content_mm[1] - 2 * pdf["page_margin_mm"] - pdf["cable_run_header_mm"],
     )
 
 
@@ -94,7 +92,7 @@ def run_page(doc: Doc, index: int, headings: tuple[str, str], background_source:
     """One part's run: a `#page` with the part heading as header, each cable block in turn."""
     sheet, pdf = doc[3], doc[6]
     label = run_label(index)
-    width, height = body_size_mm(sheet, pdf)
+    width, height = body_size_mm((sheet.content_width_mm, sheet.content_height_mm), pdf)
     margin = f"{{ let m = {text_margin(sheet, pdf['page_margin_mm'])}; (..m, top: m.top + {pdf['cable_run_header_mm']}mm) }}"
     blocks = _flow(bodies, width, height, (pdf["page_margin_mm"], pdf["cable_block_gap_mm"]))
     return (

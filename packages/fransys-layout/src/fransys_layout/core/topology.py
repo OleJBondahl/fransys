@@ -10,6 +10,7 @@ from fransys_model.kernel import natural_key
 
 from .flow_values import BiasedEnd, Column, CrossLink, End, Fan, FlowGraph, Lane, tagged_pairs
 from .geometry import column_extent, stack_lane
+from .order import sym_ranks
 from .series_tree import anchor_signs
 from .topology_boxchain import box_chains
 from .topology_chains import (
@@ -81,6 +82,7 @@ def build_flow(problem: PlacementProblem, options: Options, loose: frozenset[str
         options.anchor_weight,
         options.boxpin_weight,
         options.flip_turn,
+        options.card_edges[1],
         {net: b.id for net, b in _bundles(problem).items()},
         anchor_signs(problem.facts.series),
     )
@@ -99,6 +101,7 @@ def build_flow(problem: PlacementProblem, options: Options, loose: frozenset[str
             cut=frozenset(n.id for n in problem.nets if n.cut),
             tag_across=options.tag_across_body,
             flip_turn=options.flip_turn,
+            drive=options.card_edges[1],
         ),
     )
     cross = (*cross, *_join_links(joins, facts.net_of, lanes))
@@ -180,7 +183,7 @@ def _folded(
 ) -> tuple[Ends, dict[str, tuple[str, ...]], tuple[TreeFold, ...]]:
     """The ends without the series-parallel trees' joined poles, then without the folds' members."""
     ends, tree = tree_folds(problem.facts.series, ends, elems, sized)
-    ends, folds = fold_parallel(ends, elems, sized[0], sized[2])
+    ends, folds = fold_parallel(ends, elems, (sized[0], sym_ranks(problem)), sized[2])
     return ends, folds, tree
 
 

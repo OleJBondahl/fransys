@@ -517,9 +517,9 @@ PCB_SYMBOLS = {
 def test_the_symbol_set_holds_the_ten_pcb_symbols_and_its_count_is_95():
     """PCB-SYMBOLS (R4104, R4381): ten symbols join the set, each with a tag slot and no rating key;
     with SYMBOLS-FIRE-GAS (R5951) 95, the box pole (GBS-2) 96, the thermistor (R5893) 97, the 2out detector
-    (SYMBOLS-FIRE-GAS-DOC) 98, less connector-fixed (CBR-1) 97; the name stays (rules.toml gate)."""
+    (SYMBOLS-FIRE-GAS-DOC) 98, less connector-fixed (CBR-1) 97, less diagram-box-by-others (BOS-3b) 96; the name stays (rules.toml gate)."""
     stems = {p.stem for p in SYMBOL_FILES}
-    assert len(SYMBOL_FILES) == 97
+    assert len(SYMBOL_FILES) == 96
     assert stems >= PCB_SYMBOLS
     for stem in PCB_SYMBOLS:
         doc = load_toml(ROOT / "symbols" / f"{stem}.toml")
@@ -535,7 +535,7 @@ def _thermistor_is_one_symbol_on_the_resistor_body():
     assert not {"thermistor-ntc", "thermistor-ptc", "thermistor-pt"} & {p.stem for p in SYMBOL_FILES}
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize(
     "case",
     [pytest.param(_thermistor_is_one_symbol_on_the_resistor_body, marks=pytest.mark.rule("THERMISTOR-SYMBOL"), id="THERMISTOR-SYMBOL")],

@@ -3,10 +3,12 @@
 from typing import Any
 lazy from collections.abc import Iterable
 
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
+
 from fransys_model.derive.bom import TOP_LEVEL
 from fransys_model.derive.document_scope import DocumentScope, _document_scope
 from fransys_model.kernel import Id, Model, Origin, freeze, make_id, merge, natural_key
-from fransys_model.vocab import Document, DocumentPreset
+from fransys_model.vocab import Document, PageKind
 from fransys_model.vocab.tables import aspect_nodes, items, units
 
 
@@ -22,12 +24,13 @@ def names(model: Model, ids: Iterable[Id[Any]]) -> tuple[str | None, ...]:
     return tuple(name(model, i) for i in ids)
 
 
-def document(label: str, preset: DocumentPreset, *, location: Id[Any] | None = None, unit: Id[Any] | None = None) -> Document:
+def document(label: str, pages: tuple[PageKind, ...], *, location: Id[Any] | None = None, unit: Id[Any] | None = None) -> Document:
     key = ("probe", label)
     return Document(
         id=make_id(Document, key),
         key=key,
-        preset=preset,
+        name=key[-1],
+        pages=pages,
         location=location,
         cover="",
         notes=None,
@@ -39,12 +42,12 @@ def subject(model: Model, label: str) -> Document:
     """The probe's `Document` for `label`: `system`, or `unit:`, `location:` + key."""
     kind, _, key = label.partition(":")
     if kind == "system":
-        return document(label, DocumentPreset.SYSTEM)
+        return document(label, SYSTEM_PAGES)
     table = {"unit": units, "location": aspect_nodes}[kind]
     found = next(i for i, r in table(model).items() if "/".join(str(k) for k in r.key) == key)
     return document(
         label,
-        DocumentPreset.CABINET_SCHEMATIC,
+        CABINET_PAGES,
         location=found if kind == "location" else None,
         unit=found if kind == "unit" else None,
     )

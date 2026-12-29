@@ -33,9 +33,9 @@ def _control(d: Any) -> _Psu:
     fr.series(getattr(psu.output, "+"), plus[1].outer, wire=WIRE)
     fr.series(getattr(psu.output, "-"), minus[1].outer, wire=WIRE)
     for i, (lamp, di) in enumerate(zip(lamps, inputs, strict=True)):
-        fr.series(plus[2 + i].inner, lamp["1"], wire=WIRE)
+        fr.series(plus[2 + i].inner, lamp.lamp[1], wire=WIRE)
         fr.series(plus[7 + i].inner, di.di_1[1], wire=WIRE)
-        fr.series(minus[2 + i].inner, lamp["2"], wire=WIRE)
+        fr.series(minus[2 + i].inner, lamp.lamp[2], wire=WIRE)
     with d.group("PLC", "Outputs"):
         card = d.device("KE1", None, terminals=("13", "14", "23", "24", "43", "44"), external=True)
     with d.group("K", "Relay"):
@@ -47,7 +47,7 @@ def _control(d: Any) -> _Psu:
             fr.series(plus[11 + pole].inner, getattr(contact, f"{pole}1"), wire=WIRE)
             fr.series(getattr(contact, f"{pole}2"), lamp.lamp[1], wire=WIRE)
             fr.series(minus[6 + pole].inner, lamp.lamp[2], wire=WIRE)
-            fr.series(getattr(contact, f"{pole}4"), card[pin], wire=WIRE)
+            fr.series(getattr(contact, f"{pole}4"), card[int(pin)], wire=WIRE)
     return _Psu(psu)
 
 

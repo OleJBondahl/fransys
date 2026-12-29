@@ -1,8 +1,8 @@
 """What a strip's call marks: boundary terminals by index and bridges with no run (author-0038)."""
 
-from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from fransys_author._values import whole
 from fransys_author.errors import AuthorError, AuthorTypeError
 from fransys_author.surface._runs import is_range
 from fransys_model.elecdef import ConductorMark
@@ -22,6 +22,8 @@ def marked(spec: Marks, number: int) -> bool:
 
 def check_marks(tag: str, count: int | None, **specs: Marks) -> None:
     """Raise `AuthorError` for a tuple on a strip with no count or a number outside `1..count`."""
+    if count is not None:
+        whole(count, f"{tag}: count", 1)
     for keyword, spec in specs.items():
         if isinstance(spec, bool):
             continue
@@ -71,12 +73,6 @@ def _one_range(tag: str, count: int, pair: tuple[int, int]) -> tuple[int, int]:
 def bridge_ranges(strip: TerminalStrip, bridged: Bridged) -> None:
     """Bridge each range of terminals of `strip`, each to the next; a refusal names the fix."""
     ranges = _ranges(strip._tag, strip._count, bridged)
-    ordered = sorted(ranges)
-    for (_, last), (first, _) in pairwise(ordered):
-        if first <= last:
-            tag = strip._tag
-            msg = f"{tag}: bridged ranges overlap at terminal {first}: give each terminal one range"
-            raise AuthorError(msg)
     if strip._bridge is None:
         return
     for first, last in ranges:

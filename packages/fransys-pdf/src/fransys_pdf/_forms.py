@@ -1,18 +1,13 @@
-"""The two questions pdf asks of a page kind, both read from `derive.page_preset` (pdf-0052)."""
+"""The list question pdf asks of a page kind, read from `derive.page_preset` (pdf-0052)."""
 
 from typing import TYPE_CHECKING
 
-from fransys_model.derive import PageForm, page_preset
+from fransys_model.derive import page_preset
 
 if TYPE_CHECKING:
     from fransys_model.vocab import PageKind
 
-__all__ = ["has_form", "list_pages"]
-
-
-def has_form(pages: tuple[PageKind, ...], form: PageForm) -> bool:
-    """True when a page of `form` stands in `pages`."""
-    return any(page_preset(kind).form is form for kind in pages)
+__all__ = ["list_pages"]
 
 
 def list_pages(pages: tuple[PageKind, ...]) -> tuple[PageKind, ...]:

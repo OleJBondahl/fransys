@@ -8,6 +8,7 @@ from pathlib import Path
 import fransys as fr
 import fransys_parts
 from _drawn_facts import symbol_subjects
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 from fransys_model.kernel import merge
@@ -50,12 +51,12 @@ def _box_marking_order() -> list[str]:
     cab = d.location("CAB", "Cabinet")
     relay = d.device("K1", "FLD-ESTOP-RELAY")
     lamp = d.device("P1", "DEMO-LAMP-24")
-    fr.series(relay.coil.A1, lamp["1"], wire=(BU, 0.5))
+    fr.series(relay.coil.A1, lamp.lamp[1], wire=(BU, 0.5))
     strip = d.terminal_strip("X1", "DEMO-TB-2.5-TWIN")
-    fr.series(lamp["2"], strip[1], wire=(BU, 0.5))
+    fr.series(lamp.lamp[2], strip[1], wire=(BU, 0.5))
     fr.series(relay.coil.A2, strip[1], wire=(BU, 0.5))
     (root / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=root / "cover.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=root / "cover.md")
     model = fr.build(d, doc).model
     (box,) = (one for one in symbol_subjects(model) if one.key == "generic-box" and one.tag == "K1")
     offsets, sides = dict(box.offsets), dict(box.sides)

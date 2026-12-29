@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from conventions_fixtures import house
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
 from fransys_el.symbol_kit import drawn_functions
 
 from electrical_symbols import GENERIC_BOX_KEY, LIBRARY
@@ -25,7 +25,7 @@ __all__ = ["built", "check_channels", "check_connectors", "check_gangs", "laid_o
 def built(model: Model) -> SymbolKit:
     """The kit of `model`, after `fransys_el.build` took it: no `ProblemError`."""
     kit = symbol_kit(model, LIBRARY)
-    build(model, kit, house(), LIBRARY)
+    build_fitted(model, kit, house(), LIBRARY)
     return kit
 
 
@@ -56,7 +56,7 @@ def check_gangs(model: Model, kit: SymbolKit) -> int:
 def laid_out(model: Model, kit: SymbolKit) -> int:
     """`lay_out_drawn` writes the instance's layout: every scope and table read takes a box's key."""
     conventions = house()
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    laid, *_ = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    kit, (problem, _), sets = build_fitted(model, kit, conventions, LIBRARY)
+    laid, *_ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     assert laid is not model
     return len(problem.symbols)

@@ -10,9 +10,10 @@ from typing import Any
 
 import fransys as fr
 import pytest
+from _last_pass import last_pass
 from conventions_fixtures import TINTS
 from fransys import _layout_need as layout_need
-from fransys_el import build, draw_write, house_conventions, lay_out_core, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, draw_write, house_conventions, lay_out_core, lay_out_drawn, symbol_kit
 from sheet_formats import a3
 
 import fransys_layout
@@ -77,7 +78,8 @@ def watched_build(build_it) -> Observed:
         patch.setattr(draw_write, "draw_set", spy_draw)
         patch.setattr(lay_out_core, "solve", spy_solve)
         patch.setattr(route_loop, "plan_of", spy_plan)
-        result = build_it()
+        with last_pass([kinds["solves"], kinds["plans"], kinds["inks"]], [kinds["draw_sets"]]):
+            result = build_it()
     assert isinstance(result, fr.BuildResult)
     return Observed(result, kinds)
 
@@ -86,6 +88,6 @@ def laid_again(unlaid):
     """`lay_out_drawn` over `unlaid` with the house conventions: (laid model, Drawings)."""
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(unlaid, LIBRARY)
-    problem, _ = build(unlaid, kit, conventions, LIBRARY)
-    laid, _, drawn = lay_out_drawn(unlaid, kit, problem, conventions, LIBRARY)
+    kit, _, sets = build_fitted(unlaid, kit, conventions, LIBRARY)
+    laid, _, drawn = lay_out_drawn(unlaid, kit, sets, conventions, LIBRARY)
     return laid, drawn

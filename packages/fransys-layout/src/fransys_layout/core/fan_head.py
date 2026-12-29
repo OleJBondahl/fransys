@@ -3,7 +3,7 @@
 Spec section 2: a fan's head is its driver and its legs are its sinks. The builder
 (`topology_nets`) gives a fan with exactly one driver that driver as `Fan.head`; a fan with
 several (a return bus) has none, and P3 does not apply to it: its spread is priced by its arrow
-pairs. Stage 4's HEAD_OFF_LEGS and the scorer's P3 both read `fan_head` and `head_short`.
+pairs. The scorer's P3 reads `fan_head` and `head_short`.
 """
 
 from __future__ import annotations

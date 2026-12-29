@@ -23,3 +23,8 @@ class WireFacet:
     length_mm: int | None
     label: str | None
     ext: frozendict[str, Value] = frozendict()
+
+
+def wire_facet_key(conductor: AuthoringKey) -> AuthoringKey:
+    """The key of the `WireFacet` of the conductor keyed `conductor`."""
+    return (*conductor, "facet")

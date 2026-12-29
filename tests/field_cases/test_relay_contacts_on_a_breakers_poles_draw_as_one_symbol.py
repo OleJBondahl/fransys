@@ -102,7 +102,7 @@ def _gang_beside_circuit_and_apart() -> None:
     test_contacts_in_two_circuits_stay_two_symbols()
 
 
-@pytest.mark.rule("G02-SYMBOL-DATA")
+@pytest.mark.rule("LOOK")
 @pytest.mark.parametrize("case", [pytest.param(_gang_beside_circuit_and_apart, id="M1/actuator-placement")])
 def test_symbol_law(case) -> None:
     """Class test of M1: contacts moved together draw as one symbol in one block, and apart as their own."""

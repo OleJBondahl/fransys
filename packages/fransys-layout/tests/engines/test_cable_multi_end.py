@@ -138,8 +138,7 @@ def test_swap_in_a_unit_core_texts_follow_the_top_row():
     cables = block_cables(s.frozen, s.cable, unit)
     texts = {c.conductor: core_text(c) for c in cables[0].cores}
     assert [len(e.cells) for e in ends] == [2, 2, 2, 2]
-    # BO4: the motors' ends carry "(by others)" in the unit too, so the labels spread the ends
-    assert sorted(len(w.run_b) for w in wires) == [2, 4, 4, 4]
+    assert sorted(len(w.run_b) for w in wires) == [2, 2, 4, 6]
     by_x = sorted(wires, key=lambda w: w.text_x)
     assert [texts[w.conductor].split()[0] for w in by_x] == ["1", "2", "3", "4"]
     assert box.x <= by_x[0].text_x

@@ -3,7 +3,7 @@
 from _card_case import card_case_drafts
 from _factory import built
 from conventions_fixtures import drawn_options, house
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import solve
@@ -13,7 +13,7 @@ def _score(channels: int):
     model = built(*card_case_drafts(channels)).model
     conventions = house()
     kit = symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     return solve(problem, drawn_options(model, kit, problem, conventions)).score
 
 

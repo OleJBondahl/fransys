@@ -16,7 +16,7 @@ def _fill(d: fr.Design) -> None:
     with d.group("G3", "Plugs"):
         plugs = [d.device(f"J{n}", "DEMO-PLUG-8") for n in (1, 2)]
     for i in range(16):
-        fr.series(getattr(k.out, f"OUT{i + 5:02d}"), plugs[i // 8][i % 8 + 1], wire=WIRE)
+        fr.series(getattr(k.out, f"OUT{i + 5:02d}"), plugs[i // 8].x1[i % 8 + 1], wire=WIRE)
     d.unused(*[getattr(k.out, f"OUT{n:02d}") for n in range(21, 27)])
 
 

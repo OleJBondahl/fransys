@@ -5,6 +5,8 @@ Fixed by layout-0121, a link marker on a page prints no place the page already s
 from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
+from _expected_codes import expect_codes
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import set_context
 from fransys_model.derive.drawing_text import marker_text
@@ -29,27 +31,45 @@ def _box(u: fr.Design) -> _Io:
     return _Io(sig[1])
 
 
-def _build(tmp_path: Path) -> fr.BuildResult:
+def _build(tmp_path: Path, *, documented: bool = True, from_release: bool = False) -> fr.BuildResult:
     d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
-    io = d.add(_box, "U1")
+    io = d.add(_box, "U1", from_release=from_release)
     lamp = d.device("H1", "DEMO-LAMP-24")
     fr.series(io.out.outer, lamp.lamp[1], wire=("WH", 0.75))
     x9 = d.terminal_strip("X9", "DEMO-TB-2.5", 2)
     fr.series(x9[1].inner, lamp.lamp[2], wire=("WH", 0.75))
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-strip-box", cover=tmp_path / "own.md")
-    return fr.build(d, own, fr.document(preset, cabinet, cover=tmp_path / "c.md"))
+    preset = CABINET_PAGES
+    own = fr.document("demo-strip-box", "demo-strip-box", pages=preset, cover=tmp_path / "own.md")
+    documents = [own] if documented else []
+    return fr.build(d, *documents, fr.document("cabinet", cabinet, pages=preset, cover=tmp_path / "c.md"))
 
 
-def test_a_marker_prints_no_place_its_page_states(tmp_path: Path) -> None:
-    """The container page is C1's; the replica's stub it prints names the unit's lamp `-U1-P1:1`, never `+C1-U1-P1:1` (R895)."""
-    model = _build(tmp_path).model
+def _container_texts(result: fr.BuildResult) -> list[str]:
+    model = result.model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
     texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is None]
-    assert [t.lstrip("\u2190\u2192 ") for t in texts] == ["-U1-P1:1"], texts  # the arrow follows the pin side
+    return [t.lstrip("\u2190\u2192 ") for t in texts]  # the arrow follows the pin side
+
+
+def test_the_container_page_names_no_pin_inside_a_printed_unit(tmp_path: Path) -> None:
+    """R6981: the unit's own page draws the wire to its lamp `-U1-P1`, so the container page names none."""
+    result = _build(tmp_path)
+    assert _container_texts(result) == []
+    assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
+
+
+def test_a_unit_no_document_prints_keeps_its_stub_and_no_place(tmp_path: Path) -> None:
+    """R6981: the container page is then the one page with the wire; it prints `-U1-P1:1`, never `+C1-U1-P1:1` (R895)."""
+    result = _build(tmp_path, documented=False)
+    expect_codes(result, "UNPRINTED_SET")
+    assert _container_texts(result) == ["-U1-P1:1"]
+
+
+def test_a_released_unit_is_read_in_its_release_so_the_container_names_no_inner_pin(tmp_path: Path) -> None:
+    assert _container_texts(_build(tmp_path, documented=False, from_release=True)) == []
 
 
 def test_a_unit_page_still_prints_the_whole_path_of_an_end_outside_the_unit(tmp_path: Path) -> None:

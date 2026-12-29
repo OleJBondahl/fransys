@@ -25,11 +25,13 @@ HOUSE = fr.settings()
 _TABLES: dict[str, Mapping[str, object]] = {
     "lines": HOUSE.table("lines"),
     "dash": HOUSE.table("dash"),
+    "symbols": HOUSE.table("symbols"),
 }
 OTHER = build_library(
     {"name": "other", "files": (FONTS / "DejaVuSans.ttf", FONTS / "DejaVuSans-Bold.ttf")},
     _TABLES,
     "the test",
+    {},
 )
 KEYS = [symbol.reference.number for symbol in LIBRARY]
 

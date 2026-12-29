@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 import fransys_parts
+from _model_build_cover import CABINET_PAGES
 from demo_designs import cabinet_design
 from fransys_author.design import Design
 from fransys_pdf._drawings import schematic_pages
@@ -36,7 +37,7 @@ def _built_document(tmp_path: Path):
     c1 = Design(parts).location("C1", "Demo cabinet")
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return fr.build(parts, design.draft(), document_draft)
 
 
@@ -71,6 +72,8 @@ def _all_coordinates(element: ET.Element, tx: float = 0.0, ty: float = 0.0, scal
         assert match, (tag, attrib["transform"], "unrecognised transform")
         tx, ty = tx + scale * float(match[1]), ty + scale * float(match[2])
         scale *= float(match[3] or 1)
+    if tag == "title":  # a tooltip (SVG-IDENTITY): it draws nothing
+        return ()
     if tag in {"svg", "g"}:
         return tuple(p for child in element for p in _all_coordinates(child, tx, ty, scale))
     assert tag in _POINTS or tag in _LISTED, (tag, "unrecognised SVG tag")

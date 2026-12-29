@@ -199,3 +199,17 @@ def test_drawn_groups_come_in_print_order_under_every_id_salt() -> None:
             model = plant.model()
             seen.append([[terminals(model)[p].name for p in g] for g in derive.drawn_groups(model)])
     assert seen == [[["1", "2"], ["3", "4"], ["5", "6"], ["7", "8"]]] * 5
+
+
+def test_a_drawn_nets_conductors_leave_out_the_bridge_and_the_net_past_it() -> None:
+    from fransys_model import derive
+    from fransys_model.vocab.enums import ConductorKind
+
+    plant = Plant()
+    one, two, three, four = (plant.pin("plug", "J1", name) for name in ("1", "2", "3", "4"))
+    near = plant.wire(one, four, key="a-wire")
+    plant.wire(one, two, key="b-jumper", kind=ConductorKind.BRIDGE)
+    far = plant.wire(two, three, key="c-wire")
+    model = plant.model()
+    assert derive.drawn_conductors_of(model, one) == (near,)
+    assert derive.drawn_conductors_of(model, two) == (far,)

@@ -25,7 +25,7 @@ def _shape(d):
     with d.group("IN", "Inputs"):
         plc = d.device("K1", "DEMO-PLC-DI-16")
     for t, ch in ((9, 1), (6, 2), (3, 3), (12, 4), (15, 6), (2, 7)):
-        fr.series(x1[t].inner, plc[str(ch)], wire=("BK", 0.75))
+        fr.series(x1[t].inner, getattr(plc, f"di_{ch}")[ch], wire=("BK", 0.75))
     for t, n in ((1, 1), (4, 1), (7, 2), (10, 2), (13, 3)):
         fr.series(x1[t].inner, r17[n].inner, wire=("BK", 0.75))
     fr.series(r17[1].outer, rail[2], wire=("RD", 0.75))

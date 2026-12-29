@@ -15,7 +15,7 @@ import pytest
 from _direct_case import SHEET
 from _factory import folded
 from conventions_fixtures import TINTS
-from fransys_el import build, house_conventions, symbol_kit
+from fransys_el import build_fitted, house_conventions, symbol_kit
 from fransys_el.drawn_power import _inked, _symbols
 from fransys_el.placement_env import make_env
 from test_drawn_symbols_placed_by_core import _built_with_unlaid, _observed
@@ -238,7 +238,7 @@ def test_env_pins_hold_every_pin_the_planner_has_a_conductor_at() -> None:
     unlaid, _, _ = _unlaid("mcc")
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(unlaid, LIBRARY)
-    problem, _ = build(unlaid, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(unlaid, kit, conventions, LIBRARY)
     planned = {p for pair in problem.facts.far_ends for p in pair}
     assert planned
     assert planned <= set(make_env(unlaid, kit, conventions, LIBRARY).pins.values())

@@ -2,10 +2,10 @@
 
 from typing import TYPE_CHECKING, Any
 
-from fransys_model.elecdef import ConductorMark, LinkKind, Side, TerminalRole
+from fransys_model.elecdef import ActuatorKind, ConductorMark, LinkKind, Side, TerminalRole
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 
-from .enums import Energy, FunctionKind, OperatedBy, PartCategory, ProtectionType, TerminalBoundary
+from .enums import Energy, FunctionKind, PartCategory, ProtectionType, TerminalBoundary
 from .wiring_rows import WiringRow
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ class Part:
     category: PartCategory
     class_code: str
     library: Id[PartLibrary] | None = None
-    operated_by: OperatedBy | None = None
+    operated_by: ActuatorKind | None = None
     catalogue_description: str | None = None
     value: str = ""
     ext: frozendict[str, Value] = frozendict()

@@ -19,9 +19,12 @@ from fransys_model.derive import (
     document_sheet,
     document_unit,
     harness_cables_for,
+    has_form,
     location_node_designation,
     mixed_sheet_groups,
-    system_has_no_top_level_cables,
+    printed_designation,
+    system_has_no_cable_or_harness,
+    undrawn_harnesses,
     unit_release,
 )
 lazy from fransys_model.kernel import Finding, findings_sorted
@@ -30,7 +33,7 @@ from ._cable_checks import harness_block_messages
 from ._cable_runs import body_size_mm
 from ._diagrams import diagram_no_drawings_messages
 from ._drawings import replica_only_sets, schematic_missing_keys, schematic_pages
-from ._forms import has_form, list_pages
+from ._forms import list_pages
 from ._markdown import parse, unsupported
 from ._schematic_yield import list_rows, schematic_yields
 from .codes import finding
@@ -115,16 +118,16 @@ def _harness_no_drawings_messages(
     if not has_form(pages, PageForm.HARNESS_DRAWING):
         return []
     cables_found = harness_cables_for(model, record.id, pages)
-    if not cable_blocks(model, record.id, cables_found):
-        if system_has_no_top_level_cables(model, record.id, cables_found):
-            # STEP 4b addition: the model simply has no top-level cable at all -- the SYSTEM
-            # preset's own DOCUMENT_NO_TOP_LEVEL_CABLES INFO covers it below, not this ERROR.
+    blocks = cable_blocks(model, record.id, cables_found)
+    if not blocks:
+        if system_has_no_cable_or_harness(model, record.id, blocks):
+            # STEP 4b addition: the model simply has no cable or harness -- the
+            # DOCUMENT_NO_TOP_LEVEL_CABLES INFO covers it below, not this ERROR.
             return []
-        if document_unit(model, record.id) is not None:
-            return ["HARNESS_DRAWING: the unit has no cable"]
         return [_LOCATION_DRAWS_NO_HARNESS]
-    body_mm = body_size_mm(document_sheet(model, record.id, pages), pdf)
-    return harness_block_messages(model, cable_blocks(model, record.id, cables_found), svgs, laid, body_mm)
+    sheet = document_sheet(model, record.id, pages)
+    body_mm = body_size_mm((sheet.content_width_mm, sheet.content_height_mm), pdf)
+    return harness_block_messages(model, blocks, svgs, laid, body_mm)
 
 
 def _diagram_messages(
@@ -167,18 +170,26 @@ def _replica_only_findings(model: Model, subject: _DocId, record: DocumentRow, p
 
 
 def _no_top_level_cables_findings(model: Model, subject: _DocId, record: DocumentRow, pages: tuple[PageKind, ...]) -> tuple[Finding, ...]:
-    """`DOCUMENT_NO_TOP_LEVEL_CABLES` INFO, not an ERROR, for the `SYSTEM` preset."""
+    """`DOCUMENT_NO_TOP_LEVEL_CABLES` INFO, not an ERROR, for a document of no location."""
     if not has_form(pages, PageForm.HARNESS_DRAWING):
         return ()
     cables_found = harness_cables_for(model, record.id, pages)
-    if not system_has_no_top_level_cables(model, record.id, cables_found):
+    if not system_has_no_cable_or_harness(model, record.id, cable_blocks(model, record.id, cables_found)):
         return ()
     return (
         finding(
             "DOCUMENT_NO_TOP_LEVEL_CABLES",
             (subject,),
-            "HARNESS_DRAWING: the model has no top-level cable",
+            "HARNESS_DRAWING: the model has no top-level cable or harness",
         ),
+    )
+
+
+def _undrawn_harness_findings(model: Model) -> tuple[Finding, ...]:
+    """One `HARNESS_NOT_DRAWN` WARNING per harness no document draws (R6553)."""
+    return tuple(
+        finding("HARNESS_NOT_DRAWN", (harness,), f"no document draws the harness {printed_designation(model, harness)}: fix the system document")
+        for harness in undrawn_harnesses(model)
     )
 
 
@@ -212,10 +223,11 @@ def check(
     Returns:
         Findings sorted by `(code, subjects, message)`. Pure, never raises.
     """
-    findings: list[Finding] = []
+    findings: list[Finding] = list(_undrawn_harness_findings(model))
     for record in document_rows(model):
         subject = record.id
-        findings.extend(_markdown_findings(subject, "cover", record.cover))
+        if record.cover is not None:
+            findings.extend(_markdown_findings(subject, "cover", record.cover))
         if record.notes is not None:
             findings.extend(_markdown_findings(subject, "notes", record.notes))
         findings.extend(_mixed_sheet_format_findings(model, subject))

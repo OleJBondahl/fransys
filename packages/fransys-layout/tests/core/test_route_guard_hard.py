@@ -50,36 +50,51 @@ def test_a_fixed_wire_through_a_foreign_footprint_is_rerouted() -> None:
 
 def _marker_env():
     env, grid, _ = _env_and_grid()
-    marker = Box(300, 100, 48, 24)
-    env = replace(env, placed={}, obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
+    marker = Box(296, 96, 48, 24)  # on the grid, so a wire can run along its edge
+    env = replace(env, placed=frozendict(), obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
     grid.hard.clear()
-    grid.mark_box(marker)
+    grid.mark_box(marker, edge="closed")  # as `route._mark_fixed` marks an obstacle
     return env, grid
 
 
-@pytest.mark.parametrize(
-    ("kind", "points"),
-    [
-        ("trunk", ((256, 112), (400, 112))),
-        ("straight", ((256, 112), (400, 112))),
-        ("join", ((256, 112), (400, 112))),
-        ("drop", ((320, 80), (320, 160))),
-        ("riser", ((320, 80), (320, 160))),
-    ],
-)
-def test_a_fixed_wire_through_a_marker_keep_is_returned_unchanged(kind, points) -> None:
+ON_REFERENCE = [
+    ("straight", ((256, 112), (400, 112))),
+    ("straight", ((256, 96), (400, 96))),  # along the box's edge
+    ("join", ((256, 112), (400, 112))),
+    ("drop", ((320, 80), (320, 160))),
+    ("riser", ((320, 80), (320, 160))),
+]
+
+
+@pytest.mark.parametrize(("kind", "points"), ON_REFERENCE)
+def test_a_fixed_wire_on_another_nets_reference_takes_a_free_way_round_it(kind, points) -> None:
     env, grid = _marker_env()
+    (wire,) = guard(env, grid, Drawn(wires=(Wire("n", 1, points, kind),))).wires
+    assert (wire.kind, wire.points[0], wire.points[-1]) == ("routed", points[0], points[-1])
+    assert not route_guard._on_marker(env, wire, "n", hard_keeps(env))
+
+
+@pytest.mark.parametrize(("kind", "points"), ON_REFERENCE)
+def test_a_fixed_wire_on_a_reference_with_no_free_way_stays_as_drawn(kind, points) -> None:
+    env, grid = _marker_env()
+    grid.mark_box(Box(360, 0, 8, 320) if points[0][1] == points[-1][1] else Box(0, 136, 800, 8))
     wire = Wire("n", 1, points, kind)
     drawn = guard(env, grid, Drawn(wires=(wire,)))
     assert drawn.wires == (wire,)
     assert not drawn.findings
 
 
+def test_a_trunk_through_a_marker_keep_is_returned_unchanged() -> None:
+    env, grid = _marker_env()
+    wire = Wire("n", 1, ((256, 112), (400, 112)), "trunk")
+    assert guard(env, grid, Drawn(wires=(wire,))).wires == (wire,)
+
+
 def test_a_wire_ending_at_its_own_markers_port_is_unchanged_and_unflagged() -> None:
     """The marker sits in B's footprint; the wire ends at its port, in B's own box."""
     env, grid, _ = _env_and_grid()
     marker = Keep("", Box(600, 100, 40, 24), KeepKind.MARKER, "B", "n")
-    env = replace(env, net_pins={"n": (PinRef("B", "1"),)}, obstacles=(marker,))
+    env = replace(env, net_pins=frozendict({"n": (PinRef("B", "1"),)}), obstacles=(marker,))
     wire = Wire("n", 1, ((496, 112), (620, 112)), "straight")
     assert own_end((620, 112), wire.points[-1])
     drawn = guard(env, grid, Drawn(wires=(wire,)))
@@ -89,7 +104,7 @@ def test_a_wire_ending_at_its_own_markers_port_is_unchanged_and_unflagged() -> N
 
 def test_a_wire_of_the_symbols_own_net_may_stand_in_its_footprint() -> None:
     env, grid, _ = _env_and_grid()
-    env = replace(env, net_pins={"n": (PinRef("B", "1"),)})
+    env = replace(env, net_pins=frozendict({"n": (PinRef("B", "1"),)}))
     inside = Wire("n", 1, ((X, 96), (X, 128)), "straight")
     assert _crossed(env, grid, inside).kind == "straight"
 
@@ -123,10 +138,10 @@ def test_a_bundle_lane_through_a_symbol_of_its_fan_stays_as_drawn() -> None:
     env, grid, _ = _env_and_grid()
     fan = Fan("f:m", ("m1", "m2"), (Attach(None, 0, 0, PinRef("B", "1"), net="m1"),), (), None, 2, "below")
     lane = Wire("m1", 1, ((496, 112), (776, 112)), "trunk")
-    own = replace(env, fans={"f:m": fan}, net_pins={"m1": (PinRef("P", "in"),)})
+    own = replace(env, fans=frozendict({"f:m": fan}), net_pins=frozendict({"m1": (PinRef("P", "in"),)}))
     assert _crossed(own, grid, lane).kind == "trunk"
     assert not _meets(own, grid, lane, "m1", hard_keeps(own))
-    assert _meets(replace(own, fans={}), grid, lane, "m1", hard_keeps(replace(own, fans={})))
+    assert _meets(replace(own, fans=frozendict()), grid, lane, "m1", hard_keeps(replace(own, fans=frozendict())))
 
 
 def test_a_wire_through_a_neighbours_tag_room_stays_as_drawn() -> None:
@@ -134,7 +149,7 @@ def test_a_wire_through_a_neighbours_tag_room_stays_as_drawn() -> None:
     env, grid, (box_fp, _) = _env_and_grid()
     body = Box(box_fp.x + box_fp.w - 8, box_fp.y, 8, box_fp.h)
     placed = {"B": replace(env.placed["B"], body=body)}
-    env = replace(env, placed=placed, net_pins={})
+    env = replace(env, placed=frozendict(placed), net_pins=frozendict())
     wire = Wire("n", 1, ((624, 80), (624, 132)), "straight")
     drawn = guard(env, grid, Drawn(wires=(wire,)))
     assert drawn.wires == (wire,)
@@ -148,7 +163,7 @@ def _trunk_of_three(*, wall: bool):
     placed = {**env.placed, "F": Placed("F", 1, 280, 152, "R0", f_box, f_box, (PinXY("p", 280, 152),))}
     att = [Attach(None, 0, 0, PinRef(s, "p"), net="n") for s in "ABC"]
     fan = Fan("f:n", ("n",), tuple(att[:2]), (att[2],), None, 1, "below")
-    env = replace(env, placed=placed, fans={"f:n": fan}, net_pins={"n": tuple(a.pin for a in att)})
+    env = replace(env, placed=frozendict(placed), fans=frozendict({"f:n": fan}), net_pins=frozendict({"n": tuple(a.pin for a in att)}))
     grid = Occupancy(100, 40, 8)
     for p in placed.values():
         grid.mark_box(p.footprint)
@@ -204,8 +219,8 @@ def test_a_met_trunk_with_no_tree_hands_every_tap_to_the_reference_loop() -> Non
     assert out.wires == ()
     assert out.lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"), PinRef("C", "p"))),)
     own = {"n": (PinRef("A", "p"), PinRef("B", "p")), "m": (PinRef("C", "p"),)}  # KI-947: a pin of another net is no end of this net
-    assert guard(replace(env, net_pins=own), grid, drawn).lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"))),)
-    assert [f.code for f in guard(replace(env, net_pins={"n": ()}), grid, drawn).findings] == [
+    assert guard(replace(env, net_pins=frozendict(own)), grid, drawn).lost == (Refused("n", (PinRef("A", "p"), PinRef("B", "p"))),)
+    assert [f.code for f in guard(replace(env, net_pins=frozendict({"n": ()})), grid, drawn).findings] == [
         "WIRE_MEETS_NODE"
     ] * 4  # none of its own left: one warning per stuck wire
 
@@ -245,14 +260,14 @@ def test_two_lanes_of_one_fan_that_overlap_are_not_let_through() -> None:
     env, grid, _ = _env_and_grid()
     fan = Fan("f:m1", ("m1", "m2"), (Attach(None, 0, 0, PinRef("B", "1"), net="m1"),), (), None, 2, "below")
     one, two = Wire("m1", 1, ((304, 40), (304, 80)), "drop"), Wire("m2", 1, ((304, 64), (304, 104)), "drop")
-    out = guard(replace(env, fans={"f:m1": fan}), grid, Drawn(wires=(one, two)))
+    out = guard(replace(env, fans=frozendict({"f:m1": fan})), grid, Drawn(wires=(one, two)))
     assert out.wires != (one, two) or out.findings
 
 
 def _stuck_drops(xs: tuple[int, ...]) -> Drawn:
     """The three-tap trunk with no foreign box, each drop at `xs` walled in a closed pocket and met by a foreign wire."""
     env, _, drawn = _trunk_of_three(wall=False)
-    env, grid = replace(env, placed={k: v for k, v in env.placed.items() if k != "F"}), Occupancy(100, 40, 8)
+    env, grid = replace(env, placed=frozendict({k: v for k, v in env.placed.items() if k != "F"})), Occupancy(100, 40, 8)
     for box in (
         *(p.footprint for p in env.placed.values()),
         *(b for x in xs for b in (Box(x - 10, 84, 4, 48), Box(x + 6, 84, 4, 48), Box(x - 10, 86, 20, 4))),
@@ -279,7 +294,7 @@ def _zero_length_lane(*, riser: bool, taps: int = 2):
     env = link_env(pins, {})
     wall = Box(0, 60, 320, 20)
     placed = {**env.placed, "wall": Placed("wall", 1, 0, 60, "R0", wall, wall, ())}
-    env = replace(env, area=Size(320, 200), placed=placed, net_pins={"n": tuple(PinRef(k, "p") for k in pins)})
+    env = replace(env, area=Size(320, 200), placed=frozendict(placed), net_pins=frozendict({"n": tuple(PinRef(k, "p") for k in pins)}))
     drop = Wire("n", 1, ((80, 28), (80, 52)), "drop")
     up = Wire("n", 1, ((80, 100), (80, 52)), "riser")
     rise = Rise("n", PinRef("M", "p"), (80, 100), (80, 52), "riser")
@@ -291,7 +306,7 @@ def test_a_blocked_rise_on_a_zero_length_trunk_lane_hands_the_opposite_pin_and_t
     env, _ = _zero_length_lane(riser=False)
     drv, leg = Attach(None, 0, 0, PinRef("M", "p"), net="n"), Attach("c", 0, 0, PinRef("T", "p"), net="n")
     fan = Fan("f:n", ("n",), (drv,), (leg,), None, 1, "below")
-    env = replace(env, fans={"f:n": fan}, trunks=(Trunk("f:n", 1, 52, 80, 80, 1, 0, ((80, 80),)),), bands=((0, 200),))
+    env = replace(env, fans=frozendict({"f:n": fan}), trunks=(Trunk("f:n", 1, 52, 80, 80, 1, 0, ((80, 80),)),), bands=((0, 200),))
     _, lost, _ = route_page(env, fixed_page(env))
     assert {p for r in lost for p in r.ends or ()} >= {PinRef("T", "p"), PinRef("M", "p")}, "the rise was not handed with the lane's other pin"
     again = replace(env, lost=frozenset(lost_key(r.net, r.ends or ()) for r in lost))
@@ -326,7 +341,12 @@ def _stand_env():
     sides = {("B", "2", "R0"): "S", ("Q", "p", "R0"): "N"}
     keep, lead = Keep("", Box(56, 56, 16, 16), KeepKind.ANCHOR, "B", "n", (64, 56)), Wire("B", 1, ((64, 40), (64, 56)), "straight")
     env = replace(
-        link_env({}, {}), placed=placed, sides=sides, obstacles=(keep,), anchor_leads=(lead,), net_pins={"n": (PinRef("B", "2"), PinRef("Q", "p"))}
+        link_env({}, {}),
+        placed=frozendict(placed),
+        sides=frozendict(sides),
+        obstacles=(keep,),
+        anchor_leads=(lead,),
+        net_pins=frozendict({"n": (PinRef("B", "2"), PinRef("Q", "p"))}),
     )
     grid = Occupancy(100, 40, 8)
     for p in placed.values():
@@ -334,7 +354,7 @@ def _stand_env():
     return env, grid
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_a_fixed_straight_wire_of_a_tapped_pin_laid_through_its_stand_comes_back_routed_and_turns_at_the_tap() -> None:
     """STAND-TAP: the pin's own stand never seals it; the wire leaves its lead at the first grid point, along the tap row."""
     env, grid = _stand_env()
@@ -371,3 +391,15 @@ def test_a_rerouted_drop_that_joins_its_trunk_ends_where_it_first_meets_it() -> 
     assert got.points[-1] != (432, 80)
     assert got.points[-1][1] == 80
     assert all(p[1] != 80 for p in got.points[:-1])
+
+
+@pytest.mark.parametrize(("net", "moved"), [("m", True), ("n", False)])
+def test_a_fixed_wire_leaves_the_port_of_another_nets_power_symbol(net, moved) -> None:
+    outline = Box(536, 112, 16, 16)  # the port lies on its edge, so the run is in no box
+    anchor = Keep("", outline, KeepKind.ANCHOR, "T", net, (544, 112))
+    env = replace(link_env({}, {}), obstacles=(anchor,))
+    grid = Occupancy(100, 40, 8)
+    grid.mark_box(outline)
+    run = Wire("n", 1, ((496, 112), (600, 112)), "straight")
+    wire = _crossed(env, grid, run)
+    assert ((wire.kind, (544, 112) in wire.points) == ("routed", False)) if moved else (wire == run)

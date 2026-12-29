@@ -10,14 +10,11 @@ lazy from fransys_model.vocab.document import Document
 
 from .designation import (
     is_own_unit_root,
-    location_node_designation,
     printed_designation,
     reference_designation,
 )
-from .document_unit import document_unit, record_unit
 from .facts.export_signs import fold_signs, name_key
 from .facts.house_settings import export_form_of
-from .instance_tag import unit_system_designation
 from .release_identity import release_identity
 from .revision_text import revision_text
 
@@ -104,31 +101,6 @@ def export_name(
     return f"{joined}.{extension}"
 
 
-def _placement_fragment(model: Model, record: Document, scope: Id[Unit] | None) -> str | None:
-    """A document of one placement (no `unit_name`) is named by its instance's tag in the system.
-
-    A unit's own write names its one PDF bare: only the whole-model write tells instances apart.
-    """
-    own_unit = record_unit(model, record)
-    if scope is not None or own_unit is None or record.unit_name is not None:
-        return None
-    tag = unit_system_designation(model, own_unit)
-    return export_fragment(model, tag) if tag else None
-
-
-def document_export_name(model: Model, unit: Id[Unit] | None, record: Document, extension: str = "pdf") -> str:
-    """One document's file name (`extension`, the PDF's by default), from its own subject, never its cover.
-
-    Unit subject (`record.unit`, or `record.unit_name` via `document_unit`): its own prefix; a
-    placement (no `unit_name`) adds the instance's tag in the system.
-    Location, SYSTEM: the write scope's; empty prefix gives bare `<cover-stem>.pdf` here.
-    """
-    document_own_unit = document_unit(model, record.id)
-    if document_own_unit is not None:
-        return export_name(model, document_own_unit, extension, fragment=_placement_fragment(model, record, unit))
-    if not export_prefix(model, unit):
-        return export_name(model, unit, extension, fragment=fold_signs(model, record.key[1]))
-    if record.location is not None:
-        fragment = export_fragment(model, location_node_designation(model, record.location))
-        return export_name(model, unit, extension, fragment=fragment)
-    return export_name(model, unit, extension)
+def document_export_name(record: Document, extension: str = "pdf") -> str:
+    """One document's file name (`extension`, the PDF's by default): its declared name."""
+    return f"{record.name}.{extension}"

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from .placement_kit import SymbolKit
     from .scopes import DrawingScope
 
-__all__ = ["read_incomplete_finding", "set_failure_finding", "set_without_page_findings", "skipped_ports"]
+__all__ = ["read_incomplete_finding", "set_failure_finding", "set_unsettled_finding", "set_without_page_findings", "skipped_ports"]
 
 _INFO = {info.code: info for info in (*FINDING_CODES, *EL_CODES)}
 
@@ -86,6 +86,15 @@ def set_failure_finding(error: Exception, problem: PlacementProblem, scope: Draw
     return _INFO["PLACEMENT_PROBLEM"].finding(
         subjects,
         f"drawing set {number} ({_symbols(problem, scope)}) could not be laid out, so it has no page: {type(error).__name__}: {error}",
+    )
+
+
+def set_unsettled_finding(problem: PlacementProblem, scope: DrawingScope, number: int, passes: int) -> Finding:
+    """One `PLACEMENT_PROBLEM` ERROR for a drawing set whose tags still measured another size after `passes` passes (R6614)."""
+    subjects: tuple[Id[object], ...] = (scope.of_unit,) if scope.of_unit is not None else ()
+    return _INFO["PLACEMENT_PROBLEM"].finding(
+        subjects,
+        f"drawing set {number} ({_symbols(problem, scope)}) is not settled: a tag's printed lines still changed size after {passes} passes",
     )
 
 

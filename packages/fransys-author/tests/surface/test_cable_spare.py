@@ -40,8 +40,8 @@ def test_spare_by_colour_number_and_all_the_rest(lib: Draft) -> None:
     assert open_core_at(d) == {2: None, 3: None, 4: None}
 
 
-@pytest.mark.rule("G01-CONNECTED")
-@pytest.mark.parametrize(("colour", "number"), [pytest.param(BK, 3, marks=pytest.mark.rule("AUTHOR-CABLE-CORES"), id="AUTHOR-CABLE-CORES"), (BN, 1)])
+@pytest.mark.rule("NETS")
+@pytest.mark.parametrize(("colour", "number"), [pytest.param(BK, 3, id="AUTHOR-CABLE-CORES"), (BN, 1)])
 def test_spare_at_parks_one_core_on_a_pin(lib: Draft, colour: str, number: int) -> None:
     d = design(lib)
     x1 = d.terminal_strip("X1", "TEST-TERM")

@@ -9,7 +9,7 @@ import fransys_parts
 import fransys_render
 import pytest
 from _factory import built as built_once
-from _model_build_cover import _COVER, unit_document
+from _model_build_cover import _COVER, CABINET_PAGES, SYSTEM_PAGES, unit_document
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
 from test_units_worked_example import (
@@ -20,10 +20,9 @@ from test_units_worked_example import (
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
 from fransys_model.derive import bom_lines, external, strip_of
-from fransys_model.derive.cable_drawing import cable_block_key, end_label
+from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.derive.designation import printed_designation
 from fransys_model.kernel import dumps, loads
-from fransys_model.vocab import DocumentPreset
 from fransys_model.vocab.tables import items as items_of
 
 BY_OTHERS = "by others"
@@ -32,8 +31,7 @@ _DASH_ATTR = ' stroke-dasharray="'  # an element attribute, not the stylesheet's
 
 def _build(*, x0_external=True, switch_external=True):
     """`demo_system` with an external switch `K1` and a scratch strip `X1` wired to it, plus a
-    `SYSTEM` document ("by others" is drawn on the cable blocks, a dashed end box and a
-    label)."""
+    `SYSTEM` document (the cable blocks draw the external ends like our own)."""
     parts = fransys_parts.load("demo_parts")
     d = Design(parts)
     d.project(**_PROJECT)
@@ -53,8 +51,8 @@ def _build(*, x0_external=True, switch_external=True):
     cable = d.cable("DEMO-CBL-4G1.5", designation="W1", length_mm=15000)
     cable.core(1, x0_terminals[0].outer, switch.fn("sw").A)
     cable.core(2, x0_terminals[1].outer, switch.fn("sw").B)
-    system_doc = fr.document(DocumentPreset.SYSTEM, None, cover=_COVER)
-    fld_doc = fr.document(DocumentPreset.CABINET_SCHEMATIC, fld, cover=_COVER)  # the field switch serves both units: its place prints it
+    system_doc = fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER)
+    fld_doc = fr.document("fld", fld, pages=CABINET_PAGES, cover=_COVER)  # the field switch serves both units: its place prints it
     return built_once(parts, d.draft(), system_doc, unit_document(unit1), unit_document(unit2), fld_doc).model
 
 
@@ -183,7 +181,7 @@ def test_a_round_trip_of_the_unflagged_design_has_no_external_item(unflagged_mod
     assert not any(item.external for item in items_of(loaded).values())
 
 
-# -- 4. cable blocks: the dashed end box and the "by others" label ----------------
+# -- 4. cable blocks: an end by others draws like our own -------------------------
 
 
 def _end_boxes(model, cable_key):
@@ -200,56 +198,15 @@ def _block_svg(model, cable_key):
     ]
 
 
-def _dashed(model, cable_key):
-    return {i for i, e in _end_boxes(model, cable_key).items() if e.dashed}
-
-
-def _by_others(model, item):
-    return end_label(model, item, None).endswith(f" ({BY_OTHERS})")
-
-
-def test_the_block_of_a_cable_to_the_switch_draws_the_switch_dashed_only(default_model):
-    """`WM1S` is not external itself, but its end at the switch `K1` is -- `K1`'s end
-    box is dashed and labelled "by others", the cabinet end is solid."""
+@pytest.mark.parametrize(("cable_key", "by_others"), [("WM1S", {"K1"}), ("W1", {"K1", "X1"})])
+def test_an_end_by_others_draws_solid_and_unmarked(default_model, cable_key, by_others):
+    """The end box of an external item carries its designation alone, on solid lines."""
     model = default_model
-    boxes = _end_boxes(model, "WM1S")
-    switch = _by_key(model, "K1")
-    assert switch in boxes
-    assert boxes[switch].dashed
-    assert _by_others(model, switch)
-    (other,) = set(boxes) - {switch}
-    assert not boxes[other].dashed
-    assert not _by_others(model, other)
-    svg = _block_svg(model, "WM1S")
-    assert svg.count(f" ({BY_OTHERS})") == 1
-    assert _DASH_ATTR in svg
-
-
-def test_the_block_svg_of_a_cable_with_no_external_end_prints_no_by_others(default_model):
-    """Can-fail partner of the SVG checks above: the printed block, not only its records."""
-    svg = _block_svg(default_model, "WM1")
+    boxes = _end_boxes(model, cable_key)
+    assert {_by_key(model, key) for key in by_others} <= set(boxes)
+    assert all(external(model, _by_key(model, key)) for key in by_others)
+    assert all(box.label.endswith(printed_designation(model, item)) for item, box in boxes.items())
+    svg = _block_svg(model, cable_key)
     assert "<svg" in svg
     assert BY_OTHERS not in svg
     assert _DASH_ATTR not in svg
-
-
-def test_the_block_of_the_cable_from_the_external_strip_draws_both_ends_dashed(default_model):
-    """`W1` is not external itself, but both its ends are: the `X1` strip and the switch `K1`."""
-    model = default_model
-    boxes = _end_boxes(model, "W1")
-    assert set(boxes) == {_by_key(model, "X1"), _by_key(model, "K1")}
-    assert _dashed(model, "W1") == set(boxes)
-    assert all(_by_others(model, item) for item in boxes)
-
-
-def test_the_block_of_a_cable_with_no_external_end_draws_no_dashed_end(default_model):
-    assert len(_end_boxes(default_model, "WM1")) > 0  # the cable's own block is there
-    assert _dashed(default_model, "WM1") == set()
-
-
-def test_the_block_of_the_unflagged_design_draws_no_dashed_end_on_the_switch_cable(
-    unflagged_model,
-):
-    """Can-fail: without the flag on the switch, the block of `WM1S` has no dashed end."""
-    assert len(_end_boxes(unflagged_model, "WM1S")) > 0
-    assert _dashed(unflagged_model, "WM1S") == set()

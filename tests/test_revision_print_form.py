@@ -15,7 +15,7 @@ import fransys_parts
 import fransys_render
 from _drawn_pages import drawn_pages
 from _factory import folded
-from _model_build_cover import layout_trigger_document
+from _model_build_cover import CABINET_PAGES, layout_trigger_document, subject_name
 from _pdf_lists import source
 from fransys_author.design import Design
 from fransys_pdf._lists import bom_page
@@ -31,7 +31,7 @@ from fransys_model.derive import (
     units,
 )
 from fransys_model.kernel import Origin, Severity, evolve, make_id
-from fransys_model.vocab import Document, DocumentPreset, PageKind
+from fransys_model.vocab import Document, PageKind
 
 _ORIGIN = Origin(file="tests/test_revision_print_form.py", line=1, note="a revision print-form test origin")
 _BOARD = "demo-io-board"
@@ -65,7 +65,7 @@ def _pump_cabinet(s):
     u.unused(board_x1)
     for t in field:
         u.boundary(t)
-        u.unused(t)  # nothing crosses it: declared, so no BOUNDARY_UNCONNECTED
+        u.unused(t)  # nothing crosses it: declared open on purpose
 
 
 @folded
@@ -78,7 +78,7 @@ def _build():
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Cover\n", encoding="utf-8")
     prints = (  # each unit's set is printed by a document (UNPRINTED_SET)
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, name, cover=cover) for name in (_CABINET, _BOARD)
+        fr.document(subject_name(name), name, pages=CABINET_PAGES, cover=cover) for name in (_CABINET, _BOARD)
     )
     result = fr.build(parts, d.draft(), layout_trigger_document(), *prints)
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
@@ -94,7 +94,8 @@ def _with_document(model, unit_id):
     doc = Document(
         id=make_id(Document, ("probe-doc", str(unit_id))),
         key=("probe-doc", str(unit_id)),
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name=str(unit_id),
+        pages=CABINET_PAGES,
         location=None,
         unit=unit_id,
         cover="# Cover",

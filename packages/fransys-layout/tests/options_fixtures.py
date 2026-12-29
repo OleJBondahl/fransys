@@ -38,7 +38,7 @@ FACING: dict[str, Any] = {
 
 def tag_tables(box: MarkerBoxes) -> dict[str, Any]:
     """The `Options` tag fields of a fixture whose every tag prints its lines in the one `box`."""
-    return {"tag_lines": {k: min(k, 2) if k < 3 else 1 for k in range(12)} | {0: 1}, "tag_table": {1: box, 2: box}}
+    return {"tag_lines": frozendict({k: min(k, 2) if k < 3 else 1 for k in range(12)} | {0: 1}), "tag_table": frozendict({1: box, 2: box})}
 
 
 def core_options(**given: Any) -> Options:
@@ -48,4 +48,4 @@ def core_options(**given: Any) -> Options:
     keys = {"wiring_grid": _GRID, **keys, **RECORDED, **FACING, **given}
     if (tag := keys.get("marker_boxes", {}).get((None, "tag"))) is not None:
         keys = {**tag_tables(tag), **keys}
-    return Options(**keys)
+    return Options(**dict[str, Any]({k: frozendict(v) if isinstance(v, dict) else v for k, v in keys.items()}))

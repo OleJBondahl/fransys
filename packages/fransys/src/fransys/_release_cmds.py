@@ -26,7 +26,8 @@ lazy from fransys_model.vocab import Unit as ModelUnit
 from . import _revision_pins
 from ._baseline_findings import baseline_findings
 from ._export_ledger import changes_csv_file
-from ._exports import _Export, _exports, _put, _resolve_unit
+from ._exports import _Export, _exports, _resolve_unit
+from ._out_dir import folder, put
 from ._rebaseline import plan_rebaseline, write_plan
 from ._release_checks import (
     _l4_findings,
@@ -56,6 +57,7 @@ def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
 
     Does not release when `check` finds an ERROR; does not overwrite an identical release.
     """
+    folder(into, "into")
     model = result.model
     resolved_unit = _release_unit(model, unit)
     svgs = _result_svgs(result)
@@ -120,7 +122,7 @@ def _publish(target: Path, files: tuple[tuple[str, bytes], ...], manifest_text: 
     try:
         (tmp_dir / "baseline").mkdir()
         for filename, data in files:
-            _put(tmp_dir / filename, data)
+            put(tmp_dir / filename, data)
         (tmp_dir / BASELINE_FILES["manifest"]).write_bytes(manifest_text.encode("utf-8"))
         tmp_dir.rename(target)
         built = True
@@ -176,6 +178,7 @@ def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]:
 
     Does not write files, release or gate `write`; does not report a unit with no stored baseline.
     """
+    folder(baselines, "baselines", existing=True)
     model = result.model
     subjects: tuple[Id[ModelUnit] | None, ...] = (
         *unit_ids(model),
@@ -205,6 +208,7 @@ def rebaseline(result: BuildResult, baselines: Path, *, unit: str | Id[ModelUnit
 
     Does not write an export or `numbering.json`.
     """
+    folder(baselines, "baselines", existing=True)
     model = result.model
     plan = plan_rebaseline(model, baselines, _resolve_unit(model, unit)[0])
     if plan.findings:

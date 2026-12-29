@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from _field_shared import unit_texts
+from _model_build_cover import CABINET_PAGES, subject_name
 from fransys.colours import BU
 
 _REL: dict[str, Any] = {"revision": 1, "interface_version": 1, "date": "2026-01-01"}
@@ -57,7 +58,7 @@ def written() -> _Written:
         ("skid", "demo-strip-skid"),
     ):
         (root / f"{stem}.md").write_text(f"# {stem}\n", encoding="utf-8")
-        docs.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, name, cover=root / f"{stem}.md"))
+        docs.append(fr.document(subject_name(name), name, pages=CABINET_PAGES, cover=root / f"{stem}.md"))
     result = fr.build(d, *docs)
     assert _errors(result) == []
     fr.write(result, root / "out", intermediates=root / "inter")
@@ -74,7 +75,7 @@ def test_the_skid_draws_no_box_cell_it_does_not_wire(written: _Written) -> None:
 def _top_document(root: Path) -> Any:
     """The container's document: its set is printed, so the other sets' nets are drawn there."""
     (root / "top.md").write_text("# top\n", encoding="utf-8")
-    return fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-top", cover=root / "top.md")
+    return fr.document("demo-strip-top", "demo-strip-top", pages=CABINET_PAGES, cover=root / "top.md")
 
 
 def test_the_skid_document_builds_without_the_unwired_strip(tmp_path: Path) -> None:
@@ -82,12 +83,12 @@ def test_the_skid_document_builds_without_the_unwired_strip(tmp_path: Path) -> N
     d = fr.design("demo_parts")
     d.add(_top, "C1", location=None)
     (tmp_path / "skid.md").write_text("# skid\n", encoding="utf-8")
-    skid = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-skid", cover=tmp_path / "skid.md")
+    skid = fr.document("demo-strip-skid", "demo-strip-skid", pages=CABINET_PAGES, cover=tmp_path / "skid.md")
     top = _top_document(tmp_path)
     result = fr.build(d, skid, top)
     assert _errors(result) == []
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "im")
-    source = (tmp_path / "im" / "demo-strip-skid-v1.1.typ").read_text(encoding="utf-8")
+    source = (tmp_path / "im" / "demo-strip-skid.typ").read_text(encoding="utf-8")
     assert "-U2-X4:1" not in source
     assert "No drawings." not in source
 
@@ -97,10 +98,10 @@ def test_the_cabinet_prints_the_strip_locally(tmp_path: Path) -> None:
     d = fr.design("demo_parts")
     d.add(_top, "C1", location=None)
     (tmp_path / "cab.md").write_text("# cab\n", encoding="utf-8")
-    cab = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-strip-cab", cover=tmp_path / "cab.md")
+    cab = fr.document("demo-strip-cab", "demo-strip-cab", pages=CABINET_PAGES, cover=tmp_path / "cab.md")
     result = fr.build(d, cab, _top_document(tmp_path))
     assert "DOCUMENT_NO_DRAWINGS" not in _errors(result)
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "im")
-    source = (tmp_path / "im" / "demo-strip-cab-v1.1.typ").read_text(encoding="utf-8")
+    source = (tmp_path / "im" / "demo-strip-cab.typ").read_text(encoding="utf-8")
     assert "No drawings." not in source
     assert "X4" in source

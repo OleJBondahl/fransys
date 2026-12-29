@@ -22,29 +22,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="PE_CORE_WITHOUT_SERIES",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A protective (green-yellow) core of a cable lands on no PE pin (no series, or parked off the PE net), so it would print spare.",
-        fix=(
-            "Give the cabinet a PE terminal, join the device's PE pin to protective earth with fr.earth, "
-            "and run the cable's series to the device so the core lands on its PE pin. "
-            'Write: pe = x1.run("PE", 2, bridged=True); w1.core(GNYE, m1.motor.PE, pe[1]); '
-            "fr.earth(m1.motor.PE, pe[1]); fr.series(x1[1:4], w1, m1.motor)"
-        ),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="NODE_POTENTIAL_CONFLICT",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause=("One physical net joins two declared nets that are rails of different supply potentials."),
-        fix="No call clears this: remove the series that joins the two nets, or correct its ends.",
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="NODE_ACROSS_UNIT_BOUNDARY_OPEN",
         severity=Severity.ERROR,
         stage="validators",
@@ -67,15 +44,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "boundary."
         ),
         fix=("Join across the boundary with a wire, and keep nets inside one unit. Write: fr.series(a, b, wire=...)"),
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="NODE_SHORTED",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="One physical net joins declared nets of different names. A bond to PE is no short; a rail wired to PE by mistake waits for the ERC.",
-        fix="No call clears this: remove the series that joins the two nets, or correct its ends.",
         page="findings-validators",
     ),
     CodeInfo(
@@ -121,15 +89,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "or two devices of one controller carry signal names that are one CDP name; CDP keeps letters, digits and underscores."
         ),
         fix='Rename one so the names differ in letters or digits. Write: K1.coil.plc(fr.DO, "pump-run")',
-        page="findings-validators",
-    ),
-    CodeInfo(
-        code="POTENTIAL_IN_TWO_SUPPLIES",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="One potential name is a rail of two differently named supplies.",
-        fix=('Declare each rail name in one supply only. Write: d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24"))'),
         page="findings-validators",
     ),
 )

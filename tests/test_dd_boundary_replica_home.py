@@ -77,7 +77,7 @@ def _outer_pages(model) -> dict[Any, Any]:
 
 def test_the_black_box_in_the_parent_stands_in_the_terminals_home_group() -> None:
     """Model-0220: the black box in `outer`'s set is a replica at K9's pin, so it takes K9's page;
-    R733: the replica adds its group GA to that page's title, and GB, the group of K1, stays off."""
+    a black box adds nothing to the page's title (R6214, superseding R733): neither GA nor GB."""
     # UNDO: stages/replicate.py, `replicate_boundaries`: `for column in homes for
     #     cell` -> `for column in columns for cell` (the black box takes the replica's group)
     model = _build().model
@@ -87,7 +87,7 @@ def test_the_black_box_in_the_parent_stands_in_the_terminals_home_group() -> Non
     k9_pages = [page for page in pages_of(model, designation_of(model, "K9")) if page in outer]
     assert boxes == k9_pages
     assert len(boxes) == 1
-    assert {nodes[g.group].key[-1] for g in pages[boxes[0]].groups} == {"GA"}
+    assert {nodes[g.group].key[-1] for g in pages[boxes[0]].groups} == set()
 
 
 def test_the_parents_wire_to_the_black_box_terminal_is_a_route_with_no_marker() -> None:

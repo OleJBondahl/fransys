@@ -12,6 +12,7 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _factory import folded
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys.colours import BK
 
 from fransys_model.derive import cable_list_rows, cable_rows, document_rows, document_unit, terminal_rows, wire_rows
@@ -51,8 +52,8 @@ def test_a_reports_subset_writes_the_listed_reports_only(tmp_path: Path) -> None
     assert {"bom", "cores"} <= stems
 
 
-@pytest.mark.rule("G13-LISTS-AND-VIEWS")
-@pytest.mark.parametrize("kind", [pytest.param("nope", marks=pytest.mark.rule("EXPORT-OPTION-CHECKS"), id="EXPORT-OPTION-CHECKS")])
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("kind", [pytest.param("nope", id="EXPORT-OPTION-CHECKS")])
 def test_a_report_kind_that_is_not_one_is_refused_naming_the_kinds(tmp_path: Path, kind) -> None:
     path = consumer_file(tmp_path, f'[export]\nreports = ["bom", "{kind}"]\n')
     with pytest.raises(fr.SettingsError, match=rf'"reports" is \'{kind}\'; known: bom, plc, wires'):
@@ -64,7 +65,7 @@ def test_the_name_signs_are_the_consumers(tmp_path: Path) -> None:
     names = set(_written(tmp_path, text))
     assert "data/P-1_r1.1_bom.csv" in names
     assert "data/P-1_r1.1_terminals.csv" in names
-    assert "demo-skid_r1.1.pdf" in names
+    assert "demo-skid.pdf" in names
 
 
 def test_a_ref_sign_that_folds_a_name_sign_refuses_the_names_that_hold_it(tmp_path: Path) -> None:
@@ -86,7 +87,6 @@ def test_the_refused_name_finding_names_ref_sign_and_proposes_no_name_holding_th
     assert "P-1001" not in found.message
 
 
-@pytest.mark.rule("EXPORT-FILES")
 def test_the_default_signs_name_the_files_as_before(tmp_path: Path) -> None:
     names = set(_written(tmp_path, None))
     assert "data/P-1-v1.1-bom.csv" in names
@@ -105,7 +105,6 @@ def test_a_file_outside_the_data_suffixes_stays_on_top(tmp_path: Path) -> None:
     assert not any(name.startswith("data/") for name in files)
 
 
-@pytest.mark.rule("EXPORT-FILES")
 def test_the_csv_form_is_the_consumers_in_every_csv(tmp_path: Path) -> None:
     ours = _written(tmp_path / "a", None)
     text = '[export]\ncsv_delimiter = ";"\ncsv_encoding = "utf-8-sig"\ncsv_newline = "\\r\\n"\n'
@@ -199,7 +198,7 @@ def _ring_cab(d: fr.Design) -> _NoInterface:
     """A wire, a cable core to a motor and a bridged strip: one join of each kind."""
     strip = d.terminal_strip("X1", "DEMO-TB-2.5")
     d.terminal_strip("X2", "DEMO-TB-2.5", 4).run("P", 4, bridged=True)
-    fr.series(strip[1], d.cable("W1", "DEMO-CBL-8G0.75"), d.device("M1", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
+    fr.series(strip[1], d.cable("W1", "DEMO-CBL-8G0.75"), d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
     fr.series(strip[2], strip[3], wire=(BK, 2.5))
     return _NoInterface()
 
@@ -231,14 +230,14 @@ def _build_ring_cab(tmp_path: Path, *, ship: bool, text: str) -> fr.BuildResult:
     d.add(_ring_cab, "U1")
     cover = tmp_path / "cover.md"
     cover.write_text("# Ring\n", encoding="utf-8")
-    documents = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "ring-cab", cover=cover)]
+    documents = [fr.document("ring-cab", "ring-cab", pages=CABINET_PAGES, cover=cover)]
     if ship:
         io = d.add(_ring_io, "U2")
-        fr.series(io.x3[1], d.cable("W9", "DEMO-CBL-8G0.75"), d.device("M2", "DEMO-MOTOR-4KW")["U"])
-        fr.series(io.x3[2], d.device("M3", "DEMO-MOTOR-4KW")["U"], wire=(BK, 2.5))
-        documents.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover))
-        documents.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "ring-io", cover=cover))
-        documents.append(fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover))
+        fr.series(io.x3[1], d.cable("W9", "DEMO-CBL-8G0.75"), d.device("M2", "DEMO-MOTOR-4KW").motor.U)
+        fr.series(io.x3[2], d.device("M3", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 2.5))
+        documents.append(fr.document("cab", cab, pages=CABINET_PAGES, cover=cover))
+        documents.append(fr.document("ring-io", "ring-io", pages=CABINET_PAGES, cover=cover))
+        documents.append(fr.document("system", None, pages=SYSTEM_PAGES, cover=cover))
     return fr.build(d, *documents, settings=fr.settings(consumer_file(tmp_path, text)))
 
 
@@ -288,7 +287,7 @@ def test_a_ship_level_sheet_lists_its_drawn_joins_and_no_unit_join(tmp_path: Pat
     model = result.model
     top = {c.end_a_designation for u in cable_list_rows(model) for c in cable_rows(model, u.cable)}
     assert top
-    ship = sheets["R-1-v1.1-CAB"]
+    ship = sheets["cab"]
     assert {r[2] for r in ship if r[1] == "Core"} == top
     (wire,) = (r for r in ship if r[1] == "Wire")  # the ship-to-unit wire is drawn on the ship page
     assert "-M3" in wire[2] + wire[3]
@@ -296,16 +295,6 @@ def test_a_ship_level_sheet_lists_its_drawn_joins_and_no_unit_join(tmp_path: Pat
     assert not [r for r in ship if r[1] == "Bridge"]
     ship_doc = next(r.id for r in document_rows(model) if r.location is not None)
     assert ("ring_out", ship_doc) in fr.export_names(result)
-
-
-def test_ring_out_skip_leaves_a_preset_without_a_sheet(tmp_path: Path) -> None:
-    _result, sheets = _ship_sheet(tmp_path, _RING + 'ring_out_skip = ["cabinet_schematic"]\n')
-    assert not sheets
-
-
-def test_ring_out_skip_refuses_a_value_that_is_no_preset() -> None:
-    with pytest.raises(fr.SettingsError, match=r'"ring_out_skip" is \'nope\'; known: cabinet_schematic, system'):
-        _ring_cab_result(text=_RING + 'ring_out_skip = ["nope"]\n')
 
 
 def test_a_wire_with_both_ends_in_the_units_own_strip_is_a_row_of_its_sheet(tmp_path: Path) -> None:

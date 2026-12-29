@@ -6,10 +6,10 @@ this module runs them and writes the page plans.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from .blocks_hints import kept_groups, together_sets
+from .blocks_hints import gather_sheets, together_sets
 from .blocks_members import make_env
 from .cut_costs import boundaries, column_items, positions
 from .cut_dp import Cut, page_findings, pages
@@ -19,7 +19,7 @@ from .cut_ledger import account, copies
 from .cut_loss import arrowed
 from .cut_measured import Measured, block_widths, measured_blocks, row_key
 from .cut_pack import left_pack
-from .cut_refs import across, copyable_fans, head_off_legs, on_pages, references, row_tags, spilled, tag_links, with_copies
+from .cut_refs import across, copyable_fans, on_pages, references, row_tags, spilled, tag_links, with_copies
 from .cut_tall import split_tall
 from .errors import CoreError
 from .flow_values import CutResult
@@ -79,7 +79,6 @@ def cut_pages(
     refs = arrowed([*ledger.planned, *ledger.refs], flow.fans, done.pages, ledger.carried)
     findings = (
         *done.findings,
-        *head_off_legs(flow, where),
         *unplaced(blocks, done.pages, problem.area.w - 2 * options.margin.w, options, done.widths),
     )
     return CutResult(
@@ -108,7 +107,8 @@ def plan_unit(
     room = page_room(problem.area, options)
     reserves = measured.reserves if measured else None
     together = together_sets(problem, options)
-    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), (together, kept_groups(problem)))
+    unit = replace(unit, blocks=tuple(gather_sheets(unit.blocks, problem.hints.sheets)))
+    seq = column_items(unit, flow, options, left_pack(unit, flow, problem, options, reserves), (together, problem.hints.sheets))
     by_id = {b.id: b for b in unit.blocks}
     if measured:
         seq, by_id = measured_blocks(seq, by_id, measured)
@@ -163,12 +163,13 @@ def _rows_of(seq: Sequence[Item], state: RowState, end: int) -> tuple[RowPlan, .
 def _drawn_groups(items: Sequence[Item], cut: Cut, env: Env) -> tuple[str, ...]:
     """The groups with ink on a page, in the authored order of `env.rank`: the symbols of its columns and each card's box at its first column.
 
-    A group whose only symbols on the page are in `options.untitled` is left out (PAGE-TITLE, R3283).
+    A group whose only symbols on the page are in `options.untitled` is left out (PAGE-TITLE, R3283), unless every symbol of the page is.
     """
     blocks = [cut.by_id[it.block] for it in items]
     boxes = [b.anchor for it, b in zip(items, blocks, strict=True) if b.anchor and (it.bare or it.column == b.columns[0])]
     cells = [c.sym for it in items if not it.bare for lane in env.columns[it.column].lanes for c in lane.cells]
-    groups = dict.fromkeys(env.syms[s].group for s in (*boxes, *cells) if s not in env.options.untitled)
+    syms = (*boxes, *cells)
+    groups = dict.fromkeys(env.syms[s].group for s in [s for s in syms if s not in env.options.untitled] or syms)
     return (*(g for g in env.rank if g in groups), *(g for g in groups if g and g not in env.rank))
 
 

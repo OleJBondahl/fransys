@@ -11,9 +11,6 @@ from fransys_author import surface as surface_module
 from fransys_author.surface import Design, Device, design, unit
 from series_parts import pair_library
 
-from fransys_model.checks.units import BOUNDARY_UNCONNECTED, check_units
-from fransys_model.derive.numbering_pins import name_findings
-from fransys_model.kernel import freeze, merge
 from fransys_model.vocab import Boundary, Mate, Revision, RowSpec, Unit, UnitRelease, UnusedBoundary, WiringRow, WiringTable
 from fransys_model.vocab import Item as ModelItem
 
@@ -116,13 +113,7 @@ def test_unit_is_on_the_surface_and_off_the_package_root() -> None:
 # --- The boundary marks and the parent's mate ---
 
 
-def _unconnected(d):
-    model = freeze(merge(pair_library(), d.draft()))
-    found = name_findings(model, check_units(model))
-    return [f for f in found if f.code == BOUNDARY_UNCONNECTED]
-
-
-def _cabinet(*, mate: bool, unused: bool = False):
+def _cabinet(*, unused: bool = False):
     @unit("demo-io-board", revision=1, interface_version=1, date="d", text="t", by="XX")
     def board(d: Design) -> _One:
         x1 = d.device("X1", "DEMO-CONN-2P", interface=True)
@@ -133,27 +124,15 @@ def _cabinet(*, mate: bool, unused: bool = False):
     d = design(pair_library(), location="C1")
     io = d.add(board, "A1")
     p1 = d.device("P1", "DEMO-CONN-2P")  # outside the unit: the unit is not standalone
-    if mate:
-        fr.mate(p1, io.X1)
+    fr.mate(p1, io.X1)
     return d
 
 
 def test_interface_and_unused_write_the_boundary_records() -> None:
-    d = _cabinet(mate=True, unused=True)
+    d = _cabinet(unused=True)
     assert len(_records(d, Boundary)) == 1  # X2 is `unused=` alone and no field: no boundary
     assert len(_records(d, UnusedBoundary)) == 1
     assert len(_records(d, Mate)) == 1
-
-
-def test_a_boundary_neither_mated_nor_unused_gives_the_engine_finding() -> None:
-    (found,) = _unconnected(_cabinet(mate=False))
-    assert "has no declared UnusedBoundary" in found.message
-
-
-def test_an_unused_boundary_alone_is_the_only_one_flagged() -> None:
-    (found,) = _unconnected(_cabinet(mate=False, unused=True))
-    assert "X1" in found.message
-    assert "X2" not in found.message
 
 
 def _one_device_unit(**marks):

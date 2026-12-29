@@ -29,10 +29,12 @@ def test_exit_code_is_the_first_failing_gate_and_later_blocks_still_print(capfd)
     assert out.index("ok") < out.index("ruff block") < out.index("cov block")
 
 
-def test_a_group_stops_at_its_first_failure(capfd):
-    group = (_gate("raise SystemExit(2)"), _gate("print('never')"))
+def test_two_failures_of_one_group_are_both_reported(capfd):
+    group = (_gate("print('first red'); raise SystemExit(2)"), _gate("print('second red'); raise SystemExit(3)"))
     assert ci_gates.run_all((group,)) == 2
-    assert "never" not in capfd.readouterr().out
+    out = capfd.readouterr().out
+    assert "first red" in out
+    assert "second red" in out
 
 
 def test_an_explicit_worker_count_wins_and_outside_the_maintainers_checkout_it_is_six(monkeypatch, tmp_path) -> None:
@@ -74,7 +76,7 @@ def test_every_tier_session_reports_its_xpass_ids() -> None:
     """R3469: -rX is in each session's pytest options, so a run log names its XPASS ids."""
     both = [argv for group in ci_gates.tiered(((ci_gates.COV,),)) for argv in group]
     assert len(both) == 2
-    assert all("-rX" in argv[1].split() for argv in both)
+    assert all("-rX" in argv[1].removeprefix("PYTEST_ADDOPTS=").split() for argv in both)
 
 
 def test_each_lean_check_is_its_own_group_and_the_ratchets_use_four_workers() -> None:

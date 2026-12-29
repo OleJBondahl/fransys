@@ -9,7 +9,7 @@ import fransys as fr
 import pytest
 from _factory import salted
 from _field_designs import fc_design
-from _model_build_cover import _COVER, unit_document
+from _model_build_cover import _COVER, CABINET_PAGES, SYSTEM_PAGES, unit_document
 from fransys.colours import BK
 
 _TB = "DEMO-TB-2.5"
@@ -71,12 +71,12 @@ def _detector_build() -> fr.BuildResult:
     with d.group("FEED", "Detector feed"):
         a = d.device("A1", None, external=True, location=room, terminals=("0", "+", "1"))
         w = d.cable("W1", "DEMO-CBL-8G0.75", external=True)
-        fr.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a["0"], a["+"], a["1"]))
+        fr.series((u.b.supply[1], u.b.supply[2], u.b.signal[7]), w, (a[0], getattr(a, "+"), a[1]))
         w.spare()
     docs = (
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=_COVER),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=_COVER),
         unit_document("demo-detector"),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, room, cover=_COVER),
+        fr.document("room", room, pages=CABINET_PAGES, cover=_COVER),
     )
     return fr.build(d, *docs)
 

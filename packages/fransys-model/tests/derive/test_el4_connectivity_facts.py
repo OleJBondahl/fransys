@@ -8,9 +8,7 @@ from fransys_model.derive.facts.closure import board_of_ports
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.net_facts import declared_nets_of
 from fransys_model.derive.facts.supply_sources import (
-    declarations_by_name,
     supplies_by_potential,
-    supply_differences,
 )
 from fransys_model.derive.facts.wired_ports import wired_ports
 from fransys_model.elecdef import Current
@@ -59,12 +57,9 @@ def test_wired_and_mated() -> None:
     assert wired_ports(model) == {a1, other}
 
 
-def test_supply_facts_group_by_name_and_potential() -> None:
+def test_supply_facts_group_by_potential() -> None:
     plant = Plant()
     plant.add(_supply("s1", "A", "24V"), _supply("s2", "A", "24V", "0V"))
     plant.add(_supply("s3", "B", "24V"))
     model = plant.model()
-    assert sorted(s.key[0] for s in declarations_by_name(model)["A"]) == ["s1", "s2"]
     assert sorted(s.key[0] for s in supplies_by_potential(model)["24V"]) == ["s1", "s2", "s3"]
-    assert list(supply_differences(model)) == ["A"]
-    assert "rails" in supply_differences(model)["A"]

@@ -1,7 +1,6 @@
 """A board's pins resolved once: reference, pad and the spelling `ref:pad` (decision model-0275)."""
 
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.facts.unit_reach import unused_functions
 from fransys_model.vocab import terminals
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Terminal
@@ -39,10 +38,10 @@ def _pin(
 
 
 def board_pins(model: Model, board: Id[Item]) -> BoardPins:
-    """`board_netlist`'s nets with each pin resolved once, and the open pins of its parts.
+    """`board_netlist`'s nets with each pin resolved once, and every pin of its parts.
 
     An item with no part row takes its board-relative designation. `part_pins` is every port of
-    each part's functions; `unconnected` those in no net, minus any of an `unused=` function.
+    each part's functions.
 
     Args:
         model: The model to read.
@@ -63,16 +62,12 @@ def board_pins(model: Model, board: Id[Item]) -> BoardPins:
         )
         for net in rows.nets
     )
-    connected = {(pin.ref, pin.pad) for net in nets for pin in net.pins}
     idx = build_indexes(model)
     all_ports = terminals(model)
-    quiet = unused_functions(model)
-    quiet_ports = {port for function in quiet for port in idx.ports_by_function.get(function, ())}
     part_pins = tuple(
         NetlistPin(port=port, item=part.item, ref=part.designation, pad=all_ports[port].name)
         for part in rows.parts
         for function in idx.functions_by_item.get(part.item, ())
         for port in idx.ports_by_function.get(function, ())
     )
-    open_pins = tuple(pin for pin in part_pins if (pin.ref, pin.pad) not in connected and pin.port not in quiet_ports)
-    return BoardPins(nets=nets, unconnected=open_pins, part_pins=part_pins)
+    return BoardPins(nets=nets, part_pins=part_pins)

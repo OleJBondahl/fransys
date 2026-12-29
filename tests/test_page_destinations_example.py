@@ -10,6 +10,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pypdfium2
 import pytest
+from _model_build_cover import CABINET_PAGES
 from pypdfium2 import raw
 from test_reader_order import _design_and_rest, _other_documents
 
@@ -39,7 +40,7 @@ def _canary(root: Path) -> tuple[fr.Design, list[fr.Draft]]:
         fr.series(a.coil.A1, b.coil.A1, wire=("BK", 0.75))
         fr.series(b.coil.A2, a.coil.A2, wire=("BK", 0.75))
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    documents = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "c.md"), *_other_documents(rest, root / "c.md")]
+    documents = [fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=root / "c.md"), *_other_documents(rest, root / "c.md")]
     return d, documents
 
 
@@ -64,7 +65,7 @@ def test_every_drawing_page_of_the_example_is_a_destination_landing_on_that_page
     result, root = written
     pages = _pages_of(result, _cabinet_node(result))
     assert len(pages) > 1
-    (pdf_path,) = (root / "out").glob("*-C1.pdf")
+    (pdf_path,) = (root / "out").glob("cabinet.pdf")
     pdf = pypdfium2.PdfDocument(pdf_path)
     try:
         for page in pages:

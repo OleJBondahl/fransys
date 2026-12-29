@@ -42,6 +42,7 @@ class Read:
             OPTIONS.anchor_weight,
             OPTIONS.boxpin_weight,
             OPTIONS.flip_turn,
+            OPTIONS.card_edges[1],
         )
 
 

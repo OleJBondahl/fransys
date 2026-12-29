@@ -10,8 +10,8 @@ from fransys_model.derive import (
     enclosing_boards,
     far_pins,
     function_item,
+    function_ports,
     item_of_port,
-    item_parents,
     port_designation,
     port_joins,
     schematic_functions,
@@ -23,7 +23,7 @@ from .kit_keys import function_of, held_ports, hidden_box_ports
 from .placement_ids import pin_names, symbol_ids, symbol_key, symbol_of
 from .placement_kit import refuse
 from .placement_spares import earthed_or_hidden_symbols, spare_leads
-from .symbol_kit import left_off_functions
+from .symbol_kit import left_off_functions, pin_functions
 lazy from .kit_keys import PickKey
 
 if TYPE_CHECKING:
@@ -55,7 +55,6 @@ class Env:
     ids: frozendict[PickKey, str]
     owner: frozendict[PickKey, str]
     pins: frozendict[Id[Terminal], PinRef]
-    parents: frozendict[Id[Item], Id[Item]]
     undrawn: frozenset[Id[Terminal]]
     spare: frozendict[PickKey, str] = frozendict()
     ranks: frozendict[PickKey, int] = frozendict()
@@ -99,9 +98,9 @@ def make_env(model: Model, kit: SymbolKit, conventions: Conventions, library: Li
         ids,
         symbol_of(kit, ids),
         pins,
-        item_parents(model),
         frozenset(p for k in (*spare, *left_off_functions(model)) for p in held_ports(model, k))
         | hidden_box_ports(model, kit)
+        | ({p for f in pin_functions(model) for p in function_ports(model, f)} - set(pins))
         | _drawn_by_header(model, pins),
         spare,
         _ranks(model, ids),

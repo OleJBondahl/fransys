@@ -8,6 +8,7 @@ lazy from pathlib import Path
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES, subject_name
 from fransys.colours import BU
 
 from fransys_model.derive.order import locations_in_order
@@ -26,7 +27,7 @@ def _build(tmp_path: Path) -> fr.BuildResult:
         fr.series(k[3].coil.A2, k[0].coil.A1, wire=(BU, 0.5))  # closes the ring: no coil half-wired
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    return fr.build(d, *(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, place, cover=cover) for place in (first, second)))
+    return fr.build(d, *(fr.document(subject_name(place), place, pages=CABINET_PAGES, cover=cover) for place in (first, second)))
 
 
 def test_each_location_is_one_drawing_set_in_label_order(tmp_path) -> None:
@@ -57,7 +58,7 @@ def test_a_net_with_two_pins_in_each_location_draws_distinct_wires(tmp_path) -> 
             fr.series(k[a].coil.A1, k[b].coil.A1, wire=(BU, 0.5))
     cover = tmp_path / "cover.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    model = fr.build(d, *(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, place, cover=cover) for place in (first, second))).model
+    model = fr.build(d, *(fr.document(subject_name(place), place, pages=CABINET_PAGES, cover=cover) for place in (first, second))).model
     drawings = drawn_pages(model)
     ids = [w.id for drawing in drawings.values() for w in drawing.wires]
     assert len(ids) == len(set(ids))

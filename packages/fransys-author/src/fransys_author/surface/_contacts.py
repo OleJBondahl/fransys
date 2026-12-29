@@ -3,10 +3,10 @@
 from typing import TYPE_CHECKING
 lazy from collections.abc import Mapping
 
-from fransys_author._keys import scoped, spliced
+from fransys_author._keys import scoped
 from fransys_author._origin import caller_origin
 from fransys_author.errors import AuthorError
-from fransys_model.derive import connector_pin_names
+from fransys_model.derive import connector_pin_names, spliced
 from fransys_model.kernel import make_id, natural_sorted
 from fransys_model.vocab import ContactFit, ContactsFacet
 

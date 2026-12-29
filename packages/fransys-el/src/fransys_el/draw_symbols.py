@@ -8,10 +8,11 @@ from typing import TYPE_CHECKING
 
 from fransys_layout.drawing import DrawnSymbol
 
-from .drawn_identity import outline_of
+from .drawn_identity import net_identity, outline_of
 from .drawn_ids import core_symbol_id, symbol_id
 from .drawn_netlist import DOT
 from .placement_kit import refuse
+from .placement_nets import net_ports
 from .write_drawn import _leads, _offsets, _sides
 
 if TYPE_CHECKING:
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 
     from electrical_symbols import Library
     from fransys_layout.core import CoreLayout, PlacementProblem
-    from fransys_model.kernel import Id
+    from fransys_model.kernel import Id, Model
     from fransys_model.layout import Page
 
 __all__ = ["junction_dots", "placed_symbols"]
@@ -32,9 +33,9 @@ def placed_symbols(
     problem: PlacementProblem,
     pages: Mapping[int, Page],
     shown: Mapping[str, tuple[str, tuple[tuple[str, ...], ...], int, tuple[str, ...], bool]],
-    marks: Mapping[str, Mapping[str, str]],
+    faces: Mapping[str, tuple[Mapping[str, str], str, tuple[tuple[str, str], ...], str]],
 ) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
-    """One symbol per placed symbol: its key, texts, poles (`shown`), box, pins and slots."""
+    """One symbol per placed symbol: its key, texts, poles (`shown`), box, pins and face (slots, class, data, title)."""
     syms = {s.id: s for s in problem.symbols}
     wired = dict(layout.wired) | {m.end: m.net for m in layout.annotations.markers}
     for page in layout.placement.pages:
@@ -46,7 +47,7 @@ def placed_symbols(
                     p.sym,
                 )
             key, texts, poles, ports, turn = shown[p.sym]
-            slots = marks.get(p.sym, {})
+            slots, kind, data, title = faces[p.sym]
             yield (
                 pages[p.page].id,
                 DrawnSymbol(
@@ -64,18 +65,20 @@ def placed_symbols(
                     texts=texts,
                     outline=p.body,
                     ports=ports,
+                    kind=kind,
+                    data=data,
+                    title=title,
                 ),
             )
 
 
-def junction_dots(layout: CoreLayout, pages: Mapping[int, Page], library: Library) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
+def junction_dots(model: Model, layout: CoreLayout, pages: Mapping[int, Page], library: Library) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
     """One `junction-dot` per junction point `PageRoutes.dots` holds (layout-0335, 0395).
 
     Its id names no document number, so a unit's page draws in one order alone and in a parent.
     """
     for j in (d for page in layout.routes.pages for d in page.dots):
         key = (*_KEY, "drawn_junction", j.net, str(j.page), str(j.x), str(j.y))
-        yield (
-            pages[j.page].id,
-            DrawnSymbol(id=symbol_id(*key), key=DOT, x=j.x, y=j.y, orient="R0", outline=outline_of(DOT, "R0", j.x, j.y, library)),
-        )
+        box = outline_of(DOT, "R0", j.x, j.y, library)
+        data = net_identity(model, net_ports(model)[j.net]).data
+        yield pages[j.page].id, DrawnSymbol(id=symbol_id(*key), key=DOT, x=j.x, y=j.y, orient="R0", outline=box, kind="junction", data=data)

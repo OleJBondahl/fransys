@@ -128,8 +128,9 @@ def test_lanes_beside_a_shared_symbol_stand_a_text_free_keepout_and_a_gap_apart(
     assert abs(o1 - o0) == max(width + OPTIONS.column_gap_min, 24)
 
 
+@pytest.mark.rule("STRAIGHT")
 @pytest.mark.rule("LANE-CLEAR")
-@pytest.mark.parametrize(("at", "pushed"), [(16, 16), (12, 24)])
+@pytest.mark.parametrize(("at", "pushed"), [pytest.param(16, 16, marks=pytest.mark.rule("LANE-CLEAR"), id="LANE-CLEAR"), (12, 24)])
 def test_a_hub_is_pushed_only_where_its_keepout_overlaps_the_one_before(at: int, pushed: int) -> None:
     """R5559: hubs 16 wide on poles 16 apart only touch and stay; at 12 apart they overlap and move a gap (8) from the one before."""
     assert _clear(((), ()), [0, at], {}, [0, 1], ([(-8, 8), (-8, 8)], 8, 4)) == [0, pushed]

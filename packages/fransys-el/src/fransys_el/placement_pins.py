@@ -6,6 +6,7 @@ from electrical_symbols import (
     box_marking_widths,
     box_pitch,
     default_order,
+    default_sides,
     generic_box,
     is_connector_marking,
     is_generic_box,
@@ -14,10 +15,11 @@ from electrical_symbols import (
 )
 from fransys_layout.core import BoxSpec, CoreError, Pin
 from fransys_layout.symbols import library_symbol, symbol_shape
-from fransys_model.derive import mate_pairs, port_potential_rank, stands_among
+from fransys_model.derive import mate_pairs, port_function, port_potential_rank, stands_among, takes_energy
 from fransys_model.kernel import natural_key
 
 from .drawn_texts import box_marks
+from .placement_anchors import stand_extents
 from .placement_kit import refuse
 from .placement_sides import box_sides
 lazy from .kit_keys import PickKey
@@ -34,17 +36,39 @@ if TYPE_CHECKING:
 
 __all__ = ["box_of", "mating_face", "narrows", "nodes_of", "pins_of", "shape_of", "symbol_of"]
 
-EDGE = ("N", "S")
-
 #: A rail whose potential no supply ranks draws below every ranked one.
 UNRANKED = 1000
 
 
 def narrows(env: Env, pick: Pick) -> bool:
-    """Whether turning the markings of `pick`'s generic box narrows its pitch: it then has a second drawing."""
+    """Whether `pick`'s generic box has a second drawing: its markings, or what stands at a pin, ask more than the plain pitch."""
     if not is_generic_box(pick.key):
         return False
-    return box_pitch(box_marking_widths(env.library, tuple(box_marks(env.model, pick).values()))) > box_pitch(())
+    marks = box_marks(env.model, pick)
+    stands = _stands(env, pick, default_order(marks, natural_key)).values()
+    return box_pitch((*box_marking_widths(env.library, tuple(marks.values())), *map(sum, stands))) > box_pitch(())
+
+
+def _stands(env: Env, pick: Pick, names: tuple[str, ...]) -> dict[str, tuple[int, int]]:
+    """The measured reach each side of what stands at each box pin of `names` (marking order)."""
+    sides = box_sides(env.model, env.kit, pick, names) or default_sides(len(names))
+    return stand_extents(env.model, pick.ports, dict(zip(names, sides, strict=True)), env.library, env.conventions.text_height)
+
+
+def _spread(box: LibrarySymbol, sides: tuple[str, ...], stands: Mapping[str, tuple[int, int]]) -> tuple[float, ...]:
+    """Each port's x in M once the gap between neighbours holds what reaches into it from both, `()` when no gap grows.
+
+    A gap holds the right reach of its first pin and the left reach of its second, and is never under the box's own.
+    """
+    xs = {p.id: p.position.x for p in box.ports}
+    rows = [[n for n, side in zip(xs, sides, strict=True) if side == one] for one in ("n", "s")]
+    pitches = []
+    for k in range(max(map(len, rows)) - 1):
+        pairs = [(row[k], row[k + 1]) for row in rows if k + 1 < len(row)]
+        needs = (box_pitch((stands.get(a, (0, 0))[1] + stands.get(b, (0, 0))[0],)) for a, b in pairs)
+        pitches.append(max(xs[pairs[0][1]] - xs[pairs[0][0]], *needs))
+    at = {name: sum(pitches[:i]) for row in rows for i, name in enumerate(row)}
+    return () if all(at[n] == xs[n] for n in at) else tuple(at.get(n, 0.0) for n in xs)
 
 
 def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] = ()) -> LibrarySymbol:
@@ -53,7 +77,11 @@ def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] 
     names = default_order(marks, natural_key)
     widths = dict(zip(names, box_marking_widths(env.library, [marks[n] for n in names]), strict=True))
     connectors = frozenset(n for n in names if is_connector_marking(marks[n]))
-    box = generic_box(widths, box_sides(env.model, env.kit, pick, names), offsets, turn=turn, connectors=connectors)
+    sides = box_sides(env.model, env.kit, pick, names)
+    box = generic_box(widths, sides, offsets, turn=turn, connectors=connectors)
+    if not offsets and not turn:  # the narrow drawing keeps the plain pitch
+        spread = _spread(box, sides or default_sides(len(names)), _stands(env, pick, names))
+        box = generic_box(widths, sides, spread, turn=turn, connectors=connectors) if spread else box
     mated = {port for _, a, b in mate_pairs(env.model) for port in (a, b)}
     return with_mating_ports(box, frozenset(name for port, name in pick.ports.items() if port in mated))
 
@@ -107,9 +135,16 @@ def pins_of(env: Env, pick: Pick, shape: Shape) -> tuple[Pin, ...]:
             node_of[name],
             *_bias(env, port_of.get(name), power),
             face.get(name),
+            _input_of(env, port_of.get(name)),
         )
         for name in sorted(shape.pins, key=natural_key)
     )
+
+
+def _input_of(env: Env, port: Id[Terminal] | None) -> str | None:
+    """The function `port` takes energy into (R6971), else None."""
+    function = None if port is None else port_function(env.model, port)
+    return function.value if function is not None and takes_energy(env.model, function) else None
 
 
 def _bias(env: Env, port: Id[Terminal] | None, power: Mapping[Id[Terminal], PowerKind]) -> tuple[int, int]:
@@ -121,9 +156,17 @@ def _bias(env: Env, port: Id[Terminal] | None, power: Mapping[Id[Terminal], Powe
 
 
 def mating_face(ports: Iterable[str]) -> dict[str, str]:
-    """Each box pin's mating port on the same symbol, `<pin>.mate`."""
+    """Each pin's mating port on the same symbol: a box pin's `<pin>.mate`, else a contact's `mate` beside its `in`."""
     ports = set(ports)
-    return {p: m for p in ports if not is_mating_port(p) and (m := f"{p}.mate") in ports}
+    faces = {p: _face(p, ports) for p in ports if not is_mating_port(p)}
+    return {p: m for p, m in faces.items() if m in ports}
+
+
+def _face(pin: str, ports: set[str]) -> str:
+    """A box pin may itself be named `in`, so `<pin>.mate` is asked first."""
+    if f"{pin}.mate" in ports or pin.rsplit(".", 1)[-1] != "in":
+        return f"{pin}.mate"
+    return f"{pin.removesuffix('in')}mate"
 
 
 def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -> BoxSpec | None:
@@ -133,7 +176,7 @@ def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -
     """
     if not is_generic_box(pick.key):
         return None
-    edge = [p for p in pins if p.side in EDGE and not is_mating_port(p.id)]
+    edge = [p for p in pins if p.side in env.conventions.options.card_edges and not is_mating_port(p.id)]
     if not edge:
         return None
     marks = box_marks(env.model, pick)

@@ -2,12 +2,12 @@ schema = 1
 name = "Unit outline, by others"
 kind = "element"
 status = "unverified"
-# our own frame: the boundary of a part supplied by others, dashed. Stretch on x and y (two calls) sets its size; the label slot stays at the
+# our own frame: the boundary of a part supplied by others, solid and untitled. Stretch on x and y (two calls) sets its size; the label slot stays at the
 # top-left corner inside the frame
 reference = { standard = "IEC 60617", number = "unit-outline-by-others" }
 
 elements = [
-  { polyline = [[0, 0], [7, 0], [7, 2], [0, 2]], closed = true, style = "dashed" },
+  { polyline = [[0, 0], [7, 0], [7, 2], [0, 2]], closed = true },
 ]
 
 stretch = [{ axis = "x", at = 6.5 }, { axis = "y", at = 1.5 }]

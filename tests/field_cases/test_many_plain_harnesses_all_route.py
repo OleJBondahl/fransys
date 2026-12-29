@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import fransys as fr
 import pytest
 from _field_designs import fc_design
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,15 +42,15 @@ def _build(title: str, count: int, cover_dir: Path) -> fr.BuildResult:
             far = u.device(None, _PLUG, name=f"P2_{n}", location=loc, interface=True)
             cable = u.cable(f"W{n}", _CABLE, length_m=3, location=loc)
             for pin in (1, 2):
-                cable.core(pin, near[pin], far[pin])
+                cable.core(pin, near.x1[pin], far.x1[pin])
         return _Open()
 
     d = fc_design("Demo plant", customer="Demo Co", author="d", date="2026-01-01", text="first", created="AB")
     unit = d.add(harnesses, "DEMO")
     cover = cover_dir / "cover.md"
     cover.write_text("# Harnesses\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover)
-    return fr.build(d, doc, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, unit, cover=cover))
+    doc = fr.document("system", None, pages=SYSTEM_PAGES, cover=cover)
+    return fr.build(d, doc, fr.document("unit", unit, pages=CABINET_PAGES, cover=cover))
 
 
 @pytest.fixture(scope="module", params=["Demo", "D"])

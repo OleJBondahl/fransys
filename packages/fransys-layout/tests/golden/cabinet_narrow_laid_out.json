@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 47,
+  "schema_version": 56,
   "tables": {
     "aspect_node": [
       {
@@ -97,7 +97,8 @@
           "wire",
           "2"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:145127dbbe58575e8c0c97f21ea8432f",
@@ -111,7 +112,8 @@
           "wire",
           "1"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:246677f05f75581eab1f344c23df66b9",
@@ -125,7 +127,8 @@
           "wire",
           "12"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:ad48479fba165a30a870efc1ed1f9fe2",
@@ -139,7 +142,8 @@
           "wire",
           "5"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:20d144873c0b55cc8775a28324adb668",
@@ -153,7 +157,8 @@
           "wire",
           "17"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:86cb8649f1015667a1574ad660c2be8d",
@@ -167,7 +172,8 @@
           "wire",
           "15"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:158f431d5b725b57be33fbd70d51173b",
@@ -181,7 +187,8 @@
           "wire",
           "7"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:59578fddceb65170a7f44e99528d0c05",
@@ -195,7 +202,8 @@
           "wire",
           "9"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:057824ef5b0656d6b2fb6250a8779951",
@@ -209,7 +217,8 @@
           "wire",
           "4"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:395e8d70cc0b549d9b169c54310ce23a",
@@ -223,7 +232,8 @@
           "wire",
           "8"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:0fa411fdc4865b64827b88e18c4ce4d5",
@@ -237,7 +247,8 @@
           "wire",
           "13"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:06b19eee32985f95973caf4ee4eda68a",
@@ -252,7 +263,8 @@
           "core",
           "2"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:316204b72f935c5b8c8350da91b2f1d2",
@@ -266,7 +278,8 @@
           "wire",
           "14"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:762b0ca017295929ae164dda7b1ce8a8",
@@ -280,7 +293,8 @@
           "wire",
           "11"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:543cca800edd51e3a0b82d46d832f809",
@@ -294,7 +308,8 @@
           "wire",
           "6"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:250a27f3b48e537c932851bda3e6117f",
@@ -308,7 +323,8 @@
           "wire",
           "10"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:9ab9cd6fa2b45c3a84155166f0441d07",
@@ -322,7 +338,8 @@
           "wire",
           "16"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:19feed79d0b75cc7bee6999e0523f84f",
@@ -336,7 +353,8 @@
           "wire",
           "18"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:490cc3d74f7059a99cd374d6ad856883",
@@ -350,7 +368,8 @@
           "wire",
           "3"
         ],
-        "kind": "wire"
+        "kind": "wire",
+        "unit": null
       },
       {
         "a": "port:0c33114b84405b6bb50eb9c1400aaab2",
@@ -365,7 +384,8 @@
           "core",
           "1"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       }
     ],
     "facet.cable_product": [
@@ -2391,6 +2411,7 @@
     ],
     "layout.profile": [
       {
+        "connector_view": "box",
         "ext": {},
         "hide_unused_pins": false,
         "id": "layout.profile:758b3a65a7d85e309ca7f53ed4cffc2d",

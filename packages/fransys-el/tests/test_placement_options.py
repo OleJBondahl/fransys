@@ -4,7 +4,6 @@ import dataclasses
 import typing
 from dataclasses import replace
 
-import pytest
 from conventions_fixtures import LAYOUT, SHEET, TINTS, house
 from fransys_el import house_conventions
 from fransys_el.placement_options import GENERAL, options
@@ -15,7 +14,6 @@ from fransys_layout.core import Box, Options, Orientation, Size
 from fransys_layout.symbols import outline_room
 
 
-@pytest.mark.rule("SETTINGS")
 def test_default_options_are_the_layout_toml_with_the_placement_conventions() -> None:
     """Every `[layout]` key reaches `Options` as written."""
     got = options(house(), LIBRARY)
@@ -55,7 +53,6 @@ def test_replacing_one_option_moves_only_that_field() -> None:
     assert moved.row_gap == 40
 
 
-@pytest.mark.rule("SETTINGS")
 def test_the_general_keys_stay_out_of_the_core_options() -> None:
     """`step` and `pad` of `[layout]` are the table's own keys, never core options; the text room passed is the conventions' value."""
     got = house()

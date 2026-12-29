@@ -28,17 +28,18 @@ def title_block_words(model: Model) -> TitleBlockText:
 def title_block_forms(model: Model, document: Id[Document], sheets: DocumentSheets) -> tuple[FieldForms, ...]:
     """The text forms of the fields a title block prints.
 
-    The six document-level ones, then each checked page's; `forms`: preferred, then shorter.
+    The six document-level ones, each page's, then each cell's label; `forms`: preferred, then shorter.
     """
     record = documents(model)[document]
     facts = dict(zip(_DOCUMENT_FIELDS, document_facts(model, record.id), strict=True))
     found = [FieldForms(field=f, forms=(facts[f],), where="document") for f in _DOCUMENT_FIELDS]
     seen: set[str] = set()
-    for page in (p for p in sheets.pages if p.group):
+    for page in sheets.pages:
         fields = page.fields
         if page.group not in seen:
             seen.add(page.group)
             found.append(FieldForms(field="scope", forms=(fields.scope,), where=page.group))
         titles = (fields.page_title, *fields.page_title_shorter)
         found.append(FieldForms(field="page_title", forms=titles, where=page.where))
-    return tuple(found)
+    found += [FieldForms(field=f"label.{cell}", forms=(text,), where="[words]") for cell, text in sheets.title_text.labels.items()]
+    return tuple(dict.fromkeys(found))

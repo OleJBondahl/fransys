@@ -55,7 +55,7 @@ def item_pages(model: Model) -> dict[Id[Item], tuple[ItemPage, ...]]:
     funcs = functions(model)
     refs, frame = reference_text_of(model), frame_form_of(model)
     for record in documents(model).values():
-        name = document_export_name(model, None, record)
+        name = document_export_name(record)
         for page in drawn_pages(model, record.id):
             rows = sheet_format_of(model, page.sheet_format).frame_rows
             destination = page_reference_text(model, page)

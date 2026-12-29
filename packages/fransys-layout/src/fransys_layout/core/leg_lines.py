@@ -84,7 +84,7 @@ def leg_line(
         [
             *cells,
             *(Keep("", f, KeepKind.FOOT, "") for f in placed),
-            *(Keep("", Box(t.x0 - 1, t.y - 1, t.x1 - t.x0 + 2, 2), KeepKind.FOOT, "") for t in lines if t.fan != trunk.fan and y < t.y <= low),
+            *(Keep("", Box(t.x0 - 1, t.y - 1, t.x1 - t.x0 + 2, 2), KeepKind.FOOT, "") for t in lines if t.fan != trunk.fan and y <= t.y <= low),
             *_arrow_keeps(trunk, lines, arrowed, options),
         ],
         frozenset(d for e in trunk.lane_ends if e for d in e if not reach or d <= leg_hull(trunk, reach)),  # an arrow's step-out is no drop

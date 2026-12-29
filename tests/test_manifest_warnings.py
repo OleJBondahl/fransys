@@ -8,6 +8,7 @@ import json
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES, subject_name
 from fransys._release_manifest import _warning_entries
 from fransys_author.design import Design
 
@@ -43,7 +44,7 @@ def system(tmp_path_factory):
     for name, scope in (("a", scope_a), ("b", scope_b)):
         cover = covers / f"{name}.md"
         cover.write_text("# Cover\n", encoding="utf-8")
-        docs.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, scope, cover=cover))
+        docs.append(fr.document(subject_name(scope), scope, pages=CABINET_PAGES, cover=cover))
     result = fr.build(parts, design.draft(), *docs)
     assert [f for f in fr.check(result) if f.severity is fr.Severity.ERROR] == []
     return result, scope_a, scope_b, tmp_path_factory.mktemp("releases")

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 from itertools import pairwise
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from .clearance import KeepKind, Own, room
+from .clearance import WALLS, KeepKind, Own, room
 from .errors import CoreError
 from .flow_values import CrossLink
 from .net_keys import net_of_key
@@ -25,23 +25,25 @@ if TYPE_CHECKING:
     from .values import XY
 
 
-def _in_hard(env: RouteEnv, wire: Wire, net: str, keeps: Sequence[Keep]) -> tuple[Keep, ...]:
+def _in_hard(env: RouteEnv, wire: Wire, net: str, keeps: Sequence[Keep], edge: Literal["open", "closed"] = "open") -> tuple[Keep, ...]:
     """The hard keeps a run of the wire shares interior with; its own symbols are excepted, an anchor never is (its text, R2608)."""
     own = own_syms(env, net, wire.net)
     return tuple(
         k
         for (ax, ay), (bx, by) in pairwise(wire.points)
-        for k in room(Box(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay)), keeps, edge="open", own=Own(own, {KeepKind.ANCHOR}))
+        for k in room(Box(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay)), keeps, edge=edge, own=Own(own, {KeepKind.ANCHOR}))
     )
 
 
 def _over_tip(env: RouteEnv, wire: Wire) -> bool:
-    """Whether a wire passes a placed pin it does not end on and gets no dot at: el's WIRE_OVER_TERMINAL_TIP.
+    """Whether a wire passes a pin or a power symbol's port it does not end on and gets no dot at: el's WIRE_OVER_TERMINAL_TIP.
 
     `page_junctions` dots a passed pin of the wire's own key, so a trunk or a stacked drop passes those as before.
     """
     own, ends = set(env.net_pins.get(wire.net, ())), (wire.points[0], wire.points[-1])
     tips = [(q.x, q.y) for sym, p in env.placed.items() for q in p.pin_xy if (q.x, q.y) not in ends and PinRef(sym, q.pin) not in own]
+    net = net_of_key(wire.net)
+    tips += [k.port for k in env.obstacles if k.kind == KeepKind.ANCHOR and k.port is not None and k.port not in ends and k.net != net]
     return any(on_segment(t, a, b) for a, b in pairwise(wire.points) for t in tips)
 
 
@@ -112,12 +114,17 @@ def _meets(
 ) -> bool:
     """Whether a wire meets a foreign net or a hard keep, a lane of the same fan included (KI-919).
 
-    A fixed wire is never rerouted for a marker or hanging keep (R535 R-B): el still counts it. A body and an anchor (its text too) it is.
+    A hanging or marker keep does not count against a fixed wire here: `_on_marker` sends it round a reference (layout-0690).
     """
     hits = _in_hard(env, wire, net, hard)
     if wire.kind != "routed":
-        hits = tuple(k for k in hits if k.kind in (KeepKind.BODY, KeepKind.ANCHOR))
+        hits = tuple(k for k in hits if k.kind in WALLS)
     return bool(grid.conflicts(net, wire.points)) or bool(hits) or _over_tip(env, wire)
+
+
+def _on_marker(env: RouteEnv, wire: Wire, net: str, hard: tuple[Keep, ...]) -> bool:
+    """Whether a wire meets another net's reference box, its edge included."""
+    return bool(_in_hard(env, wire, net, [k for k in hard if k.kind == KeepKind.MARKER], "closed"))
 
 
 def _settle(
@@ -128,11 +135,11 @@ def _settle(
 ) -> tuple[Wire, bool]:
     """A marked two-end wire that meets is unmarked and rerouted, marked anew; True if it has no way."""
     net = net_of_key(wire.net)
-    if not _meets(env, grid, wire, net, hard):
+    if not _meets(env, grid, wire, net, hard) and not _on_marker(env, wire, net, hard):
         return wire, False
     grid.unmark_wire(net, wire.points)
     points = _again(env, grid, wire, net)
-    if points is not None and _meets(env, grid, replace(wire, points=points, kind="routed"), net, hard):
+    if points is not None and (_meets(env, grid, w := replace(wire, points=points, kind="routed"), net, hard) or _on_marker(env, w, net, hard)):
         points = None
     routed = wire if points is None else replace(wire, points=points, kind="routed")
     grid.mark_wire(net, routed.points)
@@ -231,7 +238,7 @@ def _settled(env: RouteEnv, grid: Occupancy, drawn: Drawn, hard: tuple[Keep, ...
     for w in wires:
         grid.mark_wire(net_of_key(w.net), w.points)
     for i in [*(i for i, w in enumerate(wires) if w.kind == first), *(i for i, w in enumerate(wires) if w.kind != first)]:
-        if not _meets(env, grid, wires[i], net_of_key(wires[i].net), hard):
+        if wires[i].kind == "trunk" and not _meets(env, grid, wires[i], net_of_key(wires[i].net), hard):
             kept[i] = (wires[i],)
         elif wires[i].kind == "trunk":
             found = _retree(env, grid, drawn, i)
@@ -254,7 +261,7 @@ def guard(env: RouteEnv, grid: Occupancy, drawn: Drawn, first: str = "trunk") ->
     """
     hard, wires = hard_keeps(env), drawn.wires
     kept, stuck = _settled(env, grid, drawn, hard, first)
-    walls = tuple(k for k in hard if k.kind in (KeepKind.BODY, KeepKind.ANCHOR))
+    walls = tuple(k for k in hard if k.kind in WALLS)
     doomed = {i: wires[i] for i in stuck if wires[i].kind != "trunk" and _in_hard(env, wires[i], net_of_key(wires[i].net), walls)}
     for w in doomed.values():
         grid.unmark_wire(net_of_key(w.net), w.points)  # it can never stand, so it blocks no other while they are tested (R6524)

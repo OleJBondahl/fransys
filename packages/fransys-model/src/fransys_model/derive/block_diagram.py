@@ -9,22 +9,23 @@ from dataclasses import replace
 from typing import Any, cast
 
 from fransys_kernel import render_id
-from fransys_model.derive.facts.children import parent_item
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.junctions import junction_at
 from fransys_model.derive.facts.unit_index import item_unit
-from fransys_model.derive.facts.units import is_harness, item_root, unit_own_roots
+from fransys_model.derive.facts.units import is_harness, is_owned_plug, item_root, unit_own_roots
 from fransys_model.kernel import Id, Model, value
 from fransys_model.layout import sheet_for
 from fransys_model.vocab.enums import PageKind
 from fransys_model.vocab.tables import conductors, terminals
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
+lazy from fransys_model.vocab.document import Document
 
 from .cable_drawing import end_by_others, end_label
 from .cable_end_rank import cable_end_owner
 from .designation import printed_designation, unit_list_context
+from .document_reading import reading_unit
 from .drawing_text import (
     outline_title,
     partner_position_text,
@@ -144,14 +145,13 @@ def end_box(model: Model, port: Id[Terminal], unit: Id[Unit] | None) -> BoxEnd |
     landed = cable_end_owner(model, item)
     connector = _connector_of(model, port)
     anchored = terminal_strip(model, item) is not None or connector is not None
-    parent = parent_item(model, item)
-    if connector is not None and parent is not None and not is_cable(model, item) and (is_cable(model, parent) or is_harness(model, parent)):
+    if connector is not None and is_owned_plug(model, item):
         return None
     box = box_of(model, landed, unit)
     return None if box is None else BoxEnd(box=box, landed=landed, anchored=anchored)
 
 
-def box_order(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[tuple[NaturalKey, ...], bool, tuple[object, ...]]:
+def box_order(model: Model, box: BoxKey, unit: Id[Unit] | Id[Document] | None) -> tuple[tuple[NaturalKey, ...], bool, tuple[object, ...]]:
     """Boxes in text order: by the lines a box prints, then a unit instance by its designation and key, an item by its ladder key."""
     lines = tuple(natural_key(line) for line in box_lines(model, box, unit))
     if is_unit_boundary(box):
@@ -199,12 +199,13 @@ def _core_pairs(model: Model, cable: HarnessCable, unit: Id[Unit] | None) -> dic
     return pairs
 
 
-def diagram_lines(model: Model, unit: Id[Unit] | None) -> tuple[DiagramLine, ...]:
-    """The lines of `unit`'s diagram, sorted; none means the reading gets no page.
+def diagram_lines(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[DiagramLine, ...]:
+    """The lines of `reading`'s diagram, sorted; none means the reading gets no page.
 
     A cable draws one line for each pair of boxes its cores join, each printing the cable's own
     designation (`-W1`, layout-0259). A pair no core joins gets no line (KI-1461).
     """
+    unit = reading_unit(model, reading)
     lines = [
         DiagramLine(
             cable=cable.cable,
@@ -214,7 +215,7 @@ def diagram_lines(model: Model, unit: Id[Unit] | None) -> tuple[DiagramLine, ...
             tab_a=_tab(model, a, at_a, unit),
             tab_b=_tab(model, b, at_b, unit),
         )
-        for cable in reading_cables(model, unit)
+        for cable in reading_cables(model, reading)
         for (a, b), (at_a, at_b) in _core_pairs(model, cable, unit).items()
     ]
     return tuple(
@@ -230,12 +231,13 @@ def diagram_lines(model: Model, unit: Id[Unit] | None) -> tuple[DiagramLine, ...
     )
 
 
-def box_lines(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[str, ...]:
-    """The text of a box in `unit`'s reading.
+def box_lines(model: Model, box: BoxKey, reading: Id[Unit] | Id[Document] | None) -> tuple[str, ...]:
+    """The text of a box in `reading`.
 
     A unit instance: line 1, the location its items print then its tag (`-U1`), left out when both
     are empty; line 2, `outline_title`. An item: its `end_label`, one line.
     """
+    unit = reading_unit(model, reading)
     if not is_unit_boundary(box):
         return (end_label(model, cast("Id[Item]", box), unit),)
     instance = cast("Id[Unit]", box)
@@ -248,7 +250,7 @@ def box_lines(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[str, ..
 
 
 def box_dashed(model: Model, box: BoxKey) -> bool:
-    """Whether the box is drawn dashed: an item whose end is by others."""
+    """Whether the box stands for an item by others: the overview keeps it out of its field devices."""
     return not is_unit_boundary(box) and end_by_others(model, cast("Id[Item]", box))
 
 
@@ -271,12 +273,15 @@ def _loose_wires(model: Model) -> tuple[DiagramFact, ...]:
     return tuple(facts)
 
 
-def diagram_facts(model: Model, unit: Id[Unit] | None) -> tuple[DiagramFact, ...]:
-    """The findings of `unit`'s diagram as facts, sorted by code and subject.
+def diagram_facts(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[DiagramFact, ...]:
+    """The findings of `reading`'s diagram as facts, sorted by code and subject.
 
     `DIAGRAM_CABLE_ONE_BOX` for a cable of the reading;
     `DIAGRAM_LOOSE_WIRE` in the system reading only: a unit's schematic draws every wire it has.
     """
+    unit = reading_unit(model, reading)
+    if reading is not None and unit is None:
+        return ()  # a keep document's cables are the system's, which report them
     found = (*_cable_facts(model, unit), *(_loose_wires(model) if unit is None else ()))
     return tuple(sorted(found, key=lambda fact: (fact.code, render_id(fact.subject))))  # a DiagramFact, not a Finding: keeps its key (R2711)
 

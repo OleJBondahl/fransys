@@ -209,11 +209,7 @@ def _reserved_plant(scope: tuple[str, ...] | None, *, other_release: bool = Fals
     unit = plant.unit("u1")
     release = plant.release("other", 1) if other_release else plant.release()
     key = ("reserved", "r1")
-    plant.add(
-        ReservedDesignationFacet(
-            id=make_id(ReservedDesignationFacet, key), key=key, subject=release, scope=scope, code="R", level=level_of(Aspect.PRODUCT, "R1")
-        )
-    )
+    plant.add(ReservedDesignationFacet(id=make_id(ReservedDesignationFacet, key), key=key, subject=release, scope=scope, code="R", text="R1"))
     plant.item("r", part=plant.part("R"), unit=unit)
     return plant, unit
 
@@ -257,7 +253,7 @@ def test_a_group_under_a_board_reserves_by_the_boards_relative_key() -> None:
             subject=release,
             scope=unit_relative_key(model, board),
             code="R",
-            level=level_of(Aspect.PRODUCT, "R7"),
+            text="R7",
         )
     )
     _, reserved = assign(plant.model())

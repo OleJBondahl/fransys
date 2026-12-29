@@ -6,7 +6,7 @@ from itertools import islice
 
 import pytest
 
-from fransys_model.derive import resolve_wire_rows, wire_marking
+from fransys_model.derive import derive_parallel_loops, resolve_wire_rows, wire_marking
 from fransys_model.kernel import Draft, Model, Origin, Record, evolve, freeze, make_id, merge
 from fransys_model.layout import WiringForm
 from fransys_model.vocab.facets.wire import WireFacet
@@ -33,12 +33,12 @@ def first_differences(a: Draft, b: Draft) -> list[str]:
 def _frozen(library: Draft, draft: Draft) -> Model:
     form = WiringForm(id=make_id(WiringForm, ("wiring",)), key=("wiring",), control_size_mm2=Decimal("0.5"))
     model = evolve(freeze(merge(library, draft)), put=(form,), origin=Origin(file=__file__, line=0, note="the control size"))
-    return resolve_wire_rows(model)[0]
+    return resolve_wire_rows(derive_parallel_loops(model)[0])[0]
 
 
 def _tables(model: Model) -> dict[str, object]:
-    """The frozen model's tables but the design's `WiringTable`, which only a surface `design()` writes (R5676)."""
-    return {kind: table for kind, table in model.tables.items() if kind != "wiring_table"}
+    """The frozen model's tables but what only the surface writes: its `WiringTable` (R5676) and its parallel loops (R4297)."""
+    return {kind: table for kind, table in model.tables.items() if kind not in ("wiring_table", "parallel_loop")}
 
 
 def _markings(model: Model, *, differing: bool) -> dict[object, tuple[str | None, ...]]:

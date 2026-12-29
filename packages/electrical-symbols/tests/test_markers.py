@@ -51,10 +51,14 @@ def test_an_arrow_grows_with_its_text_and_centres_it_at_floor_of_half_its_width(
     assert (x, y) == pytest.approx((4.125, 0.2503749))
 
 
+@pytest.mark.rule("NAMED")
 @pytest.mark.rule("ROTATED-REFERENCES")
 @pytest.mark.parametrize(
     ("orientation", "end", "text_y", "side"),
-    [(Orientation.R0, 5.875, 0.375, "end"), (Orientation.R180, -5.875, -0.375, "start")],
+    [
+        pytest.param(Orientation.R0, 5.875, 0.375, "end", marks=pytest.mark.rule("ROTATED-REFERENCES"), id="ROTATED-REFERENCES"),
+        (Orientation.R180, -5.875, -0.375, "start"),
+    ],
 )
 def test_a_turned_arrow_reads_along_the_wire_south_or_north(orientation, end, text_y, side) -> None:
     text = "#99-p99:8F"  # layout's widest reference: 47 G
@@ -79,14 +83,15 @@ def test_a_box_holds_one_or_several_lines_centred() -> None:
 
 
 @pytest.mark.rule("BUNDLE-ARROW")
-@pytest.mark.parametrize(("key", "axis"), [("reference-marker", "y"), ("reference-arrow-turned", "x")])
 @pytest.mark.parametrize("lanes", [1, 2, 3])
-def test_every_lane_of_a_bundle_ends_on_the_arrows_flat_edge(key, axis, lanes) -> None:
-    """The wire-facing edge is one straight edge from the first lane to the last (R2392, R3544)."""
-    box = body_box(LIBRARY.symbols[key], LIBRARY.font)
-    grown = stretch(LIBRARY.symbols[key], axis, (box.height if axis == "y" else box.width) + lanes - 1, grid=LIBRARY.grid)
+def test_every_lane_of_a_bundle_ends_on_the_arrows_flat_edge(lanes) -> None:
+    """The upright arrow's wire-facing edge is one straight edge from the first lane to the last (R2392, R3544).
+
+    The turned arrow is not tested: it stretches on x for its text lines, never for lanes (R6919).
+    """
+    symbol = LIBRARY.symbols["reference-marker"]
+    grown = stretch(symbol, "y", body_box(symbol, LIBRARY.font).height + lanes - 1, grid=LIBRARY.grid)
     first, last = _outline(grown)[0], _outline(grown)[-1]
-    across, along = (0, 1) if axis == "y" else (1, 0)  # the edge lies on the wire's line; lanes stand 1 apart from 0
-    assert first[across] == last[across] == 0
-    assert first[along] <= 0
-    assert last[along] >= lanes - 1
+    assert first[0] == last[0] == 0  # the edge lies on the wire's line; lanes stand 1 apart from 0
+    assert first[1] <= 0
+    assert last[1] >= lanes - 1

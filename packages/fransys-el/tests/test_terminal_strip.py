@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 from _factory import built
 from conventions_fixtures import drawn_options, house
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from input_card_designs import field_case
 
 from electrical_symbols import LIBRARY
@@ -24,6 +24,7 @@ from fransys_model.vocab import terminals
 
 if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, PlacementProblem
+    from fransys_layout.core.values import Ref
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Item
 
@@ -45,7 +46,7 @@ class Solved:
         self.conventions = house()
         kit = symbol_kit(self.model, LIBRARY)
         self.problem: PlacementProblem
-        self.problem, _ = build(self.model, kit, self.conventions, LIBRARY)
+        _, (self.problem, _), _ = build_fitted(self.model, kit, self.conventions, LIBRARY)
         if width is not None:
             self.problem = replace(self.problem, area=Size(width, self.problem.area.h))
         self.layout: CoreLayout = solve(self.problem, drawn_options(self.model, kit, self.problem, self.conventions))
@@ -57,8 +58,16 @@ class Solved:
 
     def strip_references(self) -> int:
         """The references with an end on a symbol of a strip row."""
+        return len(self._on_strip())
+
+    def cut_strip_conductors(self) -> int:
+        """Those of them whose two ends are one conductor: the terminal's own, cut."""
+        wired = {frozenset(pair) for pair in self.problem.facts.far_ends}
+        return sum(1 for ref in self._on_strip() if frozenset(end.pin for end in ref.ends) in wired)
+
+    def _on_strip(self) -> list[Ref]:
         in_row = {sym.id for sym in self.problem.symbols if sym.row_group}
-        return sum(1 for ref in self.layout.references if any(end.pin is not None and end.pin.sym in in_row for end in ref.ends))
+        return [ref for ref in self.layout.references if any(end.pin is not None and end.pin.sym in in_row for end in ref.ends)]
 
     def penalty(self, name: str) -> int:
         assert self.layout.score is not None
@@ -111,9 +120,9 @@ def test_w04_with_the_tables_off_has_no_finding() -> None:
 
 
 def test_w04_a_page_too_narrow_puts_a_reference_on_a_strip_terminal() -> None:
-    """Can fail on the real w04 build: at 340 G wide the counter finds the references it counts."""
-    narrow = Solved(field_case(W04)._model(chained=True), width=340)
-    assert narrow.strip_references() >= 1, f"references {len(narrow.layout.references)}"
+    """Can fail on the real w04 build: unchained at 260 G a terminal's own conductor is cut and its reference is found."""
+    narrow = Solved(field_case(W04)._model(chained=False), width=260)
+    assert narrow.cut_strip_conductors() >= 1, f"references {len(narrow.layout.references)}"
 
 
 def test_p02_a_strip_to_a_plc_card_has_no_terminal_off_column() -> None:
@@ -122,7 +131,7 @@ def test_p02_a_strip_to_a_plc_card_has_no_terminal_off_column() -> None:
 
 
 def test_p02_each_unit_set_draws_its_short_group_on_one_page() -> None:
-    """G09-PAGE (R5909): units never share a page, so p02's two drawing sets each hold their one short group on one page."""
+    """PAGE (R5909): units never share a page, so p02's two drawing sets each hold their one short group on one page."""
     per_set = Counter(page.drawing_set for page in layout_of(field_case(P02)._built().model, Page).values())
     assert len(per_set) == 2
     assert set(per_set.values()) == {1}

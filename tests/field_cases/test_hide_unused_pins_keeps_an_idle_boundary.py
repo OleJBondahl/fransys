@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,9 +40,9 @@ def _build(*, hide: bool, tmp_path: Path) -> fr.BuildResult:
     d.add(_box(hide=hide), "U1")
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")
     (tmp_path / "c.md").write_text("# Cabinet\n", encoding="utf-8")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    own = fr.document(preset, "demo-strip-box", cover=tmp_path / "own.md")
-    return fr.build(d, own, fr.document(preset, cabinet, cover=tmp_path / "c.md"))
+    preset = CABINET_PAGES
+    own = fr.document("demo-strip-box", "demo-strip-box", pages=preset, cover=tmp_path / "own.md")
+    return fr.build(d, own, fr.document("cabinet", cabinet, pages=preset, cover=tmp_path / "c.md"))
 
 
 def _findings(result: fr.BuildResult) -> list[tuple[str, str]]:

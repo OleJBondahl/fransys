@@ -5,6 +5,7 @@ from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 _UNIT: dict[str, Any] = {"revision": 1, "interface_version": 1, "date": "2026-01-01", "text": "first", "by": "AB"}
 
@@ -35,5 +36,5 @@ def test_a_reference_at_a_pin_with_a_drawn_wire_lies_on_no_wire(tmp_path: Path) 
     (tmp_path / "c.md").write_text("# c\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_container, "C1", location=None)
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-container", cover=tmp_path / "c.md")
+    cover = fr.document("demo-container", "demo-container", pages=CABINET_PAGES, cover=tmp_path / "c.md")
     assert [f for f in fr.build(d, cover).findings if f.code == "WIRE_OVER_REFERENCE"] == []

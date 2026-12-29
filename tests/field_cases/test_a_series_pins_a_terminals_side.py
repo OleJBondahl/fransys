@@ -12,7 +12,7 @@ def _sides(d: fr.Design, f1: Any, ends: dict[str, Any] | None = None) -> set[tup
     """Each terminal end of a conductor as (terminal number, side), and the other end's pin."""
     _lamp = d.device("H1", "DEMO-LAMP-24")  # closes the breaker's two pins so neither is open
     for pin, end in (ends or {"1": f1.element[1], "2": f1.element[2]}).items():
-        fr.series(_lamp[pin], end, wire=(BK, 1.5))
+        fr.series(_lamp.lamp[int(pin)], end, wire=(BK, 1.5))
     model = fr.build(d).model
     found = set()
     conductors: list[Any] = list(model.tables["conductor"].values())

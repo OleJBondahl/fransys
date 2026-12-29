@@ -6,6 +6,7 @@ import pathlib
 import tempfile
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES, subject_name
 
 from fransys_model.vocab.tables import documents
 
@@ -21,6 +22,6 @@ def test_two_documents_on_one_cover_path_build() -> None:
                 fr.series(fuse.element[pin], twin.element[pin], wire=("BU", 0.5))
     cover = pathlib.Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# cover\n", encoding="utf-8")
-    docs = [fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover) for cab in cabs]
+    docs = [fr.document(subject_name(cab), cab, pages=CABINET_PAGES, cover=cover) for cab in cabs]
     result = fr.build(d, *docs)
     assert len(documents(result.model)) == 2

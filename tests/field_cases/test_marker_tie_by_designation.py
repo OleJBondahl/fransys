@@ -1,21 +1,18 @@
 """KI-970 (designer R5518 item 3): a marker number may not depend on an id; the reading tie ends in the port's printed designation."""
 
 from itertools import combinations
-from typing import TYPE_CHECKING
 
-from test_rail_and_plain_boundary_terminals_draw_terminal_symbols_on_the_container import _build
+import fransys as fr
+from _unit_outline_case import unit_outline_case_drafts
 lazy import pytest
 
 import fransys_model.derive.marker_text as mt
 from fransys_model.derive.designation import port_designation
 from fransys_model.layout import LinkMarker, Page, layout_of
 
-if TYPE_CHECKING:
-    from pathlib import Path
 
-
-def test_two_ends_in_one_cell_read_in_the_order_of_their_designations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _model = _build(tmp_path).model
+def test_two_ends_in_one_cell_read_in_the_order_of_their_designations(monkeypatch: pytest.MonkeyPatch) -> None:
+    _model = fr.build(*unit_outline_case_drafts()).model
     markers = list(layout_of(_model, LinkMarker).values())
     # a pair whose port ids and designations rank differently: the old tie (by id) ordered it the wrong way
     crossed = [

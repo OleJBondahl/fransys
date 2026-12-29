@@ -105,8 +105,8 @@ def test_a_connector_under_a_parent_joins_its_parents_box_and_is_not_skipped() -
     k1 = d.device("K1", "DEMO-RLY-2CO-24")
     j1 = d.device("X1", "DEMO-CONN-4P", parent=k1)
     d.device("X2", "DEMO-CONN-4P", parent=k1)
-    fr.series(j1["1"], k1.coil.A1, wire=(BU, 0.75))
-    fr.series(j1["3"], k1.coil.A2, wire=(BU, 0.75))
+    fr.series(j1.x1[1], k1.coil.A1, wire=(BU, 0.75))
+    fr.series(j1.x1[3], k1.coil.A2, wire=(BU, 0.75))
     model = built_once(d).model
     env = make_env(model, symbol_kit(model, LIBRARY), house(), LIBRARY)
     facts, skipped = facts_of(env, syms_of(env))

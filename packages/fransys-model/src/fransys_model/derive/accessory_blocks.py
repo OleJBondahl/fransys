@@ -11,9 +11,10 @@ from itertools import islice
 from fransys_model.derive.facts.units import item_chain
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-from fransys_model.vocab.enums import FunctionKind, OperatedBy
+from fransys_model.vocab.enums import FunctionKind
 from fransys_model.vocab.roles import function_role_of
 from fransys_model.vocab.tables import functions, items, parts
+lazy from fransys_model.elecdef import ActuatorKind
 lazy from fransys_model.vocab.core import Function, Item
 
 
@@ -29,7 +30,7 @@ def items_with_a_function_below(model: Model) -> frozenset[Id[Item]]:
     return frozenset(marked)
 
 
-def _stated(model: Model, item: Id[Item]) -> OperatedBy | None:
+def _stated(model: Model, item: Id[Item]) -> ActuatorKind | None:
     """The `operated_by` that `item`'s own part states; None with no part or none stated."""
     part = items(model)[item].part
     return None if part is None else parts(model)[part].operated_by
@@ -57,7 +58,7 @@ def operating_item(model: Model, function: Id[Function]) -> Id[Item] | None:
     return _holder_stating(model, record.item)
 
 
-def operated_by(model: Model, function: Id[Function]) -> OperatedBy | None:
+def operated_by(model: Model, function: Id[Function]) -> ActuatorKind | None:
     """What operates a `switch` function: its own part's `operated_by`, else its nearest holder's.
 
     None for any other kind, or when no part on the way up states one.

@@ -9,6 +9,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _drawn_pages import designation_line, drawn_pages
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.derive import function_moves
 from fransys_model.vocab.tables import functions
@@ -81,7 +82,7 @@ def _build(shape: str, tmp_path: Path) -> fr.BuildResult:
     (tmp_path / "c.md").write_text("# c\n", encoding="utf-8")
     d = fr.design("demo_parts")
     d.add(_unit(shape, _FILL[shape]), "U1")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-pb", cover=tmp_path / "c.md")
+    cover = fr.document("demo-pb", "demo-pb", pages=CABINET_PAGES, cover=tmp_path / "c.md")
     return fr.build(d, cover)
 
 

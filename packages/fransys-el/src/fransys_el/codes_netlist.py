@@ -7,7 +7,7 @@ all seven builds.
 
 from fransys_model.kernel import CodeInfo, Severity
 
-RAIL_REMEDY = "bond the nets, or give the rails or nets different names"
+RAIL_REMEDY = "give the rails or nets different names"
 _REPORT = "No call clears this: send the smallest model that shows it. The message names the page."
 _REPORT_NAMED = (
     "No call clears this: send the smallest model that shows it. The message names the page, its unit "
@@ -23,7 +23,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         cause=(
             "The drawn ports of one physical net do not lie in one drawn piece: a port no wire, "
             "dot, link or reference reaches, or two pieces with no reference pair between them. "
-            "A group the model joins with a port off the document needs each drawn piece to end in a stub "
+            "A group the model joins with a port off the document needs each drawn piece to end in a reference "
             "that names a port of the group outside it."
         ),
         fix=(
@@ -51,8 +51,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A Fransys drawing defect: a drawn wire ends where no symbol port, junction dot, "
-            "reference marker, other wire or joined bundle lane end stands."
+            "A Fransys drawing defect: a drawn wire ends where no symbol port, junction dot, reference, other wire or joined bundle lane end stands."
         ),
         fix=_REPORT_NAMED,
         page="findings-wires",
@@ -120,7 +119,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.WARNING,
         stage="render",
         who="Fransys",
-        cause="Two things that each carry reader text (a marker, a text, a label, a slot string) overlap on a page.",
+        cause="Two things that each carry reader text (a reference, a text, a label, a slot string) overlap on a page.",
         fix=_REPORT,
         page="findings-render",
     ),
@@ -159,8 +158,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A reference marker is not drawn as the model gives it: it prints a text other than the one derived, "
-            "stands in another cell than the stored one, stands on no wire of its net, or a stub stands on the wire of another net, "
+            "A reference is not drawn as the model gives it: it prints a text other than the one derived, "
+            "stands in another cell than the stored one, stands on no wire of its net, or its lead stands on the wire of another net, "
             "or one reference number names two groups in one drawing set."
         ),
         fix=_REPORT,

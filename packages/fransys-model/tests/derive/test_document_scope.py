@@ -7,11 +7,11 @@ a loose plug pair, a cable and a terminal strip: names are authoring
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import SYSTEM_PAGES
 from document_scope_probe import cases, check, document, document_scope
 from fransys.colours import BU
 
 from fransys_model.derive.bom import TOP_LEVEL
-from fransys_model.vocab import DocumentPreset
 
 EXPECTED = {
     "loose_design": {
@@ -53,8 +53,8 @@ def models():
     with d.group("LOOSE", "Loose"):
         a = d.device("PF1", "DEMO-CONN-2P", location=l0)
         b = d.device("PF2", "DEMO-CONN-2P", location=l0)
-        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", location=l0).core(1, a[1], b[1])
-    fr.series(a[2], b[2], wire=(BU, 0.5))
+        d.cable("CBL", "DEMO-CBL-4G1.5", name="cc", location=l0).core(1, a.x1[1], b.x1[1])
+    fr.series(a.x1[2], b.x1[2], wire=(BU, 0.5))
     with d.group("STRIP", "Strip"):
         d.terminal_strip("X1", "DEMO-TB-2.5", 2, location=l0)
     return {"loose_design": built(d).model}
@@ -71,11 +71,11 @@ def test_the_field_matches_the_old_pdf_selection(models, model_name, label, fiel
 
 def test_a_system_document_has_no_unit_and_the_top_level_scope(models):
     model = models["loose_design"]
-    scope = document_scope(model, document("s", DocumentPreset.SYSTEM))
+    scope = document_scope(model, document("s", SYSTEM_PAGES))
     assert scope.unit is None
     assert scope.bom_scope is TOP_LEVEL
 
 
 def test_a_system_document_leaves_nothing_out(models):
     model = models["loose_design"]
-    assert document_scope(model, document("s", DocumentPreset.SYSTEM)).bom_without == ()
+    assert document_scope(model, document("s", SYSTEM_PAGES)).bom_without == ()

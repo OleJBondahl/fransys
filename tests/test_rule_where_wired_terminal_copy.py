@@ -64,7 +64,7 @@ def test_the_copies_leave_no_connection_undrawn_and_no_more_wire_over_marker(bui
     assert over <= stock("drawing_wire_over_marker", name)
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 def test_only_a_replica_printed_in_another_document_keeps_its_stub(built) -> None:
     """The corpus prints each unit in its own document set: no end is abroad, so none keeps a stub (R895).
 

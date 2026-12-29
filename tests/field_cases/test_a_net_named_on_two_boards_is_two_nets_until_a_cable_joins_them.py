@@ -5,7 +5,6 @@ Fixed by SERIES-NET (R3827, R3999): a name is one net in a scope; across scopes 
 from typing import NamedTuple
 
 import fransys as fr
-from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 from fransys.colours import BK
 
@@ -20,8 +19,8 @@ class Io(NamedTuple):
 def _board(u):
     x7 = u.device("X7", "DEMO-HSG-4F", interface=True, contacts="DEMO-CRIMP-F")
     k1 = u.device("K1", "DEMO-LAMP-24")
-    fr.series(x7[1], k1["1"], wire=(BK, 0.5), node="Q1_AUX_A")
-    fr.series(x7[2], k1["2"], wire=(BK, 0.5))
+    fr.series(x7.x1[1], k1.lamp[1], wire=(BK, 0.5), node="Q1_AUX_A")
+    fr.series(x7.x1[2], k1.lamp[2], wire=(BK, 0.5))
     return Io(x7)
 
 
@@ -38,16 +37,13 @@ def _built(*, cable: bool):
         a, b = u.add(board, "U1"), u.add(board, "U2")
         if cable:
             w = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-            w.core(1, a.X7[1], b.X7[1])
-            w.core(2, a.X7[2], b.X7[2])
+            w.core(1, a.X7.x1[1], b.X7.x1[1])
+            w.core(2, a.X7.x1[2], b.X7.x1[2])
         return Open()
 
     d = fr.design("demo_parts")
     d.add(two, "C1", location=None)
-    result = fr.build(d, unit_document("demo-two"))
-    if not cable:
-        expect_codes(result, "BOUNDARY_UNCONNECTED")
-    return result.model
+    return fr.build(d, unit_document("demo-two")).model
 
 
 def _ends(model):

@@ -5,6 +5,7 @@ rail, a sibling unit `other`, a pump and a relay part with a changeover function
 """
 
 import pytest
+from _model_build_cover import CABINET_PAGES
 from plant import Plant
 
 from fransys_model.derive import (
@@ -30,7 +31,7 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.rows_baseline import BaselineUnit, Listing
 from fransys_model.kernel import Id, Model, make_id
-from fransys_model.vocab import Document, DocumentPreset
+from fransys_model.vocab import Document
 from fransys_model.vocab.aspects import AspectNode
 from fransys_model.vocab.connectivity import Node
 from fransys_model.vocab.core import Function, Item, Terminal, Unit
@@ -88,7 +89,8 @@ def _document(key: tuple[str, str], unit: Id[Unit]) -> Document:
     return Document(
         id=make_id(Document, key),
         key=key,
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name=key[-1],
+        pages=CABINET_PAGES,
         location=None,
         cover="",
         notes=None,
@@ -178,7 +180,7 @@ def test_document_ids_are_the_three_planted_documents(model: Model) -> None:
 def test_document_stems_pair_each_document_with_its_name(model: Model) -> None:
     """Each document id with its PDF name less `.pdf`, in the id order given."""
     stems = dict(document_stems(model))
-    assert stems == {CABINET_DOC: "cabinet-v1.1", PANEL_DOC: "panel-v1.1", OTHER_DOC: "other-v1.1"}
+    assert stems == {CABINET_DOC: "cabinet", PANEL_DOC: "panel", OTHER_DOC: "other"}
     assert [one for one, _name in document_stems(model)] == list(document_ids(model))
 
 

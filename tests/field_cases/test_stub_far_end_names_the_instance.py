@@ -21,7 +21,7 @@ def test_each_far_end_carries_its_instance_tag() -> None:
     a = d.add(_board, "U1")
     b = d.add(_board, "U2")
     cable = d.cable("W1", "DEMO-CBL-4G1.5")
-    cable.core(1, a.J1["1"], b.J1["1"])
+    cable.core(1, a.J1.x1[1], b.J1.x1[1])
     model = fr.build(d).model
     head_a, tail_a = stub_far_end(model, _port(model, a.J1, "1"))
     head_b, tail_b = stub_far_end(model, _port(model, b.J1, "1"))

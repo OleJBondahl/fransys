@@ -112,7 +112,7 @@ def _rise_env():
     env = link_env({"p": (40, 16, "S"), "f": (40, 40, "N")}, {})
     fan = Fan("f1", ("n",), (Attach(None, 0, 0, PinRef("p", "p"), net="n"),), (), None, 1, "S")
     trunk = Trunk("f1", 1, 72, 24, 80, 1, 0, ((24, 80),))
-    return replace(env, fans={"f1": fan}, trunks=(trunk,), bands=((0, 96),)), trunk
+    return replace(env, fans=frozendict({"f1": fan}), trunks=(trunk,), bands=((0, 96),)), trunk
 
 
 def test_a_drop_through_a_foreign_body_becomes_a_rise_routed_around_it() -> None:
@@ -164,7 +164,7 @@ def test_a_sealed_rise_ends_only_on_the_wire_of_its_net_joined_to_its_trunk(widt
 
 
 def test_a_row_wrapped_fan_with_a_trunk_is_not_also_a_routed_link() -> None:
-    env = row_wrap_env()
+    env = replace(row_wrap_env(), ink=frozenset({(PinRef("a", "p"), PinRef("z", "p"))}))
     assert any(w.kind == "routed" for w in route_page(env)[0].wires)
     trunked = replace(env, trunks=(Trunk("f:x", 1, 72, 40, 104, 1, 0, ((40, 104),)),))
     assert not any(w.kind == "routed" for w in route_page(trunked)[0].wires)
@@ -186,7 +186,7 @@ def _own_coil(box: Box):
     placed = {"p": replace(p, body=box, footprint=box), "f": replace(env.placed["f"])}
     far = Box(200, 200, 8, 8)
     placed["f"] = replace(placed["f"], body=far, footprint=far)
-    return replace(env, placed=placed), trunk
+    return replace(env, placed=frozendict(placed)), trunk
 
 
 def test_a_drop_crossing_its_own_coil_to_a_far_pin_is_a_rise() -> None:
@@ -249,7 +249,7 @@ def test_an_end_that_already_stands_on_the_tree_is_no_wire() -> None:
     assert all(len(w.points) >= 2 for w in wires)
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_a_further_end_is_cut_where_it_first_meets_the_tree_so_it_runs_along_none() -> None:
     """KI-1530: A* ends at the held cell's origin, 3 short of the tree's corner; the last segment stops at the tree's first point instead."""
 
@@ -287,7 +287,7 @@ def _one_tree(wires: tuple[Wire, ...], ends: list[tuple[int, int]]) -> bool:
     return len(seen) == len(wires) and not along and all(any(_touch(s, (e, e)) for _, s in segs) for e in ends)
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_an_inner_tap_whose_run_lies_along_the_tree_is_no_wire_and_the_tree_stays_connected() -> None:
     """R4767: the guard's inner tap (1050, 208)-(1056, 208) of fallback case (2, 6) lay along the trunk; its run ended on the trunk, no tree point."""
     env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
@@ -298,7 +298,7 @@ def test_an_inner_tap_whose_run_lies_along_the_tree_is_no_wire_and_the_tree_stay
     assert _one_tree(wires, [a[0] for a in anchors])
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_none() -> None:
     """R4767, tier 1: over 300 seeded maps, a `tree()` that is not None joins every anchor's pin point in one connected set of wires."""
     made = 0
@@ -327,7 +327,7 @@ def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_no
     assert made >= 100
 
 
-@pytest.mark.rule("G06-WIRES")
+@pytest.mark.rule("JOINTS")
 def test_a_further_end_is_wired_when_a_drop_only_touches_its_run_start() -> None:
     env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
     link = env.cross_links[0]

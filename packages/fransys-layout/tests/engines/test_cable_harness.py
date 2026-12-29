@@ -273,7 +273,7 @@ def _two_cable_facts(*, interleaved: bool):
 
     def end(item, *ports, blank=False):
         pins = tuple(PinFacts(port=p, landed=True, marking_width=16, marking="m", cores=landing[p]) for p in ports)
-        return EndFacts(item=item, dashed=False, blank=blank, label_width=16, label="e", pins=pins)
+        return EndFacts(item=item, blank=blank, label_width=16, label="e", pins=pins)
 
     def core(key, a, b):
         return CoreFacts(key=key, conductor=make_id(Conductor, (str(key),)), end_a=a, end_b=b, text_width=16, text="t")

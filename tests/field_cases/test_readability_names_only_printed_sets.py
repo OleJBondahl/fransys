@@ -8,6 +8,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 
 from fransys_model.layout import DrawingSet, Page, layout_of
 
@@ -47,7 +48,7 @@ def built() -> fr.BuildResult:
     d.add(_cab, "U1")
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "cab", cover=root / "c.md"))
+    return fr.build(d, fr.document("cab", "cab", pages=CABINET_PAGES, cover=root / "c.md"))
 
 
 def _sets(built: fr.BuildResult) -> tuple[set[int], set[int]]:

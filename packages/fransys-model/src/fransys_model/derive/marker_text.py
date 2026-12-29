@@ -45,7 +45,7 @@ def marker_line_targets(model: Model, marker: LinkMarker) -> tuple[LinkMarker | 
     """The end each printed line of `marker`'s box names, `None` for a line that names none (a stub's own text).
 
     One entry per line of `marker_text`. Read
-    from the lines `marker_text` prints, so a line and its target cannot drift (PDF-LINKS R2).
+    from the lines `marker_text` prints, so a line and its target cannot drift.
     """
     return tuple(end for _, end in _own_text(model, marker))
 

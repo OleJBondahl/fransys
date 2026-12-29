@@ -115,7 +115,6 @@ _REFUSALS = {
     "phase-multiple-of-sixty": ({"L2": ("230", 100)}, "ac", r"rail 'L2'.*multiple of 60 degrees, not 100", {"L2": ("230", 300)}),
     "dc-no-phase": ({"+24V": ("24", 0)}, "dc", r"rail '\+24V'.*DC and cannot have a phase \(0\)", {"+24V": ("24", None)}),
     "current-not-ac-or-dc": (_DC_24, "mixed", r"'mixed' is not a valid current", _DC_24),
-    "float-max-v": ({"+24V": (24.0, None)}, "dc", r"rail '\+24V' max_v must be a str or Decimal.*24\.0", {"+24V": ("24.0", None)}),
 }
 
 
@@ -173,10 +172,16 @@ def test_an_ac_rail_cannot_have_a_negative_max_v(parts):
     assert record.rails["L1"].max_v == Decimal(230)
 
 
+def test_a_float_max_v_is_read_through_its_text(parts):
+    d = Design(parts)
+    d.supply("24V", current="dc", rails={"+24V": (24.1, None)})  # ty: ignore[invalid-argument-type] -- a float is read through str (R6824)
+    assert _supplies(d)[0].rails["+24V"].max_v == Decimal("24.1")
+
+
 @pytest.mark.parametrize("flag", [True, False])
 def test_a_bool_max_v_is_refused(parts, flag):
     d = Design(parts)
-    with pytest.raises(AuthorError, match=r"rail '\+24V' max_v must be a str or Decimal, not a bool"):
+    with pytest.raises(AuthorError, match=r"rail '\+24V' max_v is a number, not"):
         d.supply("24V", current="dc", rails={"+24V": (flag, None)})
     d.supply("24V", current="dc", rails={"+24V": (Decimal(int(flag)), None)})
     (record,) = _supplies(d)
@@ -196,7 +201,7 @@ def test_a_non_numeric_max_v_is_an_author_error(parts, text):
 @pytest.mark.parametrize("text", ["NaN", "Infinity", "-Infinity", "sNaN"])
 def test_a_non_finite_max_v_is_an_author_error(parts, text):
     d = Design(parts)
-    with pytest.raises(AuthorError, match=r"rail '\+24V' max_v must be finite"):
+    with pytest.raises(AuthorError, match=r"rail '\+24V' max_v .* is not a number"):
         d.supply("24V", current="dc", rails={"+24V": (text, None)})
     d.supply("24V", current="dc", rails={"+24V": ("24", None)})
     (record,) = _supplies(d)

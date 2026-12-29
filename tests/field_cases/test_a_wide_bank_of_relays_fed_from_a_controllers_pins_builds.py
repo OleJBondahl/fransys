@@ -20,6 +20,12 @@ def test_twenty_relays_fed_from_one_controller_build_and_take_several_pages() ->
     assert [f for f in fr.check(built) if f.severity.name == "ERROR"] == []
 
 
+# R7071 (INK-PART-ONE-WIRE): a net split where the router lost a link had a conductor in neither half, so this sound bank was refused.
+def test_a_bank_of_twenty_long_tagged_relays_accounts_every_connection() -> None:
+    codes = {f.code for f in built_bank(20, "KFEEDRELAY").findings}
+    assert codes & {"CONNECTION_NOT_ACCOUNTED", "DRAWING_SET_REFUSED"} == set()
+
+
 class _Io(NamedTuple):
     feed: fr.TerminalStrip
 
@@ -38,7 +44,7 @@ def test_a_chained_bank_of_ten_routes_its_fan() -> None:
             with u.group(f"R{i + 1}", f"Relay {i + 1}"):
                 relay = u.device(f"K{i + 1}", "DEMO-RLY-2CO-24")
                 fr.series(ends.get(("feed", i % 4), feed[1 + i % 4]), relay.coil.A1, wire=("WH", 0.75))
-                fr.series(controller[f"CH{i % 16 + 1:02d}-"], relay.coil.A2, wire=("BU", 0.75))
+                fr.series(getattr(controller, f"CH{i % 16 + 1:02d}-"), relay.coil.A2, wire=("BU", 0.75))
                 ends[("feed", i % 4)] = relay.coil.A1
                 lamp = u.device(f"P{i + 1}", "DEMO-LAMP-24")
                 fr.series(relay.co_1[14], lamp.lamp[1], wire=("WH", 0.75))

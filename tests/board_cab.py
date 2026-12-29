@@ -19,8 +19,8 @@ def board_fn(u: Any) -> Io:
     pcb = u.device("A1", "DEMO-PCB-IO")
     x7 = u.device("X7", "DEMO-HSG-4F", parent=pcb, interface=True, contacts="DEMO-CRIMP-F")
     k1 = u.device("K1", "DEMO-LAMP-24", parent=pcb)
-    fr.series(x7[1], k1["1"], wire=(BK, 0.5))
-    fr.series(x7[2], k1["2"], wire=(BK, 0.5))
+    fr.series(x7.x1[1], k1.lamp[1], wire=(BK, 0.5))
+    fr.series(x7.x1[2], k1.lamp[2], wire=(BK, 0.5))
     return Io(x7)
 
 
@@ -33,11 +33,11 @@ def board_cab(u: Any) -> Open:
     j1 = u.device("X1", "DEMO-HSG-4F", contacts="DEMO-CRIMP-F")
     for n in (1, 2):
         lamp = u.device(f"H{n}", "DEMO-LAMP-24")
-        fr.series(j1[n], lamp["1"], wire=(BK, 0.5))
-        fr.series(j1[n + 2], lamp["2"], wire=(BK, 0.5))
+        fr.series(j1.x1[n], lamp.lamp[1], wire=(BK, 0.5))
+        fr.series(j1.x1[n + 2], lamp.lamp[2], wire=(BK, 0.5))
     cable = u.cable("W1", "DEMO-CBL-4G1.5", length_m=1)
-    cable.core(1, nested.X7[1], j1[1])
-    cable.core(2, nested.X7[2], j1[2])
+    cable.core(1, nested.X7.x1[1], j1.x1[1])
+    cable.core(2, nested.X7.x1[2], j1.x1[2])
     return Open()
 
 

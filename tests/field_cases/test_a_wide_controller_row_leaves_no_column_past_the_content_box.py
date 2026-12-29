@@ -59,7 +59,7 @@ def test_a_wide_controller_rows_bridged_rails_are_drawn_joined() -> None:
     assert [f.code for f in _built().findings if f.code == "CONNECTION_NOT_DRAWN"] == []
 
 
-@pytest.mark.rule("G08-POWER")
+@pytest.mark.rule("POWER")
 @pytest.mark.parametrize("salt", ["-", "a", "b", "c", "d", "e"])
 def test_a_bridged_strip_draws_each_terminals_own_wires_and_no_route_fails(salt: str) -> None:
     """R1141: the bridges leave the drawing's nets, so the 20 X5 0V terminals are not one net that cannot route.

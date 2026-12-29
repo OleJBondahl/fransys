@@ -64,7 +64,6 @@ copied from the standard.
 | `current-transformer` | Current transformer, general symbol | symbol |
 | `cut-marker` | Cut marker (partner page reference) | element |
 | `diagram-box` | Diagram box (block diagram) | symbol |
-| `diagram-box-by-others` | Diagram box, by others (block diagram) | symbol |
 | `detector-loop-point` | Loop point detector | symbol |
 | `detector-loop-point-2out` | Loop point detector, two outputs | symbol |
 | `diode` | Semiconductor diode, general symbol | symbol |

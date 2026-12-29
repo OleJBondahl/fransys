@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 47,
+  "schema_version": 56,
   "tables": {
     "aspect_node": [
       {
@@ -49,7 +49,8 @@
           "core",
           "4"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:6a81ad68d179589cb762353d9ba4af0e",
@@ -63,7 +64,8 @@
           "core",
           "2"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:4f059b81ea3159a9a8d155e99d2dba64",
@@ -77,7 +79,8 @@
           "core",
           "1"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       },
       {
         "a": "port:53c06f9b5b4255d0bd88abad4e57cb66",
@@ -91,7 +94,8 @@
           "core",
           "3"
         ],
-        "kind": "core"
+        "kind": "core",
+        "unit": null
       }
     ],
     "facet.cable": [

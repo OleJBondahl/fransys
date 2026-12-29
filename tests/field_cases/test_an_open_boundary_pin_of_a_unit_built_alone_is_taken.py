@@ -5,8 +5,9 @@ then gave UNUSED_POINT_WIRED in the system build. Fixed by model-0426 (designer 
 from typing import Any, NamedTuple
 
 import fransys as fr
-from _expected_codes import expect_codes
 from _model_build_cover import unit_document
+
+from fransys_model import derive
 
 _CODES = {"FUNCTION_NOT_WIRED"}
 
@@ -23,7 +24,7 @@ def _unit(u: Any) -> _Io:
 
 
 def _codes(result: fr.BuildResult) -> list[str]:
-    return [f.code for f in result.findings if f.code in _CODES or f.code == "BOUNDARY_UNCONNECTED"]
+    return [f.code for f in result.findings if f.code in _CODES]
 
 
 def _built(*, wired: bool) -> fr.BuildResult:
@@ -32,7 +33,7 @@ def _built(*, wired: bool) -> fr.BuildResult:
     plug = d.device("P1", "DEMO-CONN-2P")  # the carrier's own device: the unit is no longer alone
     d.unused(unit.h1.out)  # the carrier leaves the sensor output to another carrier (R1761)
     if wired:
-        d.cable("W1", "DEMO-CBL-4G1.5").core(1, plug[1], unit.h1["1"])
+        d.cable("W1", "DEMO-CBL-4G1.5").core(1, plug.x1[1], unit.h1.power[1])
     return fr.build(d)
 
 
@@ -43,15 +44,16 @@ def _alone() -> fr.BuildResult:
 
 
 def test_the_unit_built_alone_takes_its_open_boundary_pin() -> None:
-    assert _codes(_alone()) == []
+    result = _alone()
+    assert _codes(result) == []
+    (unit,) = derive.units(result.model)
+    assert len(derive.boundary(result.model, unit)) == 2
 
 
 def test_the_system_build_with_the_carrier_wiring_it_is_clean() -> None:
-    assert _codes(_built(wired=True)) == []
-
-
-def test_the_system_build_without_the_carriers_wire_still_reports() -> None:
-    expect_codes(_built(wired=False), "BOUNDARY_UNCONNECTED")
+    result = _built(wired=True)
+    assert _codes(result) == []
+    assert len(result.model.tables["conductor"]) == 2
 
 
 @fr.unit("idle-interface", revision=1, interface_version=1, date="2026-11-25", text="x", by="AB")

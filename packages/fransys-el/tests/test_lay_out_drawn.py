@@ -2,7 +2,7 @@
 
 import pytest
 from conventions_fixtures import house
-from fransys_el import build, lay_out_drawn
+from fransys_el import build_fitted, lay_out_drawn
 from ring_cases import bank_model, box_kit
 
 from electrical_symbols import LIBRARY, library_version
@@ -16,8 +16,8 @@ AREA = Size(1312, 854)  # the house A3 content box in G (410 x 267 mm at module 
 def laid():
     model = bank_model(8)
     conventions, kit = house(), box_kit(model)
-    problem, _ = build(model, kit, conventions, LIBRARY)
-    return lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
+    return lay_out_drawn(model, kit, sets, conventions, LIBRARY)
 
 
 def test_the_pages_come_in_print_order_with_the_content_box_and_library(laid):
@@ -44,7 +44,7 @@ def test_two_runs_over_the_same_model_draw_the_same_pages():
 
     def run():
         kit = box_kit(model)
-        problem, _ = build(model, kit, conventions, LIBRARY)
-        return lay_out_drawn(model, kit, problem, conventions, LIBRARY)[2]
+        kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
+        return lay_out_drawn(model, kit, sets, conventions, LIBRARY)[2]
 
     assert run() == run()

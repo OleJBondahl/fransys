@@ -18,7 +18,7 @@ def _di_build() -> fr.BuildResult:
     for n in range(16):
         with d.group(f"L{n}", f"Load {n}"):
             load = d.device(f"CV{n:02d}", "DEMO-ACT-4P-2SW")
-            fr.series(di[str(n // 2 + 1)], load.sw_1, wire=(BU, 0.75))
+            fr.series(getattr(di, f"di_{n // 2 + 1}")[n // 2 + 1], load.sw_1, wire=(BU, 0.75))
             fr.series(strip[n + 1].outer, load.sw_1[5], wire=(BU, 0.75))
     return fr.build(d, cabinet_document(cab))
 

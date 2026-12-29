@@ -38,7 +38,7 @@ from .order import blocks_in_print_order, far_end_key, port_designation_key
 from .order_ladder import ladder_key
 from .texts.context import PrintContext
 from .texts.core_text import core_text as core_text_of
-from .texts.end_text import DRAWN_END, end_text
+from .texts.end_text import LIST_END, end_text
 lazy from .rows import HarnessCable, HarnessCore
 
 __all__ = [
@@ -322,8 +322,8 @@ def drawn_pins(model: Model, subject: Id[Item], item: Id[Item], unit: Id[Unit] |
     """The pins of the end box of `item` in the block of `unit`'s reading, drawing order.
 
     A port any core of the block lands on is landed and holds one place per core landing on it;
-    the top end's landed ports run by lowest core key, a far end's by the top places their cores land on. A connector end then shows its other pins in
-    ladder order; any other end shows landed pins only.
+    the top end's landed ports run by lowest core key, a far end's by the top places their cores land on. A connector end of our own
+    then shows its other pins in ladder order; any other end, and one by others, shows landed pins only.
     """
     keyed = _keyed_cores(model, subject, unit)
     opened = _keyed_open(model, subject, unit)
@@ -331,8 +331,9 @@ def drawn_pins(model: Model, subject: Id[Item], item: Id[Item], unit: Id[Unit] |
     landed = ordered.get(item, [])
     cores = _cores_by_port(model, keyed, opened, top)
     pins = [DrawnPin(port=port, marking=_pin_marking(model, port), landed=True, cores=cores[port]) for port in landed]
+    spare = () if end_by_others(model, item) else _connector_ports(model, subject, unit, item)
     free = sorted(
-        (port for port in _connector_ports(model, subject, unit, item) if port not in landed),
+        (port for port in spare if port not in landed),
         key=lambda port: ladder_key(model, port),
     )
     pins.extend(DrawnPin(port=port, marking=_pin_marking(model, port), landed=False) for port in free)
@@ -369,7 +370,7 @@ def end_by_others(model: Model, item: Id[Item]) -> bool:
 
 
 def end_label(model: Model, item: Id[Item], unit: Id[Unit] | None, subject: Id[Item] | None = None) -> str:
-    """The end's designation in `unit`'s reading, plus " (by others)"; a blank end is "".
+    """The end's designation in `unit`'s reading, as the lists print it; a blank end is "".
 
     With the block's `subject`, a device that prints its connectors as sub-parts names the
     connector the block's cores land on behind its designation: `+C1-A1-X1`.
@@ -377,13 +378,13 @@ def end_label(model: Model, item: Id[Item], unit: Id[Unit] | None, subject: Id[I
     facts = _facts_of(model, unit)
     ctx = PrintContext(reading=unit, location=facts.context)
     function = None if subject is None else _end_connector(model, subject, unit, item)
-    return end_text(model, item, DRAWN_END, ctx, function)
+    return end_text(model, item, LIST_END, ctx, function)
 
 
 def cable_heading(model: Model, cable: HarnessCable) -> str:
-    """The cable's heading: designation, pair form, "shielded", length, then "by others".
+    """The cable's heading: designation, pair form, "screened", length, then "by others".
 
-    Example: `-W3, shielded, 3000 mm`, or `-W5, 2x2x0.75, screened pairs, 25000 mm` (CC10:
+    Example: `-W3, screened, 3000 mm`, or `-W5, 2x2x0.75, screened pairs, 25000 mm` (CC10:
     "screened pairs" only when every pair has a screen). A cable inside an external harness is
     external too.
     """
@@ -394,7 +395,7 @@ def cable_heading(model: Model, cable: HarnessCable) -> str:
     if screened_pairs(pairs):
         parts.append("screened pairs")
     if cable.shielded:
-        parts.append("shielded")
+        parts.append("screened")
     if cable.length_mm is not None:
         parts.append(f"{cable.length_mm} mm")
     if end_by_others(model, cable.cable):

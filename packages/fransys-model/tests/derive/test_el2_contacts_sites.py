@@ -12,9 +12,9 @@ from fransys_model.derive import actuated_group, lead_switch, operated_by, owned
 from fransys_model.derive.accessory_blocks import is_contact_block, operating_item
 from fransys_model.derive.contact_entries import contact_entries, contact_list_key
 from fransys_model.derive.contact_lines import used_pins
-from fransys_model.elecdef import LinkKind, TerminalRole
+from fransys_model.elecdef import ActuatorKind, LinkKind, TerminalRole
 from fransys_model.kernel import Id, make_id
-from fransys_model.vocab import FunctionKind, OperatedBy, PartCategory
+from fransys_model.vocab import FunctionKind, PartCategory
 from fransys_model.vocab.enums import ConductorKind, TerminalBoundary
 from fransys_model.vocab.tables import functions, items, terminals
 from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
@@ -94,7 +94,7 @@ def _planted() -> tuple[Any, dict[str, Id[Any]]]:
         {"11": C, "12": B, "14": M},
         [("11", "12", None), ("11", "14", None)],
     )
-    head = plant.item("head", designation="Q1", part=_part(plant, "head", k.GENERIC, {}, [], op=OperatedBy.MUSHROOM).id)
+    head = plant.item("head", designation="Q1", part=_part(plant, "head", k.GENERIC, {}, [], op=ActuatorKind.MUSHROOM).id)
     sw_nc = _part(plant, "sw_nc", k.SWITCH, {"31": G, "32": G}, [("31", "32", CLOSED)])
     sw_no = _part(plant, "sw_no", k.SWITCH, {"43": G, "44": G}, [("43", "44", OPEN)])
     ids["no"] = _device(plant, "no", no, kind=k.CONTACT_MAKE)
@@ -158,7 +158,7 @@ def test_the_switches_one_head_moves_are_a_group_led_by_the_first() -> None:
     sw_nc, sw_no = IDS["sw_nc"], IDS["sw_no"]
     for each in (sw_nc, sw_no):
         assert operating_item(MODEL, each) == IDS["head"]
-        assert operated_by(MODEL, each) is OperatedBy.MUSHROOM
+        assert operated_by(MODEL, each) is ActuatorKind.MUSHROOM
         assert actuated_group(MODEL, each) == (sw_nc, sw_no)
         assert lead_switch(MODEL, each) == sw_nc
     for other in ("no", "nc", "co", "coil"):

@@ -60,7 +60,7 @@ def test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag(solved) -> Non
     assert wraps == WRAPS[name], name
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("NAMED")
 @pytest.mark.parametrize(
     "case",
     [pytest.param(test_a_same_page_reference_is_a_row_wrap_or_a_card_halves_tag, marks=pytest.mark.rule("REFERENCE-PAIR"), id="REFERENCE-PAIR")],

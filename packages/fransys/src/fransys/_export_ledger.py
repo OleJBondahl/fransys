@@ -29,12 +29,9 @@ class ExportNameClashError(Exception):
 
 
 def _export_name_clash(
-    name: str, subjects: tuple[Id[Any] | None, Id[Any] | None], model: Model, *, hint: str | None = None, kinds: tuple[str, str] | None = None
+    name: str, subjects: tuple[Id[Any] | None, Id[Any] | None], model: Model, *, kinds: tuple[str, str] | None = None
 ) -> ExportNameClashError:
-    if hint is None:
-        message = f"two subjects both resolve to the export name {name!r}" + (f" (the {kinds[0]!r} and the {kinds[1]!r} export)" if kinds else "")
-    else:
-        message = f"two units, both instances of release {hint!r}, both export the file {name!r}; keep one document per release."
+    message = f"two subjects both resolve to the export name {name!r}" + (f" (the {kinds[0]!r} and the {kinds[1]!r} export)" if kinds else "")
     return ExportNameClashError(
         described(finding("EXPORT_NAME_CLASH", tuple(subject for subject in subjects if subject is not None), message), model)
     )
@@ -61,15 +58,13 @@ class _ExportLedger:
         name: str,
         subject: Id[Any] | None,
         data: Callable[[], str | bytes],
-        *,
-        hint: str | None = None,
     ) -> None:
         form = export_form_of(self._model)
         name = export_path(form, name)
         key = name_key(self._model, name)
         held = self._holders.get(key)
         if held is not None and held != (kind, subject):
-            raise _export_name_clash(name, (held[1], subject), self._model, hint=hint, kinds=(held[0], kind))
+            raise _export_name_clash(name, (held[1], subject), self._model, kinds=(held[0], kind))
         self.names[(kind, subject)] = name
         self._holders[key] = (kind, subject)
         if not self._names_only:

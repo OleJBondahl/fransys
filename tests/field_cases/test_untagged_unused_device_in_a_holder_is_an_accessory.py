@@ -6,7 +6,7 @@ from itertools import pairwise
 from typing import Any, NamedTuple
 
 import fransys as fr
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from fransys.colours import BU
 from fransys_el import lay_out_core
 from fransys_el.drawn_netlist import is_marker
@@ -28,8 +28,8 @@ def _unit(*, unused: bool) -> Any:
         board = u.device("A1", "DEMO-PCB-IO")
         f1 = u.device("F1", _FUSE, parent=board, interface=True)
         holder = u.device("H2", "DEMO-LAMP-24", parent=board)
-        fr.series(f1[1], holder.lamp[1], wire=(BU, 0.5))
-        fr.series(f1[2], holder.lamp[2], wire=(BU, 0.5))
+        fr.series(f1.element[1], holder.lamp[1], wire=(BU, 0.5))
+        fr.series(f1.element[2], holder.lamp[2], wire=(BU, 0.5))
         u.device(None, _FUSE, name="link-a", parent=holder, unused=unused)
         u.device(None, _FUSE, name="link-b", parent=holder, unused=unused)
         return _Io(F1=f1)
@@ -42,10 +42,10 @@ def _build(tmp_path: Any, *, unused: bool) -> Any:
     cab = d.location("CAB", "Cabinet")
     u1 = d.add(_unit(unused=unused), "U1")
     h9 = d.device("H9", "DEMO-LAMP-24")  # outside the unit: the unit is not standalone
-    fr.series(h9["1"], u1.F1["1"], wire=(BU, 0.5))
-    fr.series(h9["2"], u1.F1["2"], wire=(BU, 0.5))
+    fr.series(h9.lamp[1], u1.F1.element[1], wire=(BU, 0.5))
+    fr.series(h9.lamp[2], u1.F1.element[2], wire=(BU, 0.5))
     (tmp_path / "c.md").write_text("# c\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "c.md")
+    doc = fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "c.md")
     return fr.build(d, doc, unit_document("demo-accessory"))
 
 
@@ -69,7 +69,6 @@ def test_two_untagged_unused_devices_in_a_holder_are_accessories(tmp_path: Any) 
     assert sorted(part.mpn for part in netlist.parts) == sorted([_FUSE, "DEMO-LAMP-24"])  # F1 and the holder H2, no link
     (line,) = [b for b in derive.bom_lines(model) if b.mpn == _FUSE]
     assert line.count == 3
-    assert "UNCONNECTED_TERMINAL" not in [f.code for f in fr.check(result)]
 
 
 def test_a_footprinted_untagged_parent_device_without_unused_stays_an_item(tmp_path: Any) -> None:

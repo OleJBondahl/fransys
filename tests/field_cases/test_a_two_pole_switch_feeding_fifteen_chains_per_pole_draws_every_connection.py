@@ -14,10 +14,8 @@ from fransys.colours import RD
 # KI-763 (closed): OUT_OF_PAGE, a row-end tag past the content box, showed at 13+13 and 14+14 on v0.22.9; it is 0 on every shape since.
 _CODES = ("CONNECTION_NOT_DRAWN", "DRAWING_SHORTS_NODES", "DANGLING_WIRE_END", "REFERENCE_UNPLACED", "REFERENCE_NOT_READABLE", "OUT_OF_PAGE")
 _CODES += ("INK_WITHOUT_CONDUCTOR",)  # KI-1528: a fan trunk joined X2 terminals no conductor joins
-_SHAPES = [
-    (15, 15), (13, 13), (14, 14), (16, 16), (17, 17), (10, 20), (12, 18), (18, 12), (19, 11), (20, 10),
-    (21, 9), (22, 8), (24, 6), (25, 5), (30, 2), (2, 30), (15, 1), (1, 15), (24, 24), (2, 40), (12, 40),
-]  # fmt: skip
+# The shapes a record names as failing: KI-755 (15+15, 20+10), KI-763 (13+13, 14+14), KI-1528 (17+17), KI-759 (24+24, 2+40, 12+40).
+_SHAPES = [(15, 15), (20, 10), (13, 13), (14, 14), (17, 17), (24, 24), (2, 40), (12, 40)]
 
 
 class _Io(NamedTuple):

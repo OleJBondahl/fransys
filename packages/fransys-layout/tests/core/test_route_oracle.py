@@ -37,7 +37,7 @@ def test_a_three_end_link_is_one_connected_tree() -> None:
 
 def test_a_net_across_two_rows_with_no_ref_is_drawn_whole() -> None:
     """A two-pin net across two rows with no planned Ref must be drawn whole."""
-    assert oracle_on(row_wrap_env(), "x")
+    assert oracle_on(replace(row_wrap_env(), ink=frozenset({(PinRef("a", "p"), PinRef("z", "p"))})), "x")
 
 
 def test_the_oracle_fails_when_a_nets_wires_are_missing() -> None:

@@ -90,7 +90,7 @@ def nets_of(env: Env, syms: Sequence[Sym]) -> tuple[tuple[Net, ...], tuple[Skipp
     """Every net with two drawn ends, in the order of its first pin, and the nets left out."""
     lead_of = {sym: lead for lead, sym in env.ids.items()}
     unit_of = {s.id: home_unit(env.model, lead_of[s.id]) for s in syms}
-    # a net with no wire pin is drawn by anchors (G08-POWER); a boundary rail terminal's wires and a split power group are nets of their own ends
+    # a net with no wire pin is drawn by anchors (POWER); a boundary rail terminal's wires and a split power group are nets of their own ends
     found = [
         _net(env, ph.ports, unit_of) for ph in drawn_physical_nets(env.model) if any(port_power_kind(env.model, p).name == "NONE" for p in ph.ports)
     ]

@@ -80,24 +80,12 @@ def test_a_reference_prints_the_function_segment_before_the_location_segment() -
     assert aspect_text(plant.model(), relay, PrintContext()) == "=G1+C1+SUB"
 
 
-def test_the_scheme_holds_a_sign_per_aspect_and_the_reference_aspects() -> None:
-    """Every aspect has its sign."""
-    scheme = DESIGNATION_SCHEME
-    assert {aspect: scheme.sign(aspect) for aspect in (Aspect.FUNCTION, Aspect.PRODUCT, Aspect.LOCATION)} == {
-        Aspect.FUNCTION: "=",
-        Aspect.PRODUCT: "-",
-        Aspect.LOCATION: "+",
-    }
-    assert scheme.reference_aspects == (Aspect.FUNCTION, Aspect.LOCATION)
-
-
 def test_the_scheme_join_writes_each_sign_and_leaves_the_first_off_when_bare() -> None:
     """The one join: `-U1-U3`, bare `U1-U3`; an empty chain is empty."""
     pairs = (("-", "U1"), ("-", "U3"))
     assert DESIGNATION_SCHEME.join(pairs) == "-U1-U3"
     assert DESIGNATION_SCHEME.join(pairs, bare=True) == "U1-U3"
     assert DESIGNATION_SCHEME.join((), bare=True) == ""
-    assert DESIGNATION_SCHEME.signed(Aspect.PRODUCT, "K1") == "-K1"
 
 
 def test_a_context_naming_a_unit_the_model_lacks_is_refused_naming_the_context() -> None:

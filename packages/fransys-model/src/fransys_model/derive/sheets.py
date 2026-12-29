@@ -22,7 +22,7 @@ def diagram_sheets(model: Model, document: Id[Document], diagrams: tuple[Diagram
     `document` is the document's id; `diagrams` are every sheet the diagram engine placed.
     """
     reading = document_reading(model, document)
-    return tuple(sorted((d for d in diagrams if (d.unit,) == reading), key=lambda d: d.number))
+    return tuple(sorted((d for d in diagrams if (d.reading,) == reading), key=lambda d: d.number))
 
 
 def sheets(

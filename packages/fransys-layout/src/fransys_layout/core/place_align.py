@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from fransys_model.kernel import natural_key
 
 from .errors import CoreError
+from .order import sym_ranks
 from .outputs import StripRun
 from .pack import cell_node
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from collections.abc import Set as AbstractSet
 
+    from .constraints import Graph
     from .outputs import Placed
     from .place_env import PageEnv
 
@@ -58,16 +60,20 @@ def _ends(env: PageEnv) -> dict[tuple[str, int, str], list[tuple[str, str]]]:
     return found
 
 
-def row_group_aligns(env: PageEnv) -> tuple[Align, ...]:
+def row_group_aligns(env: PageEnv, graph: Graph | None = None) -> tuple[Align, ...]:
     """Each row group, per page row, with its cells at one end of their columns level, head and foot apart.
 
     A column of one cell stands at the head only: at the foot too it would level a taller column's head with its foot.
     """
     found = _ends(env)
-    first: dict[str, int] = {}
+    if graph:  # two members rigid to each other at different offsets can never be level: the later one is left out
+        for key, members in found.items():
+            at: dict[str, int] = {}
+            found[key] = [m for m in members if at.setdefault(*graph.uf.find(m[0])) == graph.uf.find(m[0])[1]]
+    ranks, first = sym_ranks(env.problem), dict[str, int]()
     for s in env.syms.values():
         if s.row_group:
-            first[s.row_group] = min(s.rank, first.get(s.row_group, s.rank))
+            first[s.row_group] = min(ranks[s.id], first.get(s.row_group, ranks[s.id]))
     out = []
     for g, row in sorted({(g, r) for g, r, _ in found}, key=lambda k: (first[k[0]], k[1])):
         head = found.get((g, row, "head"), [])
@@ -98,8 +104,8 @@ def _beside(ids: Sequence[str], placed: Mapping[str, Placed]) -> list[list[str]]
     """`ids` (left to right) cut where the gap to the previous one is over one pitch, its footprint width (STRIP-TAG-ONCE)."""
     cuts: list[list[str]] = []
     for i in ids:
-        prev = placed[cuts[-1][-1]].footprint if cuts else None
-        if prev is not None and placed[i].footprint.x <= prev.x + 2 * prev.w:
+        prev, here = placed[cuts[-1][-1]] if cuts else None, placed[i]
+        if prev and prev.body.y == here.body.y and prev.body.x < here.body.x and here.footprint.x <= prev.footprint.x + 2 * prev.footprint.w:
             cuts[-1].append(i)
         else:
             cuts.append([i])
@@ -144,6 +150,6 @@ def band_aligns(env: PageEnv) -> tuple[Align, ...]:
     return tuple(_band(rank, row, tuple(found[rank, row])) for rank, row in sorted(found) if len(found[rank, row]) > 1)
 
 
-def page_aligns(env: PageEnv) -> Sequence[Align]:
+def page_aligns(env: PageEnv, graph: Graph | None = None) -> Sequence[Align]:
     """All alignments of the page in keep-order: row groups, then band ranks."""
-    return (*row_group_aligns(env), *band_aligns(env))
+    return (*row_group_aligns(env, graph), *band_aligns(env))

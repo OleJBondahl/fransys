@@ -14,7 +14,7 @@ from fransys_el import drawn_power, drawn_printed, drawn_rails, drawn_references
 from fransys_el.drawn_ends import ink_without_conductor
 from fransys_el.drawn_lanes import Lanes
 from fransys_el.drawn_netlist import Netlist, PagePart, is_marker
-from fransys_el.drawn_nets import _carried, _lined, not_drawn_findings
+from fransys_el.drawn_nets import _carried, not_drawn_findings
 from fransys_el.drawn_pairs import dangling_findings
 from fransys_el.drawn_power import join_power, power_findings
 from fransys_el.drawn_rails import rail_findings
@@ -36,20 +36,6 @@ TIER = "T2"
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-
-def test_a_stub_on_a_line_ends_every_port_of_that_line_on_its_page():
-    """R481, R754: a stub is an end for each conductor of its line, so a port on the line needs none of its own."""
-    p1, p2 = (Id[Page](kind="page", value=v) for v in ("p1", "p2"))
-    places: dict[Any, Any] = {"a": ((p1, (0, 0)),), "b": ((p2, (0, 0)),), "c": ((p1, (1, 1)),)}
-    home = {"a": frozenset({p1}), "b": frozenset({p2}), "c": frozenset({p1})}
-    pages: dict[Any, Any] = {p1: SimpleNamespace(nodes={(0, 0), (1, 1)}), p2: SimpleNamespace(nodes={(0, 0)})}
-    net = netlist(pages, placed=places, lined={"a": "L", "b": "L", "c": "M"}, stub_lines={(p1, "L")}, home=home)
-    assert _lined(net, "a")
-    assert not _lined(net, "b")
-    assert not _lined(net, "c")
-    pages[p1].nodes.discard((0, 0))
-    assert not _lined(net, "a")  # A2: the line's stub belongs to another port; a pin with no wire or stub of its own is not ended by it
 
 
 def _homed(places: dict[Any, Any], joined: Sequence[Any] = (), bare: Sequence[Any] = ()) -> Netlist:
@@ -306,7 +292,7 @@ def test_with_no_flagged_rail_two_unbonded_nets_of_one_cabinet_share_an_identity
     found = rail_findings(net, None)  # ty: ignore[invalid-argument-type] the monkeypatched reads take no model
     if shared:
         expect_codes(SimpleNamespace(findings=found), "RAIL_IDENTITY_SHARED")
-        assert "bond the nets" in found[0].message
+        assert "different names" in found[0].message
     else:
         assert found == ()
 
@@ -532,12 +518,12 @@ def test_an_off_stub_drawn_on_no_ink_is_reference_not_readable(monkeypatch: pyte
     for nodes, faulty in (({}, True), ({(1, 1): 0}, False)):
         pages = cast("Any", {P1: SimpleNamespace(nodes=nodes)})
         read = drawn_references._read_stubs(cast("Any", None), {(P1, "p", "T"): [(1, 1)]}, pages, set())
-        assert [m for _, _, m in read.faults] == (["stub prints 'T': on no wire of its net"] if faulty else [])
+        assert [m for _, _, m in read.faults] == (["reference prints 'T': on no wire of its net"] if faulty else [])
         assert ("k" in read.markers) is not faulty
 
 
 def test_a_number_naming_two_groups_in_one_drawing_set_is_a_fault_at_each_end_and_one_group_is_none(monkeypatch: pytest.MonkeyPatch):
-    """G01-CONNECTED: `#1` naming two groups in one drawing set faults at both ends; `#2` naming one group gives none."""
+    """NETS: `#1` naming two groups in one drawing set faults at both ends; `#2` naming one group gives none."""
     monkeypatch.setattr(drawn_references, "reference_targets", lambda _m: {(P1, "c"): [("m1", 1, "A", 0), ("m2", 1, "B", 0), ("m3", 2, "C", 0)]})
     monkeypatch.setattr(drawn_references, "layout_of", lambda *_: {P1: SimpleNamespace(drawing_set="D")})
     assert [marker for _, marker, _ in drawn_references._ambiguous(NONE)] == ["m1", "m2"]
@@ -550,6 +536,7 @@ def test_a_conductor_end_with_no_wire_between_its_ports_is_connection_not_drawn(
     net = replace(net, ids={p: Id[Any](kind="port", value=p) for p in "ab"})
     monkeypatch.setattr(drawn_nets_module, "far_pins", lambda _m, _held: ((net.ids["a"], net.ids["b"]),))
     monkeypatch.setattr(drawn_nets_module, "rail_drawn_by", lambda _m: {})
+    monkeypatch.setattr(drawn_nets_module, "_leaving", lambda _m, _pairs: set())
     monkeypatch.setattr(drawn_nets_module, "ink_without_conductor", lambda _m, _n: ())
     assert [f.code for f in not_drawn_findings(cast("Any", None), net)] == found
 

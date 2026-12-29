@@ -5,7 +5,7 @@ import fransys as fr
 import fransys_parts
 import pytest
 from _expected_codes import expect_codes
-from _model_build_cover import _COVER, layout_trigger_document
+from _model_build_cover import _COVER, CABINET_PAGES, layout_trigger_document
 from fransys_author.design import Design
 from scale_units_fixture import (
     PROJECT,
@@ -34,7 +34,7 @@ def test_the_units_and_items_are_exact_in_n(n):
         parts,
         scale_design(parts, n).draft(),
         layout_trigger_document(),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "scale-container", cover=_COVER),
+        fr.document("scale-container", "scale-container", pages=CABINET_PAGES, cover=_COVER),
     )
     model = result.model
     assert len(units(model)) == 1 + UNITS_PER_INSTANCE * n

@@ -312,6 +312,11 @@ def test_a_leg_stands_past_another_fans_trunk_it_would_end_on() -> None:
     assert past[1][0] > on.x1
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [far, beside], None)) == free
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [replace(on, fan="f")], None)) == free
+    start, turn, _ = free
+    mid = (start[0] + turn[0]) // 2  # R7171: a point trunk on the lane's own y, on the run
+    level = Trunk("g", 1, turn[1], mid, mid, 1, 0, ((mid, mid),))
+    assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [level], Size(4000, 400))) is None
+    assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [replace(level, fan="f")], Size(4000, 400))) == free
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
@@ -493,6 +498,33 @@ def test_a_row_reserves_the_y_of_its_tallest_stub_box_at_the_trunk_end() -> None
     plan = _plan(2, ("c",))
     assert ar.stub_room(refs, plan, [fan], 0, options) == 222
     assert ar.stub_room(refs, plan, [fan], 1, options) == 0
+
+
+def test_two_stubs_of_one_lane_with_different_far_ends_take_one_trunk_end_each() -> None:
+    """R7137: the first of two takes the left; one far end, or three stubs, keep the right."""
+    fan, stub = _bundle("c1")
+    one = replace(fan, lanes=1)
+    a, b, c = (replace(stub.ends[0], pin=PinRef("a", n), also=(), far=(PinRef("x", n),)) for n in "pqr")
+
+    def sides(*ends: RefEnd) -> list[bool]:
+        return [e.right for e in cut_ends((replace(stub, ends=ends),), _plan(2, ("c1",)), (one,), 0)]
+
+    assert sides(a, b) == [False, True]
+    assert sides(a, replace(b, far=a.far)) == [True, True]
+    assert sides(a, b, c) == [True, True, True]
+
+
+def test_the_room_between_two_lanes_holds_the_taller_stub_box() -> None:
+    """R7137: a span holds the stub box under its trunk, at either end, as `held_room` does."""
+    env = _env()
+    (fan, *_), far = env.flow.fans, (PinRef("x", "1"), PinRef("y", "1"))
+    pins = [a.pin for a in (*fan.drivers, *fan.legs)][:2]
+    ends = tuple(RefEnd(env.plan.page, None, p, 0, StandClass.TRUNK_END, far=(f,)) for p, f in zip(pins, far, strict=True))
+    table = {(2, 1): {o: Box(0, -8, 71, 222) for o in ("R0", "R180")}, (3, 1): {o: Box(0, -8, 71, 333) for o in ("R0", "R180")}}
+    options = replace(env.options, stub_lines={(pins[0], far[0]): (3,), (pins[1], far[1]): (2,)}, stub_table=table)
+    held = replace(env, options=options, refs=(Ref(fan.nets[0], RefKind.STUB, ends, 0),))
+    x, _ = place_x(held)
+    assert max(s.arrow for s in _spans(held, x) if s.fan == fan.id) == 333
 
 
 def test_a_trunk_end_stub_keeps_its_measured_box_free_at_the_right_of_its_row_not_the_arrow_width() -> None:

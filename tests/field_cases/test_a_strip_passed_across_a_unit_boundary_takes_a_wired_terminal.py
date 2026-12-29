@@ -1,8 +1,8 @@
 """Field case: an io-board unit with a 4-terminal strip whose terminals 1 and 2 are wired through a lamp, and 3 and 4 declared unused.
-The bug: the container skipped terminal 1 and took spare terminal 3, giving BOUNDARY_UNCONNECTED (ERROR) on 1 and UNUSED_POINT_WIRED on 3.
+The bug: the container skipped terminal 1 and took spare terminal 3, leaving 1 open and giving UNUSED_POINT_WIRED on 3.
 Fixed by author-0040, a strip passed across a unit boundary takes the first terminal wired inside and free outside, never a spare."""
 
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import fransys as fr
 from _factory import folded
@@ -24,20 +24,26 @@ def _io_board(c: fr.Design) -> _Io:
 
 
 @folded
-def _codes() -> tuple[str, ...]:
+def _built() -> tuple[tuple[str, ...], frozenset[str]]:
+    """The check codes, and the numbers of the unit's terminals that carry a conductor."""
     d = fr.design("demo_parts")
     dc = d.dc_supply("24VDC", d.device("G1", "DEMO-PSU-24").output)
     io = d.add(_io_board, "U2")
     fr.series(dc.plus, io.x1, wire=CTRL)
     fr.series(io.x1, dc.minus, wire=CTRL)
-    return tuple(f.code for f in fr.check(fr.build(d)))
+    result = fr.build(d)
+    model = result.model
+    conductors: list[Any] = list(model.tables["conductor"].values())
+    keys = (model.key_of(end) or () for c in conductors for end in (c.a, c.b))
+    landed = frozenset(str(key[:-4][-1]) for key in keys if key[:1] == ("U2",) and "terminal" in key)
+    return tuple(f.code for f in fr.check(result)), landed
 
 
 def test_the_boundary_terminals_are_connected_across() -> None:
-    """Terminals 1 and 2 are taken, so no boundary function is left unconnected."""
-    assert "BOUNDARY_UNCONNECTED" not in _codes()
+    """Terminals 1 and 2 are taken."""
+    assert _built()[1] == {"1", "2"}
 
 
 def test_a_declared_spare_is_not_taken() -> None:
     """Terminals 3 and 4 stay unused, so nothing contradicts a declaration."""
-    assert "UNUSED_POINT_WIRED" not in _codes()
+    assert "UNUSED_POINT_WIRED" not in _built()[0]

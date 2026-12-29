@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from options_fixtures import core_options
@@ -11,7 +12,7 @@ from turn_fixtures import marker_views
 
 from fransys_layout.core import Facts, PlacementProblem
 from fransys_layout.core.band import arrow_box, split_stand
-from fransys_layout.core.cut_drawn import cut_stands, stand_pins
+from fransys_layout.core.cut_drawn import cut_splits, cut_stands, stand_pins
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.geometry import marker_box, marker_box_at, shift, sized, tagged, union
 from fransys_layout.core.hang_build import page_hangings
@@ -33,6 +34,7 @@ from fransys_layout.core.values import (
     RefEnd,
     RefKind,
     Side,
+    StandClass,
 )
 
 from .conftest import MARKER, MARKERS
@@ -135,20 +137,20 @@ def test_an_arrow_and_another_pages_end_get_no_hanging() -> None:
 
 
 def test_page_hangings_over_a_real_cut_count_the_non_arrow_ends_and_anchors() -> None:
-    syms = [free("t0"), elem("k1", 700, 400), elem("k2", 600, 400), elem("k3", 600, 400)]
-    nets = [cut_net("feed", *hub_pins("t0"), "k1.n", "k2.n", "k3.n")]
-    prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=conductors(nets)))
+    syms = [free("t0"), elem("k1", 700, 400), elem("k2", 600, 400), elem("k3", 600, 400), free("z")]
+    nets = [cut_net("feed", *hub_pins("t0"), "k1.n", "k2.n", "k3.n"), net("m", "z.e", crosses_unit=True)]
+    out = (PinRef("z", "e"), PinRef("out", "e"))  # leaves the unit: a stub that stands at its pin
+    prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=(*conductors(nets), out)))
     cut = cut_of(prob, OPTIONS)
     envs = page_envs(cut, prob, OPTIONS)
     assert len(envs) == 2
     counts = []
     for env in envs:
-        ends = [e for r in env.refs if r.kind is not RefKind.ARROW for e in r.ends]
-        drawn = sum(e.page == env.plan.page for e in ends)
+        ends = [e for r in env.refs if r.kind is not RefKind.ARROW for e in r.ends if e.page == env.plan.page]
         found = sum(len(hs) for (_, _, o), hs in env.hangings.items() if o == "R0")
-        counts.append((found, drawn))
-    assert all(f == d for f, d in counts)
-    assert sum(d for _, d in counts) > 0
+        counts.append((found, sum(e.stand is StandClass.PIN for e in ends), len(ends)))
+    assert all(f == pins for f, pins, _ in counts)  # an end at a trunk end hangs at no pin
+    assert sum(f for f, _, _ in counts) > 0
 
 
 def test_a_tags_hanging_box_is_the_route_obstacle_box_of_the_marker_standing_there() -> None:
@@ -227,7 +229,8 @@ def test_cut_stands_stands_a_fan_pin_on_the_cuts_carried_pins() -> None:
     problem = PlacementProblem(AREA, (free("H"),), (), facts=Facts(far_ends=((attach.pin, far),)))
 
     def stands(carried: frozenset[PinRef]) -> dict[PinRef, dict[Orientation, PinRef | None]]:
-        return cut_stands(problem, SimpleNamespace(spec=SimpleNamespace(drawn=(), carried=carried), flow=SimpleNamespace(fans=(fan,))))  # ty: ignore[invalid-argument-type] only the three read fields exist
+        flow = SimpleNamespace(fans=(fan,), cross_links=(), columns=())
+        return cut_stands(problem, SimpleNamespace(spec=SimpleNamespace(drawn=(), carried=carried), flow=flow))  # ty: ignore[invalid-argument-type] read fields
 
     assert stands(frozenset()) == {}
     assert stands(frozenset({attach.pin}))[attach.pin]["R0"] == PinRef("H", "s")
@@ -288,3 +291,11 @@ def test_the_hung_box_of_a_split_holds_the_box_drawn_at_its_stand(lines: int, *,
     for h in hung:
         box = arrow_box(fit, h.side, *split_stand(fit, h.side, (_SPLIT, "stub"), turns=turns)[1], (_SPLIT, "stub"))
         assert union(h.box_rel, box) == h.box_rel
+
+
+@pytest.mark.parametrize("tagged_link", [True, False])
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_drawn_cross_link_turns_the_wire_of_a_split_pin(*, tagged_link: bool) -> None:
+    link = SimpleNamespace(ends=(SimpleNamespace(pin=_SPLIT),), tagged=tagged_link)
+    cut: Any = SimpleNamespace(flow=SimpleNamespace(fans=(), columns=(), cross_links=(link,)))
+    assert cut_splits({_SPLIT: {"R0": None}}, cut) == {_SPLIT: not tagged_link}

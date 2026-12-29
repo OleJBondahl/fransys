@@ -118,12 +118,13 @@ def test_header_names_sources_and_digest() -> None:
     assert f'LIBRARY_DIGEST = "{library_digest("demo_parts")}"' in text
 
 
-def test_every_pin_gets_an_attribute_named_by_the_one_identifier_rule() -> None:
+def test_every_pin_gets_an_attribute_on_its_function_and_none_on_the_device() -> None:
     text = parts_module("demo_parts")
     assert "class DEMO_CTR_1P_MARKED__main(TypedFn):\n    P_1_L1: Terminal\n    P_2_T1: Terminal\n" in text
-    assert "    P_24V1: Terminal\n" in text  # unique on the device: on DEMO_PSU_24_MARKED itself
     device = text.split("class DEMO_CTR_1P_MARKED(")[1].split("\n\n")[0]
-    assert "    P_1_L1: Terminal\n    P_2_T1: Terminal\n" in device  # a unique pin is on the device too
+    assert "Terminal" not in device
+    assert "__getitem__" not in device
+    assert "    main: DEMO_CTR_1P_MARKED__main" in device
 
 
 def test_two_pins_of_one_function_that_map_to_one_name_stop_the_generator(tmp_path, monkeypatch) -> None:
@@ -143,8 +144,7 @@ def test_a_marked_pin_is_reached_by_its_attribute_as_by_its_marking() -> None:
     k = d.device("K1", "DEMO-CTR-1P-MARKED")
     psu = d.device("G1", "DEMO-PSU-24-MARKED")
     assert k.main.P_1_L1 is getattr(k.main, "1/L1")
-    assert psu.P_24V1 is psu["24V1"]
-    assert k.main.P_1_L1 is k["1/L1"]
+    assert psu.output.P_24V1 is getattr(psu.output, "24V1")
 
 
 def test_a_wrong_attribute_still_raises_and_lists_the_part_names() -> None:

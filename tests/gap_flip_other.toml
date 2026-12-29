@@ -1,6 +1,9 @@
 # Tests outside the field cases that stay red on the core (FLIP-NOW F2, part 6, KI-005); full test ids.
 # `conftest.py` makes each a strict xfail naming its row; a DEL lane or a fix deletes the lines.
 [gaps]
+# KI-1726 (R6490, R6974): a harness block and its core-list rows take no keep reading; SDP-R3 step 1 deletes these two lines
+"packages/fransys-model/tests/derive/test_left_out.py::test_a_kept_harness_lists_only_its_kept_wires" = "GAP-FLIP-1726"
+"packages/fransys-model/tests/derive/test_left_out.py::test_a_kept_harness_draws_only_what_is_kept" = "GAP-FLIP-1726"  # KI-1726
 # Covered by: GROUP-RANKS order - fransys_el placement_hints (trace why a rank change moves -S5 text off page)
 "packages/fransys-layout/tests/engines/test_tall_cut.py::test_a_middle_fuses_pin_wired_past_the_cut_gets_one_marker_pair" = "GAP-FLIP-434"  # KI-252 STAND-ONE-HOME
 # R3405, re-anchored: the four still fail under --runxfail on marker side and count (inner-side marker, two where one is wanted, no marker at a tap); the marker side is covered by tests/test_rule_marker_free_side.py A2. KI-252 holds them.
@@ -60,7 +63,6 @@
 
 # Moved from the internal tests' table (INTERNAL-TESTPATHS, designer R916); each keeps its GAP-FLIP row.
 "tests/test_placement_corpus_machine_panel.py::test_smallest_panel_builds_with_no_error_and_only_known_warnings" = "GAP-FLIP-224"  # KI-192 KI-STALE-CLOSE-AUDIT
-"tests/test_placement_corpus_remote_io.py::test_two_boxes_build_clean_bind_every_channel_and_carry_pe_and_the_feeds" = "GAP-FLIP-224"  # KI-192 KI-STALE-CLOSE-AUDIT
 
 # Source-level strict xfails moved here (R272); each comment keeps the mark's reason.
 # OPEN-CROSSING: four trunks on four y lines cost 6 crossings; one shared line hid them

@@ -45,7 +45,7 @@ def _cabinet(d: fr.Design) -> _Io:
         for k, tail in enumerate(tails, 1):
             strip = d.terminal_strip(f"XS1{k}", "DEMO-TB-2.5", 1)
             fr.series(board.j7.x1.terminals[k - 1], strip[1], tail, wire=(WH, 0.5))
-            fr.series(ctrl[f"P{k}"], board.j8.x1.terminals[k - 1], wire=(BU, 0.25))
+            fr.series(getattr(ctrl, f"P{k}"), board.j8.x1.terminals[k - 1], wire=(BU, 0.25))
     return _Io(q1)
 
 

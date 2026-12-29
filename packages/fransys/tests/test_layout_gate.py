@@ -12,7 +12,8 @@ import fransys_render
 import pytest
 from _expected_codes import expect_codes
 from _factory import built
-from fransys import BuildFailedError, DocumentPreset, Severity, pipeline
+from _model_build_cover import CABINET_PAGES
+from fransys import BuildFailedError, Severity
 from fransys_author.design import Design
 
 from fransys_model.layout import Page, layout_of
@@ -48,13 +49,13 @@ def _a_boundary_of_two_unrelated_units(tmp_path) -> fr.BuildResult:
     cab_b.boundary(header)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo\n", encoding="utf-8")
-    document = fr.document(DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return built(parts, d.draft(), document)
 
 
 def test_a_boundary_of_two_unrelated_units_is_a_finding_not_a_layout_crash(tmp_path) -> None:
     result = _a_boundary_of_two_unrelated_units(tmp_path)
-    expect_codes(result, "BOUNDARY_NOT_IN_UNIT", "BOUNDARY_UNCONNECTED")
+    expect_codes(result, "BOUNDARY_NOT_IN_UNIT")
     assert not layout_of(result.model, Page), "no layout ran on a model with an ERROR"
 
 
@@ -66,9 +67,8 @@ def test_check_of_an_errored_build_runs_no_pdf_or_render_check(tmp_path, monkeyp
 
     monkeypatch.setattr(fransys_pdf, "check", _refuse)
     monkeypatch.setattr(fransys_render, "sheet_check", _refuse)
-    monkeypatch.setattr(pipeline, "check_references_off_document", _refuse)
     findings = fr.check(result)
-    expect_codes(result, "BOUNDARY_NOT_IN_UNIT", "BOUNDARY_UNCONNECTED")
+    expect_codes(result, "BOUNDARY_NOT_IN_UNIT")
     assert findings[0].severity is Severity.ERROR
 
 
@@ -77,7 +77,7 @@ def test_write_of_an_errored_build_raises_build_errors_and_writes_nothing(tmp_pa
     out_dir, intermediates = tmp_path / "out", tmp_path / "inter"
     with pytest.raises(BuildFailedError):
         fr.write(result, out_dir, intermediates=intermediates)
-    expect_codes(result, "BOUNDARY_NOT_IN_UNIT", "BOUNDARY_UNCONNECTED")
+    expect_codes(result, "BOUNDARY_NOT_IN_UNIT")
     assert list(out_dir.iterdir()) == []
     assert any(intermediates.glob("*.typ")), "the Typst source still comes out"
     assert list(intermediates.glob("*.svg")) == [], "an errored build draws no page (0028 amended)"

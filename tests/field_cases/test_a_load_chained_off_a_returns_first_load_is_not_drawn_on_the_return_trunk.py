@@ -2,11 +2,13 @@
 The bug (FAN-TRUNK-MATE): the terminal stood over the pin, so the chained return was drawn on its trunk, or a ring lost a wire.
 Fixed by R6476: no terminal stands over a pin that has a second conductor."""
 
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 lazy from collections.abc import Callable
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 from fransys_el import lay_out_core
 from fransys_el.drawn_netlist import drawn_netlist
 
@@ -28,7 +30,11 @@ def _parallel(d: fr.Design, n: int, *, ring: bool = False) -> None:
     supply, feed, lamps = _lamps(d, n)
     minus = d.terminal_strip("X1", "DEMO-TB-2.5").run("0V", bridged=True)
     fr.series(supply, minus)
-    fr.series(feed, fr.parallel(*reversed(lamps)), minus)
+    fr.series(feed, lamps[-1][1])  # by hand from the last lamp: `fr.parallel` starts at the first by designation
+    for near, far in pairwise(reversed(lamps)):
+        fr.series(near[1], far[1])
+        fr.series(near[2], far[2])
+    fr.series(lamps[0][2], minus)
     if ring:
         fr.series(lamps[-1][2], supply)
 
@@ -75,7 +81,7 @@ def test_every_conductor_is_drawn_and_none_that_is_not_there(
     with d.group("DC", "Control supply"):
         wired(d)
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     assert "INK_WITHOUT_CONDUCTOR" not in {f.code for f in fr.check(result)}
     inked = _inked(caught)
     ends = [(c.a, c.b) for c in fr.derive.conductors(result.model).values()]

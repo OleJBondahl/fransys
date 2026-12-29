@@ -11,6 +11,7 @@ from typing import Any, NamedTuple
 lazy from pathlib import Path
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from listing_golden_cases import _cabinet
 
 from fransys_model.derive import baseline, unit_release
@@ -35,7 +36,7 @@ def build_plant() -> fr.BuildResult:
     d.add(_plant, "P1")
     cover = Path(tempfile.mkdtemp()) / "cover.md"
     cover.write_text("# Plant\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "lg-plant", cover=cover))
+    return fr.build(d, fr.document("lg-plant", "lg-plant", pages=CABINET_PAGES, cover=cover))
 
 
 def release_all(result: fr.BuildResult, into: Path) -> dict[str, Path]:
@@ -56,7 +57,7 @@ def old_listing(result: fr.BuildResult, name: str) -> Any:
 def cut_old(folder: Path, result: fr.BuildResult, name: str, version: str | None, listing: Any = None) -> str:
     """Rewrite `folder`'s listing (default `old_listing`) and say `version`; the new digest."""
     text = baseline.dumps(listing or old_listing(result, name))
-    if all(f'"listing_version":{v}' not in text for v in range(17, 21)):  # a version 16 or older file stores the conductor key as `gauge_mm2` (R4815)
+    if all(f'"listing_version":{v}' not in text for v in range(17, 22)):  # a version 16 or older file stores the conductor key as `gauge_mm2` (R4815)
         text = text.replace('"cross_section_mm2"', '"gauge_mm2"')
     (folder / "baseline" / "listing.json").write_text(text, encoding="utf-8")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()

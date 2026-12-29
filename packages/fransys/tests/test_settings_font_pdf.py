@@ -6,9 +6,8 @@ from pathlib import Path
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import SYSTEM_PAGES
 from fransys_author.design import Design
-
-from fransys_model.vocab import DocumentPreset
 
 pytestmark = pytest.mark.wp("facade")
 
@@ -22,7 +21,7 @@ def _pdf(tmp_path: Path, settings: fr.Settings) -> bytes:
     design.revision(1, date="2026-01-01", text="first", created="AB")
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n\nText set in the build's font.\n", encoding="utf-8")
-    document = fr.document(DocumentPreset.SYSTEM, None, cover=cover)
+    document = fr.document("system", None, pages=SYSTEM_PAGES, cover=cover)
     result = built(parts, design.draft(), document, settings=settings)
     (pdf,) = (p for p in fr.write(result, tmp_path / "out") if p.suffix == ".pdf")
     return pdf.read_bytes()

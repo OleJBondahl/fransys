@@ -117,4 +117,4 @@ def test_only_a_symdef_error_becomes_a_settings_error(monkeypatch):
 
     monkeypatch.setattr(sl, "LIBRARY", SimpleNamespace(lines=(), with_settings=broken))
     with pytest.raises(TypeError, match="a programming error"):
-        build_library({}, {"lines": {}, "dash": {}}, "test")
+        build_library({}, {"lines": {}, "dash": {}, "symbols": {"standard": "own"}}, "test", {})

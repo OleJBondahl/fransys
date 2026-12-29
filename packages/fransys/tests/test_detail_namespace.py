@@ -131,7 +131,16 @@ from fransys.colours import BK
 # R6626 adds a demo part (170ab2350f8b... before) and BOX-BY-ITS-PINS two more (351dd46f68ff... before); the pin measured on the merged tree.
 # DEVICE-CAPTION (R6601): SCHEMA_VERSION 46 -> 47 and the `[export] device_caption` key move it (b93755f3cbbc... before), measured on the merge.
 # BOX-BY-ITS-PINS merged with it (17a5b3788483... before), measured on the merge.
-_DIGEST_BEFORE_THE_MOVE = "612e8f6e74bd435d12157277ffb719ed850f505ae8ab49fe87569734a780e6c7"
+# OPERATED-BY-TWIN (R6787 item 8): SCHEMA_VERSION 47 -> 48, and `operated_by` is stored by name, "push" -> "PUSH" (612e8f6e74bd... before).
+# BOARD-COPPER-ONLY (R6854): `Conductor.unit`, SCHEMA_VERSION 48 -> 49 (3fbf04f89fe5... before), measured on the merge.
+# BREAK-WHERE-GROUP-STANDS (R6858): page hints record their unit, SCHEMA_VERSION 49 -> 50 (a797f5fb61d0... before), measured on the merge.
+# SDP-R2B (R6942): SCHEMA_VERSION 50 -> 52, `Document.keep_units` and `keep_items` (78e75d1a9ee5... before), measured on the merge.
+# VIEWS-REFS (R7086) drops the `[words]` `system_document_code` (cb90f07cabad... before).
+# LAYOUT-SHEET (R6581): `layout.group_sheet` replaces the two page hints, SCHEMA_VERSION 52 -> 53 (cb90f07cabad... before), measured on the merge.
+# CONNECTOR-VIEW-CHOICE (R6751): SCHEMA_VERSION 53 -> 54, measured on the merge.
+# VIEWS-SIGNATURE (R7054): `ring_out_skip` leaves the `[export]` record, SCHEMA_VERSION 54 -> 55, measured on the merge.
+# PARALLEL-ORDER-RECORD (R4297): SCHEMA_VERSION 55 -> 56 (777f22d1d42b... before), measured on the merge.
+_DIGEST_BEFORE_THE_MOVE = "a2c4b6f9cee29a8f3ba5c740e1f19800d73ab0d166453820024c13978ee2e581"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

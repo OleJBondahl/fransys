@@ -1,16 +1,18 @@
-"""Document drafts: preset, subject, cover and notes text."""
+"""Document drafts: name, subject, pages, cover and notes text."""
 
 from typing import Any
+from xml.etree import ElementTree as ET
 lazy from pathlib import Path
 
 from fransys_author.surface import Device, Location, Scope, added_unit
 
-from fransys_model.derive import subject_kind
+from fransys_model.derive import PageForm, has_form, subject_kind
 from fransys_model.kernel import Draft, Id, make_id
 from fransys_model.vocab import Document as ModelDocument
-from fransys_model.vocab import DocumentPreset, SubjectKind
+from fransys_model.vocab import PageKind, SubjectKind
 
 from ._origin import caller_origin
+from ._out_dir import path
 from ._subjects import unit_of
 from .errors import FransysError
 
@@ -35,7 +37,6 @@ def _id_subject_ids(subject: Id[Any]) -> tuple[Id[Any] | None, Id[Any] | None, s
 def _subject_ids(subject: object) -> tuple[Id[Any] | None, Id[Any] | None, str | None]:
     """`(location, unit, unit_name)`, at most one set, from a subject value.
 
-    `Document.__post_init__` checks exactly one of the three (system: none); not re-checked here.
     `None` is the system's. A `str` stays authored text; `derive.document_unit` resolves it. Any other raises `FransysError`.
     """
     if subject is None:
@@ -54,49 +55,78 @@ def _subject_ids(subject: object) -> tuple[Id[Any] | None, Id[Any] | None, str |
     msg = (
         "a document subject must be a Location, a unit Scope with a unit, what `d.add` returned, "
         "a model Id, a unit release's name (a str), "
-        f"or None (the system preset), not {type(subject).__name__}"
+        f"or None (the whole system), not {type(subject).__name__}"
     )
     raise FransysError(msg)
 
 
-def _document_key(stem: str, preset: DocumentPreset, subject: tuple[object, ...]) -> tuple[str, ...]:
-    """The key: cover stem, preset and subject, so documents may share one cover path."""
-    named = [str(one.value if isinstance(one, Id) else one) for one in subject if one is not None]
-    return ("document", stem, preset.name, *named)
+def _page_kinds(pages: tuple[PageKind, ...]) -> tuple[PageKind, ...]:
+    """`pages` in canonical order, each once."""
+    if not isinstance(pages, tuple) or not all(isinstance(kind, PageKind) for kind in pages):
+        msg = f"pages takes a tuple of PageKind, not {pages!r}"
+        raise FransysError(msg)
+    return tuple(kind for kind in PageKind if kind in pages)
 
 
-def document(
-    preset: DocumentPreset,
-    subject: object,
+def _texts(cover: Path | None, kinds: tuple[PageKind, ...]) -> tuple[str | None, str | None]:
+    """The cover's text and the notes text beside it; a cover goes with a COVER page and only then."""
+    if (cover is None) == has_form(kinds, PageForm.COVER):
+        msg = "a document with a COVER page needs cover=" if cover is None else "cover= needs PageKind.COVER in pages"
+        raise FransysError(msg)
+    if cover is None:
+        return None, None
+    cover_text = path(cover, "cover").read_text(encoding="utf-8")
+    notes_path = cover.with_name(f"{cover.stem}.notes.md")
+    return cover_text, notes_path.read_text(encoding="utf-8") if notes_path.exists() else None
+
+
+def _logo_text(logo: Path) -> str:
+    """The logo file's text; its root element is `svg`."""
+    text = path(logo, "logo").read_text(encoding="utf-8")
+    try:
+        root = ET.fromstring(text).tag  # noqa: S314 - the consumer's own logo file (R6703, spec 1.3)
+    except ET.ParseError:
+        root = ""
+    if root.rpartition("}")[2] != "svg":
+        msg = f"logo {logo} is not an SVG file: pass a file whose root element is svg"
+        raise FransysError(msg)
+    return text
+
+
+def document(  # noqa: PLR0913 - R7054 ruling 1 fixes this signature
+    name: str,
+    covers: object,
     *,
-    cover: Path,
+    pages: tuple[PageKind, ...],
+    cover: Path | None = None,
     logo: Path | None = None,
     notice: str = "",
 ) -> Draft:
-    """Output: author a document record from a preset, a subject and a cover file.
+    """Output: author a document record from a name, what it covers, its pages and a cover file.
 
-    Returns a `Draft`.
-
-    Reads `cover` (a missing file raises `FileNotFoundError`) and the optional `<stem>.notes.md`
-    beside it (absent: no notes page); `logo` is an optional SVG for the title block (missing
-    raises); `notice` is the title block's IP notice
-    text. Texts are stored in the record. `subject` is what `d.location(...)` returns, a
-    unit release name (`str`), a unit Scope or `d.add` result, a unit or location `Id`, or `None` (the `system` preset, which also takes a unit);
-    any other value raises `TypeError`. Key: the cover stem, preset and subject, so documents
-    may share a cover path.
+    Returns a `Draft`. `name` is the file's name and the document's key: two documents with one name
+    are refused. `covers` is what `d.location(...)` returns, a unit release name (`str`), a unit
+    Scope or `d.add` result, a unit or location `Id`, or `None` (the whole system).
+    `cover` is required when `pages` holds `COVER` and refused when it does not; its optional
+    `<stem>.notes.md` gives the NOTES page. Reads both (a missing cover raises `FileNotFoundError`)
+    and the optional `logo` SVG for the title block; `notice` is the title block's IP notice.
+    A `str` path, a `pages` that is no tuple of `PageKind` or a logo that is no SVG raises `FransysError`.
 
     Does not build, render or read files at render time; has no `notes` argument.
     """
-    cover_text = cover.read_text(encoding="utf-8")
-    notes_path = cover.with_name(f"{cover.stem}.notes.md")
-    notes_text = notes_path.read_text(encoding="utf-8") if notes_path.exists() else None
-    logo_text = logo.read_text(encoding="utf-8") if logo is not None else None
-    location_id, unit_id, unit_name = _subject_ids(subject)
-    key = _document_key(cover.stem, preset, (location_id, unit_id, unit_name))
+    if not isinstance(name, str) or not name:
+        msg = f"a document name is a non-empty str, not {name!r}"
+        raise FransysError(msg)
+    kinds = _page_kinds(pages)
+    cover_text, notes_text = _texts(cover, kinds)
+    logo_text = None if logo is None else _logo_text(logo)
+    location_id, unit_id, unit_name = _subject_ids(covers)
+    key = ("document", name)
     record = ModelDocument(
         id=make_id(ModelDocument, key),
         key=key,
-        preset=preset,
+        name=name,
+        pages=kinds,
         location=location_id,
         unit=unit_id,
         unit_name=unit_name,

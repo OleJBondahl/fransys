@@ -1,4 +1,4 @@
-"""The one home of printed headings: page kinds, presets, drawing titles, column labels."""
+"""The one home of printed headings: page kinds, drawing titles, column labels."""
 
 import pytest
 from derive_helpers import frozen_with_library
@@ -6,7 +6,7 @@ from derive_helpers import frozen_with_library
 from fransys_model import derive
 from fransys_model.derive.page_headings import diagram_title, schematic_title
 from fransys_model.kernel import Draft
-from fransys_model.vocab import DocumentPreset, PageKind
+from fransys_model.vocab import PageKind
 
 MODEL = frozen_with_library(Draft())
 
@@ -14,10 +14,6 @@ MODEL = frozen_with_library(Draft())
 def test_every_list_page_kind_has_a_heading_and_the_drawn_kinds_have_none():
     drawn = {PageKind.BLOCK_DIAGRAM, PageKind.SCHEMATIC, PageKind.HARNESS_DRAWING}
     assert set(derive.page_headings(MODEL)) == set(PageKind) - drawn
-
-
-def test_every_preset_has_a_heading():
-    assert set(derive.preset_headings(MODEL)) == set(DocumentPreset)
 
 
 @pytest.mark.rule("IEC-WORDS")
@@ -36,10 +32,6 @@ def test_the_printed_words_are_pinned():
         "CABLE_LIST": "Cable list",
         "CORE_LIST": "Core list",
         "PARTS_LIST": "Parts list",
-    }
-    assert {p.name: words for p, words in derive.preset_headings(MODEL).items()} == {
-        "CABINET_SCHEMATIC": "Cabinet schematic",
-        "SYSTEM": "System",
     }
     assert (diagram_title(MODEL), schematic_title(MODEL)) == ("Block diagram", "Schematic")
     contents = derive.list_columns(MODEL, "contents")

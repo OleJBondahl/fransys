@@ -26,11 +26,10 @@ def test_an_error_finding_blocks_every_export_names_its_origin_and_removes_the_s
     result = built(parts, cabinet_design(parts).draft())
     subject = next(iter(result.model.origins))
     error = Finding(code=_PLANTED, severity=Severity.ERROR, subjects=(subject,), message="planted", fix="Write: x")
-    monkeypatch.setattr(pipeline, "_overview", lambda model: (model, (error,)))
     out_dir = tmp_path / "out"
-    out_dir.mkdir()
-    (out_dir / "bom.csv").write_text("stale", encoding="utf-8")
+    fr.write(result, out_dir)
     (out_dir / "notes.txt").write_text("keep me", encoding="utf-8")
+    monkeypatch.setattr(pipeline, "_overview", lambda model: (model, (error,)))
     with pytest.raises(BuildFailedError) as excinfo:
         fr.write(result, out_dir)
     assert all(f.severity is Severity.ERROR for f in excinfo.value.findings)
@@ -42,7 +41,7 @@ def test_an_error_finding_blocks_every_export_names_its_origin_and_removes_the_s
 def test_a_build_with_no_document_checks_and_writes_with_no_layout_or_render_call(tmp_path, monkeypatch) -> None:
     parts = fr.parts("demo_parts")
     result = built(parts, cabinet_design(parts).draft(), fresh=True)
-    calls = {name: spy(monkeypatch, pipeline, name) for name in ("lay_out_if_needed", "check_references_off_document")}
+    calls = {name: spy(monkeypatch, pipeline, name) for name in ("lay_out_if_needed",)}
     calls["fransys_pdf.check"] = spy(monkeypatch, fransys_pdf, "check")
     fr.check(result)
     fr.write(result, tmp_path / "out", intermediates=tmp_path / "inter")

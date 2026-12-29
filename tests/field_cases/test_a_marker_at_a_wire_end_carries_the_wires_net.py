@@ -33,7 +33,7 @@ def _ends(u: fr.Design, relay: str) -> _Ends:
     x1 = u.device("X1", "DEMO-CONN-2P", interface=True)
     x2 = u.device("X2", "DEMO-CONN-2P", interface=True)
     k = u.device(relay, "DEMO-RLY-2CO-24")
-    _wire((x2["1"], k.coil.A1), (x2["2"], k.coil.A2))
+    _wire((x2.x1[1], k.coil.A1), (x2.x1[2], k.coil.A2))
     return _Ends(x1, x2)
 
 
@@ -42,7 +42,7 @@ def _board(u: fr.Design) -> _Board:
     p2 = u.device("P2", "DEMO-CONN-2P", interface=True)
     p1 = u.device("P1", "DEMO-CONN-2P", interface=True)
     kb = u.device("KB", "DEMO-RLY-2CO-24")
-    _wire((p2["1"], kb.coil.A2), (p2["2"], kb.coil.A1), (p2["2"], p1["2"]))
+    _wire((p2.x1[1], kb.coil.A2), (p2.x1[2], kb.coil.A1), (p2.x1[2], p1.x1[2]))
     return _Board(p1, p2)
 
 
@@ -54,8 +54,8 @@ def _cabinet(u: fr.Design) -> _Ends:
     ts1 = u.terminal_strip("TS1", "DEMO-TB-2.5", 1)
     ts2 = u.terminal_strip("TS2", "DEMO-TB-2.5", 1)
     ts3 = u.terminal_strip("TS3", "DEMO-TB-2.5", 2)
-    _wire((b1.P2["2"], ts1[1].inner), (ts1[1].outer, ends.X1["1"]), (b1.P2["1"], ts2[1].inner), (ts2[1].outer, ends.X1["2"]))
-    _wire((getattr(g1.output, "+"), ts3[1].outer), (getattr(g1.output, "-"), ts3[2].outer), (ts3[1].inner, b1.P1["1"]), (ts3[2].inner, b1.P1["2"]))
+    _wire((b1.P2.x1[2], ts1[1].inner), (ts1[1].outer, ends.X1.x1[1]), (b1.P2.x1[1], ts2[1].inner), (ts2[1].outer, ends.X1.x1[2]))
+    _wire((getattr(g1.output, "+"), ts3[1].outer), (getattr(g1.output, "-"), ts3[2].outer), (ts3[1].inner, b1.P1.x1[1]), (ts3[2].inner, b1.P1.x1[2]))
     u.dc_supply("S", g1)
     return ends
 
@@ -63,14 +63,14 @@ def _cabinet(u: fr.Design) -> _Ends:
 @fr.unit("demo-marker-far", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _far(u: fr.Design) -> _Ends:
     ends = _ends(u, "K9")
-    _wire((ends.X1["1"], ends.X1["2"]))
+    _wire((ends.X1.x1[1], ends.X1.x1[2]))
     return ends
 
 
 @fr.unit("demo-marker-system", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
 def _system(u: fr.Design) -> _Nothing:
     cabinet, far = u.add(_cabinet, "A1"), u.add(_far, "A2")
-    _wire(*((getattr(far, name)[pin], getattr(cabinet, name)[pin]) for name in ("X1", "X2") for pin in ("1", "2")))
+    _wire(*((getattr(far, name).x1[int(pin)], getattr(cabinet, name).x1[int(pin)]) for name in ("X1", "X2") for pin in ("1", "2")))
     return _Nothing()
 
 

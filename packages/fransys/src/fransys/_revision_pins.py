@@ -18,9 +18,9 @@ if TYPE_CHECKING:
     from fransys_model.vocab import Unit
 
 
-def new_findings(model: Model, sources: Mapping[Id[Unit], NumberingPins]) -> list[Finding]:
-    """`new_in_revision` for every unit that has a pin source (`build(releases=)`)."""
-    return [f for unit in sorted(sources) for f in new_in_revision_findings(model, unit, sources[unit])]
+def new_findings(model: Model, sources: Mapping[Id[Unit], tuple[Path, NumberingPins]]) -> list[Finding]:
+    """The build's pin findings for every unit that has a pin source (`build(releases=)`)."""
+    return [f for unit in sorted(sources) for f in new_in_revision_findings(model, unit, sources[unit][1], sources[unit][0])]
 
 
 def pin_findings(model: Model, unit: Id[Unit], source: tuple[Path, NumberingPins] | None) -> list[Finding]:

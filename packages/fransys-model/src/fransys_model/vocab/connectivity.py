@@ -4,7 +4,7 @@ from fransys_model.elecdef import ConductorMark
 from fransys_model.kernel import AuthoringKey, Id, SchemaError, Value, record
 
 from .aspects import AspectNode
-from .core import Function, Item, Terminal
+from .core import Function, Item, Terminal, Unit
 from .enums import ConductorKind, NetClass
 from .templates import _holder, _order_ends
 
@@ -18,8 +18,7 @@ class Node:
     is (`"L1"`, `"24V"`, `"0V"`, `"PE"`); `None` is an ordinary net. It is a fact about
     the plant, read by wire-colour rules and ladder discovery.
 
-    Guarded by `validators.connectivity` (`NODE_UNREALISED`, `NODE_SHORTED`,
-    `NODE_POTENTIAL_CONFLICT`).
+    Guarded by `validators.connectivity` (`NODE_UNREALISED`).
     """
 
     id: Id[Node]
@@ -56,6 +55,7 @@ class Conductor:
 
     Node membership lives only in `Node.ports`: a conductor carries
     no net of its own. Guarded by `validators.connectivity` and `validators.cables`.
+    `unit` is the unit it was written in, as `Item.unit`; a core has none: its cable has the unit.
     """
 
     id: Id[Conductor]
@@ -65,6 +65,7 @@ class Conductor:
     kind: ConductorKind
     carrier: Id[Item] | None
     block: Id[AspectNode] | None = None
+    unit: Id[Unit] | None = None
     ext: frozendict[str, Value] = frozendict()
 
     def __post_init__(self) -> None:

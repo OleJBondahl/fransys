@@ -22,7 +22,7 @@ class Cable:
     key: AuthoringKey
     _core_colours: tuple[str, ...]
 
-    def core(self, index: int, a: Terminal, b: Terminal) -> None:
+    def core(self, index: int, a: Terminal, b: Terminal) -> Id[Conductor]:
         """Core `index` of this cable, between `a` and `b`; its colour is the part's.
 
         Raises `AuthorError` when `index` is not one of this cable's cores.
@@ -50,8 +50,9 @@ class Cable:
             index=index,
         )
         self._recorder._add(facet, origin)
+        return conductor.id
 
-    def open_core(self, index: int, at: Terminal | None = None) -> None:
+    def open_core(self, index: int, at: Terminal | None = None) -> AuthoringKey:
         """Core `index` of this cable with one end or none: a spare, or a screen earthed at `at`.
 
         Raises `AuthorError` when `index` is not one of this cable's cores.
@@ -68,3 +69,4 @@ class Cable:
             at=None if at is None else as_port(at).id,
         )
         self._recorder._add(facet, caller_origin())
+        return key

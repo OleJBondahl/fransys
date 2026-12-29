@@ -4,7 +4,6 @@ The bug: built alone the unit drew no power symbol, though the strip is declared
 from typing import NamedTuple
 
 import fransys as fr
-from _expected_codes import expect_codes
 from _model_build_cover import unit_document
 from fransys.colours import BU
 
@@ -42,9 +41,7 @@ def _parent() -> fr.BuildResult:
     d.dc_supply("S", psu)
     unit = d.add(_fed, "U1")
     fr.series(getattr(psu.output, "-"), unit.x1[1].outer, wire=(BU, 0.5))
-    r = fr.build(d, unit_document(unit))
-    expect_codes(r, "BOUNDARY_UNCONNECTED")  # the strip's second point stays open
-    return r
+    return fr.build(d, unit_document(unit))
 
 
 def test_the_parent_build_stands_a_ground_symbol_for_the_rail() -> None:

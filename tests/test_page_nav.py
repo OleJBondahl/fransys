@@ -15,7 +15,7 @@ import pytest
 from _drawn_pages import drawn_pages
 from _factory import built as built_once
 from _factory import salted
-from _model_build_cover import unit_document
+from _model_build_cover import CABINET_PAGES, unit_document
 from fransys._link_boxes import link_boxes, where_links
 from fransys._settings_library import library_of
 from pypdfium2 import raw
@@ -36,7 +36,7 @@ from fransys_model.derive import (
 from fransys_model.derive import drawn_pages as document_pages
 from fransys_model.derive.grid_mm import grid_to_mm
 from fransys_model.derive.marker_text import marker_line_targets
-from fransys_model.derive.page_nav import reference_links
+from fransys_model.derive.page_nav import coil_places, reference_links
 from fransys_model.derive.page_reference_text import pdf_page
 from fransys_model.derive.sheets import sheets
 from fransys_model.kernel import Origin, evolve
@@ -53,11 +53,7 @@ if TYPE_CHECKING:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[fr.BuildResult, object]:
-    root = tmp_path_factory.mktemp("nav")
-    d, cabinet, rest = _design_and_rest("a-")
-    (root / "c.md").write_text("# c\n", encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "c.md")
-    return built_once(d, doc, *_other_documents(rest, root / "c.md")), doc
+    return _canary(tmp_path_factory.mktemp("nav"), 0)
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +61,7 @@ def written(built: tuple[fr.BuildResult, object], tmp_path_factory: pytest.TempP
     """The canary build written once, its cabinet PDF opened once (the tests only read it)."""
     root = tmp_path_factory.mktemp("written")
     fr.write(built[0], out_dir=root / "out", intermediates=root / "inter")
-    (pdf_path,) = (root / "out").glob("*C1.pdf")  # the cabinet's; the other documents write theirs
+    (pdf_path,) = (root / "out").glob("cabinet.pdf")  # the cabinet's; the other documents write theirs
     pdf = pypdfium2.PdfDocument(pdf_path)
     yield built[0], pdf
     pdf.close()
@@ -123,18 +119,23 @@ def _landing(model, name: str) -> int:
     return {page_reference_text(model, p): pdf_page(model, p) - 1 for p in pages}[name]
 
 
-def _written(root: Path, cover_pages: int) -> tuple[fr.BuildResult, pypdfium2.PdfDocument]:
+def _canary(root: Path, cover_pages: int) -> tuple[fr.BuildResult, object]:
+    """The canary build through the door, and its cabinet document."""
     d, cabinet, rest = _design_and_rest("a-")
     # The extra pages are notes pages.
     (root / "c.md").write_text("# c\n", encoding="utf-8")
     if cover_pages:
         notes = "\n\n".join("Notes line. " * 120 for _ in range(cover_pages))
         (root / "c.notes.md").write_text(notes, encoding="utf-8")
-    doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=root / "c.md")
-    result = fr.build(d, doc, *_other_documents(rest, root / "c.md"))
+    doc = fr.document("cabinet", cabinet, pages=CABINET_PAGES, cover=root / "c.md")
+    return built_once(d, doc, *_other_documents(rest, root / "c.md")), doc
+
+
+def _written(root: Path, result: fr.BuildResult) -> pypdfium2.PdfDocument:
+    """The build written, its cabinet PDF opened."""
     fr.write(result, out_dir=root / "out", intermediates=root / "inter")
-    (pdf_path,) = (root / "out").glob("*C1.pdf")  # the cabinet's; the other documents write theirs
-    return result, pypdfium2.PdfDocument(pdf_path)
+    (pdf_path,) = (root / "out").glob("cabinet.pdf")  # the cabinet's; the other documents write theirs
+    return pypdfium2.PdfDocument(pdf_path)
 
 
 def _sheet_entries(toc) -> list[tuple[int, str, list[str]]]:
@@ -177,7 +178,11 @@ def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(writ
 def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_page(
     request: pytest.FixtureRequest, tmp_path: Path, cover_pages: int
 ) -> None:
-    result, pdf = request.getfixturevalue("written") if cover_pages == 0 else _written(tmp_path, cover_pages)
+    if cover_pages == 0:
+        result, pdf = request.getfixturevalue("written")
+    else:
+        result, _ = _canary(tmp_path, cover_pages)
+        pdf = _written(tmp_path, result)
     try:
         model = result.model
         record = _cabinet_document(model)
@@ -277,10 +282,13 @@ def test_the_links_change_no_printed_page(written, tmp_path, monkeypatch) -> Non
     from fransys_pdf import _drawings
 
     with_links = written[1]
+    result, _ = _canary(tmp_path, 0)  # asked before the patch: the door refuses an ask under a held one
     monkeypatch.setattr(_drawings, "page_links", lambda *_: "")
-    _, without = _written(tmp_path, 0)
+    without = _written(tmp_path, result)
     try:
         assert len(with_links) == len(without) > 2
+        assert any(_link_annotations(with_links, i) for i in range(len(with_links)))
+        assert not [i for i in range(len(without)) if _link_annotations(without, i)]
         for index in range(len(with_links)):
             one, two = with_links.get_page(index), without.get_page(index)
             assert one.get_textpage().get_text_range() == two.get_textpage().get_text_range()
@@ -362,7 +370,7 @@ def _compare(result, root: Path) -> list[tuple[Any, int]]:
     fr.write(result, root)
     model, seen = result.model, []
     for record in documents(model).values():
-        pdf = pypdfium2.PdfDocument(root / document_export_name(model, None, record))
+        pdf = pypdfium2.PdfDocument(root / document_export_name(record))
         landing = _landings(model, record.id)
         for page, links in _expected(result, record.id).items():
             sheet = sheet_format_of(model, layout_of(model, Page)[page].sheet_format)
@@ -393,7 +401,7 @@ def _compare(result, root: Path) -> list[tuple[Any, int]]:
 def flags(tmp_path_factory: pytest.TempPathFactory) -> tuple[fr.BuildResult, Path]:
     d = fr.design("demo_parts")
     d.add(_flags, "U1")
-    return fr.build(d, unit_document("demo-flags")), tmp_path_factory.mktemp("flags")
+    return built_once(d, unit_document("demo-flags")), tmp_path_factory.mktemp("flags")
 
 
 @pytest.mark.rule("PDF-LINKS")
@@ -438,16 +446,16 @@ def test_every_where_line_of_a_terminal_copy_is_a_link_over_its_text_landing_on_
     seen = _compare(result, root)
     where = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "WHERE"]
     pairs = sum(len(p) * (len(p) - 1) for f, p in function_placements(model).items() if len(p) > 1 and function_role(model, f).terminal)
-    assert len(where) == pairs > 0
+    coils = sum(len(coil_places(model, f, page)) for f, p in function_placements(model).items() for page, _ in p)
+    assert len(where) == pairs + coils
+    assert pairs > 0
     assert sum(link.target in {t.link for t in where} for link, _ in seen) >= len(where)
     assert all(t.link for t in where)
 
 
 @pytest.mark.private_input
 @pytest.mark.rule("PDF-LINKS")
-def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(
-    across_pages, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, request: pytest.FixtureRequest
-) -> None:
+def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(across_pages, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Acceptance 2: a marker box naming two ends is cut in two strips, each landing on its own end's page."""
     result = across_pages
     model = result.model
@@ -459,8 +467,6 @@ def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(
     inside = {p.id for p in document_pages(model, document)} - {one.page, far}  # the pages whose labels `_landings` reads
     ends = (markers[one.partner], min((m for m in markers.values() if m.page in inside), key=lambda m: m.id))
     real = page_nav.marker_line_targets
-    page_nav._target_cells_of.cache_clear()  # keyed on the model digest only: the patched targets must not meet a result built with the real ones
-    request.addfinalizer(page_nav._target_cells_of.cache_clear)  # nor leave patched anchors to a later test of the same digest
     monkeypatch.setattr(page_nav, "marker_line_targets", lambda model, m: ends if m.id == one.id else real(model, m))
     boxes = link_boxes(model, result.drawings, library_of(result.settings))
     bx, by, bw, bh = boxes[one.id]
@@ -475,12 +481,12 @@ def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(
     assert {k.target for k in cut} <= {link.target for link, _ in _compare(result, tmp_path)}  # the compiled PDF holds both, read back
 
 
-def _flags_pdfs(root: Path, salt: str | None) -> dict[str, bytes]:
+def _flags_pdfs(root: Path, salt: str | None, build: Any = fr.build) -> dict[str, bytes]:
     """The 12-circuit unit built and written, under the id salt `salt` or the default ids: each PDF's bytes."""
     with salted(salt):
         d = fr.design("demo_parts")
         d.add(_flags, "U1")
-        fr.write(fr.build(d, unit_document("demo-flags")), root)
+        fr.write(build(d, unit_document("demo-flags")), root)
     return {pdf.name: pdf.read_bytes() for pdf in root.glob("*.pdf")}
 
 
@@ -496,7 +502,7 @@ def _pdf_links(pdfs: dict[str, bytes]) -> list[Any]:
 
 def test_the_pdf_with_its_links_is_the_same_bytes_on_every_build_and_its_landings_the_same_under_a_salt(tmp_path: Path) -> None:
     """Acceptance 5: two builds write one PDF, byte for byte; under another salt the landings are the same (a marker may stand elsewhere)."""
-    first = _flags_pdfs(_sub(tmp_path, "one"), None)
+    first = _flags_pdfs(_sub(tmp_path, "one"), None, built_once)  # the shared build; "two" is a second one, fresh
     assert first
     assert _flags_pdfs(_sub(tmp_path, "two"), None) == first
     links = _pdf_links(first)

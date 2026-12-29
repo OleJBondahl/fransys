@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 
@@ -34,7 +35,7 @@ def _model() -> Any:
     d = fr.design("demo_parts")
     cab = d.location("CAB", "Cabinet")
     d.add(_ext, "U1", location=cab)
-    schematic = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-ext", cover=root / "cover.md")
+    schematic = fr.document("demo-ext", "demo-ext", pages=CABINET_PAGES, cover=root / "cover.md")
     return fr.build(d, schematic).model
 
 

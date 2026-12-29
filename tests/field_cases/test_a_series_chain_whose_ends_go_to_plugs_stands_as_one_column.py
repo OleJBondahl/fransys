@@ -25,8 +25,8 @@ def _design(plugs: int) -> tuple[fr.Design, fr.Draft]:
         for a, b in pairwise(cells):
             fr.series(getattr(a.cell, "+"), getattr(b.cell, "-"), wire=fr.BUSBAR)
         ends = [d.device(f"P{i}", "DEMO-HSG-4F") for i in range(1, plugs + 1)]
-        d.cable("W1", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[0].cell, "-"), ends[0][1])
-        d.cable("W2", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[-1].cell, "+"), ends[-1][2])
+        d.cable("W1", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[0].cell, "-"), ends[0].x1[1])
+        d.cable("W2", "DEMO-CBL-3X0.34", length_m=1).core(1, getattr(cells[-1].cell, "+"), ends[-1].x1[2])
     return d, cabinet_document(cab)
 
 

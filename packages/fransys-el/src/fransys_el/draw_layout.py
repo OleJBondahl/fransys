@@ -22,9 +22,9 @@ from fransys_model.layout import sheet_format_of
 from .draw_outlines import drawn_outlines
 from .draw_power import power_leads, power_marks
 from .draw_symbols import junction_dots, placed_symbols
-from .drawn_identity import net_text, ports_of
+from .drawn_identity import designation_of, item_identity, net_identity, ports_of, text_data
 from .drawn_ids import core_symbol_id, wire_id
-from .drawn_texts import box_rows
+from .drawn_texts import box_marks, box_rows
 from .kit_keys import function_of
 from .placement_ids import symbol_key
 from .placement_kit import refuse
@@ -64,7 +64,9 @@ def _wires(wires: Iterable[Wire], model: Model, pages: Mapping[int, Page], numbe
         if len(nets_of.get(lead, ())) > 1:
             refuse(f"port {w.net}", f"is on {len(nets_of[lead])} nets; put it on one net")
         style = "trunk" if w.lane is not None else "wire"
-        found.append((pages[w.page].id, DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style=style, net=net_text(model, lead))))
+        net = net_identity(model, lead)
+        drawn = DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style=style, net=net.net, kind="wire", data=net.data, title=net.name)
+        found.append((pages[w.page].id, drawn))
     return found
 
 
@@ -117,15 +119,10 @@ def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], Dra
             )
         page = pages[label.page]
         height = text_room_on(model, sheet_format_of(model, page.sheet_format), w.library)
-        turned = label.turned
         size = label_sizes(w.library, text, height)
-        box = line_box(label.box, size.w, size.h, turned=turned)
-        found.append(
-            (
-                page.id,
-                DrawnText(text, box, "TAG", "SW" if turned else "NW", core_symbol_id(label.owner) if label.owner in keys else label.owner, turned),
-            )
-        )
+        box = line_box(label.box, size.w, size.h, turned=label.turned)
+        owner = core_symbol_id(label.owner) if label.owner in keys else label.owner
+        found.append((page.id, DrawnText(text, box, "TAG", "SW" if label.turned else "NW", owner, label.turned, data=text_data(owner))))
     return found
 
 
@@ -163,6 +160,21 @@ def _shown(w: Written, ports: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[
     }
 
 
+def _faces(
+    w: Written, keys: Mapping[str, PickKey], tagged: AbstractSet[str | None]
+) -> dict[str, tuple[Mapping[str, str], str, tuple[tuple[str, str], ...], str]]:
+    """Each symbol's (slots, class, `data-*`, title) by its symbol id; `data-ports` is its pins' markings in the kit's port order."""
+    found = {}
+    for sym, key in keys.items():
+        pick = w.kit[key]
+        slots = marking_slots(w.model, pick, w.library)
+        printed = box_marks(w.model, pick) if is_generic_box(pick.key) else slots
+        ports = " ".join(filter(None, printed.values()))
+        designation = designation_of(w.model, key, w.within) if core_symbol_id(sym) in tagged else ""
+        found[sym] = (slots, *item_identity(w.model, function_of(w.model, key), designation, ports))
+    return found
+
+
 def draw_set(w: Written) -> dict[Id[Page], Drawing]:
     """The drawing of each page of one set of `unit`, without its reference markers.
 
@@ -171,23 +183,24 @@ def draw_set(w: Written) -> dict[Id[Page], Drawing]:
     model, layout, kit, pages = w.model, w.layout, w.kit, w.pages
     ports = ports_of(model, kit)
     shown = _shown(w, ports)
-    marks = {symbol_key(model, f): marking_slots(model, pick, w.library) for f, pick in kit.items()}
     wires = tuple(w for page in layout.routes.pages for w in page.wires)
     powers = power_symbols(model, layout, pages, kit, ("", w.owner.number))
+    keys = symbol_keys(model, kit)
+    labels = _labels(w, keys)
+    faces = _faces(w, keys, {t.owner for _, t in labels})
     symbols = _in_place_order(
         _inked(
             model,
             w.library,
             {p.id: p for p in w.pages.values()},
             (
-                *placed_symbols(layout, w.problem, pages, shown, marks),
-                *junction_dots(layout, pages, w.library),
+                *placed_symbols(layout, w.problem, pages, shown, faces),
+                *junction_dots(model, layout, pages, w.library),
                 *power_marks(model, powers, w.library),
             ),
         )
     )
-    keys = symbol_keys(model, kit)
-    texts = _in_place_order(_labels(w, keys))
+    texts = _in_place_order(labels)
     rows = _rows(w, keys)
     frames: dict[Id[Page], tuple[DrawnOutline, ...]] = {}
     for page, outline in drawn_outlines(layout, pages, frame_titles(model, kit)):
@@ -200,7 +213,7 @@ def draw_set(w: Written) -> dict[Id[Page], Drawing]:
             wires=drawn.get(page.id, ()),
             texts=texts.get(page.id, ()),
             outlines=frames.get(page.id, ()),
-            library_version=library_version(),
+            library_version=library_version(w.library),
             rows=rows.get(page.id, ()),
         )
         for page in pages.values()

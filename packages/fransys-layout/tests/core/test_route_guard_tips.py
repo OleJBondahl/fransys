@@ -1,4 +1,4 @@
-"""G06-WIRES: the guard moves a fixed wire off a pin tip it would pass without a dot; a tip of the wire's own net it passes with one."""
+"""JOINTS: the guard moves a fixed wire off a pin tip it would pass without a dot; a tip of the wire's own net it passes with one."""
 
 from __future__ import annotations
 

@@ -12,9 +12,9 @@ from fransys_model.derive import (
     operating_item,
 )
 from fransys_model.derive.contact_entries import contact_entries
-from fransys_model.elecdef import LinkKind
+from fransys_model.elecdef import ActuatorKind, LinkKind
 from fransys_model.kernel import make_id
-from fransys_model.vocab import FunctionKind, OperatedBy, PartCategory
+from fransys_model.vocab import FunctionKind, PartCategory
 from fransys_model.vocab.enums import TerminalBoundary
 from fransys_model.vocab.tables import functions
 from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, TerminalTemplate
@@ -22,7 +22,7 @@ from fransys_model.vocab.templates import FunctionTemplate, InternalLink, Part, 
 CLOSED, OPEN = True, False
 
 
-def _part(plant: Plant, key: str, operated: OperatedBy | None, kind: FunctionKind, poles) -> Part:
+def _part(plant: Plant, key: str, operated: ActuatorKind | None, kind: FunctionKind, poles) -> Part:
     """Add a part with one function of `kind` and switched `poles` as (a, b, rest) names."""
     part = Part(
         id=make_id(Part, (key,)),
@@ -79,7 +79,7 @@ def _switch(plant, key, part, parent=None, *, wired=True):
 
 
 def _head(plant: Plant):
-    return plant.item("head", designation="Q1", part=_part(plant, "head", OperatedBy.MUSHROOM, FunctionKind.GENERIC, []).id)
+    return plant.item("head", designation="Q1", part=_part(plant, "head", ActuatorKind.MUSHROOM, FunctionKind.GENERIC, []).id)
 
 
 def _three_blocks(plant: Plant, wired=(True, True, True)):
@@ -113,7 +113,7 @@ def test_a_two_pole_switch_lists_each_pole_by_its_rest_and_is_a_group_of_one() -
     part = _part(
         plant,
         "dev",
-        OperatedBy.TURN,
+        ActuatorKind.TURN,
         FunctionKind.SWITCH,
         [("13", "14", OPEN), ("21", "22", CLOSED)],
     )
@@ -143,11 +143,11 @@ def test_a_three_pole_contact_lists_before_a_one_pole_one() -> None:
     three = _part(
         plant,
         "three",
-        OperatedBy.TURN,
+        ActuatorKind.TURN,
         FunctionKind.SWITCH,
         [("1", "2", OPEN), ("3", "4", OPEN), ("5", "6", OPEN)],
     )
-    one = _part(plant, "one", OperatedBy.TURN, FunctionKind.SWITCH, [("13", "14", OPEN)])
+    one = _part(plant, "one", ActuatorKind.TURN, FunctionKind.SWITCH, [("13", "14", OPEN)])
     a, b = _switch(plant, "a", one), _switch(plant, "b", three)
     model = plant.model()
     assert contact_list_key(model, b) < contact_list_key(model, a)

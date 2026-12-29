@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import fransys as fr
 import pytest
 from _drawn_facts import pin_turns, symbol_subjects
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
 if TYPE_CHECKING:
@@ -59,7 +60,7 @@ def test_the_parts_of_a_parallel_share_one_top(shape: str, tmp_path: Path) -> No
     buttons = [d.device(f"S{i}", "DEMO-PB-NC") for i in range(1, 4)]
     draw(d, SimpleNamespace(dc=dc, h=lamps, s=buttons, k=d.device("K1", "DEMO-CTR-3P-24"), y=d.device("QN1", "DEMO-VALVE-24")))
     (tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
-    result = fr.build(d, fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=tmp_path / "cover.md"))
+    result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     tops = {}
     for cell in symbol_subjects(result.model):
         if cell.tag in tags:

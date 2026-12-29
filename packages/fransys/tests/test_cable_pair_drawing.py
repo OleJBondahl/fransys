@@ -20,8 +20,8 @@ def _model():
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
     h1 = d.device("H1", "DEMO-LAMP-24")
     w1 = d.cable("W1", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-    w1.core(1, x1[1], h1[1])
-    w1.core(2, x1[2], h1[2])
+    w1.core(1, x1[1], h1.lamp[1])
+    w1.core(2, x1[2], h1.lamp[2])
     w1.spare(3, at=x1[7])
     w1.spare(4, at=x1[4])
     w1.spare()
@@ -58,8 +58,8 @@ def test_a_cable_with_no_open_core_writes_no_open_core_wire():
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 2)
     h1 = d.device("H1", "DEMO-LAMP-24")
     w1 = d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
-    w1.core(1, x1[1], h1[1])
-    w1.core(2, x1[2], h1[2])
+    w1.core(1, x1[1], h1.lamp[1])
+    w1.core(2, x1[2], h1.lamp[2])
     model = built(d).model
     cables = lay_out_cables(model, LIBRARY)[0]
     assert not _open_wires(model)
@@ -95,11 +95,11 @@ def _linked_pair_model():
     x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 8)
     h1, h2, h3 = (d.device(name, "DEMO-LAMP-24") for name in ("H1", "H2", "H3"))
     w1 = d.cable("W1A", "DEMO-CBL-2X2X0.75-SP", length_m=25)
-    w1.core(1, x1[1], h1[1])
-    w1.core(2, h1[2], h2[1])
-    w1.core(3, x1[3], h3[1])
-    w1.core(4, h2[2], x1[2])
-    fr.series(h3[2], x1[5], wire=(BU, 0.75))
+    w1.core(1, x1[1], h1.lamp[1])
+    w1.core(2, h1.lamp[2], h2.lamp[1])
+    w1.core(3, x1[3], h3.lamp[1])
+    w1.core(4, h2.lamp[2], x1[2])
+    fr.series(h3.lamp[2], x1[5], wire=(BU, 0.75))
     return built(d).model
 
 

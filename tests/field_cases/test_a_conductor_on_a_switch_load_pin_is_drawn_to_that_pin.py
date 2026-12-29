@@ -5,6 +5,7 @@ Fixed by R2629: a terminal stands inline only between two ends it has conductors
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 from fransys_el import lay_out_core
 lazy import pytest
@@ -27,8 +28,8 @@ def _design(*, landed: bool) -> fr.Design:
             q1 = d.device("Q1", "DEMO-SWITCH-DC-2P")
             r1 = d.device("R1", "DEMO-LAMP-24")
         fr.series(q1.main[2], x2[2], wire=(BU, 0.75))
-        fr.series(x2[2] if landed else q1.main[2], r1[1], wire=(BU, 0.75))
-        fr.series(r1[2], x2[3], wire=(BU, 0.75))
+        fr.series(x2[2] if landed else q1.main[2], r1.lamp[1], wire=(BU, 0.75))
+        fr.series(r1.lamp[2], x2[3], wire=(BU, 0.75))
         return _Io(x2)
 
     d = fr.design("demo_parts")
@@ -42,7 +43,7 @@ def _build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, landed: bool) -> 
     original = lay_out_core.drawn_netlist
     monkeypatch.setattr(lay_out_core, "drawn_netlist", lambda *a: caught.append(a) or original(*a))
     (tmp_path / "cover.md").write_text("# Ink\n", encoding="utf-8")
-    result = fr.build(_design(landed=landed), fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-ink", cover=tmp_path / "cover.md"))
+    result = fr.build(_design(landed=landed), fr.document("demo-ink", "demo-ink", pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     return result, caught
 
 

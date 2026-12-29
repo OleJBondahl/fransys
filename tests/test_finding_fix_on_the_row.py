@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 def test_every_raised_finding_has_a_fix_and_the_report_prints_it(tmp_path: Path) -> None:
     d = fr.design("demo_parts")
-    d.harness("W1")
+    fr.mate(d.device("P1", "DEMO-CONN-2P"), d.device("P2", "DEMO-CONN-2P"))
     result = built(d)
     expect_codes(result, "MATES_DISABLED")
     with pytest.raises(fr.BuildFailedError) as raised:

@@ -58,9 +58,10 @@ def test_the_station_sheet_is_a2_with_its_box_line_and_tab_texts():
     assert texts.count("-X3") == 2
 
 
-def test_by_others_boxes_are_dashed_and_the_others_are_not():
-    assert _dashed(_only(_station_model())) == 8  # -K1 and -X0, four edges each
-    assert _dashed(_only(_cabinet_model())) == 0
+def test_boxes_by_others_are_drawn_solid_like_the_others():
+    svg = _only(_station_model())  # -K1 and -X0 are by others
+    assert svg.count("diagram-box") > 2
+    assert _dashed(svg) == 0
 
 
 def test_the_cabinet_sheet_prints_its_boxes_and_tab():
@@ -78,16 +79,6 @@ def test_the_output_is_deterministic():
     assert fransys_render.diagram_sheets(model, LIBRARY, diagrams, ink="black") == fransys_render.diagram_sheets(
         model, LIBRARY, diagrams, ink="black"
     )
-
-
-def test_a_box_is_drawn_from_its_placed_value():
-    model, diagrams = _station_model()
-    (diagram,) = diagrams.diagrams
-    (sheet,) = diagram.sheets
-    k = next(i for i, b in enumerate(sheet.boxes) if not b.dashed)
-    boxes = (*sheet.boxes[:k], replace(sheet.boxes[k], dashed=True), *sheet.boxes[k + 1 :])
-    edited = DiagramLayout(diagrams=(replace(diagram, sheets=(replace(sheet, boxes=boxes),)),), keys=diagrams.keys)
-    assert _dashed(_only((model, edited))) == _dashed(_only((model, diagrams))) + 4
 
 
 def test_a_cut_chain_marks_both_sheets_naming_the_other():

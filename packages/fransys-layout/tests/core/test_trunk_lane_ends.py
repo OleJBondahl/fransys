@@ -141,8 +141,9 @@ def test_a_lane_walks_on_its_band_row_not_its_index_when_its_run_is_reversed() -
     )
 
 
+@pytest.mark.rule("NETS")
 @pytest.mark.rule("BUNDLE-LANE-END")
-@pytest.mark.parametrize("area", [24, 40, 64, 200])
+@pytest.mark.parametrize("area", [pytest.param(24, marks=pytest.mark.rule("BUNDLE-LANE-END"), id="BUNDLE-LANE-END"), 40, 64, 200])
 @pytest.mark.parametrize("lanes", [1, 2])
 def test_no_lane_end_lies_past_its_last_tap_without_a_standing_arrow(area: int, lanes: int) -> None:
     """R1488: wherever the arrow of a lane end found no stand, the lane ends at its own last tap, whatever the content box and the keeps."""

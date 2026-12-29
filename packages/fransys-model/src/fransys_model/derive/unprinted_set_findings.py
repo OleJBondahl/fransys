@@ -63,7 +63,7 @@ def _claimed_twice(model: Model) -> tuple[Finding, ...]:
     """One finding per subject two documents claim, naming their cover stems: the first prints its sets (R331, R6262)."""
     found: list[Finding] = []
     for claimed in subjects_claimed_twice(model):
-        stems = [documents(model)[one].key[1] for one in claimed]
+        stems = [documents(model)[one].name for one in claimed]
         text = (
             f"documents {', '.join(stems)} have one subject, {subject_label(model, claimed[0]) or 'the design root'}; only {stems[0]} "
             "prints its drawing sets. Give each its own location or unit, or keep one document per location or unit"

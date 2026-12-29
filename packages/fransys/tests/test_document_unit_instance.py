@@ -9,6 +9,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES, subject_name
 
 from fransys_model.derive import document_unit
 from fransys_model.vocab.tables import documents
@@ -28,8 +29,8 @@ def test_each_instance_of_one_release_gets_its_own_document(tmp_path: Path) -> N
     cover.write_text("# Cover\n", encoding="utf-8")
     d = fr.design("demo_parts")
     first, second = d.add(_board, "U1"), d.add(_board, "U2")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    result = built(d, *(fr.document(preset, one, cover=cover) for one in (first, second)))
+    preset = CABINET_PAGES
+    result = built(d, *(fr.document(tag, one, pages=preset, cover=cover) for tag, one in (("U1", first), ("U2", second))))
     units = {document_unit(result.model, doc) for doc in documents(result.model)}
     assert len(units) == 2
     assert None not in units
@@ -40,7 +41,7 @@ def test_a_result_that_d_add_did_not_return_is_refused(tmp_path: Path) -> None:
     cover = tmp_path / "c.md"
     cover.write_text("# Cover\n", encoding="utf-8")
     with pytest.raises(TypeError, match=r"what `d\.add` returned"):
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, ("not a unit",), cover=cover)
+        fr.document(subject_name(("not a unit",)), ("not a unit",), pages=CABINET_PAGES, cover=cover)
 
 
 def _two_placements(tmp_path: Path) -> tuple[fr.BuildResult, Path]:
@@ -48,11 +49,11 @@ def _two_placements(tmp_path: Path) -> tuple[fr.BuildResult, Path]:
     cover.write_text("# Cover\n", encoding="utf-8")
     d = fr.design("demo_parts")
     first, second = d.add(_board, "U1"), d.add(_board, "U2")
-    preset = fr.DocumentPreset.CABINET_SCHEMATIC
-    return built(d, *(fr.document(preset, one, cover=cover) for one in (first, second))), tmp_path / "out"
+    preset = CABINET_PAGES
+    return built(d, *(fr.document(tag, one, pages=preset, cover=cover) for tag, one in (("U1", first), ("U2", second)))), tmp_path / "out"
 
 
-def test_two_placements_of_one_release_write_pdfs_named_by_their_tags(tmp_path: Path) -> None:
+def test_two_placements_of_one_release_write_pdfs_named_as_declared(tmp_path: Path) -> None:
     result, out = _two_placements(tmp_path)
     names = {p.name for p in fr.write(result, out) if p.suffix == ".pdf"}
-    assert names == {"demo-io-board-v1.1-U1.pdf", "demo-io-board-v1.1-U2.pdf"}
+    assert names == {"U1.pdf", "U2.pdf"}

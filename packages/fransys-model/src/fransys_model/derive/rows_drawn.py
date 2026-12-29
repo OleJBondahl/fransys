@@ -46,7 +46,7 @@ class CarriedReason(Enum):
 
     SPARE = "SPARE"  # SPARE_TERMINALS, SPARE_FUNCTIONS
     UNWIRED = "UNWIRED"  # FUNCTION_NOT_WIRED
-    OFF_DOCUMENT = "OFF_DOCUMENT"  # REFERENCE_OFF_DOCUMENT
+    OFF_DOCUMENT = "OFF_DOCUMENT"  # no wire inside reaches the boundary terminal
 
 
 @value

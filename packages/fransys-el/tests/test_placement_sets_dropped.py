@@ -10,7 +10,7 @@ from _factory import built, folded
 from _model_build_cover import unit_document
 from conventions_fixtures import house
 from cross_unit_fixtures import cross_load, cross_src
-from fransys_el import build, symbol_kit
+from fransys_el import build_fitted, symbol_kit
 from fransys_el.placement_env import make_env, pin_ref
 from fransys_el.restrict import restriction
 from fransys_el.scopes import DrawingScope, sym_units
@@ -44,7 +44,7 @@ def test_a_scope_keeps_every_net_it_touches_cut_exactly_when_it_crosses_or_names
     scope = DrawingScope(None, None, frozenset(ids if data.draw(st.booleans()) else drawn))
     inside = [(n, [p for p in n.pins if p.sym in scope.symbols]) for n in problem.nets]
     bare = data.draw(st.sets(st.sampled_from([p for _, ins in inside for p in ins])))
-    result = restriction(problem, scope, bare, options=house().options, tags={}, units=_cached_units())
+    result = restriction(problem, scope, bare, options=house().options, tags={}, units=_cached_units(), inner=())
     kept = {n.id: n for n in result.problem.nets}
     for net, ins in inside:
         crosses = len(ins) < len(net.pins)
@@ -190,7 +190,7 @@ def _split_model() -> Any:
 
 def _built(model: Any) -> tuple[Any, Any, Any, Any]:
     kit = symbol_kit(model, LIBRARY)
-    problem, skipped = build(model, kit, house(), LIBRARY)
+    kit, (problem, skipped), _ = build_fitted(model, kit, house(), LIBRARY)
     env = make_env(model, kit, house(), LIBRARY)
     return problem, skipped, env, _groups(model, env)
 

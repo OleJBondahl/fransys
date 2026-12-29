@@ -143,7 +143,7 @@ def leg_fit(options: Options, refs: Iterable[Ref], page: int) -> Options:
         for pin, _, e in leg_ends(refs, page)
         if (views := stub_views(options.stub_lines, options.stub_table, pin, e.also, e.far))
     }
-    return replace(options, marker_boxes={**options.marker_boxes, **fit}) if fit else options
+    return replace(options, marker_boxes=frozendict({**options.marker_boxes, **fit})) if fit else options
 
 
 def arrow_rows(refs: Iterable[Ref], plans: Iterable[PagePlan], fans: Iterable[Fan]) -> ArrowEnds:

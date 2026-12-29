@@ -75,7 +75,7 @@ def test_earth_net_and_busbar_pair(same_model) -> None:
         k2 = d.device("K2", _RLY)
         m1 = d.device("M1", "TEST-MOTOR-3P")
         x1 = d.terminal_strip("X1", "TEST-TB")
-        fr.earth(x1[1], m1["PE"])
+        fr.earth(x1[1], m1.load.PE)
         fr.series(k1.coil.A1, k2.coil.A1, wire=fr.BUSBAR)
         return d.draft()
 

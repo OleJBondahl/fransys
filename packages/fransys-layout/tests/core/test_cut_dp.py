@@ -345,7 +345,7 @@ def _set_cut(n: int, step: int, members: range | tuple[int, ...], height: int = 
             tail=60,
             seat="none",
             together_key=None if group else "u" if i in members else None,
-            group="u" if group and i in members else None,
+            sheet=("u",) if group and i in members else None,
         )
         for i in range(n)
     ]
@@ -396,36 +396,36 @@ def test_a_broken_together_set_is_named_once_per_page_with_its_cause() -> None:
     ]
 
 
-def test_a_kept_group_split_over_pages_is_one_keep_together_warning_not_an_outline_split() -> None:
-    """LAYOUT-KEEP-TOGETHER: two 900 G columns of a kept group stand on two pages: one KEEP_TOGETHER_SPLIT naming both."""
+def test_a_sheet_split_over_pages_is_one_overflow_warning_not_an_outline_split() -> None:
+    """SHEET-HINT: two 900 G columns of a sheet stand on two pages: one SHEET_OVERFLOWS naming both pages."""
     kept = _set_cut(2, 150, (0, 1), height=900, group=True)
     found = [(f.code, f.subject, f.page) for f in page_findings(kept, pages(kept) or [], 1, "x")]
-    assert found == [("KEEP_TOGETHER_SPLIT", "u", 1)]
-    assert "pages 1, 2" in page_findings(kept, pages(kept) or [], 1, "x")[0].text
+    assert found == [("SHEET_OVERFLOWS", "u", 1)]
+    assert "=u does not fit one page (pages 1, 2): make the group smaller" in page_findings(kept, pages(kept) or [], 1, "x")[0].text
 
 
-def test_a_kept_group_one_page_holds_is_not_cut_by_a_page_end() -> None:
-    """KEEP-TOGETHER-PAGE: three 400 G rows fit two to a page; a group of the last two takes the second page whole."""
+def test_a_sheet_one_page_holds_is_not_cut_by_a_page_end() -> None:
+    """SHEET-HINT: three 400 G rows fit two to a page; a sheet of the last two takes the second page whole."""
     plain, kept = _set_cut(3, 700, (), height=400), _set_cut(3, 700, (1, 2), height=400, group=True)
     assert [(i, k) for i, k, _ in pages(plain) or []] == [(0, 1), (2, 2)]
     assert [(i, k) for i, k, _ in pages(kept) or []] == [(0, 0), (1, 2)]
 
 
 def _grouped(groups: str, height: int = 220) -> Cut:
-    """One block of `height` G per letter, one per row; a letter other than "x" is its item's kept group."""
+    """One block of `height` G per letter, one per row; a letter other than "x" is its item's sheet."""
     cut = _set_cut(len(groups), 1200, (), height=height, group=True)
-    return replace(cut, seq=[replace(it, group=g.strip("x") or None) for it, g in zip(cut.seq, groups, strict=True)])
+    return replace(cut, seq=[replace(it, sheet=(g,) if g != "x" else None) for it, g in zip(cut.seq, groups, strict=True)])
 
 
-def test_two_kept_groups_whose_blocks_interleave_still_plan_and_the_later_one_is_split() -> None:
+def test_two_kept_spans_that_interleave_still_plan_and_the_later_one_is_split() -> None:
     """R6619: a page holds three rows; a's blocks 0-2 stay together, b's 1-3 cannot also, and only b is named."""
     cut = _grouped("abab")
     plan = pages(cut) or []
     assert [(i, k) for i, k, _ in plan] == [(0, 2), (3, 3)]
-    assert [(f.code, f.subject) for f in page_findings(cut, plan, 1, "x")] == [("KEEP_TOGETHER_SPLIT", "b")]
+    assert [(f.code, f.subject) for f in page_findings(cut, plan, 1, "x")] == [("SHEET_OVERFLOWS", "b")]
 
 
-def test_interleaved_kept_groups_that_one_page_holds_move_to_it_together() -> None:
+def test_interleaved_kept_spans_that_one_page_holds_move_to_it_together() -> None:
     """R6619: the spans of a and b merge to blocks 1-4, which one page holds, so no page end falls inside them."""
     cut = _grouped("xabab", height=180)
     assert [(i, k) for i, k, _ in pages(cut) or []] == [(0, 0), (1, 4)]

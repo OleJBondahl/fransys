@@ -1,16 +1,20 @@
 """`svg`: a hand-built Drawing drawn against symdef called in the plain way (the oracle)."""
 
+import itertools
 import re
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
+from xml.etree import ElementTree as ET
 
 import pytest
 import symdef
 from fransys_el import style
+from fransys_render._sheet_draw import title_fragment
 from fransys_render.draw import DrawError, svg
 from symdef import Weight
 
-from electrical_symbols import LIBRARY, drawn_symbol
+from electrical_symbols import LIBRARY, drawn_symbol, title_block, title_logo
 from fransys_layout.core.values import Box, Size
 from fransys_layout.drawing import (
     Drawing,
@@ -19,6 +23,7 @@ from fransys_layout.drawing import (
     DrawnText,
     DrawnWire,
 )
+from fransys_layout.symbols import line_pitch
 
 STYLE = style(LIBRARY, muted="grey")
 _DASH, _GAP, _DOT, _DOT_GAP = dict(STYLE.dashes)["outline"]
@@ -45,6 +50,7 @@ def oracle(symbol, **kwargs):
         font_family=STYLE.label_family,
         font_mm=float(size),
         cap_ratio=float(ratio),
+        library=LIBRARY,
         required_slots=LIBRARY.required_slots,
         **kwargs,
     )
@@ -62,7 +68,7 @@ def test_symbol_with_slots_matches_the_plain_symdef_call():
     expected = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}mm" height="{height}mm"'
         f' viewBox="0 0 {width} {height}">'
-        f'<g transform="translate({format_g(80)} {format_g(16)})">{body}</g></svg>'
+        f'<g id="s" transform="translate({format_g(80)} {format_g(16)})">{body}</g></svg>'
     )
     assert svg(drawing([drawn]), LIBRARY, STYLE) == expected
 
@@ -136,7 +142,7 @@ def test_wire_polyline_is_the_symdef_wire_in_absolute_mm():
     base = symdef.wire(LIBRARY, "link", [(0.0, 0.0), (10.0, 0.0), (10.0, 6.0)])
     wire = DrawnWire("w", points, "link")
     text = svg(drawing(wires=[wire]), LIBRARY, STYLE)
-    assert text.endswith(oracle(base) + "</svg>")
+    assert text.endswith(oracle(base, ident="w") + "</svg>")
     assert "translate" not in text
 
 
@@ -215,9 +221,38 @@ def test_a_text_is_symdef_s_corner_text_and_text_tag():
         anchor=placed.anchor,
         font_family=STYLE.label_family,
         turn=placed.turned,
+        classes="TAG",
+        font=font,
     )
     assert tag in out
     assert 'text-anchor="end"' in tag
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_the_lines_of_a_text_stand_one_layout_line_pitch_apart(turned):
+    rows = 3 * line_pitch(LIBRARY, 8)
+    box = Box(16, 16, rows, 40) if turned else Box(16, 16, 40, rows)
+    text = DrawnText("-A1\n-X1\n-X2", box, "TAG", "SW" if turned else "NW", turned=turned)
+    out = svg(drawing(texts=(text,)), LIBRARY, STYLE)
+    at = [float(v) for v in re.findall(r'<text[^>]* x="([\d.]+)"' if turned else r'<text[^>]* y="([\d.]+)"', out)]
+    mm = line_pitch(LIBRARY, 8) * STYLE.module_mm / LIBRARY.grid.divisions_per_module
+    assert [b - a for a, b in itertools.pairwise(at)] == pytest.approx([mm, mm], abs=1e-3)
+
+
+def test_every_line_of_a_text_carries_its_measured_width():
+    text = DrawnText("-A1\n-X1  W2", Box(16, 16, 80, 16), "TAG", "NW")
+    out = svg(drawing(texts=(text,)), LIBRARY, STYLE)
+    size = round(STYLE.label_height_mm * LIBRARY.font.units_per_em / LIBRARY.font.cap_height, 4)
+    widths = [symdef.text_width(LIBRARY.font, line, size) for line in text.text.split("\n")]
+    assert [float(w) for w in re.findall(r'textLength="([\d.]+)"', out)] == pytest.approx(widths, abs=1e-3)
+
+
+def test_the_bold_sheet_title_carries_the_width_of_its_bold_face():
+    listing: Any = SimpleNamespace(sizes=SimpleNamespace(body=2.5, label=1.8), title_text=SimpleNamespace(labels={}))
+    strings: Any = SimpleNamespace(printed={"title": "Pump"}, notice=())
+    block, logo = title_block((0, 0), 200, 20, notice=False), title_logo((0, 0), 20)
+    widths = re.findall(r'font-weight="bold"[^>]*textLength="([\d.]+)"', title_fragment(LIBRARY, block, logo, strings, listing))
+    assert [float(w) for w in widths] == pytest.approx([symdef.text_width(LIBRARY.font, "Pump", 2.5, Weight.THICK)], abs=1e-3)
 
 
 def test_an_unknown_corner_is_symdef_s_error_and_not_a_guess():
@@ -229,7 +264,7 @@ def test_an_unknown_corner_is_symdef_s_error_and_not_a_guess():
 
 def _placed(body, x_g, y_g):
     x, y = Decimal(x_g) * M / LIBRARY.grid.divisions_per_module, Decimal(y_g) * M / LIBRARY.grid.divisions_per_module
-    return symdef.group_mm(body, (float(x), float(y)))
+    return symdef.group_mm(body, (float(x), float(y)), ident="o")
 
 
 def test_an_outline_is_its_frame_stretched_to_its_points():
@@ -287,7 +322,7 @@ def test_a_pole_lead_on_a_single_pole_symbol_is_refused_naming_symbol_and_port()
         svg(drawing([sym(key="make-contact", leads=("1.in",))]), LIBRARY, STYLE)
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("TEXT")
 @pytest.mark.parametrize(("w", "h", "dx", "dy"), [pytest.param(420, 297, 5, 7, marks=pytest.mark.rule("DRAWING-SVG-TEXT"), id="DRAWING-SVG-TEXT")])
 def test_sheet_mm_draws_the_whole_sheet_with_the_drawing_at_the_content_box(w, h, dx, dy):
     """render-0027: the content box offset is a translate, the viewBox the sheet."""
@@ -312,7 +347,6 @@ def test_draw_error_is_on_the_surface_with_its_docstring():
 def test_a_junction_dot_symbol_draws_the_librarys_circle_at_its_point() -> None:
     out = svg(drawing([sym(key="junction-dot", x=96, y=88)]), LIBRARY, style(LIBRARY, muted="grey"))
     assert out.count("<circle") == 1
-    assert 'class="junction"' not in out
     assert 'transform="translate(' in out
 
 
@@ -321,3 +355,29 @@ def test_an_outline_key_that_is_not_a_stretchable_frame_raises_naming_it() -> No
     outline = DrawnOutline("o", "break-contact", ((0, 0), (64, 0), (64, 32), (0, 32)), None)
     with pytest.raises(DrawError, match=r"outline 'o' \('break-contact'\).*use a frame es key"):
         svg(drawing(outlines=(outline,)), LIBRARY, style(LIBRARY, muted="grey"))
+
+
+@pytest.mark.rule("LOOK")
+@pytest.mark.parametrize("title", [pytest.param("-A1", marks=pytest.mark.rule("SVG-IDENTITY"), id="SVG-IDENTITY")])
+def test_every_drawn_thing_carries_its_id_class_data_and_title_to_the_page(title: str) -> None:
+    """The fields go to symdef unchanged: id, class, `data-*` in order, a first-child title."""
+    data = (("net", "n 1"), ("port", "port:1"))
+    label = DrawnText("U1", Box(16, 16, 40, 8), "TAG", "NW", data=(("owner", "o"),))
+    drawn = drawing(
+        symbols=[sym(kind="device", data=data, title=title)],
+        wires=[DrawnWire("w", ((0, 0), (80, 0)), "wire", kind="wire", data=data, title="24V")],
+        outlines=(DrawnOutline("o", "group-frame", ((16, 24), (96, 72)), label, kind="outline", data=(("unit", "unit:1"),)),),
+    )
+    root = ET.fromstring(svg(drawn, LIBRARY, STYLE))  # noqa: S314 - this build's own page SVG
+    found = {
+        e.get("id") or e.text: (e.get("class"), {k: v for k, v in e.attrib.items() if k.startswith("data-")}, e.findtext("{*}title"))
+        for e in root.iter()
+        if e.get("class")
+    }
+    both = {"data-net": "n 1", "data-port": "port:1"}
+    assert found == {
+        "o": ("outline", {"data-unit": "unit:1"}, None),
+        "s": ("device", both, title),
+        "w": ("wire", both, "24V"),
+        "U1": ("TAG", {"data-owner": "o"}, None),
+    }

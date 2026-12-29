@@ -106,6 +106,13 @@ def conductor_lanes(lanes: Lanes, cut: int, maps: Maps, conductors: Collection[t
     return tuple(pair for pair in pairs if pair[1][0] - pair[0][0] == gap)[:1]
 
 
+def wired_over(lanes: Lanes, cut: int, conductors: Collection[tuple[PinRef, PinRef]]) -> Lanes:
+    """An arrow's lanes, less each pin with no conductor over the cut that shares its position with one that has: the arrow ends at that one."""
+    side = {p: i <= cut for ln in lanes for i, p in ln}
+    over = {p for pair in conductors if {side.get(q) for q in pair} == {True, False} for p in pair}
+    return tuple(tuple(x for x in ln if x[1] in over or all(i != x[0] or p not in over for i, p in ln)) for ln in lanes)
+
+
 def lane_ends(lanes: Lanes, ats: Sequence[tuple[int, str]], maps: Maps) -> tuple[RefEnd, ...]:
     """The two ends of a reference, both on the first crossing lane; each other crossing lane is in `also` (BUNDLE-ARROW).
 

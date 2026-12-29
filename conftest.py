@@ -43,7 +43,7 @@ from _expected_codes import REFUSED  # noqa: E402
 from _export_signature import SKIP_REASON, is_export  # noqa: E402
 from _factory import built  # noqa: E402
 from _factory_store import pytest_configure, pytest_unconfigure  # noqa: E402, F401 - the factory's run directory is made and deleted by these hooks
-from _model_build_cover import cabinet_document  # noqa: E402
+from _model_build_cover import CABINET_PAGES, cabinet_document  # noqa: E402
 from demo_designs import cabinet_design  # noqa: E402
 
 if TYPE_CHECKING:
@@ -172,7 +172,7 @@ def demo_cabinet_document(tmp_path: Path) -> BuildResult:
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
     (tmp_path / "cabinet.notes.md").write_text("Invented demo notes for the cabinet.\n", encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return fr.build(parts, design.draft(), document_draft)
 
 

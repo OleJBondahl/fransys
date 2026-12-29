@@ -25,6 +25,7 @@ from .values import PinRef, Ref, RefEnd, RefKind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
     from .flow_values import BlockList, Fan, FlowGraph
     from .sym_values import Sym
@@ -39,7 +40,7 @@ class Fold:
     """A column cut into `pieces`, top to bottom or by lane.
 
     bounds[lane]: each piece's first cell, the lane length last. lane_of[k]: each lane's index in piece k.
-    tags[k]: per lane crossing cut k, (net, above, below). taps: per parted join end, (root attach, new attach); joints: its TAG pair when untapped.
+    tags[k]: per lane crossing cut k, (net, above, below). taps: per parted join end, (root attach, new attach); joints: else its TAG pair.
     """
 
     pieces: tuple[Column, ...]
@@ -117,8 +118,14 @@ def _fold(c: Column, env: Tall) -> Fold | None:
     if build_column(c.id, c.lanes, (c.heads, c.feet), env.syms, env.options).height <= room:
         return _fold_wide(c, env)
     tag = _tag_room(env.options)
-    bounds = _cuts(c.lanes, env, room, tag)
-    return _split(c, bounds, env) if len(bounds[0]) > _PAIR else None
+    at = {_own_pin(c, side, i): (side, i) for side in (0, 1) for i in range(len(c.lanes))}
+    held: set[tuple[int, int]] = set()  # the lane ends a joint tag stands at (R7039), found by cutting again
+    while len((bounds := _cuts(c.lanes, env, room, tag, held))[0]) > _PAIR:
+        fold = _split(c, bounds, env)
+        if (more := {at[e.pin] for r in fold.joints for e in r.ends if e.pin in at}) <= held:
+            return fold
+        held |= more
+    return None
 
 
 def _fold_wide(c: Column, env: Tall) -> Fold | None:
@@ -149,7 +156,7 @@ def _tag_room(options: Options) -> int:
     return grid_up(drawn, options.wiring_grid)
 
 
-def _cuts(lanes: Sequence[Lane], env: Tall, room: int, tag: int) -> list[tuple[int, ...]]:
+def _cuts(lanes: Sequence[Lane], env: Tall, room: int, tag: int, joints: AbstractSet[tuple[int, int]] = frozenset()) -> list[tuple[int, ...]]:
     """Where each piece of each lane starts, and its length last; a piece and the tags at its ends stand in the page.
 
     A symbol that several lanes hold stands in one piece: a lane is cut before it where any lane is.
@@ -158,11 +165,15 @@ def _cuts(lanes: Sequence[Lane], env: Tall, room: int, tag: int) -> list[tuple[i
     starts = [[0] for _ in lanes]
     while any(b[-1] < len(ln.cells) for b, ln in zip(starts, lanes, strict=True)):
         ends = []
-        for b, ln in zip(starts, lanes, strict=True):
+        for n, (b, ln) in enumerate(zip(starts, lanes, strict=True)):
             ys, _ = stack_lane(env.syms, ln.cells, env.options)
             ink = [(y + fp.y, y + fp.y + fp.h) for y, fp in zip(ys, (env.syms[x.sym].footprint for x in ln.cells), strict=True)]
-            top = ink[b[-1]][0] - (tag if b[-1] else 0) if b[-1] < len(ink) else 0
-            ends.append(next((i for i in range(b[-1] + 1, len(ink)) if ink[i][1] - top > room - (tag if i < len(ink) - 1 else 0)), len(ink)))
+            top = ink[b[-1]][0] - (tag if b[-1] or (0, n) in joints else 0) if b[-1] < len(ink) else 0
+            ends.append(
+                next(
+                    (i for i in range(b[-1] + 1, len(ink)) if ink[i][1] - top > room - (tag if i < len(ink) - 1 or (1, n) in joints else 0)), len(ink)
+                )
+            )
         cut = ends
         while (
             less := [
@@ -206,10 +217,10 @@ def _split(c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, piece_of: Se
         lane_of.append(tuple(held.index(i) if i in held else None for i in range(len(bounds))))
         left = c.lanes[held[0]].offset if piece_of is not None else 0
         lanes = tuple(Lane(c.lanes[i].cells[bounds[i][k] : bounds[i][k + 1]], c.lanes[i].offset - left) for i in held)
-        ends = _tall_ends(c, bounds, k, env) if piece_of is None else _wide_ends(c, held, piece_of)
+        ends = _tall_ends(c, bounds, k, env) if piece_of is None else _lane_ends(c, held, bounds)
         piece = build_column(f"{c.id}#{chr(97 + k)}", lanes, ends, env.syms, env.options)
         out.append(replace(piece, hops=c.hops[bounds[0][k] : bounds[0][k + 1] - 1] if piece_of is None else c.hops))
-    taps, joints = ((), ()) if piece_of is None else _taps(c, piece_of, env, out)
+    taps, joints = _taps(c, bounds, env, out)
     return Fold(tuple(out), tuple(bounds), tuple(lane_of), tags, taps, joints)
 
 
@@ -218,22 +229,11 @@ def _tall_ends(c: Column, bounds: Sequence[tuple[int, ...]], k: int, env: Tall) 
     held = [i for i, b in enumerate(bounds) if b[k] < b[k + 1]]
     above = {i: _wires(c, i, bounds[i][k], env)[0] for i in held if bounds[i][k]}
     below = {i: _wires(c, i, bounds[i][k + 1], env)[0] for i in held if bounds[i][k + 1] < bounds[i][-1]}
-    heads = tuple(End("open", above[i][0], above[i][2]) if i in above else _own_end(c, bounds, (0, i, k), held) for i in held)
-    feet = tuple(End("open", below[i][0], below[i][1]) if i in below else _own_end(c, bounds, (1, i, k), held) for i in held)
-    return heads, feet
-
-
-def _own_end(c: Column, bounds: Sequence[tuple[int, ...]], at: tuple[int, int, int], held: Sequence[int]) -> End:
-    """A lane's own end in piece k, its lane renumbered; a join to a cell that stands in another piece takes the root's kind."""
-    side, i, k = at
-    end = (c.heads, c.feet)[side][i]
-    owner = _owner(c)
-    parted = False
-    if end.is_join and end.pin is not None and end.pin.sym in owner:
-        lane = owner[end.pin.sym]
-        cell = next(j for j, x in enumerate(c.lanes[lane].cells) if x.sym == end.pin.sym)
-        parted = not bounds[lane][k] <= cell < bounds[lane][k + 1]
-    return _lane_end(c, (c.heads, c.feet)[side], parted=parted, at=(i, held.index(i), side))
+    heads, feet = _lane_ends(c, held, bounds)
+    return (
+        tuple(End("open", above[i][0], above[i][2]) if i in above else e for i, e in zip(held, heads, strict=True)),
+        tuple(End("open", below[i][0], below[i][1]) if i in below else e for i, e in zip(held, feet, strict=True)),
+    )
 
 
 def _owner(c: Column) -> dict[str, int]:
@@ -248,15 +248,24 @@ def _root(c: Column, ends: Sequence[End], lane: int) -> int:
     return lane
 
 
-def _parted(c: Column, piece_of: Sequence[int]) -> list[tuple[int, int]]:
-    """(side, lane) of each join end whose partner lane stands in another piece."""
+def _piece(starts: Sequence[int], cell: int) -> int:
+    """The piece of a lane, cut at `starts`, that holds its cell."""
+    return max(i for i in range(len(starts) - 1) if starts[i] <= cell)
+
+
+def _parted(c: Column, bounds: Sequence[tuple[int, ...]]) -> dict[tuple[int, int], tuple[int, int]]:
+    """(side, lane) of each join end whose partner cell stands in another piece, to its piece and the partner's."""
     owner = _owner(c)
-    return [
-        (side, i)
-        for side, ends in enumerate((c.heads, c.feet))
-        for i, e in enumerate(ends)
-        if e.is_join and e.pin is not None and e.pin.sym in owner and piece_of[owner[e.pin.sym]] != piece_of[i]
-    ]
+    out: dict[tuple[int, int], tuple[int, int]] = {}
+    for side, ends in enumerate((c.heads, c.feet)):
+        for i, e in enumerate(ends):
+            if e.is_join and e.pin is not None and e.pin.sym in owner:
+                lane = owner[e.pin.sym]
+                cell = next(j for j, x in enumerate(c.lanes[lane].cells) if x.sym == e.pin.sym)
+                pieces = _piece(bounds[i], len(c.lanes[i].cells) - 1 if side else 0), _piece(bounds[lane], cell)
+                if pieces[0] != pieces[1]:
+                    out[side, i] = pieces
+    return out
 
 
 def _own_pin(c: Column, side: int, lane: int) -> PinRef:
@@ -265,9 +274,9 @@ def _own_pin(c: Column, side: int, lane: int) -> PinRef:
     return PinRef(cell.sym, (cell.bottom_pin if side else cell.top_pin) or "")
 
 
-def _wide_ends(c: Column, held: Sequence[int], piece_of: Sequence[int]) -> tuple[tuple[End, ...], tuple[End, ...]]:
-    """A width cut's piece: its lanes' own ends; a join to a lane in another piece is its net's own end."""
-    parted = set(_parted(c, piece_of))
+def _lane_ends(c: Column, held: Sequence[int], bounds: Sequence[tuple[int, ...]]) -> tuple[tuple[End, ...], tuple[End, ...]]:
+    """The held lanes' own ends; a join to a cell in another piece is its net's own end."""
+    parted = _parted(c, bounds)
     heads, feet = (
         tuple(_lane_end(c, ends, parted=(side, i) in parted, at=(i, held.index(i), side)) for i in held)
         for side, ends in enumerate((c.heads, c.feet))
@@ -286,27 +295,28 @@ def _lane_end(c: Column, ends: Sequence[End], *, parted: bool, at: tuple[int, in
     return End("fan", root.net, _own_pin(c, side, i), fan=root.fan) if root.kind == "fan" else End("open", root.net, _own_pin(c, side, i))
 
 
-def _taps(c: Column, piece_of: Sequence[int], env: Tall, pieces: Sequence[Column]) -> tuple[tuple[tuple[Attach, Attach], ...], tuple[Ref, ...]]:
+def _taps(
+    c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, pieces: Sequence[Column]
+) -> tuple[tuple[tuple[Attach, Attach], ...], tuple[Ref, ...]]:
     """For each parted join end, the root fan's attach and the new one at the lane's own pin, else a TAG pair to its partner (REFERENCE-PAIR)."""
     taps: list[tuple[Attach, Attach]] = []
     joints: list[Ref] = []
-    owner = _owner(c)
-    for side, i in _parted(c, piece_of):
+    for (side, i), (here, there) in _parted(c, bounds).items():
         ends = (c.heads, c.feet)[side]
         root, r = ends[_root(c, ends, i)], _root(c, ends, i)
         found = [a for f in env.fans for a in f.attached if a.column == c.id and a.lane == r and a.pin == root.pin]
         if root.kind == "fan" and found:
             cell = len(c.lanes[i].cells) - 1 if side else 0
             taps.append((found[0], Attach(c.id, i, cell, _own_pin(c, side, i), found[0].pole, net=found[0].net)))
-        else:
+        elif root.lane is None:  # a piece that meets a box pin is spilled: its own pair to that pin joins it
             far = cast("PinRef", ends[i].pin)  # _parted lists only join ends that carry a pin
-            ref_ends = (RefEnd(0, pieces[piece_of[i]].id, _own_pin(c, side, i)), RefEnd(0, pieces[piece_of[owner[far.sym]]].id, far))
+            ref_ends = (RefEnd(0, pieces[here].id, _own_pin(c, side, i)), RefEnd(0, pieces[there].id, far))
             joints.append(Ref(env.net_of[far], RefKind.TAG, ref_ends, 0))
     return tuple(taps), tuple(joints)
 
 
 def _rewrite_fan(f: Fan, folds: Mapping[str, Fold]) -> Fan:
-    """A fan's attachments follow their cells; each tap of a width cut joins the side its root stands on."""
+    """A fan's attachments follow their cells; each tap of a cut joins the side its root stands on."""
     taps = [t for fold in folds.values() for t in fold.taps]
     drivers = (*f.drivers, *(new for root, new in taps if root in f.drivers))
     legs = (*f.legs, *(new for root, new in taps if root in f.legs))
@@ -323,7 +333,7 @@ def _move(a: Attach, folds: Mapping[str, Fold]) -> Attach:
         return a
     fold = folds[a.column]
     starts = fold.bounds[a.lane]
-    k = max(i for i in range(len(starts) - 1) if starts[i] <= a.cell)
+    k = _piece(starts, a.cell)
     lane = fold.lane_of[k][a.lane]
     return replace(a, column=fold.pieces[k].id, lane=lane or 0, cell=a.cell - starts[k])
 

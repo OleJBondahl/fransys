@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _model_build_cover import CABINET_PAGES
 from test_a_unit_boundary_port_wired_inside_and_out import _supply_cab
 
 from fransys_model.derive.page_reference_text import page_reference_text, pdf_page
@@ -32,16 +33,16 @@ def _built() -> Model:
     def container(c: Any) -> Any:
         io = c.add(_supply_cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
-        fr.series(lamp["1"], getattr(io.T1.output, "+"), wire=("WH", 0.5))
-        fr.series(lamp["2"], getattr(io.T1.output, "-"), wire=("WH", 0.5))
+        fr.series(lamp.lamp[1], getattr(io.T1.output, "+"), wire=("WH", 0.5))
+        fr.series(lamp.lamp[2], getattr(io.T1.output, "-"), wire=("WH", 0.5))
         return io
 
     d = fr.design("demo_parts")
     d.add(container, "C1", location=None)
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
-    cover = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-container", cover=root / "c.md")
-    inner = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-supply-cab", cover=root / "c.md")
+    cover = fr.document("demo-container", "demo-container", pages=CABINET_PAGES, cover=root / "c.md")
+    inner = fr.document("demo-supply-cab", "demo-supply-cab", pages=CABINET_PAGES, cover=root / "c.md")
     return fr.build(d, cover, inner).model  # its own document: one printer per set (R331)
 
 
@@ -57,7 +58,7 @@ def test_a_units_first_set_numbered_two_is_named_set_one_everywhere() -> None:
     assert page_reference_text(model, page) == f"p{pdf_page(model, page)}"
 
 
-@pytest.mark.rule("G12-UNIT-SCOPE")
+@pytest.mark.rule("VIEW")
 def test_a_conductor_leaving_the_documents_unit_ends_in_a_stub_naming_the_far_end_and_no_page() -> None:
     model = _built()
     drawing = drawn_pages(model)[next(p.id for p in layout_of(model, Page).values() if p.id != _inner_page(model).id)]

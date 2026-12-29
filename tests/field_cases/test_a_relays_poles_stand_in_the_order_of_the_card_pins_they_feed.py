@@ -35,7 +35,7 @@ def _built() -> Model:
     for pole, pin in FEEDS.items():
         contact = getattr(relay, f"co_{pole}")
         fr.series(source.X1[pole], getattr(contact, f"{pole}1"), wire=WIRE)
-        fr.series(getattr(contact, f"{pole}4"), card[pin], wire=WIRE)
+        fr.series(getattr(contact, f"{pole}4"), card[int(pin)], wire=WIRE)
     return fr.build(d, unit_document(cab)).model
 
 

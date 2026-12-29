@@ -11,7 +11,7 @@ import fransys_parts
 import fransys_render
 from _drawn_pages import drawn_pages
 from _factory import built as built_once
-from _model_build_cover import layout_trigger_document, unit_document
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, layout_trigger_document, unit_document
 from _pdf_lists import PDF, source
 from fransys._layout_core import lay_out_on_core
 from fransys_author.design import Design
@@ -29,7 +29,7 @@ from fransys_model.kernel import Origin, Severity, evolve, make_id
 from fransys_model.layout import front_pages_records, layout_of
 from fransys_model.layout.house_text import FrontPages
 from fransys_model.refdef import Aspect, level_of
-from fransys_model.vocab import Document, DocumentPreset, Item, PageKind, PartCategory
+from fransys_model.vocab import Document, Item, PageKind, PartCategory
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet
 from fransys_model.vocab.tables import units as units_table
 from fransys_model.vocab.templates import Part
@@ -59,7 +59,7 @@ def pump_cabinet(s, *, name, extra_unitless_neighbor=False):
     for index, t in enumerate(field):
         u.boundary(t)
         if index < _UNWIRED_FIELD_TERMINALS:
-            u.unused(t)  # nothing crosses it: declared, so no BOUNDARY_UNCONNECTED
+            u.unused(t)  # nothing crosses it: declared open on purpose
     if extra_unitless_neighbor:
         neighbor = s.item("DEMO-CONN-2P", designation="P9", at=c, group=grp)
         wire = s.wiring(colour="BU", cross_section="0.5")
@@ -89,7 +89,8 @@ def _with_documents(model, *location_ids):
         Document(
             id=make_id(Document, ("probe-doc", str(index))),
             key=("probe-doc", str(index)),
-            preset=DocumentPreset.CABINET_SCHEMATIC,
+            name=str(index),
+            pages=CABINET_PAGES,
             location=location_id,
             cover="# Cover",
             notes=None,
@@ -148,7 +149,8 @@ def test_a_units_document_title_block_shows_its_current_revision_and_date_end_to
     doc = Document(
         id=make_id(Document, ("probe-doc", "title-block")),
         key=("probe-doc", "title-block"),
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name="title-block",
+        pages=CABINET_PAGES,
         location=None,
         unit=cabinet_unit_id,
         cover="# Cover",
@@ -164,7 +166,8 @@ def _system_document(id_suffix: str) -> Document:
     return Document(
         id=make_id(Document, ("probe-doc", id_suffix)),
         key=("probe-doc", id_suffix),
-        preset=DocumentPreset.SYSTEM,
+        name=id_suffix,
+        pages=SYSTEM_PAGES,
         location=None,
         cover="# Cover",
         notes=None,
@@ -268,7 +271,8 @@ def test_the_cabinet_units_own_bom_holds_the_board_line_and_no_relay():
     doc = Document(
         id=make_id(Document, ("probe-doc", "cabinet-bom")),
         key=("probe-doc", "cabinet-bom"),
-        preset=DocumentPreset.CABINET_SCHEMATIC,
+        name="cabinet-bom",
+        pages=CABINET_PAGES,
         location=None,
         unit=cabinet_unit_id,
         cover="# Cover",
@@ -296,8 +300,9 @@ def test_a_board_unit_documents_schematic_section_now_draws_its_own_content(tmp_
     plain, _c1_id, _c2_id = _build()
     io_unit_id = _unit_by_name_and_prefix(plain, name="demo-io-board", prefix="pump1")
     io_draft = fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC,
+        "io_unit_id",
         io_unit_id,
+        pages=CABINET_PAGES,
         cover=cover,
     )
     model, _c1_id, _c2_id = _build(drafts=(io_draft,))

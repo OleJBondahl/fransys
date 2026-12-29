@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from .clearance import Keep, KeepKind
 from .errors import CoreError
-from .geometry import inside, overlaps, row_of
+from .geometry import around, inside, overlaps, row_of
 from .outputs import Outline
 from .row_extent import grid_out
 from .values import Box, Finding
@@ -16,7 +16,11 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .outputs import Placements
+    from .sym_values import Turned
     from .values import Options, OutlineRoom, PlacementProblem
+
+
+FRAME_HALF = 1  # a frame line's half-width: the line is drawn this far each side of its box edge
 
 
 def outline_hull(boxes: Sequence[Box], margin: int) -> Box:
@@ -56,6 +60,30 @@ def grown(box: Box | None, room: OutlineRoom, step: int) -> Box | None:
     return held and grid_out(held, step)
 
 
+def _alone(shown: Turned, room: OutlineRoom, keys: Sequence[str], step: int) -> Turned:
+    """`shown` with each footprint as wide and high as a frame around it alone, for each frame of `keys`."""
+    boxes = [shown.footprint, shown.row_footprint]
+    for key in keys:
+        boxes = [box and grid_out(_framed((box,), room, key), step) for box in boxes]
+    return replace(shown, footprint=boxes[0], row_footprint=boxes[1])
+
+
+def widened(problem: PlacementProblem, keys: frozenset[str | None], options: Options) -> PlacementProblem:
+    """`problem` with each member of the frames `keys` as wide and high as a frame around it alone; itself when none grows."""
+    if (room := options.outline) is None:
+        return problem
+    step = options.wiring_grid
+    held: dict[str, list[str]] = {}
+    for key, members in problem.hints.frames:
+        for member in members if key in keys else ():
+            held.setdefault(member, []).append(key)
+
+    symbols = tuple(
+        replace(s, views={o: _alone(v, room, held[s.id], step) for o, v in s.views.items()}) if s.id in held else s for s in problem.symbols
+    )
+    return problem if symbols == problem.symbols else replace(problem, symbols=symbols)
+
+
 def framed(problem: PlacementProblem, options: Options) -> PlacementProblem:
     """`problem` whose frame members hold the room their frame needs: the margin on every side and the label room above (R1269).
 
@@ -75,13 +103,17 @@ def framed(problem: PlacementProblem, options: Options) -> PlacementProblem:
 
 
 def _runs(members: Sequence[Box], foreign: Sequence[Box]) -> list[list[Box]]:
-    """The members of one row band in x order, split where the hull that takes the next one would hold a non-member (R1106)."""
+    """The members of one row band in x order, each joining the first run whose hull with it holds no non-member (R1106).
+
+    The first such run, not the last: at an x tie the last run can be another row's, and a member that fits an earlier run would frame twice.
+    """
     runs: list[list[Box]] = []
     for box in sorted(members, key=lambda b: (b.x, b.y)):
-        if runs and not any(overlaps(outline_hull([*runs[-1], box], 0), f) for f in foreign):
-            runs[-1].append(box)
-        else:
+        fit = next((r for r in runs if not any(overlaps(outline_hull([*r, box], 0), f) for f in foreign)), None)
+        if fit is None:
             runs.append([box])
+        else:
+            fit.append(box)
     return runs
 
 
@@ -112,15 +144,15 @@ def unit_hulls(placement: Placements, problem: PlacementProblem, options: Option
 
 
 def outline_keeps(outlines: Sequence[Outline], room: OutlineRoom | None, page: int) -> tuple[Keep, ...]:
-    """The page's frames as keeps: the four edges as 2-wide boxes on the line, and the label box (R900, UO6)."""
+    """The page's frames as keeps: the four edges as boxes one frame line wide on the line, and the label box (R900, UO6)."""
     keeps: list[Keep] = []
     for o in outlines:
         if o.page != page or room is None:
             continue
         b = o.box
-        wide, high = b.w + 2, b.h + 2
-        edges = (Box(b.x - 1, b.y - 1, wide, 2), Box(b.x - 1, b.y + b.h - 1, wide, 2))
-        sides = (Box(b.x - 1, b.y - 1, 2, high), Box(b.x + b.w - 1, b.y - 1, 2, high))
+        g, line = around(b, FRAME_HALF), 2 * FRAME_HALF
+        edges = (Box(g.x, g.y, g.w, line), Box(g.x, b.y + b.h - FRAME_HALF, g.w, line))
+        sides = (Box(g.x, g.y, line, g.h), Box(b.x + b.w - FRAME_HALF, g.y, line, g.h))
         keeps += [Keep("", e, KeepKind.OUTLINE, o.key) for e in (*edges, *sides)]
         keeps.append(Keep("", o.label, KeepKind.OUTLINE, f"title of {o.key}"))
     return tuple(keeps)

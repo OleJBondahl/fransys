@@ -8,6 +8,7 @@ lazy from pathlib import Path
 import fransys as fr
 import pytest
 from _expected_codes import expect_codes
+from _model_build_cover import SYSTEM_PAGES
 
 from fransys_model.derive import printed_by_release, unit_has_printer
 from fransys_model.derive.document_sets import printing_document
@@ -36,7 +37,7 @@ def _system_build(tmp_path: Path, *, from_release: bool) -> fr.BuildResult:
     m = d.device("M1", "DEMO-MOTOR-4KW", external=True)
     fr.series(cabinet.out, d.cable("W11", "DEMO-CBL-4G1.5", length_m=25), m.motor, wire=2.5)
     (tmp_path / "c.md").write_text("# Plant\n", encoding="utf-8")
-    return fr.build(d, fr.document(fr.DocumentPreset.SYSTEM, None, cover=tmp_path / "c.md"))
+    return fr.build(d, fr.document("system", None, pages=SYSTEM_PAGES, cover=tmp_path / "c.md"))
 
 
 def test_a_marked_unit_prints_its_boundary_only_and_gives_no_finding(tmp_path: Path) -> None:

@@ -95,6 +95,12 @@ def function_role(model: Model, function: Id[Function]) -> FunctionRole:
     return _function_roles(model)[function]
 
 
+def board_interface(model: Model, function: Id[Function]) -> bool:
+    """Is `function` how a board is wired from outside: a connector or a screw terminal (R6834)."""
+    role = function_role(model, function)
+    return role.pin_group or role.terminal
+
+
 def link_role(model: HasTables, link: Id[InternalLink]) -> LinkRole:
     """The role of an internal link: its kind's row, with the pole and rest the function adds.
 
@@ -149,6 +155,11 @@ def is_pe_port(model: Model, port: Id[Terminal]) -> bool:
 def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
     """The (part, name) of every changeover function template (its kind is the one fact)."""
     return {(template.part, template.name) for template in function_templates(model).values() if template.kind is FunctionKind.CONTACT_CHANGEOVER}
+
+
+def connector_ids(functions: Iterable[Function]) -> frozenset[Id[Function]]:
+    """The ids of the connector functions among `functions`, records of a model or of a draft."""
+    return frozenset(f.id for f in functions if function_role_of(f.kind).pin_group)
 
 
 def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[TerminalTemplate]) -> tuple[str, ...]:

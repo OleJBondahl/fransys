@@ -37,7 +37,8 @@ def from_data(data: JsonValue) -> Model:
     """Rebuild a `Model` from `data`, running full `freeze()` validation.
 
     Origins are not in the data, so every record is attributed to `<canonical>:0`. Hashes and
-    digests are not in it either: `freeze()` computes them again.
+    digests are not in it either: `freeze()` computes them again. A change to a stored record
+    kind or field bumps `SCHEMA_VERSION`; no loader migrates an older store.
 
     Raises:
         SchemaVersionError: `data["schema_version"]` is an `int` this build does not know.

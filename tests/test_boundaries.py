@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 import symdef
 import symdef.authoring
-from gate_scan import load_script
+from gate_scan import load_script, src_modules
 from import_walk import top_level_imports
 from test_one_home import (
     INPUTS,
@@ -128,7 +128,7 @@ def test_inputs_import_no_layout_name_beyond_the_frozen_list():
 
 
 def test_the_frozen_layout_list_check_can_fail():
-    assert len(LAYOUT_FOR_INPUTS) == 7
+    assert len(LAYOUT_FOR_INPUTS) == 8
     ok = "from fransys_model.layout import Side, OrderHint\n"
     assert extra_layout_names(ok) == []
     bad = "x = 1\nfrom fransys_model.layout import Side, Page\n"
@@ -190,16 +190,41 @@ def symdef_path_violations(source: str) -> list[tuple[int, str]]:
     return found
 
 
+# designer R5953 2026-12-18 (es-0095): `extend` wraps these symdef internals, held still by the exact
+# pin, until a symdef release makes a public extend; each import is admitted by name, in that file only.
+_EXTEND = "packages/electrical-symbols/src/electrical_symbols/extend.py"
+SYMDEF_INTERNALS_ADMITTED = {
+    _EXTEND: tuple(
+        f"`from symdef.{module} import {name}`"
+        for module, name in (
+            ("lint.textbody", "text_outside_body"),
+            ("load", "dash_findings"),
+            ("load", "parse_toml"),
+            ("resolve", "resolve_library"),
+            ("serialize", "symbol_to_data"),
+            ("vocabulary", "vocabulary_findings"),
+        )
+    ),
+}
+
+
+def _unadmitted(path: Path) -> list[str]:
+    admitted = SYMDEF_INTERNALS_ADMITTED.get(path.relative_to(ROOT).as_posix(), ())
+    found = symdef_path_violations(path.read_text(encoding="utf-8"))
+    return [f"{path.relative_to(ROOT)}:{line}: {message}" for line, message in found if not message.startswith(admitted)]
+
+
 def test_symdef_is_reached_through_its_surface_only():
     """SB10: every symdef import in `packages/*/src` goes through `symdef` or `symdef.authoring`."""
     sources = sorted(PACKAGES_ROOT.glob("*/src/**/*.py"))
     assert len(sources) > 100
-    found = [
-        f"{path.relative_to(ROOT)}:{line}: {message}"
-        for path in sources
-        for line, message in symdef_path_violations(path.read_text(encoding="utf-8"))
-    ]
-    assert found == []
+    assert [hit for path in sources for hit in _unadmitted(path)] == []
+
+
+def test_each_admitted_symdef_internal_is_used():
+    """Can-fail: an admission whose import is gone fails, so the list only shrinks."""
+    used = {message.split(":")[0] for _, message in symdef_path_violations((ROOT / _EXTEND).read_text(encoding="utf-8"))}
+    assert used == set(SYMDEF_INTERNALS_ADMITTED[_EXTEND])
 
 
 def test_the_symdef_surface_check_can_fail():
@@ -850,3 +875,17 @@ def test_a_test_salts_only_through_the_factory():
 def test_the_salt_door_gate_can_fail(source: str, name: str):
     assert name in {n for _, n in salt_door_uses(source)}
     assert salt_door_uses('with salted("a"):\n    pass\nbuilt(salt="a")\n') == []
+
+
+def _rank_reads(source: str) -> list[int]:
+    """The lines reading `.rank` past `order.sym_ranks`; `env`, `found`, `facts` and `plan` hold other ranks."""
+    nodes = list(ast.walk(ast.parse(source)))
+    home = {n for f in nodes if isinstance(f, ast.FunctionDef) and f.name == "sym_ranks" for n in ast.walk(f)}
+    reads = [n for n in nodes if isinstance(n, ast.Attribute) and n.attr == "rank" and n not in home]
+    return [n.lineno for n in reads if ast.unparse(n.value) not in {"env", "found", "facts", "plan"}]
+
+
+def test_a_symbol_rank_is_read_only_through_sym_ranks():
+    assert _rank_reads("def f(env, s):\n    return env.rank, env.syms[s].rank\n") == [2]
+    layout = [(m, p) for m, p in src_modules() if m.startswith("fransys_layout.")]
+    assert [(m, line) for m, p in layout for line in _rank_reads(p.read_text(encoding="utf-8"))] == []

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from fransys_layout.core.values import WireKind
 
 STEP = core_options(
-    marker_boxes=MARKERS,
+    marker_boxes=frozendict(MARKERS),
 ).wiring_grid
 FULL = (2, 1, 0)
 
@@ -135,11 +135,11 @@ def synthetic(  # noqa: PLR0913 - a fixture builder; each knob is keyword-only
     band = (ty - 2 * grid * n - grid, ty + 2 * grid * n + grid)
     env = RouteEnv(
         1,
-        placed,
+        frozendict(placed),
         (),
-        {},
-        {},
-        {"f:b": fan},
+        frozendict(),
+        frozendict(),
+        frozendict({"f:b": fan}),
         (),
         (trunk,),
         (band,),
@@ -147,7 +147,7 @@ def synthetic(  # noqa: PLR0913 - a fixture builder; each knob is keyword-only
         frozenset(),
         replace(
             core_options(
-                marker_boxes=MARKERS,
+                marker_boxes=frozendict(MARKERS),
             ),
             wiring_grid=grid,
         ),
@@ -193,7 +193,7 @@ def reversing_env(*, lower: int) -> tuple[RouteEnv, Trunk]:
         body=replace(k2.body, y=k2.body.y + lower),
         footprint=replace(k2.footprint, y=k2.footprint.y + lower),
     )  # the body goes with its pins: a drop from a pin inside a body is a rise (R1290 ii)
-    env = replace(env, placed={**env.placed, "K2": moved})
+    env = replace(env, placed=frozendict({**env.placed, "K2": moved}))
     return env, trunk_of(env, "f:bL")
 
 
@@ -237,7 +237,7 @@ def test_a_gapped_bundle_draws_each_drop_on_its_poles_line() -> None:
 def test_a_pole_beyond_the_bundles_nets_raises_naming_the_bundle() -> None:
     xs = [100, 124, 148]
     env, trunk, _ = synthetic((0, 1, 2), xs, above=False)
-    short = replace(env, fans={"f:b": replace(env.fans["f:b"], nets=("L0", "L1"))})
+    short = replace(env, fans=frozendict({"f:b": replace(env.fans["f:b"], nets=("L0", "L1"))}))
     with pytest.raises(TrunkError, match=r"bundle f:b: K n2 is on pole 2, but the bundle has 3"):
         trunk_wires(short, trunk)
 
@@ -245,7 +245,7 @@ def test_a_pole_beyond_the_bundles_nets_raises_naming_the_bundle() -> None:
 def test_a_trunk_with_no_fan_in_the_flow_raises_naming_the_fan_and_the_fix() -> None:
     env, trunk, _ = synthetic((0, 1, 2), [100, 124, 148], above=False)
     with pytest.raises(CoreError, match=r"trunk of fan f:b has no fan in the flow, so it is not drawn: report it"):
-        trunk_wires(replace(env, fans={}), trunk)
+        trunk_wires(replace(env, fans=frozendict()), trunk)
 
 
 def _runs_without_length(wires: list[Wire]) -> list[Wire]:
@@ -272,7 +272,7 @@ def test_a_rise_from_a_pin_off_the_wiring_grid_reaches_its_lane_line(lanes: int)
     nets = ("a", "b", "c")[:lanes]
     fan = Fan("f1", nets, (Attach(None, 0, 0, PinRef("p", "p"), pole=lanes - 1, net="n"),), (), None, lanes, "S")
     trunk = Trunk("f1", 1, 72, 24, 80, lanes, 0, ((24, 80),) * lanes)
-    env = replace(env, fans={"f1": fan}, trunks=(trunk,), bands=((0, 120),))
+    env = replace(env, fans=frozendict({"f1": fan}), trunks=(trunk,), bands=((0, 120),))
     page, _, _ = route_page(env)
     y = 72 + (lanes - 1) * STEP
     rise = next(w for w in page.wires if w.kind == "riser")
@@ -297,11 +297,11 @@ def test_a_trunk_ends_at_its_outermost_tap_when_a_rise_meets_it_short_of_its_tar
     fans = {name: Fan(name, ("n",), (), (), None, 1, "S") for name in ("f1", "f2")}
     none, lane = frozenset[int](), frozenset({0})
     first, second = Trunk("f1", 1, 72, 42, 64, 1, 0, ((42, 64),)), Trunk("f2", 1, 120, 42, 64, 1, 1, ((42, 64),))
-    aside = replace(env, fans=fans, trunks=(first, second), standing={(1, "f2", 1): (none, lane)})
+    aside = replace(env, fans=frozendict(fans), trunks=(first, second), standing=frozendict({(1, "f2", 1): (none, lane)}))
     assert _shorn(aside, [trunk, risen], [rise], [risen]) == (risen,)  # a reference on another trunk of the net changes nothing
-    held = replace(env, fans=fans, trunks=(first, second), standing={(1, "f1", 0): (none, lane)})
+    held = replace(env, fans=frozendict(fans), trunks=(first, second), standing=frozendict({(1, "f1", 0): (none, lane)}))
     assert _shorn(held, [trunk, risen], [rise], [risen])[0].points == ((48, 72), (64, 72))  # a reference on this trunk's end is a tap at its x
-    left = replace(env, fans=fans, trunks=(first, second), standing={(1, "f1", 0): (lane, none)})
+    left = replace(env, fans=frozendict(fans), trunks=(first, second), standing=frozendict({(1, "f1", 0): (lane, none)}))
     assert _shorn(left, [trunk, drop, risen], [rise], [risen])[0] == trunk  # one on its left end holds the line there
     lone = _shorn(env, [trunk, risen], [rise], [risen])
     assert lone == (risen,)  # the only tap left is the rise's: no line of no length
@@ -312,7 +312,7 @@ def test_a_drop_of_a_bundle_through_a_foreign_body_is_a_rise_for_the_router() ->
     env, trunk = reversing_env(lower=3 * STEP)
     assert not trunk_wires(env, trunk).rises, "control: nothing stands in the way"
     wall = replace(env.placed["K1"], sym="Z", body=Box(0, 90, 2000, 8), footprint=Box(0, 90, 2000, 8), pin_xy=())
-    drawn = trunk_wires(replace(env, placed={**env.placed, "Z": wall}), trunk)
+    drawn = trunk_wires(replace(env, placed=frozendict({**env.placed, "Z": wall})), trunk)
     assert drawn.rises
 
 
@@ -328,7 +328,7 @@ def test_a_one_sided_pins_leg_stands_clear_of_every_body_because_leg_lines_place
 
     def hits(feet: list[Box]) -> list[bool]:
         lines = leg_lines([trunk], {fan.id: fan}, {pin: trunk.row}, env.options, (feet, {}, None))
-        e = replace(env, placed=placed, legs={pin: trunk.row}, leg_lines=lines)
+        e = replace(env, placed=frozendict(placed), legs=frozendict({pin: trunk.row}), leg_lines=frozendict(lines))
         return [body_hit(e, w.net, w.points) is not None for w in _leg_wires(e, Line(fan, trunk, fan.id, STEP), set())]
 
     assert hits([p.footprint for p in env.placed.values()]) == [True], "control: a leg placed blind to the wall runs through it"
@@ -359,7 +359,7 @@ def test_a_lone_tap_that_stands_a_leg_keeps_its_drop() -> None:
         return {w.points[0][0] for w in trunk_wires(e, flat).wires if w.kind != "trunk"}
 
     assert drops(env) == {100, 148}, "control: no leg, no drop"
-    legged = replace(env, leg_lines={("f:b", 0, PinRef("K", "n1")): ((124, 100), (124, 108), (124, 116))})
+    legged = replace(env, leg_lines=frozendict({("f:b", 0, PinRef("K", "n1")): ((124, 100), (124, 108), (124, 116))}))
     assert 124 in drops(legged)
 
 

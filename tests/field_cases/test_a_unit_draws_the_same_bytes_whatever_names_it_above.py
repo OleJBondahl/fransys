@@ -5,11 +5,12 @@ Fixed by layout-0177, a unit's drawing reads nothing from above it, and a conduc
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import fransys as fr
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-_PDF = "demo-inner-box-v1.1.pdf"
+_PDF = "demo-inner-box.pdf"
 
 
 class _Io(NamedTuple):
@@ -22,8 +23,8 @@ def _inner(u: Any) -> _Io:
     second = u.device("P2", "DEMO-LAMP-24")
     third = u.device("P3", "DEMO-LAMP-24")
     for pin in ("1", "2"):
-        fr.series(first[pin], second[pin], wire=("WH", 0.75))
-        fr.series(first[pin], third[pin], wire=("WH", 0.75))
+        fr.series(first.lamp[int(pin)], second.lamp[int(pin)], wire=("WH", 0.75))
+        fr.series(first.lamp[int(pin)], third.lamp[int(pin)], wire=("WH", 0.75))
     return _Io(first)
 
 
@@ -33,7 +34,7 @@ def _outer(u: Any) -> _Io:
     lamp = u.device("P9", "DEMO-LAMP-24")
     peer = u.device("P8", "DEMO-LAMP-24")
     for pin in ("1", "2"):
-        fr.series(lamp[pin], peer[pin], wire=("WH", 0.75))
+        fr.series(lamp.lamp[int(pin)], peer.lamp[int(pin)], wire=("WH", 0.75))
     return _Io(lamp)
 
 
@@ -43,14 +44,15 @@ def _inner_pdf(tmp_path: Path, unit: Any, tag: str) -> bytes:
     d.location("C1", "Cabinet")
     d.add(unit, tag)
     (tmp_path / "own.md").write_text("# Box\n", encoding="utf-8")
-    own = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-inner-box", cover=tmp_path / "own.md")
+    own = fr.document("demo-inner-box", "demo-inner-box", pages=CABINET_PAGES, cover=tmp_path / "own.md")
     docs = [own]
     if unit is _outer:
         (tmp_path / "outer.md").write_text("# Outer\n", encoding="utf-8")
         docs.append(
             fr.document(
-                fr.DocumentPreset.CABINET_SCHEMATIC,
                 "demo-outer-box",
+                "demo-outer-box",
+                pages=CABINET_PAGES,
                 cover=tmp_path / "outer.md",
             )
         )

@@ -8,13 +8,14 @@ import fransys as fr
 import fransys_pdf
 import pytest
 from _factory import built
+from _model_build_cover import CABINET_PAGES
 from demo_designs import cabinet_design
 from fransys import pipeline
 from fransys_author.design import Design
 
 from ._spy import spy
 
-_GATED_PIPELINE_NAMES = ("lay_out_if_needed", "check_references_off_document")
+_GATED_PIPELINE_NAMES = ("lay_out_if_needed",)
 
 
 def _spy_every_gated_call(monkeypatch):
@@ -34,7 +35,7 @@ def _document_build(parts, tmp_path):
     c1 = Design(parts).location("C1", "Demo cabinet")
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Demo cabinet\n", encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover)
+    document_draft = fr.document("c1", c1, pages=CABINET_PAGES, cover=cover)
     return built(parts, design.draft(), document_draft, fresh=True)
 
 
@@ -55,7 +56,6 @@ def test_document_build_runs_layout_and_render(tmp_path, monkeypatch):
 
     assert len(calls["lay_out_if_needed"]) > 0
     assert len(calls["fransys_pdf.check"]) > 0
-    assert len(calls["check_references_off_document"]) > 0
 
 
 def _changeover_no_document_draft(parts):

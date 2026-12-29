@@ -7,7 +7,7 @@ The symbols are `electrical_symbols`' data; the sizes, the words and the cuts ar
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from symdef import bold_layer
+from symdef import Weight
 
 from electrical_symbols import (
     frame_border,
@@ -33,9 +33,9 @@ if TYPE_CHECKING:
 _MM = Decimal(1)  # the sheet symbols are authored in mm: one module is one mm
 
 
-def _layer(library: Library, symbol: Symbol, texts: Mapping[str, str], font_mm: float) -> str:
+def _layer(library: Library, symbol: Symbol, texts: Mapping[str, str], font_mm: float, weight: Weight = Weight.NORMAL) -> str:
     """One layer's fragment at one font size."""
-    return symbol_body(library, symbol, _MM, Decimal(repr(font_mm)), texts=texts)
+    return symbol_body(library, symbol, _MM, Decimal(repr(font_mm)), texts=texts, font_weight=weight)
 
 
 def frame_fragment(library: Library, frame: SheetFrame, sizes: Sizes) -> str:
@@ -62,8 +62,8 @@ def logo_symbol(frame: SheetFrame) -> Symbol:
 
 
 def title_rooms(block: TitleBlock) -> dict[str, float]:
-    """The width in mm of every value slot, by slot id."""
-    return slot_widths(block.lines) | slot_widths(block.bold)
+    """The width in mm of every value and label slot, by slot id."""
+    return slot_widths(block.lines) | slot_widths(block.bold) | slot_widths(block.labels)
 
 
 def notice_room(block: TitleBlock, sizes: Sizes) -> tuple[float, int]:
@@ -85,12 +85,12 @@ def title_fragment(
     """
     sizes = listing.sizes
     body = {slot: text for slot, text in strings.printed.items() if slot != "title"}
-    bold = _layer(library, block.bold, {"title": strings.printed["title"]}, sizes.body)
+    bold = _layer(library, block.bold, {"title": strings.printed["title"]}, sizes.body, Weight.THICK)
     labels = {f"label.{slot}": word for slot, word in listing.title_text.labels.items()}
     parts = [
         _layer(library, block.lines, body, sizes.body),
         _layer(library, logo, {}, sizes.body),
-        bold_layer(bold),
+        bold,
         _layer(library, block.labels, labels, sizes.label),
     ]
     if strings.notice:

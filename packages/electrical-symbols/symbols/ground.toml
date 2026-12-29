@@ -23,4 +23,4 @@ lint_allow = [
 ]
 
 [slots]
-"marking.ground" = { at = [0.25, -1.5], side = "E", box = [1.5, 1] }
+"marking.ground" = { at = [0, 2], side = "S", box = [2, 1] }

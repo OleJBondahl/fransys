@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES, subject_name
 
 from fransys_model import derive
 from fransys_model.layout import DrawingSet, Page, layout_of
@@ -80,7 +81,7 @@ def written() -> _Written:
     docs = []
     for name in names:
         (root / f"{name}.md").write_text("# x\n", encoding="utf-8")
-        docs.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, name, cover=root / f"{name}.md"))
+        docs.append(fr.document(subject_name(name), name, pages=CABINET_PAGES, cover=root / f"{name}.md"))
     result = fr.build(d, *docs)
     assert [f for f in result.findings if f.severity.name == "ERROR"] == []
     fr.write(result, root / "out", intermediates=root / "inter")

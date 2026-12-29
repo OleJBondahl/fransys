@@ -2,18 +2,24 @@
 
 `derive.contacts` re-exports it (CONTACT-STATES CS2, CS4, decision 0019); `link_state` labels the
 rail closure's edges. A throw is a part fact, the `TerminalTemplate.pin_role` `COMMON`/`BREAK`/`MAKE`,
-never a pin name.
+never a pin name. `device_coil` is the one coil of a contact's device (COIL-CONTACT-MIRROR).
 """
 
-from typing import Literal
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Literal
 
+from fransys_model.derive.designation_label import designation_holder
 from fransys_model.derive.facts.part_pins import template_throws
 from fransys_model.derive.facts.roles import function_role, link_rest, link_role
+from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
 from fransys_model.vocab.tables import functions, internal_links, port_templates, terminals
 lazy from fransys_model.derive.order import throw_key
-lazy from fransys_model.vocab.core import Function, Terminal
+lazy from fransys_model.vocab.core import Function, Item, Terminal
 lazy from fransys_model.vocab.templates import InternalLink, TerminalTemplate
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 @value
@@ -135,3 +141,22 @@ def link_state(model: Model, function: Id[Function], link: Id[InternalLink]) -> 
     if rest is not None:
         return "rest" if rest else "operated"
     return _changeover_state(model, joined) if function_role(model, function).changeover else "both"
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _coil_by_device(model: Model) -> Mapping[Id[Item], Id[Function]]:
+    """Each holder with exactly one coil among its own functions and its add-on blocks', with that coil."""
+    found: dict[Id[Item], list[Id[Function]]] = {}
+    for item, own in build_indexes(model).functions_by_item.items():
+        coils = [f for f in own if function_role(model, f).band == "coil"]
+        if coils:
+            found.setdefault(designation_holder(model, item), []).extend(coils)
+    return MappingProxyType({item: ids[0] for item, ids in found.items() if len(ids) == 1})
+
+
+def device_coil(model: Model, contact: Id[Function]) -> Id[Function] | None:
+    """The one coil of the device whose designation `contact` prints; `None` with no coil or more than one.
+
+    Which coil drives which contact of a two-coil device is not in the model, so none is named.
+    """
+    return _coil_by_device(model).get(designation_holder(model, functions(model)[contact].item))

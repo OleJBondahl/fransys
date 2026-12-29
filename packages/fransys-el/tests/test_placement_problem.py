@@ -7,7 +7,7 @@ import sys
 
 import pytest
 from conventions_fixtures import house
-from fransys_el import ProblemError, build, placement_syms, placement_where
+from fransys_el import ProblemError, build_fitted, placement_syms, placement_where
 from fransys_el.kit_keys import PickKey, function_of
 from fransys_el.placement_annexes import _ladder, corner_spot, label_annexes, turned_size
 from fransys_el.placement_env import make_env
@@ -35,14 +35,14 @@ lazy from fransys_model.kernel import Model
 def planted() -> tuple[Model, PlacementProblem]:
     """The all-features planted model and its problem, built once for the module."""
     model = planted_model()
-    return model, build(model, kit_for(model), house(), LIBRARY)[0]
+    return model, build_fitted(model, kit_for(model), house(), LIBRARY)[1][0]
 
 
 @pytest.fixture(scope="module")
 def demo() -> PlacementProblem:
     """The demo model's problem, built once for the module."""
     model = demo_model()
-    return build(model, kit_for(model), house(), LIBRARY)[0]
+    return build_fitted(model, kit_for(model), house(), LIBRARY)[1][0]
 
 
 def test_round_trip_demo(demo: PlacementProblem) -> None:
@@ -59,14 +59,14 @@ def test_round_trip_planted_all_features(planted: tuple[Model, PlacementProblem]
 def test_build_twice_gives_equal_problems(planted: tuple[Model, PlacementProblem]) -> None:
     """Building the same model twice gives equal problems."""
     model, problem = planted
-    assert build(model, kit_for(model), house(), LIBRARY)[0] == problem
+    assert build_fitted(model, kit_for(model), house(), LIBRARY)[1][0] == problem
 
 
 def test_authoring_order_does_not_change_problem(planted: tuple[Model, PlacementProblem]) -> None:
     """The same design authored in reverse order gives an equal problem."""
     _, problem = planted
     model = planted_model(reverse=True)
-    assert build(model, kit_for(model), house(), LIBRARY)[0] == problem
+    assert build_fitted(model, kit_for(model), house(), LIBRARY)[1][0] == problem
 
 
 def test_every_net_pin_names_a_pin_of_a_symbol(planted: tuple[Model, PlacementProblem]) -> None:
@@ -114,7 +114,7 @@ def test_missing_pick_raises_problem_with_fix(planted: tuple[Model, PlacementPro
     lead = _pin_of(model, "-U1-X1:1")  # a wired pin: a spare one needs no pick
     partial = frozendict({f: pick for f, pick in kit.items() if f != lead})
     with pytest.raises(ProblemError) as info:
-        build(model, partial, house(), LIBRARY)
+        build_fitted(model, partial, house(), LIBRARY)
     assert info.value.fix
     own = [p for p, r in terminals(model).items() if r.function == lead]
     assert any(info.value.subject == f"port {port_designation(model, p)}" for p in own)
@@ -178,7 +178,7 @@ def test_a_tag_in_a_unit_scoped_set_is_measured_as_that_set_prints_it(monkeypatc
     monkeypatch.setattr(placement_syms, "where_room", lambda *_: "")
     model = planted_model(fresh=True)
     kit = kit_for(model)
-    problem = build(model, kit, house(), LIBRARY)[0]
+    problem = build_fitted(model, kit, house(), LIBRARY)[1][0]
     tags = strip_tags(make_env(model, kit, house(), LIBRARY))
     scopes = drawing_scopes(model, kit)
     pin = _pin_of(model)
@@ -186,7 +186,7 @@ def test_a_tag_in_a_unit_scoped_set_is_measured_as_that_set_prints_it(monkeypatc
     strip = next(sym.row_group for sym in problem.symbols if sym.id == symbol_key(model, pin))
     label = next(
         a.size
-        for a in restriction(problem, scope, scopes=scopes, options=house().options, tags=tags, units=sym_units(model, kit)).problem.annexes
+        for a in restriction(problem, scope, scopes=scopes, options=house().options, tags=tags, units=sym_units(model, kit), inner=()).problem.annexes
         if a.owner == strip
     )
     cap = from_divisions(LIBRARY.grid, house().text_height) * LIBRARY.font.cap_height / LIBRARY.font.units_per_em * LIBRARY.grid.module_mm
@@ -216,7 +216,7 @@ def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_a
     member = dataclasses.replace(sym, labels={"": label}, row_group="S", far_rung=True)
     plain = dataclasses.replace(sym, labels={"": label}, row_group=None, far_rung=False)
     (in_strip, _), (alone,) = label_annexes((member,), options, "", {"S": {"": label}}), label_annexes((plain,), options, "", {})
-    for annex, kept, extra in ((in_strip, 12, 4), (alone, 20, 0)):  # a device adds the corners above and below (R6643)
+    for annex, kept, extra in ((in_strip, 14, 4), (alone, 22, 0)):  # two column rungs; a device adds the corners above and below (R6643)
         for spots in annex.spots.values():
             assert len(spots) == kept + extra
             assert [s.name for s in spots[12 : 12 + extra]] == list(options.corner_order)[:extra]
@@ -249,25 +249,24 @@ def test_a_where_line_is_never_wider_than_its_reserve(planted: tuple[Model, Plac
     sheets = [sheet_for(model, kind) for kind in PageKind]
     columns, rows = max(s.frame_columns for s in sheets), max(s.frame_rows for s in sheets)
     width = lambda text: text_width_g(LIBRARY.font, text, height=house().text_height)  # noqa: E731 -- one measure, both sides
-    printed = (position_room(model, 1, (columns, r), d, far=[]) for r in range(1, rows + 1) for d in "123456789")
+    printed = (position_room(model, 1, (columns, r), d) for r in range(1, rows + 1) for d in "123456789")
     assert width(reserve) >= max(map(width, printed))
 
 
-def test_the_where_reserve_picks_the_widest_row_and_far_document_by_text_width_not_character_count(planted, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_where_reserve_picks_the_widest_row_by_text_width_not_character_count(planted, monkeypatch: pytest.MonkeyPatch) -> None:
     """TP7: of candidates "iiiiiii" (7 characters) and "WWW" (3), the reserve is "WWW": the wider print wins."""
     env = make_env(planted[0], kit_for(planted[0]), house(), LIBRARY)
-    texts = {((), 1): "iiiiii", ((), 2): "WWW", ((), 3): "iiiiiii", (("d1",), 1): "iiiiiiii", (("d2",), 1): "WWW"}
-    monkeypatch.setattr(placement_where, "position_room", lambda _m, _n, frame, _d, *, far: texts[tuple(far), frame[1]])
-    assert placement_where._widest_line(env, 1, (5, 3), "1", []) == "WWW"
-    assert placement_where._widest_line(env, 1, (5, 1), "1", ["d1", "d2"]) == "WWW"  # ty: ignore[invalid-argument-type] - document ids as plain strings
+    texts = {1: "iiiiii", 2: "WWW", 3: "iiiiiii"}
+    monkeypatch.setattr(placement_where, "position_room", lambda _m, _n, frame, _d: texts[frame[1]])
+    assert placement_where._widest_line(env, 1, (5, 3), "1") == "WWW"
 
 
 @pytest.mark.parametrize(
     "features", [{}, {"crossed": True}, {"reverse": True}, {"demo": True}, *({k: False} for k in ("strip", "relay", "three_pole", "generic", "unit"))]
 )
-def test_the_fixtures_plant_no_short_and_no_unresolved_wire_row(features: dict[str, bool]) -> None:
-    """R1525: the shared models build with no 24 V to 0 V short and no unresolved wire row."""
-    assert not fixture_codes(**features) & {"NODE_SHORTED", "NODE_POTENTIAL_CONFLICT", "WIRE_ROW_UNRESOLVED"}
+def test_the_fixtures_plant_no_unresolved_wire_row(features: dict[str, bool]) -> None:
+    """R1525: the shared models build with no unresolved wire row."""
+    assert not fixture_codes(**features) & {"WIRE_ROW_UNRESOLVED"}
 
 
 def _gap_to_body(spot: Spot, size: Size, body: tuple[int, int]) -> int:
@@ -290,6 +289,15 @@ def test_every_spot_of_the_ladder_stands_within_one_label_gap_of_the_body(label,
     grid, gap = knobs
     options = dataclasses.replace(house().options, wiring_grid=grid, label_gap=gap, corner_order=tuple(order))
     reach = max(gap, grid, label.h if far_rung else 0)
-    for spot in _ladder(label, options, body[1], far_rung=far_rung, beside_upright=True):
+    for spot in _ladder(label, options, Size(*body), far_rung=far_rung, beside_upright=True):
         size = turned_size(label) if spot.turned else label
         assert _gap_to_body(spot, size, body) <= reach, spot
+
+
+@pytest.mark.rule("LABEL-LADDER")
+@pytest.mark.parametrize(("far_rung", "off"), [(False, 4), (True, 0)], ids=["device", "strip-terminal"])
+def test_a_devices_turned_tag_stands_4_g_left_of_its_body(*, far_rung: bool, off: int) -> None:
+    """R6742.3: a device's turned tag stands 4 G off the body, as its level rungs do; a strip terminal's touches it."""
+    label = Size(20, 8)
+    ladder = _ladder(label, house().options, Size(16, 40), far_rung=far_rung, beside_upright=False)
+    assert {spot.dx + turned_size(label).w for spot in ladder if spot.turned and not spot.column} == {-off}

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import fransys as fr
 import pytest
+from _model_build_cover import CABINET_PAGES
 from fransys.colours import WH
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ def _codes(count: int, root: Path, *, reverse: bool = False) -> set[str]:
     d = fr.design("demo_parts")
     d.add(_contacts(count, reverse=reverse), "U1")
     (root / "cover.md").write_text("# cover\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "fc-co", cover=root / "cover.md")
+    document = fr.document("fc-co", "fc-co", pages=CABINET_PAGES, cover=root / "cover.md")
     return {f.code for f in fr.build(d, document).findings}
 
 

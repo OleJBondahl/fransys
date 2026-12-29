@@ -41,7 +41,7 @@ def wire(
     d: fr.Design, k: fr.Device, cab: fr.Device, ac: fr.AcSupply, dc: fr.DcSupply, w: fr.Cable
 ) -> str | None:
     fr.series(k.coil["A2"], cab.main["2"], wire=("BK", 2.5))
-    fr.series(k.coil.A1, k["0V"], wire=("BK", 2.5))
+    fr.series(k.coil.A1, k.coil.P_0V, wire=("BK", 2.5))
     fr.series(ac.L1, k.co.make, k.co.brk, dc.plus, wire=("BK", 2.5))
     rail: fr.SupplyRail = dc.minus
     pin: fr.Terminal = k.coil["A2"]

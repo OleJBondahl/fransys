@@ -12,7 +12,7 @@ import fransys as fr
 from _bank_case import built_bank
 from conventions_fixtures import drawn_options, house
 from fransys.colours import BU
-from fransys_el import build, lay_out_drawn, symbol_kit
+from fransys_el import build_fitted, lay_out_drawn, symbol_kit
 from fransys_el.placement_kit import Pick
 
 from electrical_symbols import LIBRARY
@@ -32,10 +32,10 @@ def built(model, *, generic: bool):
     """One build: the model, kit, core solve, written model, drawings and the options solved with."""
     conventions = house()
     kit = box_kit(model) if generic else symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), sets = build_fitted(model, kit, conventions, LIBRARY)
     chosen = drawn_options(model, kit, problem, conventions)  # the boxes, as `lay_out` passes them
     core = solve(problem, chosen)
-    written, _, drawn = lay_out_drawn(model, kit, problem, conventions, LIBRARY)
+    written, _, drawn = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     return model, kit, core, written, drawn, chosen
 
 
@@ -60,7 +60,7 @@ def solved(model: Model, *, generic: bool = False, **changes: Any) -> CoreLayout
     """The core layout of `model`; `generic` also boxes the functions the kit has no pick for."""
     conventions = house()
     kit = box_kit(model) if generic else symbol_kit(model, LIBRARY)
-    problem, _ = build(model, kit, conventions, LIBRARY)
+    kit, (problem, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     return solve(problem, replace(drawn_options(model, kit, problem, conventions), **changes))
 
 
@@ -71,11 +71,11 @@ def drawn_supply_model() -> Model:
         g1 = d.device("G1", None, terminals=("P", "M"), external=True)
     k1, k2 = d.device("K1", "DEMO-RLY-2CO-24"), d.device("K2", "DEMO-RLY-2CO-24")
     with d.group("LOOP", "Supply loop"):
-        fr.series(g1["P"], k1.coil.A1, wire=(BU, 0.75))
-        fr.series(g1["P"], k2.coil.A1, wire=(BU, 0.75))
+        fr.series(g1.P, k1.coil.A1, wire=(BU, 0.75))
+        fr.series(g1.P, k2.coil.A1, wire=(BU, 0.75))
         fr.series(k2.coil.A2, k1.co_1[11], wire=(BU, 0.75))
-        fr.series(k1.co_1[14], g1["M"], wire=(BU, 0.75))
-        fr.series(k1.coil.A2, g1["M"], wire=(BU, 0.75))
+        fr.series(k1.co_1[14], g1.M, wire=(BU, 0.75))
+        fr.series(k1.coil.A2, g1.M, wire=(BU, 0.75))
     return fr.build(d).model
 
 
@@ -93,7 +93,7 @@ def channels_model(count: int = 2) -> Model:
             relays.append(relay)
             feed = live[1 + n % BANK].inner if n < 2 * BANK else relays[n - BANK].coil.A1  # a point takes 2 (R1266): the rest chain pin to pin
             fr.series(feed, relay.coil.A1, wire=(BU, 0.5))
-            fr.series(plc[pins[n]], relay.coil.A2, wire=(BU, 0.5))
+            fr.series(getattr(plc, pins[n]), relay.coil.A2, wire=(BU, 0.5))
     return fr.build(d).model
 
 

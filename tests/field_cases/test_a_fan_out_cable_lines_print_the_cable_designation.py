@@ -18,8 +18,8 @@ def built() -> fr.BuildResult:
     j = {tag: d.device(tag, _PLUG) for tag in ("X1", "X2", "X3", "X4", "X5")}
     fan = d.cable("W1", _CABLE)
     for core, far in enumerate(("X2", "X3", "X4"), start=1):
-        fan.core(core, j["X1"][core], j[far][core])
-    d.cable("W2", _CABLE).core(1, j["X1"][4], j["X5"][1])
+        fan.core(core, j["X1"].x1[core], j[far].x1[core])
+    d.cable("W2", _CABLE).core(1, j["X1"].x1[4], j["X5"].x1[1])
     return fr.build(d)
 
 

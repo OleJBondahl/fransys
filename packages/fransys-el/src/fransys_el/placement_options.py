@@ -85,7 +85,8 @@ def house_conventions(layout: Mapping[str, object], library: Library, *, text_he
     `text_height` is the profile's text room in G (`text_room_on`) and `sheet` the schematic page's format,
     whose content box in G is `Conventions.area`; the facade passes both. `tints` are the net-reference fills in slot order (`[look] ref_tints`).
 
-    `GENERAL` names the table's own keys; the rest are `Options`.
+    `GENERAL` names the table's own keys; the rest are `Options`. Each size, gap and weight the layout core reads is one key
+    of `fransys_layout/layout.toml`: the core types none.
     """
     rest = {key: value for key, value in layout.items() if key not in GENERAL}
     return Conventions(

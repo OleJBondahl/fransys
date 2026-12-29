@@ -231,41 +231,36 @@ def test_title_block_strings_print_the_base_when_it_fits():
     got = title_block_strings(_fields(), _ROOMS, _SIZES, _TEXT, notice=(30, 2))
     assert got.printed["title"] == "T"
     assert set(got.printed) == set(_ROOMS)
-    assert got.unfit == ()
     assert got.notice == ()
-    assert got.notice_unfit is False
 
 
 def test_title_block_strings_print_the_shorter_form_when_only_it_fits():
-    """A page title too long for its room prints its shorter form and is not unfit."""
+    """A page title too long for its room prints its shorter form."""
     rooms = _ROOMS | {"page_title": text_width_mm("Short", size_mm=3.4) + 0.01}
     fields = _fields(page_title="A very long page title indeed", page_title_shorter=("Short",))
     got = title_block_strings(fields, rooms, _SIZES, _TEXT, notice=(30, 2))
     assert got.printed["page_title"] == "Short"
-    assert got.unfit == ()
 
 
-@pytest.mark.rule("G09-PAGE")
+@pytest.mark.rule("PAGE")
 @pytest.mark.parametrize(
     ("scope", "room"), [pytest.param("Scope that is far too long", 6.0, marks=pytest.mark.rule("TITLE-TEXT-CUT"), id="TITLE-TEXT-CUT")]
 )
-def test_title_block_strings_cut_with_an_ellipsis_and_report_unfit(scope, room):
-    """No form fits: the printed text is cut with `…` and the field is named with its base."""
+def test_title_block_strings_cut_with_an_ellipsis(scope, room):
+    """No form fits: the printed text is cut with `…`."""
     fields = _fields(scope=scope, page_title_shorter=("x",))
     rooms = _ROOMS | {"scope": room}
     got = title_block_strings(fields, rooms, _SIZES, _TEXT, notice=(30, 2))
     assert got.printed["scope"].endswith("…")
-    assert [(u.field, u.shown) for u in got.unfit] == [("scope", scope)]
 
 
 def test_title_block_strings_cap_the_notice_to_the_capacity():
-    """A notice of three lines in a two-line cell shows two lines and reports unfit."""
+    """A notice of three lines in a two-line cell shows two lines."""
     width = text_width_mm("alpha beta", size_mm=2.5) + 0.01
     fields = _fields(notice="alpha beta gamma delta epsilon zeta")
     got = title_block_strings(fields, _ROOMS, _SIZES, _TEXT, notice=(width, 2))
     assert len(got.notice) == 2
     assert got.notice == notice_lines(fields.notice, width_mm=width, font_mm=2.5)[:2]
-    assert got.notice_unfit is True
 
 
 @pytest.mark.parametrize(("height", "font", "count"), [(18, 1.8, 8), (30, 1.8, 13), (18, 2.5, 6), (2.15, 1.8, 0)])

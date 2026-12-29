@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import fransys as fr
 from _core_solves import caught_solves
+from _model_build_cover import CABINET_PAGES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,14 +26,14 @@ def test_the_tag_of_the_supply_pin_stands_at_the_coil_it_feeds(tmp_path: Path) -
     with d.group("S", "Supply") as supply:
         x = d.device("A1", None, terminals=("P", "M"), external=True)
     with d.group("W", "Wiring"):
-        fr.series(x["P"], k.coil.A1)
+        fr.series(x.P, k.coil.A1)
         fr.series(k.coil.A1, contact[11])
-        fr.series(x["M"], k.coil.A2)
+        fr.series(x.M, k.coil.A2)
         fr.series(k.coil.A2, lamp[2])
-    fr.layout.break_before(supply)
+    fr.layout.sheet(supply)
     cover = tmp_path / "cabinet.md"
     cover.write_text("# Cabinet\n", encoding="utf-8")
-    document = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cab, cover=cover)
+    document = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
 
     _, caught = caught_solves(lambda: fr.build(d, document))
 

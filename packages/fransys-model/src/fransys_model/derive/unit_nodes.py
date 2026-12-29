@@ -6,16 +6,19 @@ once per model, cached by digest, instead of once per unit over every item.
 
 import dataclasses
 lazy from collections.abc import Iterator
+lazy from typing import Any
 
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import cable_items
 from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.units import in_reading, is_harness, item_chain, units
+from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.lookups import effective_placement, require
-from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached, parent_chain
+from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached, evolve, parent_chain
+from fransys_model.layout import Membership, layout_of
 from fransys_model.refdef import Aspect
 from fransys_model.vocab.designation_scheme import DESIGNATION_SCHEME
-from fransys_model.vocab.tables import aspect_nodes, items
+from fransys_model.vocab.tables import aspect_nodes, conductors, items, nodes, placements
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
@@ -131,6 +134,26 @@ def authored_under(model: Model, unit: Id[Unit] | None, key: tuple[str, ...]) ->
     """
     scope = () if unit is None else units_table(model)[unit].key[:-1]
     return key[: len(scope)] == scope
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _own_records(model: Model) -> frozendict[Id[Unit], Model]:
+    """Each unit's `model` without the placements, nets and wires a parent authored on it."""
+    projected = {}
+    for unit in units(model):
+        foreign = {n.id for n in aspect_nodes(model).values() if not authored_under(model, unit, n.key)}
+        gone: set[Id[Any]] = {p.id for p in placements(model).values() if p.node in foreign}
+        gone |= {r.id for table in (nodes(model), conductors(model)) for r in table.values() if not authored_under(model, unit, r.key)}
+        gone |= {facet for record in gone for facet in build_indexes(model).facets_by_subject.get(record, ())}
+        # a membership is the one layout record that names a wire
+        gone |= {m.id for m in layout_of(model, Membership).values() if m.conductor in gone}
+        projected[unit] = evolve(model, remove=gone) if gone else model
+    return frozendict(projected)
+
+
+def own_records(model: Model, unit: Id[Unit] | None) -> Model:
+    """`unit`'s own authored records: what its listing reads, so a parent cannot move it (KI-1126)."""
+    return model if unit is None else _own_records(model)[unit]
 
 
 def own_nodes_by_unit(model: Model) -> frozendict[Id[Unit], frozenset[Id[AspectNode]]]:

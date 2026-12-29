@@ -44,7 +44,7 @@ def _built(*, rails: bool = True) -> Model:
     fr.series(m1.dc_ok[14], k1.coil.A1, wire=(BN, 0.5))
     fr.series(k1.coil.A2, zero[2].outer, wire=(BU, 0.5))
     fr.series(live[2].outer, k1.co_1[11], wire=(BN, 0.5))
-    fr.series(k1.co_1[14], di["1"], wire=(BN, 0.5))
+    fr.series(k1.co_1[14], di.di_1[1], wire=(BN, 0.5))
     doc = unit_document(cab)
     return fr.build(d, doc).model
 

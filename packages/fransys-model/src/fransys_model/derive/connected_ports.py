@@ -22,6 +22,9 @@ lazy from fransys_model.vocab.core import Function, Terminal
 
 __all__ = ["boundary_rail_wires", "connected_ports"]
 
+# (pins that are no strip terminal, drawn functions that stay drawn, rail terminals that become rail ends)
+type _Sets = tuple[frozenset[Id[Function]], frozenset[Id[Function]], frozenset[Id[Function]]]
+
 
 def _undrawn(model: Model, drawn: frozenset[Id[Function]]) -> frozenset[Id[Function]]:
     """The rail terminals of `drawn`: their wires become rail ends."""
@@ -33,20 +36,18 @@ def _live(model: Model, port: Id[Terminal]) -> bool:
     return port_power_kind(model, port) is not PowerKind.NONE
 
 
-def _rail_ends(model: Model, conductor: Conductor, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> frozenset[Id[Terminal]] | None:
+def _rail_ends(model: Model, conductor: Conductor, sets: _Sets) -> frozenset[Id[Terminal]] | None:
     """The drawn ends of a rail wire, `None` when the conductor is no rail wire."""
-    specs, undrawn = sets
-    strips = terminal_items(model)
+    pins, stayed, undrawn = sets
     ends = (conductor.a, conductor.b)
     function = [terminals(model)[p].function for p in ends]
-    pins = {f for f in specs if functions(model)[f].item not in strips}
     if not any(f in undrawn for f in function):
         is_wire = all(f in pins and _live(model, p) for f, p in zip(function, ends, strict=True))
     else:
-        is_wire = any(f in specs - undrawn and _live(model, p) for f, p in zip(function, ends, strict=True))
+        is_wire = any(f in stayed and _live(model, p) for f, p in zip(function, ends, strict=True))
     if not is_wire:
         return None
-    keep = specs - undrawn if any(f in undrawn for f in function) else pins
+    keep = stayed if any(f in undrawn for f in function) else pins
     return frozenset(p for f, p in zip(function, ends, strict=True) if f in keep)
 
 
@@ -56,15 +57,12 @@ def _wires(model: Model) -> tuple[Conductor, ...]:
     return tuple(c for c in conductors(model).values() if c.id in drawn)
 
 
-def _stand_ends(model: Model, specs: frozenset[Id[Function]]) -> frozenset[Id[Terminal]]:
+def _stand_ends(model: Model, pins: frozenset[Id[Function]]) -> frozenset[Id[Terminal]]:
     """The pins of drawn parts that stand their potential's symbol: each is connected by its stand."""
-    strips, table = terminal_items(model), functions(model)
-    return frozenset(
-        p for p, record in terminals(model).items() if record.function in specs and table[record.function].item not in strips and _live(model, p)
-    )
+    return frozenset(p for p, record in terminals(model).items() if record.function in pins and _live(model, p))
 
 
-def _split(model: Model, sets: tuple[frozenset[Id[Function]], frozenset[Id[Function]]]) -> tuple[set[Id[Terminal]], list[Conductor]]:
+def _split(model: Model, sets: _Sets) -> tuple[set[Id[Terminal]], list[Conductor]]:
     """The rail ends (rail wires and stands) and the conductors left as connections."""
     rail: set[Id[Terminal]] = set()
     kept: list[Conductor] = []
@@ -89,12 +87,14 @@ def _group_ends(model: Model, undrawn: frozenset[Id[Function]], rail: set[Id[Ter
     return found
 
 
-def _sets(model: Model) -> tuple[tuple[frozenset[Id[Function]], frozenset[Id[Function]]], frozenset[Id[Function]], frozenset[Id[Function]]]:
-    """The drawn and the undrawn functions of the rail rule, and the undrawn ones on a unit's boundary."""
+def _sets(model: Model) -> tuple[_Sets, frozenset[Id[Function]], frozenset[Id[Function]]]:
+    """The sets of the rail rule (`_Sets`), the undrawn functions, and the undrawn ones on a unit's boundary."""
     drawn = frozenset(schematic_functions(model))
     undrawn = _undrawn(model, drawn)
     edge = frozenset(f for unit in units(model) for f in boundary(model, unit))
-    return (drawn - (undrawn - edge), undrawn), undrawn, undrawn & edge
+    strips, table = terminal_items(model), functions(model)
+    pins = frozenset(f for f in drawn - (undrawn - edge) if table[f].item not in strips)
+    return (pins, drawn - undrawn, undrawn), undrawn, undrawn & edge
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

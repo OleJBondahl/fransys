@@ -12,17 +12,15 @@ from fransys_model.kernel import Severity
 
 _CORE_ONLY = [
     "REFERENCE_UNPLACED",
-    "REFERENCE_STOOD_BLOCKED",
     "CONNECTION_NOT_ACCOUNTED",  # CORE-ACCOUNT (R2650): the core says it after its last round
     "LABEL_NO_ROOM",
     "OUTLINE_NO_ROOM",
     "OUTLINE_SPLIT",
-    "KEEP_TOGETHER_SPLIT",
+    "SHEET_OVERFLOWS",
     "ALIGN_DROPPED",
     "CARD_OVERFULL",
     "PAGE_OVERFLOW",
     "FILL_UNDER_MIN",
-    "HEAD_OFF_LEGS",
     "NO_CELL",
     "LANE_WIRE_DROPPED",
     "NO_BLOCK",
@@ -121,7 +119,7 @@ def test_a_card_spill_is_an_info_because_tag_pairs_join_it() -> None:
 def test_a_shared_name_fix_names_the_bond_the_names_and_the_units():
     """RC4: RAIL_IDENTITY_SHARED names a bond or different names, never a unit tag (a rail prints none) or a fuse."""
     fix = next(i for i in FINDING_CODES if i.code == "RAIL_IDENTITY_SHARED").fix
-    assert fix == "No call clears this: bond the nets, or give the rails or nets different names."
+    assert fix == "No call clears this: give the rails or nets different names."
 
 
 def test_an_unplaced_marker_fix_names_the_field_case_action():
@@ -133,11 +131,11 @@ def test_an_unplaced_marker_fix_names_the_field_case_action():
 @pytest.mark.private_input
 @pytest.mark.internal_source
 def test_a_correctness_code_is_an_error_but_text_hides_text():
-    """R3126 Q-RM3 b: a code is ERROR once its stock is 0; only TEXT_HIDES_TEXT (stock 2) stays WARNING."""
+    """R3126 Q-RM3 b: a code is ERROR once its stock is 0; TEXT_HIDES_TEXT and the two ink-on-ink codes (R6704.2) stay WARNING."""
     import tomllib
 
     from fransys._codes import BY_CODE
 
     classes = tomllib.loads((Path(__file__).parents[3] / "internal" / "finding_classes.toml").read_text())
     warned = {code for code in classes["correctness"] if code in BY_CODE and BY_CODE[code].severity is Severity.WARNING}
-    assert warned == {"TEXT_HIDES_TEXT"}
+    assert warned == {"OVERLAP", "TEXT_HIDES_TEXT", "WIRE_OVER_REFERENCE"}

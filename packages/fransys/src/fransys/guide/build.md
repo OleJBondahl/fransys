@@ -10,7 +10,7 @@ Needs: a design ([Authoring a design](authoring.md)) and, for drawings, a docume
 `build` takes the design (and any documents), merges them into a model and runs the passes, the
 validators, and layout when there is a document. `check` collects every finding about a built model, including some
 `build` never sees, and places the system overview (`overview.html`). `write` writes the model's exports to a directory. If any finding is an
-`ERROR` it raises `BuildFailedError`, writes no export, and removes the exports an earlier `write` left there.
+`ERROR` it raises `BuildFailedError`, writes no export, and deletes the files an earlier `write` listed there.
 `settings=fr.settings(...)` sets the build's paper (settings.md).
 
 ## Where a build can fail
@@ -96,7 +96,7 @@ finding in it is an `ERROR`, before touching `out_dir`. See below.
 `fr.check(result)` returns every finding about a built model: the PLC and numbering passes, the
 validators, layout and the board check, plus the drawing and PDF checks when it holds a document.
 
-A cabinet with no device in it has nothing to draw. Its document holds the preset's pages, and
+A cabinet with no device in it has nothing to draw. Its document holds its list pages, and
 its empty lists are reported:
 
 ```python title="design.py"
@@ -106,7 +106,9 @@ d = fr.design("demo_parts")
 cabinet_cover = Path("cabinet.md")
 cabinet_cover.write_text("# Cabinet\n")
 c1 = d.location("C1", "Cabinet")
-doc = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cabinet_cover)
+K = fr.PageKind
+pages = (K.COVER, K.SCHEMATIC, K.NOTES, K.PAGE_INDEX, K.PLC_LIST, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+doc = fr.document("cabinet", c1, pages=pages, cover=cabinet_cover)
 
 result = fr.build(d, doc)
 assert len(fr.check(result)) == 5
@@ -212,15 +214,14 @@ appears only in file names, never in a title block or history table. The names h
   (`cabinet-v2.1-P1.pdf`); a unit's own write names its PDF bare. Untagged instances of one release clash.
 - **The `data/` folder.** Every CSV and XML export goes into `<out_dir>/data/`, `changes.csv` included;
   the PDFs, `overview.html` and `changes.md` stay in `out_dir`. `fr.export_names` gives the path from `out_dir` (`data/EX-1-v1.1-bom.csv`).
-- **Stale exports.** `write` first deletes the set's old files in `out_dir` and `data/`: files
-  starting with the set's name and `-v`, and flat CSV and XML files written before `data/` existed.
-  A system write also deletes the files that start with each unit release's name and `-v`.
-  Old bare-name patterns are still cleaned. Known limit: a unit that leaves the model leaves its last PDF in `out/all/`.
+- **The list file.** `write` records its files in `<out_dir>/.fransys-written`, and the next `write` there deletes exactly those, so a renamed unit leaves nothing behind. A build that raises deletes the listed files too. Your own files stay; one at the path of a new export, not in the list, raises `fr.FransysError`.
+  In a folder with no list, `write` deletes nothing and gives one `UserWarning` naming the other export-like files, for you to delete the ones you did not make by hand.
+- **Path arguments.** `out_dir`, `intermediates`, `releases` and `into` take a `pathlib.Path` that is not a file; `fr.verify` and `fr.rebaseline` also need their folder to exist.
 - **Build times.** `result.times` holds each build step's CPU and wall seconds; `print(result.times)` shows one line per step. With `intermediates=`, `write` also saves `build-times.json` there; `out_dir` never holds it.
 - **Releases.** `fr.release` writes the same paths, and its manifest lists them (`data/...`).
   A release stored before `data/` keeps its flat paths and verifies.
 - **Changes in the overview.** `fr.write(result, out_dir, releases=into)` takes the folder you pass
-  to `fr.release`. When it holds a release of the system (at the model's revision, else the previous), `overview.html` gains a Changes switch that marks what changed since it.
+  to `fr.release`. When it holds a release of the system (at the model's revision, else the previous), `overview.html` gains a Changes switch that marks what changed since it. With no folder, no stored release or a unit write, there are no changes.
   Without `releases`, or with no release there, the page has no such switch.
 
 Every file `write` writes is UTF-8 without a byte order mark, with `\n` line ends, on every OS.

@@ -16,7 +16,7 @@ import fransys_parts
 import pytest
 from _expected_codes import expect_codes
 from _factory import built as built_once
-from _model_build_cover import system_document, unit_document
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, system_document, unit_document
 from fransys._export_ledger import ExportNameClashError, _ExportLedger
 from fransys_author.design import Design
 
@@ -39,7 +39,6 @@ from fransys_model.derive import (
     export_set,
     export_set_name,
     name_key,
-    stale_patterns,
 )
 from fransys_model.derive.facts.export_signs import file_name_unfit, fold_signs
 from fransys_model.kernel import Draft, Origin, make_id
@@ -70,15 +69,12 @@ def _build_worked(settings=None):
     for stem in ("cabinet", "board", "system"):
         (covers / f"{stem}.md").write_text(f"# {stem}\n", encoding="utf-8")
     documents = (
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, cabinet, cover=covers / "cabinet.md"),
-        fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, board, cover=covers / "board.md"),
-        fr.document(fr.DocumentPreset.SYSTEM, None, cover=covers / "system.md"),
+        fr.document("pump1_cabinet", cabinet, pages=CABINET_PAGES, cover=covers / "cabinet.md"),
+        fr.document("pump1_board", board, pages=CABINET_PAGES, cover=covers / "board.md"),
+        fr.document("system", None, pages=SYSTEM_PAGES, cover=covers / "system.md"),
         *(
-            fr.document(preset, _unit_id(probe, name=name, prefix="pump2"), cover=covers / cover)
-            for preset, name, cover in (
-                (fr.DocumentPreset.CABINET_SCHEMATIC, "demo-pump-cabinet", "cabinet.md"),
-                (fr.DocumentPreset.CABINET_SCHEMATIC, "demo-io-board", "board.md"),
-            )
+            fr.document(f"pump2_{stem}", _unit_id(probe, name=name, prefix="pump2"), pages=CABINET_PAGES, cover=covers / f"{stem}.md")
+            for name, stem in (("demo-pump-cabinet", "cabinet"), ("demo-io-board", "board"))
         ),
     )
     return built_once(parts, draft, *documents, settings=settings), cabinet, board
@@ -241,30 +237,6 @@ def test_a_strip_and_a_rack_beside_each_other_take_unit_relative_names(tmp_path)
     assert not any("C1" in name for name in names)
 
 
-# -- stale cleanup ----------------------------------------------------------------------------
-
-
-def test_a_rewrite_removes_stale_bare_and_dashed_exports_and_keeps_other_files(worked, tmp_path):
-    result, cabinet, _board = worked
-    stale = ("connectors-PLC-C1-U2.csv", "connectors.csv", "terminals.csv", "wago.xml")
-    (tmp_path / "data").mkdir()
-    for name in stale:
-        (tmp_path / name).write_text("stale", encoding="utf-8")
-        (tmp_path / "data" / name).write_text("stale", encoding="utf-8")
-    (tmp_path / "notes.txt").write_text("keep me", encoding="utf-8")
-
-    written = _names(fr.write(result, tmp_path, unit=cabinet))
-
-    assert not written & set(stale)
-    remaining = {p.name for p in tmp_path.iterdir()}
-    assert not remaining & set(stale)
-    in_data = {p.name for p in (tmp_path / "data").iterdir()}
-    assert not in_data & set(stale)
-    assert "demo-pump-cabinet-v1.2-terminals.csv" in in_data
-    assert not [name for name in remaining if name.endswith((".csv", ".xml"))]
-    assert (tmp_path / "notes.txt").read_text(encoding="utf-8") == "keep me"
-
-
 # -- name clash -------------------------------------------------------------------------------
 
 _ORIGIN = Origin(file="test_unit_export_names.py", line=1, note="deliberate clash")
@@ -395,54 +367,6 @@ def test_export_name_with_no_project_gives_todays_bare_names():
     assert export_name(model, None, "csv", kind="wago", fragment="U1") == "wago-U1.csv"
 
 
-# -- EXPORT-NAMES Part 1, acceptance 2: stale exports removed by prefix (EN4) -----------------
-
-
-def test_a_unit_write_removes_its_own_stale_export_and_keeps_the_current_revision(tmp_path):
-    """Acceptance 2, unit-folder case (EN4's glob 1). The stale file is a CSV, not a PDF: the
-    pre-EN `*.pdf` entry of `_STALE_EXPORT_PATTERNS` deletes every PDF regardless of glob 1,
-    so a PDF-only assertion would pass even with glob 1 broken, proving nothing. The release
-    is built at version 2, revision 1 (`2.1`), numerically *higher* than the stale file's
-    """
-    parts = fransys_parts.load("demo_parts")
-    d = Design(parts)
-    d.project(title="t", number="n", customer="c", revision=1, author="a")
-    d.revision(1, date="2026-01-01", text="first", created="AB")
-    u = d.scope("cab").unit("demo-unit", version=2, revision=1, interface="1")
-    u.revision(1, date="2026-01-01", text="First release", created="XX")
-    c1 = u.location("C1", "Cabinet")
-    grp = u.group("PLC", "PLC")
-    _wire_field_terminal(d, u, c1, grp)
-    result = built_once(parts, d.draft(), system_document(), unit_document(u))
-
-    (tmp_path / "demo-unit-v1.5-bom.csv").write_text("stale", encoding="utf-8")
-
-    written = _names(fr.write(result, tmp_path, unit=u))
-
-    remaining = {p.name for p in tmp_path.iterdir()}
-    assert "demo-unit-v1.5-bom.csv" not in remaining
-    assert "demo-unit-v2.1-bom.csv" in written
-
-
-def test_a_system_write_removes_a_units_stale_export_by_its_own_release_name(worked, tmp_path):
-    """Acceptance 2, system-write case (EN4's glob 2, the spec's own worked case). `worked`'s
-    `Project` is `P-1001-v1.1`; its cabinet release is `demo-pump-cabinet` at `1.2`. A stale
-    `demo-pump-cabinet-v1.1-bom.csv` (a lower revision, `1.1`) matches neither a bare
-    `_STALE_EXPORT_PATTERNS` name nor the system's own `P-1001-v*` glob 1 -- only glob 2, which
-    """
-    result, _cabinet, _board = worked
-    (tmp_path / "demo-pump-cabinet-v1.1-bom.csv").write_text("stale", encoding="utf-8")
-    (tmp_path / "demo-pump-cabinet-v1.1.pdf").write_text("stale", encoding="utf-8")
-    (tmp_path / "notes.txt").write_text("keep me", encoding="utf-8")
-
-    fr.write(result, tmp_path, unit=None)
-
-    remaining = {p.name for p in tmp_path.iterdir()}
-    assert "demo-pump-cabinet-v1.1-bom.csv" not in remaining
-    assert "demo-pump-cabinet-v1.1.pdf" not in remaining
-    assert (tmp_path / "notes.txt").read_text(encoding="utf-8") == "keep me"
-
-
 # -- EXPORT-NAMES Part 2: EN3, a document named by its own subject ----------------------------
 
 
@@ -458,44 +382,22 @@ def _location_document_design(covers):
     c1 = u.location("C1", "Cabinet")
     grp = u.group("PLC", "PLC")
     fld = _wire_field_terminal(d, u, c1, grp)
-    docs = tuple(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, c1, cover=cover) for cover in covers)
-    kind = fr.DocumentPreset.CABINET_SCHEMATIC
+    docs = tuple(fr.document("cabinet-doc", c1, pages=CABINET_PAGES, cover=cover) for cover in covers)
+    kind = CABINET_PAGES
     rest = (
-        fr.document(kind, fld, cover=covers[0]),
-        fr.document(kind, "demo-unit", cover=covers[0]),
+        fr.document("fld", fld, pages=kind, cover=covers[0]),
+        fr.document("demo-unit", "demo-unit", pages=kind, cover=covers[0]),
     )
     return built_once(parts, d.draft(), *docs, *rest)
 
 
-def test_two_documents_with_one_location_subject_and_preset_raise(tmp_path):
-    """Acceptance 3, first half: two documents that share one location subject and one preset
-    compute the same name and raise, the message naming both cover stems (not merely raising)."""
-    cover_a = tmp_path / "cover-a.md"
-    cover_a.write_text("# A\n", encoding="utf-8")
-    cover_b = tmp_path / "cover-b.md"
-    cover_b.write_text("# B\n", encoding="utf-8")
-    result = _location_document_design((cover_a, cover_b))
-    with pytest.raises(ExportNameClashError) as excinfo:
-        fr.write(result, tmp_path / "out", unit=None)
-    message = str(excinfo.value)
-    assert "document/cover-a" in message
-    assert "document/cover-b" in message
-
-
-def test_a_document_renamed_through_its_cover_keeps_the_same_pdf_name(tmp_path):
-    """Acceptance 3, second half: the PDF name is a pure function of the subject, not of the
-    cover file -- two otherwise-identical documents differing only in cover stem write the
-    same PDF name (built one at a time, so neither run raises the clash above)."""
-    cover_a = tmp_path / "cover-a.md"
-    cover_a.write_text("# A\n", encoding="utf-8")
-    cover_b = tmp_path / "cover-b.md"
-    cover_b.write_text("# B\n", encoding="utf-8")
-    names_a = _names(fr.write(_location_document_design((cover_a,)), tmp_path / "out-a", unit=None))
-    names_b = _names(fr.write(_location_document_design((cover_b,)), tmp_path / "out-b", unit=None))
-    pdf_a = {n for n in names_a if n.endswith(".pdf")}
-    pdf_b = {n for n in names_b if n.endswith(".pdf")}
-    assert pdf_a == pdf_b
-    assert "EN3-1-v1.1-C1.pdf" in pdf_a, "the location document, plus the two sets' own"
+def test_a_document_is_named_by_its_declared_name(tmp_path):
+    """The PDF name is the name the document declares, not its subject's (R7054 ruling 1)."""
+    cover = tmp_path / "cover-a.md"
+    cover.write_text("# A\n", encoding="utf-8")
+    names = _names(fr.write(_location_document_design((cover,)), tmp_path / "out", unit=None))
+    assert "cabinet-doc.pdf" in names
+    assert "EN3-1-v1.1-C1.pdf" not in names
 
 
 # -- EXPORT-NAMES Part 2, acceptance 5: a unit document's name follows its unit's release -----
@@ -517,12 +419,12 @@ def _released_units_with_documents(tmp_path, releases, *, system_cover=None, pro
         _wire_field_terminal(d, u, u.location(f"C{n}", "Cabinet"), u.group("PLC", "PLC"), n)
         cover = tmp_path / f"unit-{n}.md"
         cover.write_text(f"# {name} {n}\n", encoding="utf-8")
-        documents.append(fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, u, cover=cover))
+        documents.append(fr.document(scope, u, pages=CABINET_PAGES, cover=cover))
         units.append(u)
     if system_cover is not None:
         cover = tmp_path / f"{system_cover}.md"
         cover.write_text("# System\n", encoding="utf-8")
-        documents.append(fr.document(fr.DocumentPreset.SYSTEM, None, cover=cover))
+        documents.append(fr.document(system_cover, None, pages=SYSTEM_PAGES, cover=cover))
     return built_once(parts, d.draft(), *documents), tuple(units)
 
 
@@ -532,61 +434,7 @@ def test_a_units_document_names_the_same_from_its_own_write_and_a_system_write(t
     result, (unit,) = _released_units_with_documents(tmp_path, (("cab", "solo-cabinet", 1, 1),))
     own = {n for n in _names(fr.write(result, tmp_path / "own", unit=unit)) if n.endswith(".pdf")}
     system = {n for n in _names(fr.write(result, tmp_path / "system", unit=None)) if n.endswith(".pdf")}
-    assert own == system == {"solo-cabinet-v1.1.pdf"}
-
-
-def test_two_units_of_one_release_each_with_a_document_raise_with_the_keep_one_hint(tmp_path):
-    """Acceptance 5b: two `Unit` instances of one `UnitRelease`, each the subject of its own
-    document, land on one name and raise, the message carrying the "keep one document per
-    release" hint with the release's own name."""
-    result, _units = _released_units_with_documents(tmp_path, (("a", "shared-cabinet", 1, 1), ("b", "shared-cabinet", 1, 1)))
-    with pytest.raises(ExportNameClashError) as excinfo:
-        fr.write(result, tmp_path / "out", unit=None)
-    message = str(excinfo.value)
-    assert "EXPORT_NAME_CLASH (error): two units, both instances of release 'shared-cabinet', both export the file" in message
-    assert "keep one document per release." in message
-
-
-def test_two_releases_of_one_name_at_different_revisions_do_not_clash(tmp_path):
-    """Acceptance 5c: two releases that share one NAME but differ in `(version, revision)`
-    give two distinct names and both write."""
-    result, _units = _released_units_with_documents(tmp_path, (("a", "cabinet", 2, 1), ("b", "cabinet", 1, 5)))
-    names = _names(fr.write(result, tmp_path / "out", unit=None))
-    assert {"cabinet-v2.1.pdf", "cabinet-v1.5.pdf"} <= names
-
-
-def test_a_system_documents_bare_name_does_not_borrow_a_units_release_hint(tmp_path):
-    """A `SYSTEM` bare name equal to an unrelated unit's release prefix is an ordinary clash, with no "keep one document per release" hint."""
-    result, _units = _released_units_with_documents(tmp_path, (("cab", "cab", 1, 1),), system_cover="s57", project_number="cab")
-    with pytest.raises(ExportNameClashError) as excinfo:
-        fr.write(result, tmp_path / "out", unit=None)
-    message = str(excinfo.value)
-    assert "cab-v1.1.pdf" in message
-    assert "keep one document per release" not in message
-
-
-def test_a_unit_name_subject_document_is_still_named_by_its_own_release(tmp_path):
-    """Regression (main merged in UNIT-NAME after this part's first draft, model-0094): a
-    document's unit subject can now be authored as a release NAME (`Document.unit_name`,
-    resolved through `derive.document_unit`) instead of a unit `Id` (`Document.unit`).
-    `_document_export_name` must read the subject through `document_unit`, not bare
-    """
-    parts = fransys_parts.load("demo_parts")
-    d = Design(parts)
-    u = d.scope("cab").unit("demo-unit", version=1, revision=1, interface="1")
-    u.revision(1, date="2026-01-01", text="First release", created="XX")
-    c1 = u.location("C1", "Cabinet")
-    grp = u.group("PLC", "PLC")
-    _wire_field_terminal(d, u, c1, grp)
-    cover = tmp_path / "cabinet.md"
-    cover.write_text("# Cabinet\n", encoding="utf-8")
-    document_draft = fr.document(fr.DocumentPreset.CABINET_SCHEMATIC, "demo-unit", cover=cover)
-
-    result = built_once(parts, d.draft(), document_draft)
-    names = _names(fr.write(result, tmp_path / "out", unit=None))
-
-    assert "demo-unit-v1.1.pdf" in names
-    assert "cabinet.pdf" not in names
+    assert own == system == {"cab.pdf"}
 
 
 # -- EXPORT-NAMES (root 0117): `fr.export_names` is the naming rule `fr.write` uses -------------
@@ -634,27 +482,7 @@ def test_export_names_refuses_a_bad_unit_like_write(worked):
         fr.export_names(result, unit="no-such-unit")
 
 
-# -- RO-8 (model-0283): `derive.export_set` is the one table behind write and the stale sweep
-
-
-def test_the_stale_patterns_are_the_exports_a_write_owns():
-    assert set(stale_patterns()) == {
-        "*.pdf",
-        "*.xlsx",
-        "bom.csv",
-        "plc.csv",
-        "wire*.csv",
-        "designations.csv",
-        "cables.csv",
-        "cores.csv",
-        "terminals-*.csv",
-        "connectors-*.csv",
-        "wago-*.xml",
-        "terminals.csv",
-        "connectors.csv",
-        "wago.xml",
-        "overview.html",
-    }
+# -- RO-8 (model-0283): `derive.export_set` is the one table behind write
 
 
 def test_export_set_rows_are_the_names_write_gives_and_the_overview_is_whole_model_only(worked):
@@ -680,28 +508,22 @@ def test_export_set_rows_are_the_names_write_gives_and_the_overview_is_whole_mod
     assert "overview" not in {r.export_kind for r in export_set(model, cabinet)}
 
 
-def test_two_units_of_one_release_give_the_second_document_the_keep_one_hint(tmp_path):
-    result, _units = _released_units_with_documents(tmp_path, (("a", "shared-cabinet", 1, 1), ("b", "shared-cabinet", 1, 1)))
-    rows = [r for r in export_set(result.model, None) if r.export_kind == "pdf"]
-    assert [r.hint for r in rows] == [None, "shared-cabinet"]
-
-
 # -- EXPORT-NAMES R2771, R2773: one name key for the ledger, a report is a subject, a stem folds its signs -----
 
 
-def test_two_release_names_that_differ_only_in_case_are_one_file_on_a_folding_filesystem(tmp_path):
-    result, _units = _released_units_with_documents(tmp_path, (("a", "Cabinet", 1, 1), ("b", "cabinet", 1, 1)))
+def test_two_document_names_that_differ_only_in_case_are_one_file_on_a_folding_filesystem(tmp_path):
+    result, _units = _released_units_with_documents(tmp_path, (("Cab", "first-box", 1, 1), ("cab", "second-box", 1, 1)))
     with pytest.raises(ExportNameClashError):
         fr.write(result, tmp_path / "out", unit=None)
 
 
-def test_name_key_folds_signs_then_case_and_a_document_stem_folds_its_signs(tmp_path):
+def test_name_key_folds_signs_then_case_and_a_document_name_is_written_as_declared(tmp_path):
     result, _units = _released_units_with_documents(tmp_path, (), system_cover="a+b")
     expect_codes(result, "EXPORT_NAME_CHARACTER", "SYSTEM_DOCUMENT_NO_PROJECT")
     model = result.model
     assert name_key(model, "A+B.pdf") == name_key(model, "a-b.pdf")
     assert fold_signs(model, "a+b") == "a-b"
-    assert "a-b.pdf" in fr.export_names(result).values()
+    assert "a+b.pdf" in fr.export_names(result).values()
 
 
 def test_a_report_without_a_subject_clashes_with_another_export_of_its_name(tmp_path):
@@ -725,7 +547,6 @@ def _unfit_findings(result):
     return [f for f in result.findings if f.code == "EXPORT_NAME_CHARACTER"]
 
 
-@pytest.mark.rule("EXPORT-NAMES")
 def test_a_composed_file_name_windows_refuses_is_refused_and_a_dotted_one_is_fit(tmp_path):
     """EXPORT-NAMES R4253, R4256: the device name is the part before the first dot of the composed name."""
     stem = _released_units_with_documents(tmp_path, (), system_cover="CON")[0]  # prefix-less stem composes CON.pdf
@@ -739,7 +560,6 @@ def test_a_composed_file_name_windows_refuses_is_refused_and_a_dotted_one_is_fit
     assert "':'" in union[0].message
 
 
-@pytest.mark.rule("EXPORT-NAMES")
 @pytest.mark.parametrize(
     ("name", "fit"),
     [

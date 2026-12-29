@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from .clearance import Keep
+    from .values import PinRef
 
 
 class Limits(NamedTuple):
@@ -37,20 +38,20 @@ def _within(box: Box, limits: Limits) -> bool:
 def fit(
     box: Box,
     keeps: Sequence[Keep],
-    own: Collection[str],
+    own: Own,
     limits: Limits | None,
-    origin: tuple[int, int] | None = None,
+    port: PinRef | None = None,
 ) -> tuple[Keep, ...] | None:
     """None when `box`, or the `limits.drawn` box it stretches to (R543, OUT_OF_PAGE), leaves the `limits`; else the keeps it hits, `()` when it fits.
 
-    Keeps owned by `own` are skipped; a wire with an end at `origin` is the marker's own.
+    Keeps `own` names are skipped, a wire ending at `own.end` too; of the anchors only the one on `port`, the marker's own pin, is.
     """
     if limits and (not _within(box, limits) or (limits.drawn is not None and not inside(limits.drawn, limits.area))):
         return None
-    hit = room(box, keeps, edge="tags", own=Own(frozenset(own), end=origin))
+    hit = room(box, keeps, edge="tags", own=own)
     return (
         *(k for k in hit if k.kind != KeepKind.ANCHOR),
-        *room(box, [k for k in keeps if k.kind == KeepKind.ANCHOR], edge="open", own=Own(frozenset(own))),
+        *room(box, [k for k in keeps if k.kind == KeepKind.ANCHOR and (port is None or (k.owner, k.pin) != (port.sym, port.pin))], edge="open"),
     )
 
 

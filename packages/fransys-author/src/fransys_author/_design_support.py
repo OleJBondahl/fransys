@@ -13,6 +13,7 @@ from fransys_model.vocab import Item as ModelItem
 from fransys_model.vocab import Unit as ModelUnit
 
 from ._level import written_level
+from ._values import text
 from .errors import AuthorError
 from .handles import Fn, Item, TerminalBlock
 
@@ -49,6 +50,7 @@ def _identity(name: str | None, tag: str | None) -> _Identity:
     """Resolve `name=`/`tag=` into the key segment and the designation."""
     level = None if tag is None else written_level("tag", Aspect.PRODUCT, tag)
     if name is not None:
+        text(name, "name=")
         return _Identity(name=name, tag=level)
     if level is not None:
         return _Identity(name=level.text, tag=level)

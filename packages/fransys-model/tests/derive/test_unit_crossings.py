@@ -1,6 +1,5 @@
 """`unit_crossings`, `boundary_owners`."""
 
-from connector_builders import make_connector
 from plant import Plant
 
 from fransys_model.derive.facts.unit_crossings import (
@@ -8,10 +7,8 @@ from fransys_model.derive.facts.unit_crossings import (
     crosses_out_of,
     declared_owners,
     ends,
-    function_gender,
 )
 from fransys_model.derive.facts.unit_index import boundary_owners, unit_index
-from fransys_model.elecdef import Gender
 from fransys_model.kernel import make_id
 from fransys_model.vocab.core import Item, Unit
 from fransys_model.vocab.units import UnusedBoundary
@@ -62,17 +59,3 @@ def test_declared_owners_keep_the_owners_at_the_declaring_scope_else_all() -> No
     cab = make_id(Unit, ("cab",))
     assert declared_owners(model, unused, [cab, scoped]) == [scoped]
     assert declared_owners(model, unused, [cab]) == [cab]
-
-
-def test_function_gender_is_male_or_female_only() -> None:
-    plant = Plant()
-    plant.item("p")
-    plant.item("q")
-    plant.item("r")
-    male, _ = make_connector(plant, ("p", "J"), ("1",), gender=Gender.MALE)
-    neutral, _ = make_connector(plant, ("q", "J"), ("1",), gender=Gender.GENDERLESS)
-    none, _ = make_connector(plant, ("r", "J"), ("1",), gender=None)
-    model = plant.model()
-    assert function_gender(model, male) is Gender.MALE
-    assert function_gender(model, neutral) is None
-    assert function_gender(model, none) is None

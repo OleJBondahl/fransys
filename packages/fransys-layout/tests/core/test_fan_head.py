@@ -54,7 +54,7 @@ def test_head_short_ties_between_other_pages_keep_the_lower_page() -> None:
 
 
 def test_a_fan_with_several_drivers_has_no_head_and_reports_nothing() -> None:
-    """Two drivers feed the net with three legs: the fan has no head, so no HEAD_OFF_LEGS."""
+    """Two drivers feed the net with three legs: the fan has no head, so P3 does not apply."""
     syms = [
         elem("d0", 500, 400),
         elem("d1", 500, 400),
@@ -67,4 +67,3 @@ def test_a_fan_with_several_drivers_has_no_head_and_reports_nothing() -> None:
     assert len(fan.drivers) == 2
     assert fan_head(fan) is None
     assert page_of(result)["c:d0"] < page_of(result)["c:k2"]  # the legs stand on later pages
-    assert [f for f in result.spec.findings if f.code == "HEAD_OFF_LEGS"] == []

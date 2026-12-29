@@ -22,14 +22,14 @@ def _parts() -> tuple[Any, ...]:
 
 def test_a_gnye_core_after_the_series_names_the_guides_order() -> None:
     _, x, ext, w = _parts()
-    fr.series(x[1:4], w, (ext["L1"], ext["L2"], ext["L3"]))
+    fr.series(x[1:4], w, (ext.L1, ext.L2, ext.L3))
     with pytest.raises(AuthorError, match=r"already wired or marked spare") as raised:
-        w.core(GNYE, x[4], ext["PE"])
+        w.core(GNYE, x[4], ext.PE)
     assert _GUIDE in str(raised.value)
 
 
 def test_the_pe_pin_as_a_fourth_pole_names_the_guides_order() -> None:
     _, x, ext, w = _parts()
     with pytest.raises(AuthorError, match=r"4 poles") as raised:
-        fr.series(x[1:5], w, (ext["L1"], ext["L2"], ext["L3"], ext["PE"]))
+        fr.series(x[1:5], w, (ext.L1, ext.L2, ext.L3, ext.PE))
     assert _GUIDE in str(raised.value)

@@ -25,7 +25,7 @@ from .row_measure import page_rows
 from .row_names import row_devices
 from .topology import build_flow
 from .values import Finding, g_text
-from .widen_rounds import asked_of, digits_of, floored, settled, tagged_by, unspent
+from .widen_rounds import asked_of, digits_of, floored, in_symbol_width, settled, tagged_by, unspent
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -284,26 +284,34 @@ def widen(
     rnd: Round,
     problem: PlacementProblem,
     options: Options,
-) -> tuple[CutResult, Placements, Round, PlacementProblem, tuple[Finding, ...]]:
+) -> tuple[CutResult, Placements, Round, PlacementProblem, tuple[Finding, ...], int]:
     """Widen until a pass grants nothing new and no page is over: cut again with the measures, place, re-mark, route.
 
     Each pass hands its lost links to the cut as `Net.tagged` (layout-0508); grants only grow, so the loop ends (R1967).
-    A quiet pass over a page runs once more (layout-0661). With nothing to grow, no page over and no loss at the start, the inputs come back.
+    A quiet pass over a page runs once more (layout-0661). A one-page set with nothing to grow, not over and no loss at the start comes back as it is.
     """
     over: tuple[Finding, ...] = ()
     held: dict[str | tuple[str, str], RowReserve] = {}
     roomed_for: dict[tuple[str, str], Demand] = {}
+    # risen, kept as `CoreLayout.rise`: the digits past one of the page number the annexes were laid for, 0 `annexes`, else `wider[rise - 1]`
     risen, tried = 0, {}
     for i in count():
         problem, risen, rose = digits_of(placement, problem, risen)
         tried, needs = unspent(tried, rnd.routes, options)
-        asked, roomed_for = asked_of(needs, roomed_for)
+        asked, roomed_for = asked_of(in_symbol_width(needs, placement, problem), roomed_for)
         problem2 = roomed(tagged_by(problem, rnd.lost, rnd.apart, rnd.legless), asked, options.wiring_grid, options.outline)
         marker_only = problem2 is problem and not rose and (i > 0 or not _grew(placement, rnd.routes))
         if marker_only:
             problem2, asked, roomed_for = _marker_room(problem, rnd.asks, roomed_for, options)
-        if i == 0 and problem2 is problem and not rose and not _grew(placement, rnd.routes) and not overflows(placement, cut, problem, options):
-            return cut, _counted(placement, reserves_of(placement, rnd.routes)), rnd, problem, ()
+        if (
+            i == 0
+            and len(cut.spec.pages) == 1
+            and problem2 is problem
+            and not rose
+            and not _grew(placement, rnd.routes)
+            and not overflows(placement, cut, problem, options)
+        ):
+            return cut, _counted(placement, reserves_of(placement, rnd.routes)), rnd, problem, (), risen
         if settled(i, options, asked, quiet=problem2 is problem and not rose and not over):
             break
         held = keep_legs(held, block_reserves(cut, problem.annexes, options))
@@ -312,4 +320,4 @@ def widen(
             break  # the marker stays unplaced where no page can hold its room, or a page over stays over after one more pass: the finding stands
         cut, placement, over = grown
         problem, rnd = problem2, route_round(cut, placement, problem2, options)
-    return cut, placement, rnd, problem, over
+    return cut, placement, rnd, problem, over, risen

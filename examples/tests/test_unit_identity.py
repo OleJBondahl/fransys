@@ -27,13 +27,13 @@ import pytest
 Built = tuple[fr.BuildResult, Path, Path]
 
 DOCUMENTS = {
-    "pump-cabinet-v1.14.typ": {
+    "pump-cabinet.typ": {
         "Title": "Pump cabinet",
         "Number": "SKX-PC-2",
         "Revision": "1.14",
         "Customer": "",
     },
-    "EX-1-v1.6.typ": {
+    "system.typ": {
         "Title": "Two-pump station",
         "Number": "EX-1",
         "Revision": "1.6",
@@ -102,7 +102,7 @@ def test_title_block_check_fails_on_one_stray_number_cell(built: Built, name: st
     """Can-fail proof: one title block with another Number makes the check raise."""
     real = read_typ(built[2], name)
     number = DOCUMENTS[name]["Number"]
-    cell = f'DejaVu Sans\\">{number}</text>'
+    cell = f">{number}</text>"
     assert cell in real
     with pytest.raises(AssertionError):
         assert_title_blocks(real.replace(cell, cell.replace(number, "X-9"), 1), DOCUMENTS[name])
@@ -118,7 +118,7 @@ def test_pdf_metadata_title_is_the_document_title(built: Built, name: str) -> No
 
 def test_document_title_check_fails_on_another_title(built: Built) -> None:
     """Can-fail proof: the title read from a mutated copy differs from the expected one."""
-    real = read_typ(built[2], "pump-cabinet-v1.14.typ")
+    real = read_typ(built[2], "pump-cabinet.typ")
     assert document_title(real) == "Pump cabinet"
     assert document_title(
         real.replace('#set document(title: "Pump cabinet"', '#set document(title: ""')
@@ -142,14 +142,14 @@ def test_system_bom_has_one_line_for_the_cabinet_unit(built: Built) -> None:
     """Acceptance 5: number in `mpn`, title in `description`, in the rows and in the document."""
     result, _, intermediates = built
     lines = fr.derive.bom_lines(result.model, fr.derive.TOP_LEVEL)
-    assert_cabinet_unit_line(lines, read_typ(intermediates, "EX-1-v1.6.typ"))
+    assert_cabinet_unit_line(lines, read_typ(intermediates, "system.typ"))
 
 
 def test_cabinet_unit_line_check_fails_when_the_line_or_the_row_is_missing(built: Built) -> None:
     """Can-fail proof: the line dropped from the rows, and the row changed in the text, raise."""
     result, _, intermediates = built
     lines = fr.derive.bom_lines(result.model, fr.derive.TOP_LEVEL)
-    typ = read_typ(intermediates, "EX-1-v1.6.typ")
+    typ = read_typ(intermediates, "system.typ")
     assert CABINET_ROW in typ
     with pytest.raises(AssertionError):
         assert_cabinet_unit_line(tuple(x for x in lines if x.mpn != "SKX-PC-2"), typ)

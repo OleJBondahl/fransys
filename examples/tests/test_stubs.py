@@ -5,7 +5,7 @@ The cabinet page that carries the wires of `-W3` writes one stub per core (layou
 the cable, an arrow, the far end and the far pin, `-W3 → +EXT-K1:1` to `-W3 → +EXT-K1:8`. Each
 stub ends one of the line's conductors, so each names its far pin.
 
-The check reads `pump-cabinet-v1.14.typ`, the Typst source the cabinet PDF is compiled from, in the intermediates
+The check reads `pump-cabinet.typ`, the Typst source the cabinet PDF is compiled from, in the intermediates
 directory of the `built` fixture: the PDF compresses its page content, while the `.typ` embeds each
 layout page's SVG verbatim, so the stub text is plain text there. Pages are split at `#pagebreak()`.
 The stubs' page is found by its sheet title (the page's bookmark lists its functions, here
@@ -51,7 +51,7 @@ def test_stubs_show_on_the_cabinet_wago_plc_page(
 ) -> None:
     """G18: the eight stubs of `-W3` from `+EXT-K1` are on the cabinet page titled `WAGO PLC`."""
     _, _, intermediates = built
-    assert_stubs_present((intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8"))
+    assert_stubs_present((intermediates / "pump-cabinet.typ").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("stub", STUB_TEXTS)
@@ -60,7 +60,7 @@ def test_stub_check_fails_when_a_stub_loses_its_far_pin(
 ) -> None:
     """Can-fail proof: the same check raises on a copy of the real text with one pin missing."""
     _, _, intermediates = built
-    real_text = (intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8")
+    real_text = (intermediates / "pump-cabinet.typ").read_text(encoding="utf-8")
     assert stub in real_text
     with pytest.raises(AssertionError):
         assert_stubs_present(real_text.replace(stub, "-W3 → +EXT-K1"))
@@ -71,7 +71,7 @@ def test_stub_check_fails_when_the_stubs_are_not_on_the_wago_plc_page(
 ) -> None:
     """Can-fail proof: the same check raises when the sheet title is not `WAGO PLC`."""
     _, _, intermediates = built
-    real_text = (intermediates / "pump-cabinet-v1.14.typ").read_text(encoding="utf-8")
+    real_text = (intermediates / "pump-cabinet.typ").read_text(encoding="utf-8")
     assert STUB_TITLE.search(real_text)
     with pytest.raises(AssertionError):
         assert_stubs_present(real_text.replace("WAGO PLC", "OTHER"))

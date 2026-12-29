@@ -68,9 +68,9 @@ def test_motor_cable_cores(
 
 
 def test_system_pdf_written(built: tuple[fr.BuildResult, Path, Path]) -> None:
-    """The system document lands in `out/all/` as `EX-1-v1.6.pdf`."""
+    """The system document lands in `out/all/` as `system.pdf`."""
     _, out_dir, _ = built
-    assert (out_dir / "all" / "EX-1-v1.6.pdf").is_file()
+    assert (out_dir / "all" / "system.pdf").is_file()
 
 
 def test_cable_list_one_row_per_top_level_cable(

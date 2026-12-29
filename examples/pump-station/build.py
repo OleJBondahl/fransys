@@ -278,7 +278,9 @@ def cabinet(u):
             # The interface relay between the PLC output and the contactor coil: a 24 V DC relay
             # with no diode, since the PLC module handles the coil.
             relay = u.device(row.relay, P.P_40_61_9_024_1000)
-            fr.series(do[row.do], relay.coil.A1, wire=(WH, 0.5))
+            fr.series(
+                getattr(getattr(do, f"do_{row.do[-1]}"), row.do), relay.coil.A1, wire=(WH, 0.5)
+            )
             fr.series(getattr(do.power, "0V"), relay.coil.A2, wire=(WH, 0.5))
             fr.series(v24[3 + n], relay.contact[11], wire=(RD, 0.5))
             aux_block, overload = pump(
@@ -289,8 +291,8 @@ def cabinet(u):
                 motor_terminals=(motor_u[n], motor_v[n], motor_w[n]),
                 v24=[v24[6 + 3 * (n - 1) + k] for k in range(3)],
                 gnd=[gnd[4 + 2 * (n - 1) + k] for k in range(2)],
-                di_overload=di[row.di[0]],
-                di_running=di[row.di[1]],
+                di_overload=getattr(getattr(di, f"di_{row.di[0][-1]}"), row.di[0]),
+                di_running=getattr(getattr(di, f"di_{row.di[1][-1]}"), row.di[1]),
                 relay_contact=relay.contact[14],
             )
             pump_pe.append(motor_pe[n])  # taken here, so the PE terminal joins the pump's block
@@ -370,7 +372,7 @@ for row in PUMPS:
         cable = d.cable(f"W{n}1", P.P_1119304, length_m=15)
         ends = (cab.U, cab.V, cab.W, cab.PE_PUMP)
         for core, (run, pin) in enumerate(zip(ends, ("U1", "V1", "W1", "PE"), strict=True), 1):
-            cable.core(core, run[n], motor[pin])  # ty: ignore[invalid-argument-type] -- the pin is one of the part's literal pin names
+            cable.core(core, run[n], getattr(motor.motor, pin))
 
 with d.group("PLC", "WAGO PLC"):
     # The network switch is by others; a patch cable joins it to the controller's first
@@ -386,11 +388,32 @@ d.layout.profile(hide_unused_pins=True)
 # Cover paths are relative to this file, so they do not depend on the working directory.
 HERE = Path(__file__).parent
 LOGO = HERE.parent / "assets" / "fransys-mark.svg"
+CABINET_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.PLC_LIST,
+    fr.PageKind.TERMINAL_LIST,
+    fr.PageKind.CONNECTOR_LIST,
+    fr.PageKind.PARTS_LIST,
+)
+SYSTEM_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.BLOCK_DIAGRAM,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.HARNESS_DRAWING,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.CABLE_LIST,
+    fr.PageKind.CORE_LIST,
+    fr.PageKind.PARTS_LIST,
+)
 documents = (
     fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC, "pump-cabinet", cover=HERE / "cabinet.md", logo=LOGO
+        "pump-cabinet", "pump-cabinet", pages=CABINET_PAGES, cover=HERE / "cabinet.md", logo=LOGO
     ),
-    fr.document(fr.DocumentPreset.SYSTEM, None, cover=HERE / "system.md", logo=LOGO),
+    fr.document("system", None, pages=SYSTEM_PAGES, cover=HERE / "system.md", logo=LOGO),
 )
 
 

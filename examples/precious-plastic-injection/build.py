@@ -40,14 +40,14 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
     with u.group(f"Z{n}", f"Zone {n}, {name}"):
         a = u.device(f"A{n}", P.REX_C100FK02_V_AN, name=f"ctrl_{name}")
         k = u.device(f"K{n}", P.SSR_40DA, name=f"ssr_{name}")
-        fr.series(neutral, a["1"], wire=(BU, 1.5))
-        fr.series(switched, a["2"], wire=(BN, 1.5))
-        fr.series(a["4"], k["3"], wire=(WH, 0.5))  # controller 4 (+) to SSR input 3 (+)
-        fr.series(a["5"], k["4"], wire=(WH, 0.5))  # controller 5 (-) to SSR input 4 (-)
-        fr.series(live, k["1"], wire=(BN, 1.5))
-        fr.series(k["2"], he_m, wire=(BN, 1.5))
-        fr.series(a["10"], tc_p, wire=(WH, 0.5))  # thermocouple + side is the first port
-        fr.series(a["9"], tc_m, wire=(WH, 0.5))
+        fr.series(neutral, a.power[1], wire=(BU, 1.5))
+        fr.series(switched, a.power[2], wire=(BN, 1.5))
+        fr.series(a.ssr_drive[4], k.input[3], wire=(WH, 0.5))  # controller 4 (+) to SSR input 3 (+)
+        fr.series(a.ssr_drive[5], k.input[4], wire=(WH, 0.5))  # controller 5 (-) to SSR input 4 (-)
+        fr.series(live, k.output[1], wire=(BN, 1.5))
+        fr.series(k.output[2], he_m, wire=(BN, 1.5))
+        fr.series(a.tc_in[10], tc_p, wire=(WH, 0.5))  # thermocouple + side is the first port
+        fr.series(a.tc_in[9], tc_m, wire=(WH, 0.5))
 
 
 @fr.unit(
@@ -88,8 +88,8 @@ def box(u):
         fr.series(in_l[1], l_rail[1], wire=(BN, 1.5))
         fr.series(in_n[1], n_rail[1], wire=(BU, 1.5))
         s1 = u.device("S1", P.P_1801_1102)
-        fr.series(l_rail[2], s1["1"], wire=(BN, 1.5))
-        fr.series(s1["2"], sw_rail[1], wire=(BN, 1.5))
+        fr.series(l_rail[2], s1.sw[1], wire=(BN, 1.5))
+        fr.series(s1.sw[2], sw_rail[1], wire=(BN, 1.5))
 
         x2 = u.terminal_strip("X2", P.P_2002_1201, interface=True)
         he1_p, he1_m = x2.run("HE1+", 3, bridged=True), x2.run("HE1-", 3, bridged=True)
@@ -167,20 +167,41 @@ for n, name, count, he_p, he_m, tc_p, tc_m in ZONES:
             heater_no += 1
             heater = d.device(f"E{heater_no}", P.a12022000ux0095)
             lead = d.cable(f"W{heater_no}", P.P_2x1_5_heater_lead, length_m=2)
-            lead.core(1, he_p[point], heater["1"])
-            lead.core(2, he_m[point], heater["2"])
+            lead.core(1, he_p[point], heater.heater[1])
+            lead.core(2, he_m[point], heater.heater[2])
         sensor = d.device(f"B{n}", P.a18111600ux0387)
         lead = d.cable(f"W{4 + n}", P.P_2x0_5_thermocouple_lead, length_m=2)
-        lead.core(1, tc_p[1], sensor["1"])
-        lead.core(2, tc_m[1], sensor["2"])
+        lead.core(1, tc_p[1], sensor.sig[1])
+        lead.core(2, tc_m[1], sensor.sig[2])
 
 HERE = Path(__file__).parent
 LOGO = HERE.parent / "assets" / "fransys-mark.svg"
+CABINET_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.PLC_LIST,
+    fr.PageKind.TERMINAL_LIST,
+    fr.PageKind.CONNECTOR_LIST,
+    fr.PageKind.PARTS_LIST,
+)
+SYSTEM_PAGES = (
+    fr.PageKind.COVER,
+    fr.PageKind.BLOCK_DIAGRAM,
+    fr.PageKind.SCHEMATIC,
+    fr.PageKind.HARNESS_DRAWING,
+    fr.PageKind.NOTES,
+    fr.PageKind.PAGE_INDEX,
+    fr.PageKind.CABLE_LIST,
+    fr.PageKind.CORE_LIST,
+    fr.PageKind.PARTS_LIST,
+)
 documents = (
     fr.document(
-        fr.DocumentPreset.CABINET_SCHEMATIC, "injection-box", cover=HERE / "box.md", logo=LOGO
+        "injection-box", "injection-box", pages=CABINET_PAGES, cover=HERE / "box.md", logo=LOGO
     ),
-    fr.document(fr.DocumentPreset.SYSTEM, None, cover=HERE / "system.md", logo=LOGO),
+    fr.document("system", None, pages=SYSTEM_PAGES, cover=HERE / "system.md", logo=LOGO),
 )
 
 

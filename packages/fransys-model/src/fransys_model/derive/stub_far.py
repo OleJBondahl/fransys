@@ -48,3 +48,8 @@ def _carrier(model: Model, conductor: Id[Conductor]) -> Id[Item] | None:
     """The outermost item above the conductor's own cable, `None` for a wire."""
     cable = conductors(model)[conductor].carrier
     return None if cable is None else item_root(model, cable)
+
+
+def conductor_cables(model: Model) -> frozendict[Id[Conductor], Id[Item]]:
+    """Each cable core with its cable, the outermost item above the one that holds it, in conductor id order; a wire has no entry."""
+    return frozendict({c: cable for c in conductors(model) if (cable := _carrier(model, c)) is not None})

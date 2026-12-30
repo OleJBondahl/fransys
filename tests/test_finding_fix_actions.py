@@ -20,9 +20,7 @@ COUNTED = [pytest.param(info, id=info.code) for infos in GROUPS.values() for inf
 
 
 def _problem(fix: str) -> str | None:
-    for root, leaf in FR_NAME.findall(fix):
-        if root == "derive" and leaf in fr.derive.__all__:
-            continue
+    for root, _ in FR_NAME.findall(fix):
         if root not in {*fr.__all__, "colours"}:  # `fr.colours` is the public colour module
             return f"`fr.{root}` is not in fransys.__all__"
     if internal := INTERNAL.search(fix):

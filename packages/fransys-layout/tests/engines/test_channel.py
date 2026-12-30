@@ -79,6 +79,17 @@ def test_the_plan_does_not_depend_on_the_order_the_cores_are_listed():
             _same_block(base, other)
 
 
+def test_a_links_second_pin_a_jogs_first_half_and_every_end_in_a_span_keep_their_demands():
+    """Probe: `_above` pinning a link by its first pin only, or dropping the half-over-half demand; `_within` giving only the first end."""
+    link = plan_channel([(1, 48, 80), (2, 16, 48)], {2}, pitch=8)
+    jog = plan_channel([(1, 32, 16), (2, 32, 0), (3, 0, 32), (4, 16, 0)], pitch=8)
+    span = plan_channel([(1, 0, 32), (2, 16, 64), (3, 80, 48)], spans=True, pitch=8)
+    assert link is not None
+    assert jog is not None
+    assert span is not None
+    assert (link.tracks, jog.tracks, span.tracks) == ((1, 2), (4, 2, 1, 5, 3, 4), (2, 1, 2))
+
+
 def test_a_link_track_has_head_more_room_above_it():
     """`rise` adds `head` once for each link track at or above `level`, a track `pitch` apart.
 

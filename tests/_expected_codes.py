@@ -1,6 +1,6 @@
 """The one door for a test that asserts the finding codes its build must show (designer R1176, CC8.3).
 
-`expect_codes(result, "CONNECTION_NOT_DRAWN")` fails unless the build shows each code, and tells the rel-sweep that the
+`expect_codes(result, "CONNECTION_NOT_DRAWN")` fails unless the build shows each code, and tells the rel sweep that the
 build's correctness code is asserted here, so `finding_rise` anchors it without a KNOWN-ISSUES row.
 """
 

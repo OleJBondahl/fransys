@@ -4,17 +4,16 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
     CableBlockRef,
-    CableRun,
-    continued_heading,
+    drawn_pages,
     harness_runs,
     schematic_page_ids,
+    svg_keys,
 )
 from fransys_model.derive import replica_only_sets as matched_replica_only_sets
 from fransys_model.derive.page_nav import outline_sheets, page_anchors
-from fransys_model.kernel import render_id
 from fransys_model.vocab import PageKind
 
-from ._cable_runs import run_page
+from ._cable_runs import cable_page
 from ._doc import background
 from ._geometry import text_margin
 from ._links import page_links
@@ -47,9 +46,10 @@ def replica_only_sets(model: Model, record: DocumentRow, pages: tuple[PageKind, 
     return matched_replica_only_sets(model, record.id, pages)
 
 
-def schematic_missing_keys(pages_found: tuple[PageId, ...], svgs: Mapping[str, str]) -> tuple[str, ...]:
-    """The `render_id`s of `pages_found` that `svgs` has no entry for."""
-    return tuple(render_id(page) for page in pages_found if render_id(page) not in svgs)
+def page_keys(model: Model, record: DocumentRow, pages_found: tuple[PageId, ...]) -> tuple[str, ...]:
+    """The `svg_keys` key of each of `pages_found` as `record` draws it."""
+    pages = {page.id: page for page in drawn_pages(model, record.id)}
+    return tuple(svg_keys(model, pages[page])[record.id] for page in pages_found)
 
 
 def _no_drawings_page(doc: Doc, kind: PageKind) -> str:
@@ -63,51 +63,35 @@ def schematic_source(doc: Doc, svgs: Mapping[str, str], links: Mapping[PageId, t
     model, record, pages, sheet, _, _, _ = doc
     kind = PageKind.SCHEMATIC
     pages_found = schematic_pages(model, record, pages)
-    if not pages_found or schematic_missing_keys(pages_found, svgs):
+    keys = page_keys(model, record, pages_found)
+    if not pages_found or any(key not in svgs for key in keys):
         return _no_drawings_page(doc, kind)
     blocks = []
-    outline = outline_sheets(model, pages_found)
+    outline = outline_sheets(model, record.id, pages_found)
     targets = frozenset(link.target for found in links.values() for link in found)
-    for index, (page, entry) in enumerate(zip(pages_found, outline, strict=True)):
-        image = f'#image(bytes({literal(svgs[render_id(page)])}), format: "svg")'
-        before, boxes = sheet_mark(entry), page_links(model, sheet, links[page], page_anchors(model, page, targets))
+    for index, (page, entry, key) in enumerate(zip(pages_found, outline, keys, strict=True)):
+        image = f'#image(bytes({literal(svgs[key])}), format: "svg")'
+        before, boxes = sheet_mark(entry), page_links(model, sheet, links[page], page_anchors(model, record.id, page, targets))
         back = background(doc, kind, index)
         blocks.append(f"#page(margin: 0mm, background: {back})[{before}{image}{boxes}]")
     return "\n#pagebreak()\n".join(blocks)
 
 
 def block_missing_keys(blocks: tuple[CableBlockRef, ...], svgs: Mapping[str, str]) -> tuple[str, ...]:
-    """The keys of `blocks` that `svgs` has no entry for, as `schematic_missing_keys` does."""
+    """The keys of `blocks` that `svgs` has no entry for, as the SCHEMATIC check does."""
     return tuple(block.key for block in blocks if block.key not in svgs)
 
 
-def _cable_runs(doc: Doc, runs: tuple[CableRun, ...], svgs: Mapping[str, str]) -> str:
-    """One page run per part (pdf-0020); each run's title block names the part number.
+def harness_drawing_source(doc: Doc, svgs: Mapping[str, str]) -> str:
+    """Cable block pages (pdf-0020, pdf-0022); `""` for SYSTEM with no cable.
 
     A block with no SVG is left out: `check` reports it, and only intermediates show the page.
     """
-    pages = []
-    for index, run in enumerate(runs):
-        bodies = [f'#image(bytes({literal(svgs[block.key])}), format: "svg")' for block in run.blocks if block.key in svgs]
-        line = run.blocks[0].line if run.blocks[0].mpn else run.heading
-        pages.append(
-            run_page(
-                doc,
-                index,
-                (line, continued_heading(doc[0], line)),
-                background(doc, PageKind.HARNESS_DRAWING, index),
-                bodies,
-            )
-        )
-    return "\n#pagebreak()\n".join(pages)
-
-
-def harness_drawing_source(doc: Doc, svgs: Mapping[str, str]) -> str:
-    """Cable block pages, one run per part (pdf-0020, pdf-0022); `""` for SYSTEM with no cable."""
     model, record, pages, _, _, _, _ = doc
-    runs = harness_runs(model, record.id, pages)
-    if runs is None:
+    found = harness_runs(model, record.id, pages)
+    if found is None:
         return ""
-    if not runs:
+    if not found:
         return _no_drawings_page(doc, PageKind.HARNESS_DRAWING)
-    return _cable_runs(doc, runs, svgs)
+    blocks = [(block.line, svgs[block.key]) for block in found if block.key in svgs]
+    return cable_page(doc, background(doc, PageKind.HARNESS_DRAWING, 0), blocks)

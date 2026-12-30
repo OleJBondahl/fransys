@@ -11,7 +11,7 @@ ROWS = [572, 580, 588, 596]  # y0 564 and a grid step of 8
 
 
 def _rows(ys, spans, taken, keeps=()):
-    return bend_rows(ys, spans, taken, (keeps, {}), grid=8)
+    return [r for level in bend_rows(ys, spans, taken, (keeps, {}, False), grid=8) for r in level]
 
 
 def test_a_level_beside_a_taken_run_picks_the_next_free_row() -> None:
@@ -59,13 +59,28 @@ def test_a_bend_row_along_a_body_outline_is_refused_so_the_leg_is_drawn_on_the_n
 def test_a_bend_row_whose_leg_runs_along_a_body_is_refused_so_the_leg_clears_it() -> None:
     """KEEP-OUT: a Z's vertical leg on a body's edge is a body hit, its wire lost; the row below the body takes it (R428)."""
     body = Keep("", Box(576, 96, 32, 32), KeepKind.BODY, "J1", None, None, ())  # the leg at x 608 runs down its right edge
-    ys, hard = [56, 64, 136, 144], ((body,), {})
-    assert bend_rows(ys, [[(608, 632, NONE)]], [], hard, grid=8) == [0]
-    assert bend_rows(ys, [[(608, 632, NONE, ((632, 48), (608, 216)))]], [], hard, grid=8) == [2]
+    ys, hard = [56, 64, 136, 144], ((body,), {}, False)
+    assert bend_rows(ys, [[(608, 632, NONE)]], [], hard, grid=8) == [[0]]
+    assert bend_rows(ys, [[(608, 632, NONE, ((632, 48), (608, 216)), "n")]], [], hard, grid=8) == [[2]]
 
 
 def test_a_footprint_a_leg_runs_through_does_not_move_the_row_only_a_body_does() -> None:
     """A leg is held to `body_hit`'s rule: text room (a footprint) is no obstacle to it."""
     foot = Keep("", Box(576, 96, 40, 32), KeepKind.FOOTPRINT, "J1", None, None, ())
-    spans = [[(608, 632, NONE, ((632, 48), (608, 216)))]]
-    assert bend_rows([56, 64, 136, 144], spans, [], ((foot,), {}), grid=8) == [0]
+    spans = [[(608, 632, NONE, ((632, 48), (608, 216)), "n")]]
+    assert bend_rows([56, 64, 136, 144], spans, [], ((foot,), {}, False), grid=8) == [[0]]
+
+
+def test_a_leads_row_is_free_for_a_jog_of_its_own_net_only() -> None:
+    """WIRE-OVER-CUT-TAG: a foreign wire on a lead's row would look like a joint."""
+    lead = [(572, 500, 700, "a")]
+    assert _rows(ROWS, [[(660, 676, NONE, (), "a")]], lead) == [0]
+    assert _rows(ROWS, [[(660, 676, NONE, (), "b")]], lead) == [1]
+
+
+def test_a_row_on_the_jogs_own_reference_is_taken_last_though_its_leg_runs_through_it() -> None:
+    """MARKER-FREE-SIDE: the exception for a mark over one of the jog's own legs is gone."""
+    mark = Keep("", Box(650, 570, 40, 4), KeepKind.MARKER, "K9", None, None, ())  # over both legs, on row 572 alone
+    span = [[(660, 676, frozenset({"K9"}), ((660, 556), (676, 620)), "n")]]
+    assert _rows(ROWS, span, [], (mark,)) == [1]
+    assert _rows(ROWS[:1], span, [], (mark,)) == [0]

@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "TextRole",
-    "ascent_ratio",
     "capital_heights",
     "font_size_mm",
     "height_key",
@@ -65,14 +64,9 @@ def font_size_mm(model: Model, capital_height_mm: Decimal) -> Decimal:
     return ems[key]
 
 
-def rule_mm(model: Model) -> Decimal:
-    """The table rule's stroke width in mm, from the build's library lines."""
-    return library_grid(model).lines["rule"]
-
-
-def ascent_ratio(model: Model) -> Decimal:
-    """How far the font's ascent reaches above the baseline per font size."""
-    return library_grid(model).ascent_ratio
+def rule_mm(model: Model, line: str = "rule") -> Decimal:
+    """A table rule's stroke width in mm, from the build's library lines; `thick` is the heavy one."""
+    return library_grid(model).lines[line]
 
 
 def role_height_mm(model: Model, role: TextRole) -> Decimal:

@@ -32,7 +32,7 @@ def test_a_where_text_joins_only_when_it_is_the_other_placements_position(monkey
     def lines(_model: object, function: str, here: object, _ports: object) -> list[tuple[str, object]]:
         return [(f"p{there[0].value[1]}:{there[1].column}{there[1].row}", there) for there in places[function] if there != here]
 
-    monkeypatch.setattr(drawn_where, "tag_places", lines)
+    monkeypatch.setattr(drawn_where, "first_places", lines)
     assert drawn_where.where_joined(None, net) == {"s"}  # ty: ignore[invalid-argument-type] - doubles
     net.pages[P1].drawing.texts[1].text = "p2:2C"
     assert drawn_where.where_joined(None, net) == set()  # ty: ignore[invalid-argument-type] - doubles

@@ -41,5 +41,5 @@ def test_pages_of_two_drawing_sets_that_both_hold_a_page_3_get_their_own_labels(
     draft = Draft()
     draft.extend((ds1, ds2, p1, p2), origin=_ORIGIN)
     m = frozen_with_library(draft)
-    assert (pdf_page(m, p1), pdf_page(m, p2)) == (1, 2)
-    assert (page_reference_text(m, p1), page_reference_text(m, p2)) == ("p1", "p2")
+    assert (pdf_page(m, None, p1), pdf_page(m, None, p2)) == (1, 2)
+    assert (page_reference_text(m, None, p1), page_reference_text(m, None, p2)) == ("p1", "p2")

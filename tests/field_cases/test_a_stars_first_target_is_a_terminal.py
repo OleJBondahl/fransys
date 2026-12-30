@@ -12,7 +12,7 @@ from fransys.colours import BU
 from fransys_model.derive import position_at, reference_targets
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.drawing_text import marker_text
-from fransys_model.layout import LinkMarker, Page, layout_of
+from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
@@ -50,7 +50,7 @@ def _terminal_cell(model: Model) -> str:
     marker = _marker(model, "-X1:1")
     page = layout_of(model, Page)[marker.page]
     cell = next(cell for (_, cell), ends in reference_targets(model).items() if any(end[0] == marker.id for end in ends))
-    return position_at(model, page, page, *cell)
+    return position_at(model, None, page, page, FrameCell(column=cell[0], row=cell[1]))
 
 
 def test_a_relays_marker_names_the_terminal_first() -> None:
@@ -58,11 +58,11 @@ def test_a_relays_marker_names_the_terminal_first() -> None:
     cell = _terminal_cell(model)
     assert cell == "4A"  # the poles stand in 1A and the terminal reads after them
     for name in ("-K2:A2", "-K3:A2"):
-        text = marker_text(model, _marker(model, name))
+        text = marker_text(model, None, _marker(model, name))
         assert text.startswith(f"#1-{cell} +")
 
 
 def test_the_terminals_own_marker_names_the_first_end_in_reading_order() -> None:
     """The terminal names no other terminal: its first target is first in reading order."""
     model = _built()
-    assert marker_text(model, _marker(model, "-X1:1")).startswith("#1-1A +")
+    assert marker_text(model, None, _marker(model, "-X1:1")).startswith("#1-1A +")

@@ -4,6 +4,7 @@ Fixed by author-0061 (option (a), designer 2026-10-16), an earth core goes to a 
 
 import fransys as fr
 import pytest
+from _field_shared import core_ends
 from fransys_author import AuthorError
 
 from fransys_model import derive as model_derive
@@ -28,7 +29,7 @@ def _pe_design() -> fr.Design:
 
 
 def _cores(d: fr.Design) -> list[tuple[int | None, str, str, str]]:
-    return [(r.core, r.colour, r.end_a, r.end_b) for r in model_derive.core_list_rows(fr.build(d).model)]
+    return [(r.core, r.colour, *core_ends(r)) for r in model_derive.core_list_rows(fr.build(d).model)]
 
 
 def test_with_no_pe_end_and_too_few_cores_the_series_is_refused() -> None:

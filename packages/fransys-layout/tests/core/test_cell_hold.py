@@ -66,7 +66,7 @@ def test_a_cut_moves_up_to_the_held_cell_when_the_hold_pushes_it_past_room() -> 
     """With room 80, the plain lane cuts at cell 2 (pieces 0 and 2); the hold on cell 1 pushes
     cell 1 past room, so the cut comes at cell 1 and the lane has one more piece."""
     syms = {"U1": elem("U1")}
-    env = Tall(syms, _options(), 0, 0, {}, {}, {}, {}, ())
+    env = Tall(syms, _options(), 0, 0, {}, {}, {}, {}, (), ())
     plain = (_cell(), _cell(), _cell())
     held = (_cell(), _cell(hold=24), _cell())
     assert _cuts((Lane(plain, 0),), env, 80, 0) == [(0, 2, 3)]

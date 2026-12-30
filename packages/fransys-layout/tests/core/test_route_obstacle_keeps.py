@@ -6,6 +6,7 @@ A wire of a symbol that owns the box may start or end in it; every other wire is
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import product
 from pathlib import Path
 
 from fransys_layout.core import Box
@@ -53,6 +54,32 @@ def test_the_box_is_closed_on_its_far_edge_and_owners_union_over_one_port_cell()
     assert grid.hard[10, 5] == frozenset()  # the shared column away from the port cell
     assert grid.hard[8, 3] == frozenset()
     assert grid.hard[12, 5] == frozenset()  # the far edge is hard
+
+
+def _beside(dx: int, dy: int) -> tuple[Occupancy, Box, list[tuple[tuple[int, int], tuple[int, int]]]]:
+    """A page with one 60 x 60 box, and the ends of a wire on each side's nearest free line (top, bottom, left, right)."""
+    box = Box(80 + dx, 80 + dy, 60, 60)
+    grid = Occupancy(32, 32, STEP)
+    _mark_fixed(replace(ENV, placed={}, obstacles=(MARKER._replace(box=box, port=None),)), grid)
+    sides = [((8, j), (21, j)) for j in (box.y // STEP - 1, (box.y + box.h) // STEP + 1)]
+    return grid, box, sides + [((i, 8), (i, 21)) for i in (box.x // STEP - 1, (box.x + box.w) // STEP + 1)]
+
+
+def test_a_wire_with_a_free_second_path_keeps_a_grid_from_all_four_sides_at_every_offset() -> None:
+    for dx, dy in product(range(STEP), repeat=2):  # R7316: a far edge off the grid once left 1 to 7
+        grid, box, sides = _beside(dx, dy)
+        for start, goal in sides:
+            path = astar(grid, Leg("x", start, goal), ENV.options)
+            at = [(i * STEP, j * STEP) for i, j in path or ()]
+            assert min(max(box.x - x, x - box.x - box.w, box.y - y, y - box.y - box.h) for x, y in at) >= STEP, at
+
+
+def test_a_wire_with_no_second_path_is_still_drawn_on_the_dear_line() -> None:
+    grid, _, sides = _beside(1, 1)
+    start, goal = sides[1]  # under the box, 7 units off it
+    grid.mark_box(Box(0, 0, 256, start[1] * STEP))
+    grid.mark_box(Box(0, (start[1] + 1) * STEP, 256, 64))
+    assert {j for _, j in astar(grid, Leg("x", start, goal), ENV.options) or ()} == {start[1]}
 
 
 def test_occupancy_imports_no_marker_name() -> None:

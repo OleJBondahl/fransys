@@ -11,7 +11,11 @@ __all__ = ["csv_dialect", "export_bytes", "export_path"]
 
 
 def export_path(form: ExportForm, name: str) -> str:
-    """`name` as its path from `out_dir`: a `data_suffixes` file goes into `data_dir`."""
+    """`name` as its path from `out_dir`: a page SVG goes into `svg_dir`, a page DXF into `dxf_dir`, a `data_suffixes` file into `data_dir`."""
+    if name.endswith(".svg"):
+        return f"{form.svg_dir}/{name}"
+    if name.endswith(".dxf"):
+        return f"{form.dxf_dir}/{name}"
     return f"{form.data_dir}/{name}" if name.endswith(tuple(form.data_suffixes)) else name
 
 

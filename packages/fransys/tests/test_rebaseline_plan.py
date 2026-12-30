@@ -42,7 +42,7 @@ def test_a_moved_rule_is_one_rewrite_and_children_come_before_parents(tmp_path: 
     assert plan.findings == ()
     assert _names(plan) == ["lg-cabinet", "lg-plant"]
     cabinet, plant = plan.rewrites
-    assert (cabinet.listing_text is None, plant.listing_text is None) == (False, True)
+    assert (cabinet.listing_text is None, plant.listing_text is None) == (False, False)  # no release stored facts (R7496)
     assert [pin.key[0] for pin in plant.pins] == ["lg-cabinet"]
     assert (cabinet.old_fransys, cabinet.unchecked) == ("0.18.1", 3)
 

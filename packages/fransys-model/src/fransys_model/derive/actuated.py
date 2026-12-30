@@ -8,7 +8,6 @@ from collections import defaultdict
 
 from fransys_model.derive.accessory_blocks import operating_item
 from fransys_model.derive.contact_entries import contact_list_key
-from fransys_model.derive.unused import function_is_unused
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
 from fransys_model.vocab.tables import functions
 lazy from fransys_model.vocab.core import Function, Item
@@ -28,9 +27,3 @@ def actuated_group(model: Model, function: Id[Function]) -> tuple[Id[Function], 
     """The switches the actuator of `function` moves, in list order; empty with no operator."""
     item = operating_item(model, function)
     return () if item is None else _groups(model)[item]
-
-
-def lead_switch(model: Model, function: Id[Function]) -> Id[Function] | None:
-    """The first switch of `function`'s group that is wired, else the group's first; else None."""
-    group = actuated_group(model, function)
-    return next((f for f in group if not function_is_unused(model, f)), group[0] if group else None)

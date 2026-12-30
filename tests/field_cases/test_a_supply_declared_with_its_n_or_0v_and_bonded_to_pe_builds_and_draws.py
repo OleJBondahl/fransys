@@ -24,7 +24,7 @@ def _design(kind: str) -> tuple[fr.Design, fr.Draft]:
     return d, cabinet_document(cab)
 
 
-@pytest.mark.parametrize(("kind", "net"), [("ac", "X1/terminal/4"), ("dc", "PE/1")])
+@pytest.mark.parametrize(("kind", "net"), [("ac", "X1/terminal/4"), ("dc", "T1/fn/output")])
 def test_n_or_0v_bonded_to_pe_builds_and_draws(kind: str, net: str) -> None:
     result = fr.build(*_design(kind))
     assert error_messages(result) == []

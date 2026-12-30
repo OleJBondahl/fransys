@@ -82,7 +82,7 @@ def test_a_marker_on_a_port_is_a_drawn_node_with_no_wire_to_it(monkeypatch: pyte
     marker = SimpleNamespace(id="m", key="reference-arrow-turned", x=0, y=32 if on_port else 40, ports=("p",), net="n")
     drawing = SimpleNamespace(symbols=(terminal, marker), wires=(SimpleNamespace(points=((0, 0), (0, 16))),))
     monkeypatch.setattr(drawn_netlist_module, "port_points", lambda s, _lib: [((0, 16), "1"), ((0, 32), "2")] if s is terminal else [])
-    part = drawn_netlist_module._part(cast("Any", drawing), {"t": {"1": near, "2": far}}, LIBRARY)
+    part = drawn_netlist_module.page_part(cast("Any", drawing), {"t": {"1": near, "2": far}}, LIBRARY)
     assert ((marker.x, marker.y) in part.nodes) is on_port
 
 
@@ -92,7 +92,7 @@ def _coincident(monkeypatch: pytest.MonkeyPatch, nets: dict[str, str]) -> Netlis
     syms = [SimpleNamespace(id=name, key="box", x=0, y=0, ports=(), net=None) for name in ("s1", "s2")]
     drawing = SimpleNamespace(symbols=tuple(syms), wires=())
     monkeypatch.setattr(drawn_netlist_module, "port_points", lambda _s, _lib: [((7, 7), "p")])
-    part = drawn_netlist_module._part(cast("Any", drawing), {"s1": {"p": ids["a"]}, "s2": {"p": ids["b"]}}, LIBRARY)
+    part = drawn_netlist_module.page_part(cast("Any", drawing), {"s1": {"p": ids["a"]}, "s2": {"p": ids["b"]}}, LIBRARY)
     page = Id[Page](kind="page", value="p")
     net = netlist({page: part}, placed=drawn_netlist_module._placed({page: part}), ids=ids, nets=nets)
     net = replace(net, live=frozenset(net.union.find((page, at)) for at in part.nodes))
@@ -224,7 +224,7 @@ def _powered(
         bar = SimpleNamespace(id=f"p-{port}", key=power_symbol_key(kind), x=0, y=0, ports=(port,), net=None, slots=slots)
         wires = tuple(SimpleNamespace(points=p) for p in {"lead": [((0, 16), (0, 0))], "stub": [((0, 16), (16, 16))]}.get(wiring, ()))
         at[bar.id], at[device.id] = [(((0, 16) if wiring == "zero" else (0, 0)), "1")], [((0, 16), "p")]
-        pages[Id[Page](kind="page", value=page)] = drawn_netlist_module._part(
+        pages[Id[Page](kind="page", value=page)] = drawn_netlist_module.page_part(
             cast("Any", SimpleNamespace(symbols=(device, bar), wires=wires)), {device.id: {"p": ids[port]}}, LIBRARY
         )
     monkeypatch.setattr(drawn_power, "item_unit", lambda _m, port: stands[port][2])
@@ -234,7 +234,7 @@ def _powered(
     monkeypatch.setattr(drawn_power, "item_of_port", lambda _m, port: port.value)
     monkeypatch.setattr(drawn_rails, "unit_label", lambda _m, unit: str(unit))
     parts = {Id[Page](kind="page", value=v[3]): pages[Id[Page](kind="page", value=v[3])] for v in stands.values()}
-    return netlist(parts, drawn_netlist_module._join(parts), drawn_netlist_module._placed(parts), ids, nets=nets or {})
+    return netlist(parts, drawn_netlist_module.join_pages(parts), drawn_netlist_module._placed(parts), ids, nets=nets or {})
 
 
 def _same_piece(net: Netlist, one: str, other: str) -> bool:
@@ -548,9 +548,20 @@ def _laid(wires: list[list[tuple[int, int]]], ports: dict[str, tuple[int, int]],
     drawing = SimpleNamespace(wires=tuple(SimpleNamespace(points=w, net="n") for w in wires), symbols=())
     pages = {P1: PagePart(cast("Any", drawing), frozendict(ports), graph, nodes, frozenset(ports.values()))}
     ids = {p: Id[Any](kind="port", value=p) for p in ports}
-    net = netlist(pages, drawn_netlist_module._join(pages), drawn_netlist_module._placed(pages), ids, nets=nets or {})
+    net = netlist(pages, drawn_netlist_module.join_pages(pages), drawn_netlist_module._placed(pages), ids, nets=nets or {})
     net = replace(net, live=frozenset(net.union.find((P1, at)) for at in nodes))
     return net
+
+
+def test_a_conductor_is_drawn_by_ink_of_its_own_never_through_a_third_port():
+    """R6480: wires a-b and b-c draw no conductor a-c; the other side of a symbol's node (`joins`) is the same end."""
+    at = {"a": (0, 0), "b": (16, 0), "c": (32, 0), "d": (32, 16)}
+    net = _laid([[at["a"], at["b"]], [at["b"], at["c"]]], at)
+    net = replace(net, home=frozendict({p: frozenset({P1}) for p in at}))
+    opened = replace(net, opened=drawn_netlist_module._opened(net, []))
+    node = replace(net, joins=((net.ids["a"], net.ids["d"]),))
+    node = replace(node, opened=drawn_netlist_module._opened(node, []))
+    assert [_drawn(net, "a", "c"), _drawn(opened, "a", "c"), _drawn(opened, "a", "b"), _drawn(node, "d", "b")] == [True, False, True, True]
 
 
 _RUN = [(0, 0), (16, 0)]

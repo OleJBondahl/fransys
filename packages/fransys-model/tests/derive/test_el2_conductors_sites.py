@@ -11,7 +11,7 @@ from roles_plants import roles_plant
 
 from fransys_model.derive import cable_rows, designation_list, wire_rows
 from fransys_model.derive.bundles import bundles
-from fransys_model.derive.line_fact import draws_as_line, line_conductors
+from fransys_model.derive.line_fact import line_conductors
 from fransys_model.derive.loose import function_is_loose
 from fransys_model.derive.unused import (
     function_is_idle_terminal,
@@ -134,7 +134,6 @@ def test_the_all_kinds_plant_pins_reports_lines_and_bundles() -> None:
     assert wire_rows(model) == ()
     assert cable_rows(model, ids["item:cable"]) == ()
     assert line_conductors(model) == {}
-    assert not any(draws_as_line(model, i) for i in items(model))
     assert bundles(model) == ()
 
 

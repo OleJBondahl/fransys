@@ -15,13 +15,13 @@ WRAPS = {  # census 2026-10-25: the 7 builds of R847
     # BLOCK-SPAN-ROW R4515 (R4513, R3774, layout-0644): correct cut, 4 pages to 3; nets F1, F5, F6 wrap, was 3.
     # EARTH-NEVER-SPARE (R5044): its earth-joined PE terminals draw, one ARROW wrap falls, was 4.
     # R4001: was 5; KI-1130 (R2646): was 2; R1730: ARROW wraps of f:U1-F1, cuts 4 and 16
-    "distribution_board": 4,  # PAGE-FILL-COST (R6453, looks): the last page pays no fill term, was 3
+    "distribution_board": 5,  # R7427 (looks): the circuits stand first, was 3; NS7-P1 (R6416): rank ties, was 4; PAGE-FILL-COST (R6453, looks): was 3
     # PIN-CAP (R4288, R4289): same corpus change, one more ARROW wrap of f:U1-F1 (p4 rows 1-2), was 9.
     # SEAT-BARE-CIRCUIT (R5143, looks): PE strip columns stand after the block of their strip; two more ARROW wraps on p1, was 9.
     # R4001: was 10; KI-1130 (R2646): was 5; R1800 (KI-705, looks): ARROW wraps of f:U1-F1, f:U1-F9; was 10 before AD0
     # WIDEN-TALLEST (R5453): correct block heights move the cut, two ARROW wraps fall, was 11.
-    "distribution_board_large": 9,
-    "skid_v48_m6": 1,  # PAGE-FILL-COST (R6453, looks): the last page pays no fill term, was 0; KI-283-DEMO-FLAG (R6062): was 1; R4289: was 3
+    "distribution_board_large": 10,  # R7427 (looks): circuits first, was 9; R7340: one feed wrap fell, was 10; NS7-P1 (R6416.4): was 9
+    "skid_v48_m6": 0,  # NS7-P1 (R6416): rank ties, was 1; PAGE-FILL-COST (R6453, looks): was 0; KI-283-DEMO-FLAG (R6062): was 1; R4289: was 3
     "demo-skid": 0,  # PIN-CAP-P1 (R4289): was 1
 }
 SIZES = {"machine_panel": {"channels": 32}}

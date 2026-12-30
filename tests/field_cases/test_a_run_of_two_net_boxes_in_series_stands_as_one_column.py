@@ -49,6 +49,7 @@ def _design(case: str) -> tuple[fr.Design, fr.Draft]:
 def test_the_chain_stands_as_one_column(case: str) -> None:
     result = fr.build(*_design(case))
     assert error_messages(result) == []
+    assert "WIRE_AS_REFERENCE" not in {f.code for f in result.findings}  # a cable name gives way to a wire (R6912)
     drawn = [{name: at for at, name in port_points(s, LIBRARY)} for page in drawn_pages(result.model).values() for s in page.symbols]
     tops = [ports["+"] for ports in drawn if "+" in ports]
     assert len(tops) == CHAIN, sorted({n for ports in drawn for n in ports})

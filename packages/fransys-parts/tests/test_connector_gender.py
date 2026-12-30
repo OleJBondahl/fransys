@@ -13,9 +13,9 @@ from fransys_model.derive import connector_rows, function_templates, internal_li
 from fransys_model.elecdef import Gender
 from fransys_model.kernel import Origin, freeze
 from fransys_model.refdef import Aspect, level_of
-from fransys_model.vocab import Item, PartBundle, parts
+from fransys_model.vocab import Item, PartBundle
 from fransys_model.vocab.facets.connector import ConnectorFacet
-from fransys_model.vocab.tables import facets_of
+from fransys_model.vocab.tables import facets_of, parts
 
 pytestmark = pytest.mark.wp("parts")
 

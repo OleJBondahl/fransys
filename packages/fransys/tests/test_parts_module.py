@@ -58,7 +58,7 @@ def test_demo_parts_class_names_and_literals() -> None:
         head = f'class {cls}(TypedDevice[Literal[{fns}], "{cls}"]):'
         assert f'{head}\n    mpn: ClassVar[str] = "{mpn}"\n' in text
     assert "    aux: DEMO_OVERLOAD_3P__aux\n    main: DEMO_OVERLOAD_3P__main\n" in text
-    assert 'm: Literal["95", 95, "96", 96]) -> Terminal: ...' in text
+    assert "m: Literal[95, 96]) -> Terminal: ..." in text
 
 
 def test_colliding_class_names_stop_before_emitting(tmp_path, monkeypatch) -> None:
@@ -72,6 +72,13 @@ def test_leading_digit_gets_a_prefix(tmp_path, monkeypatch) -> None:
     text = parts_module(name)
     ast.parse(text)
     assert 'class P_1ABC(TypedDevice[Literal["main"], "P_1ABC"]):\n    mpn: ClassVar[str] = "1ABC"' in text
+
+
+def test_a_pin_with_a_leading_zero_is_not_an_integer_pin(tmp_path, monkeypatch) -> None:
+    name = _plant(tmp_path, monkeypatch, "zero_parts", {"a": _part("Z-1", "01")})
+    text = parts_module(name)
+    assert "__getitem__" not in text
+    assert "from typing import ClassVar, Literal, Never\n" in text  # nothing imported unused
 
 
 def test_text_is_deterministic_and_sorted_by_mpn(tmp_path, monkeypatch) -> None:

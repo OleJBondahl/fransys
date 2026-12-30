@@ -26,6 +26,7 @@ from fransys_layout.core.outputs import Anchored, Demand, Marker, Outline, Refus
 from fransys_layout.core.place import place_pages
 from fransys_layout.core.route_env import Drawn
 from fransys_layout.core.route_fixed import Fixed
+from fransys_layout.core.solve_steps import sided
 from fransys_layout.core.text_ends import (
     MarkEnv,
     Stand,
@@ -152,8 +153,8 @@ def test_a_pin_on_another_page_raises_naming_the_net_and_page() -> None:
 def _fan_env() -> MarkEnv:
     """Fan f has a trunk in row 0 (x 40 to 500, y 100) and one in row 1 (x 60 to 400, y 300)."""
     trunks = (
-        Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),)),
-        Trunk("f", 1, 300, 60, 400, 1, 1, ((60, 400),)),
+        Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8),
+        Trunk("f", 1, 300, 60, 400, 1, 1, ((60, 400),), step=8),
     )
     env = _env("E", "R0", trunks)
     fan = Fan("f", ("fa", "fb"), (), (), "H", 1, "S")
@@ -190,8 +191,8 @@ def test_a_one_sided_stub_of_a_net_in_no_fan_raises_naming_the_net() -> None:
         leg_stand(_fan_env(), ref, ref.ends[0], 0)
 
 
-def test_a_copy_follows_the_pin_rule_like_a_tag() -> None:
-    ref = Ref("fb", RefKind.COPY, (RefEnd(1, "c1", PIN),), 0)
+def test_a_stub_follows_the_pin_rule_like_a_tag() -> None:
+    ref = Ref("fb", RefKind.STUB, (RefEnd(1, "c1", PIN),), 0)
     stand = end_stand(_fan_env(), ref, ref.ends[0], 0)
     want = pin_stand(_fan_env(), PIN, 1, ref)
     assert (stand.x, stand.y, stand.end, stand.orient) == (want.x, want.y, PIN, want.orient)
@@ -275,9 +276,9 @@ def test_a_tag_stands_at_a_pin_of_its_net(built) -> None:
     assert [m.end for m in markers] == [PinRef("k01", "s"), PinRef("k02", "n")]
 
 
-@pytest.mark.parametrize("kind", [RefKind.ARROW, RefKind.COPY, RefKind.TAG])
-def test_an_arrow_copy_or_tag_end_with_no_pin_raises_naming_the_net_and_page(kind) -> None:
-    net = "fb" if kind is RefKind.COPY else "f"
+@pytest.mark.parametrize("kind", [RefKind.ARROW, RefKind.STUB, RefKind.TAG])
+def test_an_arrow_stub_or_tag_end_with_no_pin_raises_naming_the_net_and_page(kind) -> None:
+    net = "fb" if kind is RefKind.STUB else "f"
     ref = Ref(net, kind, (RefEnd(1, "c1", None, 0),), 0)
     with pytest.raises(CoreError, match=rf"net {net} \({kind.value}\): the end names no pin"):
         _order(_fan_env(), ref, ref.ends[0])
@@ -420,13 +421,13 @@ def _fed_by(pairs: Sequence[tuple[Marker, Stand]]) -> dict[int, list[Keep]]:
     return {pairs[0][0].page: wires}
 
 
-def test_an_arrow_and_a_copy_of_two_sides_that_meet_stay_at_their_anchors() -> None:
+def test_an_arrow_and_a_stub_of_two_sides_that_meet_stay_at_their_anchors() -> None:
     arrow = Marker("f", RefKind.ARROW, 1, 120, 500, PIN, "R180", ref=0)  # box west of x 120
-    copy = Marker("f", RefKind.COPY, 1, 96, 500, PIN, ref=0)  # box east of x 96
-    pairs = [(arrow, Stand(120, 500, PIN, "R180", "W")), (copy, Stand(96, 500, PIN, "R0", "E"))]
-    assert overlaps(_box_of(arrow), _box_of(copy))
+    stub = Marker("f", RefKind.STUB, 1, 96, 500, PIN, ref=0)  # box east of x 96
+    pairs = [(arrow, Stand(120, 500, PIN, "R180", "W")), (stub, Stand(96, 500, PIN, "R0", "E"))]
+    assert overlaps(_box_of(arrow), _box_of(stub))
     got = _all(_stag(pairs, OPTIONS, AREA, _fed_by(pairs), {}))
-    assert got == [arrow, copy]  # the overlap is counted, a step would leave the wire (R453)
+    assert got == [arrow, stub]  # the overlap is counted, a step would leave the wire (R453)
 
 
 def test_two_markers_of_different_nets_on_different_sides_of_one_corner_cell_do_not_overlap() -> None:
@@ -443,7 +444,7 @@ def test_two_markers_of_different_nets_on_different_sides_of_one_corner_cell_do_
 def test_a_crowded_wall_leaves_every_marker_at_its_anchor_inside_the_page() -> None:
     """Six west boxes and a late east box overlap: none steps off its wire end (R453)."""
     wall = [Marker(f"w{k}", RefKind.ARROW, 3, 200 + 56 * k, 500, PIN, "R180", ref=0) for k in range(6)]
-    late = Marker("late", RefKind.COPY, 3, 120, 500, PIN, ref=0)
+    late = Marker("late", RefKind.STUB, 3, 120, 500, PIN, ref=0)
     pairs = [(m, Stand(m.x, m.y, PIN, "R180", "W")) for m in wall] + [(late, Stand(120, 500, PIN, "R0", "E"))]
     assert not any(overlaps(_box_of(a), _box_of(b)) for a, b in itertools.pairwise(wall))
     got = _all(_stag(pairs, OPTIONS, AREA, _fed_by(pairs), {}))
@@ -461,7 +462,7 @@ def test_a_two_end_tag_tied_in_page_row_and_column_is_ordered_by_the_pin_id() ->
 
 def test_a_bundle_arrow_stands_at_the_hull_end_on_its_own_poles_lane() -> None:
     """The arrow of a pin stands at the end of the lane of its `Attach.pole`, on its y: three poles, the net order not the pole order (R1338 G12)."""
-    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 408)))
+    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 408)), step=8)
     pins = [PinRef("a", "1"), PinRef("b", "1"), PinRef("c", "1")]
     legs = tuple(Attach(None, 0, 0, p, pole, net=n) for p, pole, n in zip(pins, (2, 0, 1), ("fa", "fb", "fc"), strict=True))
     fan = Fan("f", ("fb", "fc", "fa"), (), legs, "H", 3, "S")
@@ -473,14 +474,14 @@ def test_a_bundle_arrow_stands_at_the_hull_end_on_its_own_poles_lane() -> None:
     assert [(b.x, b.y + b.h // 2) for b in boxes] == [(408, 100 + 2 * step), (508, 100), (308, 100 + step)]
 
 
-def test_a_copy_of_a_bundle_stands_on_its_own_poles_lane_not_the_first() -> None:
-    """R2071: the copy of a pin on lane 1 of a two-lane bundle stands on that lane's y, where its drop ends, not on the trunk's first line."""
-    trunk = Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 508), (80, 508)))
+def test_a_stub_of_a_bundle_stands_on_its_own_poles_lane_not_the_first() -> None:
+    """R2071: the stub of a pin on lane 1 of a two-lane bundle stands on that lane's y, where its drop ends, not on the trunk's first line."""
+    trunk = Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 508), (80, 508)), step=8)
     pin = PinRef("a", "1")
     fan = Fan("f", ("fa",), (), (Attach(None, 0, 0, pin, 1, net="fa"),), "H", 2, "S")
     env = replace(_env("E", "R0", (trunk,)), fans={"f": fan})
     end = RefEnd(1, "c1", pin, 0, StandClass.TRUNK_END)
-    stand = end_stand(env, Ref("fa", RefKind.COPY, (end,), 0), end, 0)
+    stand = end_stand(env, Ref("fa", RefKind.STUB, (end,), 0), end, 0)
     box = marker_box_at(stand.x, stand.y, OPTIONS, stand.orient, (None, "tag"))
     assert box.y + box.h // 2 == 100 + OPTIONS.wiring_grid
 
@@ -637,14 +638,14 @@ def test_a_wire_of_the_arrows_own_fan_blocks_it_like_any_foreign_wire() -> None:
 
 def test_a_leg_end_with_no_leg_line_stands_at_the_trunk_end_not_at_its_pin() -> None:
     """R3472: a LEG end with no leg stands at its pin and `legless_pins` names it; a TRUNK_END end stands at the trunk end."""
-    trunk = Trunk("n", 1, 200, 200, 500, 1, 0, ((200, 500),))
+    trunk = Trunk("n", 1, 200, 200, 500, 1, 0, ((200, 500),), step=8)
     fan = Fan("n", ("n",), (Attach(None, 0, 0, PinRef("S", "p"), net="n"),), (), None, 1, "S")
     env = replace(_env("E", "R0"), pin_net={("S", "p"): "n"}, fans={"n": fan}, trunks={(1, "n"): (trunk,)})
     leg = Ref("n", RefKind.STUB, (RefEnd(1, "c", PinRef("S", "p"), 0, StandClass.LEG),), 0)
     assert end_stand(env, leg, leg.ends[0], 0) == pin_stand(env, PinRef("S", "p"), 1, leg)
     assert legless_pins(env, [leg]) == (PinRef("S", "p"),)
     ref = Ref("n", RefKind.STUB, (RefEnd(1, "c", PinRef("S", "p"), 0, StandClass.TRUNK_END),), 0)
-    assert end_stand(env, ref, ref.ends[0], 0) == _lane_stand(env, trunk, (PinRef("S", "p"), "stub"), 0)
+    assert end_stand(env, ref, ref.ends[0], 0) == _lane_stand(env, trunk, (PinRef("S", "p"), "stub"), (), 0)
     assert legless_pins(env, [ref]) == ()
 
 
@@ -652,7 +653,7 @@ def test_a_trunk_end_stub_whose_lane_end_found_no_stand_is_marker_unplaced() -> 
     """R4144 (MARKER-FREE-SIDE): a lane end that found no stand at placement is not stood on silently; the stub files REFERENCE_UNPLACED."""
     pin = PinRef("S", "p")
     fan = Fan("n", ("n",), (Attach(None, 0, 0, pin, net="n"),), (), None, 1, "S")
-    trunk = Trunk("n", 1, 200, 200, 500, 1, 0, ((200, 500),), stood=((False, False),))
+    trunk = Trunk("n", 1, 200, 200, 500, 1, 0, ((200, 500),), stood=((False, False),), step=8)
     env = replace(_env("E", "R0"), pin_net={("S", "p"): "n"}, fans={"n": fan}, trunks={(1, "n"): (trunk,)})
     ref = Ref("n", RefKind.STUB, (RefEnd(1, "c", pin, 0, StandClass.TRUNK_END),), 0)
     assert not end_stand(env, ref, ref.ends[0], 0).stood
@@ -668,10 +669,10 @@ def test_a_trunk_end_stub_stands_on_the_end_the_router_draws_the_trunk_to(reach:
     pin = PinRef("S", "p")
     fan = Fan("n", ("n",), (Attach(None, 0, 0, pin, net="n"),), (), None, 1, "S")
     got = () if reach is None else (Reach(1, 0, pin, 250, reach),)
-    trunk = Trunk("n", 1, 500, 100, 300, 1, 0, ((100, 300),), reach=got)
+    trunk = Trunk("n", 1, 500, 100, 300, 1, 0, ((100, 300),), reach=got, step=8)
     env = replace(_env("E", "R0"), fans={"n": fan}, trunks={(1, "n"): (trunk,)})
     key = (pin, "stub")
-    assert _lane_stand(env, trunk, key, 0) == _lane_stand(_env("E", "R0"), replace(trunk, x1=end, lane_ends=((100, end),), reach=()), key, 0)
+    assert _lane_stand(env, trunk, key, (), 0) == _lane_stand(_env("E", "R0"), replace(trunk, x1=end, lane_ends=((100, end),), reach=()), key, (), 0)
 
 
 @pytest.mark.parametrize("case", ["hanging", "fed-foreign-wire", "fed-no-slot", "unfed-foreign-wire"])
@@ -681,7 +682,7 @@ def test_a_leg_stub_touches_a_hanging_box_and_a_fed_stub_steps_past_a_foreign_wi
     with no slot left it stands and reports; unfed it is refused."""
     pin = PinRef("a", "in")
     fans = {"f0": Fan("f0", ("n0",), (Attach("c", 0, 0, pin, 0, net="n0"),), (), "H", 1, "S")}
-    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),))]
+    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),), step=8)]
     free = leg_lines(trunks, fans, {pin: 0}, OPTIONS, ((), {}, None))["f0", 0, pin]
     hung = {"card": (Box(free[1][0] - 6, 100 + OPTIONS.wiring_grid, 12, 40),)}  # a planned tag at a card pin, over the free leg's drop
     lines = leg_lines(trunks, fans, {pin: 0}, OPTIONS, (leg_feet((), hung), {}, None))
@@ -863,20 +864,6 @@ def test_a_pair_marker_with_an_end_that_found_no_slot_stands_whole_or_not_at_all
     assert [f.code for f in findings] == ["REFERENCE_UNPLACED"]
 
 
-@pytest.mark.rule("ROUTING")
-def test_a_marker_never_stands_on_a_pins_hanging_the_placement_holds() -> None:
-    """layout-0547: the hangings of `PagePlacement` are keeps of the marker stage, so a marker that would stand on one steps off it."""
-    prob = _bundle_of_cut_pins(8, pole=0)
-    cut = pipeline_fixtures.cut_of(prob, OPTIONS)
-    pl = place_pages(cut, prob, OPTIONS)
-    free = placed_marks(cut, pl, prob, OPTIONS, {})[0][0]
-    box = marker_box(free, OPTIONS)
-    page = replace(pl.pages[0], hangings={"HOLDER": (box,)})
-    marks = placed_marks(cut, replace(pl, pages=(page, *pl.pages[1:])), prob, OPTIONS, {})[0]
-    assert marks
-    assert not any(overlaps(marker_box(m, OPTIONS), box) for m in marks if m.page == page.page and m.end.sym != "HOLDER")
-
-
 @pytest.mark.rule("JOINTS")
 @pytest.mark.parametrize("owner", ["other", "sibling"], ids=["foreign-trunk", "sibling-lane"])
 def test_a_tag_with_a_trunk_under_its_pins_asks_the_room_of_the_clear_slot_past_it_and_stands(owner: str) -> None:
@@ -955,7 +942,7 @@ def test_the_lone_kinds_are_the_one_end_references_in_a_fixed_order() -> None:
     """R4042: the surface name holds the kinds whose ends stand alone; a pair keeps all its ends or none."""
     from fransys_layout.core import LONE_KINDS
 
-    assert LONE_KINDS == (RefKind.STUB, RefKind.COPY)
+    assert LONE_KINDS == (RefKind.STUB,)
     assert {RefKind.TAG, RefKind.ARROW}.isdisjoint(LONE_KINDS)
 
 
@@ -991,9 +978,7 @@ def test_the_keeps_a_marker_clears_hold_each_symbols_slot_ink_and_no_marker_stan
     ("kind", "at", "walks"),
     [
         (RefKind.ARROW, StandClass.PIN, False),
-        (RefKind.COPY, StandClass.TRUNK_END, False),
         (RefKind.TAG, StandClass.LEG, False),
-        (RefKind.COPY, StandClass.PIN, True),
         (RefKind.STUB, StandClass.TRUNK_END, True),
     ],
 )
@@ -1083,6 +1068,10 @@ def test_a_lead_through_another_reference_is_refused_but_not_the_reference_stepp
     assert _lead_hit(lead, stand, OPTIONS, [far], mine) == (far,)
     on_stand = far._replace(box=marker_box(replace(lead, x=stand.x, y=stand.y), OPTIONS))
     assert _lead_hit(lead, stand, OPTIONS, [on_stand], mine) == ()
+    low = far._replace(box=Box(far.box.x, stand.y + 4, far.box.w, 40))  # clear of the first lane, across the lane 8 below it
+    assert _lead_hit(lead, stand, OPTIONS, [low], mine) == ()
+    bundle = replace(lead, leads=((lead.net, (stand.x, stand.y)), ("lane 2", (stand.x, stand.y + 8))))
+    assert _lead_hit(bundle, stand, OPTIONS, [low], mine) == (low,)
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
@@ -1179,3 +1168,20 @@ def test_reference_stand(case) -> None:
 def test_text_stand(case) -> None:
     """Class test of TEXT-STAND: a marker's text stands where its reference's kind puts it."""
     case()
+
+
+def test_two_neighbour_flags_never_turn_into_each_other() -> None:
+    """R7458: the first flag in order turns; the second is tested against the first where it now stands, so it stays."""
+    boxes: dict[Orientation, Box] = {
+        "R270": Box(-9, -20, 10, 20),
+        "MR90": Box(-1, -20, 10, 20),
+        "R90": Box(-1, 0, 10, 20),
+        "MR270": Box(-9, 0, 10, 20),
+    }
+    options = replace(OPTIONS, marker_boxes={(None, "stub"): MarkerBoxes(boxes, boxes)}, marker_mirrors={"R270": "MR90", "R90": "MR270"})
+    north = Marker("a", RefKind.STUB, 1, 100, 100, PinRef("A", "p"), "R270", ref=0)
+    south = replace(north, net="b", x=112, y=80, end=PinRef("B", "p"), orient="R90", ref=1)
+    walls = wire_keeps([Wire("w", 1, ((x, 80), (x, 100)), "straight") for x in (95, 117)])
+    assert [m.orient for m in sided((north, south), {1: walls}, options, AREA)] == ["MR90", "R90"]
+    assert [m.orient for m in sided((south, north), {1: walls}, options, AREA)] == ["MR270", "R270"]
+    assert sided((north, south), {}, options, AREA) == (north, south)

@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING, Literal
 
 from fransys_model.derive.designation_label import designation_holder
 from fransys_model.derive.facts.part_pins import template_throws
-from fransys_model.derive.facts.roles import function_role, link_rest, link_role
+from fransys_model.derive.facts.roles import coil_ids, function_role, link_rest, link_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached, value
-from fransys_model.vocab.tables import functions, internal_links, port_templates, terminals
+from fransys_model.vocab.tables import functions, interlocks, internal_links, port_templates, terminals
 lazy from fransys_model.derive.order import throw_key
 lazy from fransys_model.vocab.core import Function, Item, Terminal
 lazy from fransys_model.vocab.templates import InternalLink, TerminalTemplate
@@ -160,3 +160,11 @@ def device_coil(model: Model, contact: Id[Function]) -> Id[Function] | None:
     Which coil drives which contact of a two-coil device is not in the model, so none is named.
     """
     return _coil_by_device(model).get(designation_holder(model, functions(model)[contact].item))
+
+
+def interlocked_coils(model: Model, coil: Id[Function]) -> dict[Id[Item], Id[Function]]:
+    """Each device a stated interlock joins to `coil`'s own device, with that device's own coil (R7325)."""
+    own, held = functions(model)[coil].item, build_indexes(model).functions_by_item
+    ends = {end for r in interlocks(model).values() if own in (r.a, r.b) for end in (r.a, r.b)}
+    coils = {end: c for end in ends for c in coil_ids(functions(model)[f] for f in held[end])}
+    return {other: c for other, c in coils.items() if other != own} if coils.get(own) == coil else {}

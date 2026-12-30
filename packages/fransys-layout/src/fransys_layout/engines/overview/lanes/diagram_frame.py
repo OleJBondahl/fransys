@@ -16,14 +16,25 @@ from fransys_layout.engines.overview.lanes.arrange import (
     raw_ends,
     stack,
 )
-from fransys_layout.engines.overview.lanes.diagram_channels import build_pairs, to_channel, to_cut
+from fransys_layout.engines.overview.lanes.diagram_channels import Routing, build_pairs, to_channel, to_cut
 from fransys_layout.engines.overview.lanes.frame_values import (
     Frame,
     FrameBox,
     FrameColumn,
+    FrameLane,
     FrameSheet,
 )
-from fransys_layout.engines.overview.order import order_columns
+from fransys_layout.engines.overview.order import order_columns, sorted_by
+from fransys_layout.engines.overview.place_frames import (
+    Sides,
+    bottom_room,
+    chains,
+    framed_columns,
+    lanes,
+    sides,
+    top_room,
+    widened,
+)
 from fransys_layout.engines.overview.sheets import split_sheets
 from fransys_layout.geometry import Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import RawEnd
@@ -76,9 +87,13 @@ def _columns_heights(
     """The columns, the sheet-starting ones, joints, raw ends and box heights of a diagram (rules 1 to 4)."""
     ids = tuple(b.box for b in facts.boxes)
     joined = [(line.a, line.b) for line in facts.lines]
-    stand = column_columns(ids, joined, facts.column, facts.left) if facts.column else assign_columns(ids, joined)
+    if facts.frames:
+        stand = framed_columns(ids, joined, chains(facts))
+    else:
+        stand = column_columns(ids, joined, facts.column, facts.left) if facts.column else assign_columns(ids, joined)
     columns = order_columns(stand, joined, {b: i for i, b in enumerate(ids)}, facts.column)
-    cut, breaks = _fit(columns, _oriented(facts, columns)[2], facts.height - 2 * facts.page_pad, facts.row_gap)
+    room = facts.height - 2 * facts.page_pad - top_room(facts) - bottom_room(facts)
+    cut, breaks = _fit(columns, _oriented(facts, columns)[2], room, facts.row_gap)
     return cut, breaks, *_oriented(facts, cut)
 
 
@@ -136,16 +151,58 @@ def _sheets(
     return Frame(sheets=tuple(sheets), cuts=tuple(cuts))
 
 
+def _skips(facts: DiagramFacts, stacked: Stacked, where: Mapping[Ident, int], jumps: Sequence[int]) -> list[tuple[int, Ident, Ident]]:
+    """The lines a framed diagram runs in a lane: they skip a column and end in no marker, shortest first."""
+    found = [j for j in stacked.joints if facts.frames and not j.same and where[j.right] - where[j.left] > 1 and j.line not in jumps]
+    by_line = {j.line: (j.line, j.left, j.right) for j in found}
+    spans = {j.line: [where[j.right] - where[j.left]] for j in found}
+    rank = {line: n for n, line in enumerate(by_line)}
+    reference = tuple(range(len(stacked.columns)))  # the reference rows: span n is row n
+    return [by_line[line] for line in sorted_by(tuple(by_line), reference, spans, rank)]
+
+
+@dataclass(frozen=True, slots=True)
+class _Placed:
+    """One try at a frame: the channels, the columns on their sheets, the lanes, and what the next try changes."""
+
+    pairs: tuple[Pair, ...]
+    split: tuple[tuple[tuple[int, int], ...], ...]
+    lanes: Mapping[int, int]
+    jumps: Sequence[int]
+    widths: tuple[int, ...]
+
+
+def _place(facts: DiagramFacts, stacked: Stacked, jumps: Sequence[int], widths: tuple[int, ...], beside: Sides) -> _Placed | None:
+    """One try with `jumps` as markers and columns `widths` wide, or None when it cannot be placed."""
+    where = {b: c for c, col in enumerate(stacked.columns) for b in col}
+    skips = _skips(facts, stacked, where, jumps)
+    found, low = lanes(facts, skips, {b: stacked.y[b] + stacked.height[b] for b in where})
+    if found and low > facts.height - facts.page_pad:
+        jumps, found, skips = (*jumps, *found), {}, []  # no room for the lanes: marker pairs (R7419)
+    pairs = build_pairs(facts, stacked.columns, stacked.joints, stacked.ends, Routing(jumps, found, beside))
+    split = None if pairs is None else split_sheets(widths, pairs, facts, stacked.breaks, beside)
+    if pairs is None or split is None:
+        return None
+    sheet_of = {c: n for n, sheet in enumerate(split) for c, _ in sheet}
+    cut = tuple(line for line, a, b in skips if sheet_of[where[a]] != sheet_of[where[b]])
+    return _Placed(pairs, split, found, (*jumps, *cut), widened(facts, stacked.columns, split, widths))
+
+
 def build_frame(facts: DiagramFacts) -> Frame | None:
-    """The frame of one diagram, or None when it cannot be placed (too tall, too wide, no plan)."""
+    """The frame of one diagram, or None when it cannot be placed (too tall, too wide, no plan).
+
+    A lane that a sheet break crosses becomes a marker pair, and a title wider than its frame widens a column: both place again.
+    """
     stacked = _stacked(facts)
     if stacked is None:
         return None
     jumps = _jumps(stacked.joints, stacked.columns, stacked.breaks)
-    pairs = build_pairs(facts, stacked.columns, stacked.joints, stacked.ends, jumps)
     by_box = {b.box: b for b in facts.boxes}
-    widths = [max(box_width(by_box[b]) for b in col) for col in stacked.columns]
-    split = None if pairs is None else split_sheets(widths, pairs, facts.width, facts.page_pad, stacked.breaks)
-    if pairs is None or split is None:
+    widths = tuple(max(box_width(by_box[b]) for b in col) for col in stacked.columns)
+    beside = sides(facts, stacked.columns)
+    while (placed := _place(facts, stacked, jumps, widths, beside)) and (placed.jumps, placed.widths) != (jumps, widths):
+        jumps, widths = placed.jumps, placed.widths
+    if placed is None:
         return None
-    return replace(_sheets(split, pairs, lambda c, x: _column(c, x, widths[c], facts, stacked)), jumps=jumps)
+    made = _sheets(placed.split, placed.pairs, lambda c, x: _column(c, x, widths[c], facts, stacked))
+    return replace(made, jumps=jumps, lanes=tuple(FrameLane(line=i, y=y) for i, y in placed.lanes.items()))

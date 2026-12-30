@@ -7,6 +7,7 @@ from .formats import Profile, SheetFormat
 from .hints import (
     ConnectorViewHint,
     GroupSheet,
+    ItemOrder,
     OrderHint,
     SymbolChoice,
 )
@@ -34,6 +35,7 @@ from .sheets import LayoutSheet
 AUTHORED_KINDS: tuple[type, ...] = (
     ConnectorViewHint,
     GroupSheet,
+    ItemOrder,
     OrderHint,
     Profile,
     SheetFormat,

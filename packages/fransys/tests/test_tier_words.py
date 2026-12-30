@@ -1,6 +1,6 @@
 """Tier words (API-CLARITY C1, A1): each `fr.*` function and handle method opens with one.
 
-The namespaces `d.*`, `fr.layout.*` and `fr.derive.*` set their tier and carry none.
+The namespaces `d.*` and `fr.layout.*` set their tier and carry none.
 """
 
 import inspect
@@ -34,8 +34,9 @@ TIERS = {
     "fr.readability": "Read",
     "fr.export_names": "Read",
     "fr.origin": "Read",
+    "fr.tag": "Read",
     **dict.fromkeys(OUTPUT, "Output"),
-    **dict.fromkeys((f"fr.{n}" for n in ("series", "parallel", "mate", "earth", "pair")), "Core"),
+    **dict.fromkeys((f"fr.{n}" for n in ("series", "parallel", "mate", "interlock", "earth", "pair")), "Core"),
     "Fn.plc": "Core",
     "Fn.pole": "Core",
     "Fn.scale": "Core",
@@ -78,7 +79,6 @@ def namespaced() -> dict[str, object]:
     found = {f"d.{n}": f for n, f in _functions(fr.Design).items()}
     found |= {f"d.layout.{n}": f for n, f in _functions(fr.Layout).items()}
     found |= {f"fr.layout.{n}": f for n, f in _functions(type(fr.layout)).items()}
-    found |= {f"fr.derive.{n}": getattr(fr.derive, n) for n in fr.derive.__all__}
     return {k: v for k, v in found.items() if callable(v)}
 
 
@@ -107,4 +107,3 @@ def test_a_namespaced_call_carries_no_tier_word():
 def test_the_collectors_see_calls():
     assert {"fr.build", "Fn.plc", "Cable.core"} <= set(tiered())
     assert {"d.device", "d.layout.profile", "fr.layout.order"} <= set(namespaced())
-    assert any(k.startswith("fr.derive.") for k in namespaced())

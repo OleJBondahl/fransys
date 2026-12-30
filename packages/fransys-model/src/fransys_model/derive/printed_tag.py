@@ -6,9 +6,11 @@ from fransys_model.derive.designation import port_designation
 from fransys_model.derive.designation_label import own_label
 from fransys_model.derive.facts.children import child_items
 from fransys_model.derive.facts.house_settings import export_form_of
+from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.facts.strips import strip_of
 from fransys_model.derive.kinds import only_connectors
+from fransys_model.derive.location_text import shared_name_place
 from fransys_model.derive.placement_reads import function_item, has_function, item_functions, port_function
 from fransys_model.derive.tag_text import run_point_text, strip_tag_text, tag_text
 from fransys_model.derive.texts.core_text import quantity_text
@@ -120,7 +122,8 @@ def printed_tag(model: Model, key: Id[Function] | Id[Terminal], *, unit: Id[Unit
     A symbol drawn as a generic box (`boxed`) prints the lines of `tag_lines` for one.
     """
     if not has_function(model, cast("Id[Function]", key)) and not boxed:
-        return port_designation(model, cast("Id[Terminal]", key), unit=unit)
+        pin = cast("Id[Terminal]", key)
+        return shared_name_place(model, item_of_port(model, pin), unit) + port_designation(model, pin, unit=unit)
     function = cast("Id[Function]", _function(model, key))
     if alone or not strip_of(model, function_item(model, function)):
         return "\n".join(tag_lines(model, function, unit=unit, boxed=boxed))

@@ -1,8 +1,8 @@
 """Findings of one code list in natural designation order, `-X2` before `-X10` (decision 0135)."""
 
-import fransys as fr
 from fransys.pipeline import _resolved
 
+from fransys_model import derive
 from fransys_model.kernel import Draft, Finding, Origin, Severity, freeze, make_id
 from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Item
@@ -29,6 +29,6 @@ def test_findings_of_one_code_list_by_natural_designation_not_by_id():
     model = freeze(draft)
     findings = tuple(Finding(code="ITEM_WITHOUT_PART", severity=Severity.INFO, subjects=(i.id,), message="m") for i in items)
 
-    printed = [fr.derive.item_designation(model, f.subjects[0]) for f in _resolved(findings, model)]
+    printed = [derive.item_designation(model, f.subjects[0]) for f in _resolved(findings, model)]
 
     assert printed == ["X1", "X2", "X3", "X4", "X9", "X10", "X11", "X12"]

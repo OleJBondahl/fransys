@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from fransys_model.kernel import natural_key
@@ -81,7 +81,7 @@ def _poles_and_singles(sym: Sym, pins: Sequence[Pin]) -> tuple[Elem, ...]:
 
 
 def net_ends(
-    net: Net, elem_of_pin: Mapping[PinRef, Elem], syms: Mapping[str, Sym], far_ends: Mapping[PinRef, frozenset[PinRef]]
+    net: Net, elem_of_pin: Mapping[PinRef, Elem], syms: Mapping[str, Sym], far_ends: Mapping[PinRef, frozenset[PinRef]], ranks: Mapping[str, int]
 ) -> tuple[NetEnd, ...]:
     """The ends of one wiring net; a free element with both pins on it is one through end.
 
@@ -90,8 +90,8 @@ def net_ends(
     """
     seen: set[str] = set()
     out: list[NetEnd] = []
-    on_net = {r for r in net.pins if r.sym in syms}
-    for ref in sorted(on_net, key=lambda r: (natural_key(r.sym), _undrawn(r, elem_of_pin, far_ends, on_net), natural_key(r.pin))):
+    on_net = dict.fromkeys(r for r in net.pins if r.sym in syms).keys()
+    for ref in sorted(on_net, key=lambda r: (ranks[r.sym], _undrawn(r, elem_of_pin, far_ends, on_net), natural_key(r.pin))):
         if syms[ref.sym].box is not None:
             out.append(NetEnd(net.id, None, ref, "boxpin"))
             continue
@@ -103,7 +103,24 @@ def net_ends(
         role = _role(elem, ref, syms[ref.sym], folds=folds, cut=ref in {c.pin for c in net.cut})
         own = (ref,) if role != "through" or _lone(elem, ref, far_ends, on_net) else [p for p in on_net if p.sym == ref.sym] if folds else ()
         out.append(NetEnd(net.id, elem.key, ref, role, frozenset(f for p in own for f in far_ends.get(p, ())) & on_net))
-    return tuple(out)
+    return _series(tuple(out), net, elem_of_pin, syms, far_ends)
+
+
+def _series(
+    ends: tuple[NetEnd, ...], net: Net, elem_of_pin: Mapping[PinRef, Elem], syms: Mapping[str, Sym], far_ends: Mapping[PinRef, frozenset[PinRef]]
+) -> tuple[NetEnd, ...]:
+    """Two folded ends alone on a net that stays in the set are a series: the later element stands under the earlier (R7280 addition 1).
+
+    No series takes a pin whose conductor leaves the set; the earlier gives its upper pin where its lower one leaves: it turns to its cable (R7400).
+    """
+    match ends:
+        case [a, b] if not net.cut and all(e.site == "through" and _folds(elem_of_pin[e.pin], frozenset(net.pins)) for e in ends):
+            leaving = {pin for pin, far in far_ends.items() if any(f.sym not in syms for f in far)}
+            upper, lower = elem_of_pin[a.pin], elem_of_pin[b.pin]
+            turned = PinRef(upper.sym, upper.s_pin or "") in leaving
+            foot, head = PinRef(upper.sym, (upper.n_pin if turned else upper.s_pin) or ""), PinRef(lower.sym, lower.n_pin or "")
+            return ends if leaving & {foot, head} else (replace(a, pin=foot, site="bottom"), replace(b, pin=head, site="top"))
+    return ends
 
 
 def _folds(elem: Elem, on_net: AbstractSet[PinRef]) -> bool:

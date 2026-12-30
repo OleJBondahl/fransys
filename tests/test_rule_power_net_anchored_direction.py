@@ -47,6 +47,35 @@ def test_every_anchored_power_symbol_continues_its_pins_direction(name: str) -> 
     assert _bent(name)[1] == []
 
 
+def _turned_back(name: str) -> tuple[int, list[str]]:
+    """(how many wire ends stand on a symbol pin, each whose first run is not the pin's own direction)."""
+    found: list[str] = []
+    count = 0
+    for layout, _ in _drawn_and_layouts(name)[2]:
+        routes = {r.page: r.wires for r in layout.routes.pages}
+        for pg in layout.placement.pages:
+            pins = {(pin.x, pin.y): (p, pin.pin) for p in pg.placed for pin in p.pin_xy}
+            for wire in routes.get(pg.page, ()):
+                for (px, py), (qx, qy) in (wire.points[:2], wire.points[:-3:-1]):
+                    if (px, py) not in pins:
+                        continue
+                    count += 1
+                    part, pin = pins[px, py]
+                    want = _heading(part.body, (px, py))
+                    got = ((qx > px) - (qx < px), (qy > py) - (qy < py))
+                    if got != want:
+                        found.append(f"page {pg.page}: {part.sym}.{pin} leads {got}, pin faces {want}")
+    return count, found
+
+
+@pytest.mark.rule("LEAD-STRAIGHT")
+@pytest.mark.parametrize("name", CASE_PARAMS)
+def test_every_wire_at_a_pin_continues_the_pins_direction(name: str) -> None:
+    count, found = _turned_back(name)
+    assert count
+    assert found == []
+
+
 @pytest.mark.private_input
 def test_the_cases_hold_anchored_power_symbols_so_the_check_has_something_to_test() -> None:
     assert sum(_bent(name)[0] for name in BUILDS) > 0

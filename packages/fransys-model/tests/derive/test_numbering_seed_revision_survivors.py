@@ -10,16 +10,10 @@ import pytest
 from _model_build_cover import unit_document
 from fransys_author.design import Design
 
-from fransys_model.derive import (
-    PinPosition,
-    moved_findings,
-    pin_positions,
-    revision_findings,
-    seed_pins,
-)
+from fransys_model.derive import PinPosition, pin_positions, revision_findings, seed_pins
 from fransys_model.derive import numbering_pins as np_
 from fransys_model.derive.bom import _instance_designations
-from fransys_model.derive.numbering_revision import NEW_IN_REVISION, new_in_revision_findings
+from fransys_model.derive.numbering_revision import NEW_IN_REVISION, moved_findings, new_in_revision_findings
 from fransys_model.derive.numbering_seed import instances
 from fransys_model.derive.rows_baseline import NumberingItem, NumberingPins, NumberingRetired
 from fransys_model.derive.rows_numbering import AssignedSeed, UnitTagSeed

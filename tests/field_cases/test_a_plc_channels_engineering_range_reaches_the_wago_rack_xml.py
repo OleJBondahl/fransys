@@ -21,7 +21,7 @@ def _build(raw: tuple[int, int], eng: tuple[str, str]) -> fr.BuildResult:
     sensor = d.device("M1", "DEMO-RLY-2CO-24")
     fr.series(sensor.co_1[14], ai.ai_1[1], wire=(BK, 1.0))
     fr.series(sensor.co_1[11], ai.ai_1[2], wire=(BK, 1.0))
-    sensor.co_1.plc(fr.AI, "level").scale("%", raw=raw, eng=eng)
+    sensor.co_1.plc(fr.AI, "level").scale(fr.elecdef.Unit.PCT, raw=raw, eng=eng)
     return fr.build(d)
 
 

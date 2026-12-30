@@ -11,6 +11,7 @@ from turn_fixtures import refit
 from fransys_layout.core import build_flow
 from fransys_layout.core.values import Bundle
 
+from .blocks_fixtures import ranked
 from .chain_fixtures import facing_chain
 from .conftest import MARKERS
 from .flow_builders import elem, net, poles, problem
@@ -50,7 +51,7 @@ def _mixed_flow() -> PlacementProblem:
     nets += [net(f"bn{9 + k}", f"M3.s{k}", f"M9.n{k}", f"M10.n{k}", bundle=Bundle("bd1", k)) for k in range(3)]
     for k in range(3):
         nets += [net(f"jn{k}", f"J3.s{k}", f"J9.n{k}"), net(f"jm{k}", f"J9.s{k}", f"J10.n{k}")]
-    return problem(chain + seal + fan + bundle + series, nets)
+    return problem(ranked(chain + seal + fan + bundle + series), nets)
 
 
 def _run_flow(prob: PlacementProblem) -> object:
@@ -64,7 +65,8 @@ def _run_flow(prob: PlacementProblem) -> object:
 
 def _chain_flow() -> PlacementProblem:
     """Twelve boxes: B2 sorts before B10 by natural key and after it by text."""
-    return facing_chain(12)
+    prob = facing_chain(12)
+    return replace(prob, symbols=ranked(prob.symbols))
 
 
 STAGE_CASES: tuple[tuple[str, Callable[[], PlacementProblem], Callable[..., object]], ...] = (

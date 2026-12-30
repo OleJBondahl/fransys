@@ -7,7 +7,7 @@ the SYSTEM preset has no unit.
 from typing import Any
 
 import fransys as fr
-from _build import PDF
+from _build import PDF, WRAP
 from _model_build_cover import SYSTEM_PAGES
 from fransys._layout_need import diagram_sheets_of
 from fransys_pdf import check
@@ -32,5 +32,5 @@ def test_a_system_document_asks_for_its_block_diagram_drawing(tmp_path):
     Negating the `top_level` read hides the finding."""
     built = _system(tmp_path)
     sheets = diagram_sheets_of(built.diagrams)
-    found = [f.message for f in check(built.model, {}, diagrams=sheets, laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_NO_DRAWINGS"]
+    found = [f.message for f in check(built.model, {}, diagrams=sheets, laid=frozendict(), pdf=PDF, wrap=WRAP) if f.code == "DOCUMENT_NO_DRAWINGS"]
     assert any(m.startswith("BLOCK_DIAGRAM: missing drawing for") for m in found), found

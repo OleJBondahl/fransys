@@ -14,7 +14,7 @@ def release_identity(model: Model, unit: Id[Unit] | None) -> ReleaseIdentity:
     """The name, version, revision and interface `unit` is released under.
 
     A unit's come from its `UnitRelease`; `unit=None` reads the model's one `Project`, whose
-    interface is empty. A model with no `Project` and `unit=None` raises `StopIteration`.
+    interface is empty.
     """
     if unit is not None:
         release = unit_release(model, unit)

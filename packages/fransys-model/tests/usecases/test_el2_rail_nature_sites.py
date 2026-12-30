@@ -23,8 +23,8 @@ from fransys_model.derive.stands import stands
 from fransys_model.kernel import freeze
 from fransys_model.vocab.tables import items, nodes, terminals
 
-# Re-taken for ADOPT-DES-LABELS (R5450): the sample tag is K1, not the signed -K1.
-_DIGEST = "090f3e9a13f9c8799e3cae6e31111535cd3f9fd4acae463eea2a7463eed97996"
+# Re-taken for RAIL-NAME-PAST-FUSE (R7371): the wire from G1 to F1 is a wire, not a rail.
+_DIGEST = "7de4aae2f44fa90de1cef2215a7d2f86569acae3f51b50157ee0720ed3744d16"
 
 
 def observed() -> str:

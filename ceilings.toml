@@ -16,10 +16,17 @@ surface_docstring_lines = 15
 test_cpu_seconds = 30
 
 [statements]
+"packages/fransys-layout/src/fransys_layout/core/route_astar.py::_kernel" = 60
 "packages/fransys-layout/src/fransys_layout/core/widen.py::widen" = 21
 
+[complexity]
+"packages/fransys-layout/src/fransys_layout/core/route_astar.py::_kernel" = 23
+
+[branches]
+"packages/fransys-layout/src/fransys_layout/core/route_astar.py::_kernel" = 23
+
 [module_code_lines]
-"packages/fransys-layout/src/fransys_layout/core/outputs.py" = 303
+"packages/fransys-layout/src/fransys_layout/core/outputs.py" = 307
 
 [surface_types]
 "packages/electrical-symbols/src/electrical_symbols/box_ports.py::default_order" = 1

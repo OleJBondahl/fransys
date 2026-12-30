@@ -43,6 +43,7 @@ from fransys_author.surface import (
     TypedFn,
     UnitDef,
     earth,
+    interlock,
     layout,
     mate,
     pair,
@@ -53,7 +54,6 @@ from fransys_author.surface import (
 )
 from fransys_parts import PartLibraryError
 
-from fransys import derive
 from fransys_model import elecdef
 from fransys_model.derive.docs_site import version_url
 from fransys_model.kernel import Draft, Finding, FreezeError, MergeConflictError, Model, Severity
@@ -62,7 +62,7 @@ from fransys_model.vocab import PageKind
 
 from . import colours as colours
 from ._exports import export_names, write
-from ._origin import origin
+from ._origin import origin, tag
 from ._release_cmds import diff, rebaseline, release, verify
 from ._release_reader import Release, releases
 from ._report import report
@@ -154,13 +154,13 @@ __all__ = [
     "UnitDef",
     "build",
     "check",
-    "derive",
     "design",
     "diff",
     "document",
     "earth",
     "elecdef",
     "export_names",
+    "interlock",
     "layout",
     "lint",
     "mate",
@@ -176,6 +176,7 @@ __all__ = [
     "report",
     "series",
     "settings",
+    "tag",
     "unit",
     "verify",
     "write",

@@ -6,12 +6,13 @@ from typing import Any, NamedTuple
 import fransys as fr
 import pytest
 from fransys_author import AuthorError
-from fransys_author.surface import TerminalStrip, TypedDevice, design, unit
+from fransys_author.surface import Design, TerminalStrip, TypedDevice, design, unit
 from series_parts import pair_library, series_library
 
+from fransys_model.derive.designation import reference_designation
+from fransys_model.kernel import Draft, freeze, merge
 from fransys_model.vocab import Boundary, Placement, TerminalFacet, UnusedBoundary
 from fransys_model.vocab import Item as ModelItem
-lazy from fransys_model.kernel import Draft
 
 
 @pytest.fixture(scope="module")
@@ -196,3 +197,27 @@ def test_a_bridged_run_outside_a_block_takes_no_terminal(parts: Draft) -> None:
     assert _groups_of(d, run[1]) == []
     assert _groups_of(d, t2) == [p1.id]
     assert _groups_of(d, run[3]) == []
+
+
+def test_a_strip_made_in_a_group_prints_it_as_a_device_does(parts: Draft) -> None:
+    @unit("demo-strip", revision=1, interface_version=1, date="d", text="t", by="XX")
+    def board(inner: Design) -> tuple[()]:
+        inner.terminal_strip("X2", "TEST-TB")
+        return NamedTuple("Io", [])()
+
+    d = design(parts)
+    with d.group("P1", "first"):
+        d.terminal_strip("X1", "TEST-TB")
+        d.add(board, "U1")
+    model = freeze(merge(parts, d.draft()))
+    assert {reference_designation(model, i.id) for i in _records(d, ModelItem) if i.tag is not None} == {"=P1-X1", "=P1-U1-X2"}
+
+
+def test_count_is_a_strips_size_else_the_terminals_it_has_made_so_far() -> None:
+    d = design(pair_library())
+    x1 = d.terminal_strip("X1", "DEMO-TB-2.5-QUATTRO")
+    sized, grown = x1.run("IO", 3), x1.run("24V", bridged=True)
+    assert (x1.count, sized.count, grown.count) == (0, 3, 0)
+    for tag in ("H1", "H2", "H3", "H4", "H5"):
+        fr.series(grown, d.device(tag, "DEMO-LAMP-24").lamp[1], wire=(fr.colours.BU, 0.5))
+    assert (x1.count, grown.count) == (0, 2)

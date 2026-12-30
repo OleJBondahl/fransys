@@ -30,7 +30,7 @@ EXPECTED = {
             "cables": ("W1",),
             "harnesses": (),
             "bom_scope": "TOP_LEVEL",
-            "strips": (),
+            "strips": ("X1",),
             "connector_items": [],
         },
         "location:group/SUP": {
@@ -57,7 +57,7 @@ EXPECTED = {
             "harnesses": (),
             "bom_scope": "TOP_LEVEL",
             "strips": (),
-            "connector_items": [],
+            "connector_items": ["K1", "K2"],
         },
         "unit:pump1/io/unit": {
             "unit": "pump1/io/unit",
@@ -146,7 +146,7 @@ EXPECTED = {
             "cables": (),
             "harnesses": (),
             "bom_scope": "U1/group/G1",
-            "strips": (),
+            "strips": ("U1/X1", "U1/X3"),
             "connector_items": [],
         },
         "location:U1/group/G5": {
@@ -162,7 +162,7 @@ EXPECTED = {
             "cables": (),
             "harnesses": (),
             "bom_scope": "U1/group/G6",
-            "strips": (),
+            "strips": ("U1/X10", "U1/X11"),
             "connector_items": [],
         },
     },

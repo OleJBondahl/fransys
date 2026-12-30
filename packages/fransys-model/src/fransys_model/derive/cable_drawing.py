@@ -13,19 +13,19 @@ from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import external, in_reading, is_harness
 from fransys_model.kernel import Id, Model, value
-from fransys_model.vocab.tables import items
+from fransys_model.vocab.tables import documents, items
 lazy from fransys_model.vocab import Conductor, Function, Item, Terminal, Unit
 lazy from fransys_model.vocab.facets.cable import OpenCoreFacet
 
 from .cable_end_rank import cable_end_owner, cable_end_rank
 from .core_pairs import (
     DrawnPair,
+    cable_form_words,
     cable_pairs,
     core_mark,
     drawn_pairs,
-    pair_form,
-    screened_pairs,
 )
+from .designation import printed_designation
 from .drawing_text import external_note
 from .drawn_marks import DrawnBracket, PairRoom, pair_room
 from .drawn_wires import DrawnWire, block_wires, wire_cores, wire_ends, wire_harness_subjects
@@ -34,7 +34,7 @@ from .harness import _facts_of, _pin_marking, all_cables, all_unit_cables
 from .indexes import build_indexes
 from .open_core_ends import open_core_text
 from .open_drawn import DrawnOpen, drawn_open_cores
-from .order import blocks_in_print_order, far_end_key, port_designation_key
+from .order import blocks_in_print_order, far_end_key, in_designation_order, port_designation_key
 from .order_ladder import ladder_key
 from .texts.context import PrintContext
 from .texts.core_text import core_text as core_text_of
@@ -65,6 +65,7 @@ __all__ = [
     "end_by_others",
     "end_label",
     "end_rows",
+    "named_without_block",
     "open_core_text",
     "pair_room",
     "row_links",
@@ -131,16 +132,24 @@ def drawn_blocks(model: Model) -> tuple[tuple[Id[Unit] | None, Id[Item]], ...]:
 
     The one list of the blocks a harness drawing draws (model-0182): layout lays out exactly
     these and the PDF lists its wire-only harnesses from them. Each pair holds `block_drawn`.
+    A harness with single wires has one pair, in the unit it stands in; one a document names has the absolute one too.
     """
     pairs = [(None, cable_subject(model, c.cable)) for c in all_cables(model)]
     pairs += [(item_unit(model, c.cable), cable_subject(model, c.cable)) for c in all_unit_cables(model)]
     cabled = set(pairs)
-    for harness in wire_harness_subjects(model):
-        pairs.append((None, harness))
-        if (home := item_unit(model, harness)) is not None:
-            pairs.append((home, harness))
+    wired = wire_harness_subjects(model)
+    pairs = [pair for pair in pairs if pair[1] not in wired]
+    pairs += [(item_unit(model, harness), harness) for harness in wired]
+    pairs += [(None, harness) for document in documents(model).values() for harness in document.items if harness in wired]
     drawn = [pair for pair in dict.fromkeys(pairs) if block_drawn(model, pair[1], pair[0])]
     return blocks_in_print_order(model, drawn, cabled=cabled)
+
+
+def named_without_block(model: Model) -> list[str]:
+    """The designations, in natural order, of the items a document's `covers=` names that no block draws."""
+    named = {item for document in documents(model).values() for item in document.items}
+    unshown = named and named - {subject for _, subject in drawn_blocks(model)}
+    return [printed_designation(model, item) for item in in_designation_order(model, unshown)]
 
 
 type _Key = tuple[int, tuple[object, ...]]
@@ -390,12 +399,7 @@ def cable_heading(model: Model, cable: HarnessCable) -> str:
     """
     parts = [cable.designation]
     pairs = cable_pairs(model, cable.cable)
-    if pairs:
-        parts.append(pair_form(pairs, cable.cross_section))
-    if screened_pairs(pairs):
-        parts.append("screened pairs")
-    if cable.shielded:
-        parts.append("screened")
+    parts += cable_form_words(pairs, cable.cross_section, screened=bool(cable.shielded))
     if cable.length_mm is not None:
         parts.append(f"{cable.length_mm} mm")
     if end_by_others(model, cable.cable):

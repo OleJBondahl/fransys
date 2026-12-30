@@ -7,6 +7,7 @@ import pytest
 from fransys.colours import BU
 from fransys_author import AuthorError
 
+from fransys_model import derive
 from fransys_model.derive import stub_far, terminal_strips
 from fransys_model.vocab import ConductorKind, tables
 
@@ -36,7 +37,7 @@ def test_a_pair_bridges_its_terminals_only_and_fills_the_bridged_run() -> None:
     pairs = sorted(tuple(sorted(tables.terminals(model)[end].key[3] for end in (c.a, c.b))) for c in jumpers)
     assert pairs == [("10", "9"), ("7", "8"), ("8", "9")]
     (strip_id,) = terminal_strips(model)
-    rows = fr.derive.terminal_rows(model, strip_id)
+    rows = derive.terminal_rows(model, strip_id)
     groups = {row.index: row.bridged_run for row in rows}
     assert {n for n, g in groups.items() if g is not None} == {7, 8, 9, 10}
     assert {groups[n] for n in range(7, 11)} == {1}
@@ -60,7 +61,7 @@ def _jumpers(model) -> list[tuple[str, ...]]:
 
 def _groups(model) -> dict[int, int | None]:
     strip_id = terminal_strips(model)[0]
-    return {row.index: row.bridged_run for row in fr.derive.terminal_rows(model, strip_id)}
+    return {row.index: row.bridged_run for row in derive.terminal_rows(model, strip_id)}
 
 
 def _sizeless():

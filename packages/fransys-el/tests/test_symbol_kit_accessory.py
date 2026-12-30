@@ -11,7 +11,8 @@ from fransys_el import symbol_kit
 from placement_fixtures import leads
 
 from electrical_symbols import LIBRARY
-from fransys_model.vocab import functions, items
+from fransys_model.vocab import functions
+from fransys_model.vocab.tables import items
 
 _FUSE = "DEMO-FUSE-HOLDER-PCB"
 

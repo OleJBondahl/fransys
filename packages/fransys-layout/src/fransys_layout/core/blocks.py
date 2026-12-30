@@ -11,8 +11,6 @@ from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
-
 from .arrow_reserve import reserve_x
 from .blocks_card import CardEdges, card_edges, overfull
 from .blocks_check import box_findings
@@ -27,6 +25,7 @@ from .blocks_members import (
     members,
 )
 from .flow_values import BlockList
+from .order import id_ranks
 from .values import Size
 
 if TYPE_CHECKING:
@@ -56,12 +55,9 @@ def assign_blocks(
     env = make_env(flow, problem, options)
     box_of = attached_boxes(flow)
     by_box: dict[str, list[str]] = defaultdict(list)
-    for col, box in box_of.items():
+    for col, box in sorted(box_of.items(), key=lambda kv: (env.ranks[kv[1]], env.ranks[kv[0]])):
         by_box[box].append(col)
-    edges = {
-        b: card_edges(b, cols, flow, _less(problem, reserve_x(arrows or {}, b)), options)
-        for b, cols in sorted(by_box.items(), key=lambda kv: natural_key(kv[0]))
-    }
+    edges = {b: card_edges(b, cols, flow, _less(problem, reserve_x(arrows or {}, b)), options) for b, cols in by_box.items()}
     spill = [c for e in edges.values() for c in e.spilled]
     blocks = [_sized(draft_block(m, edges.get(m.anchor or ""), env), env) for m in members(env, box_of, spill)]
     return _unit_list(blocks, _notes(edges, by_box, blocks, env), env, {c: box_of[c] for c in spill})
@@ -85,20 +81,15 @@ def _notes(
 
 
 def _unit_list(blocks: Sequence[Block], notes: Sequence[Finding], env: Env, spilled: Mapping[str, str]) -> BlockList:
-    """Group order, then the rank of the block's lead symbol (layout-0388), natural key only between equal ranks, then hints.
+    """Group order, then block rank (layout-0388, R6163), then hints.
 
     Each spilled column stands right after its card (PAGE-CUT); `spilled` maps the column to its box.
     """
-    rank = env.rank
-    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), *env.stands[_lead(b, env)]))
+    rank, ranks = env.rank, id_ranks(env.flow, env.problem, blocks)
+    ordered = sorted(blocks, key=lambda b: (rank.get(b.group or "", len(rank)), ranks[b.id]))
     broken = {c.id for c in env.columns.values() if any(e.pin in env.problem.stranded for e in c.box_pins)}
     out = _beside_card(apply_hints(ordered, env.problem.hints, env), spilled, broken)
     return BlockList(tuple(out), tuple(notes))
-
-
-def _lead(block: Block, env: Env) -> str:
-    """The symbol a block stands by: its box, else the first symbol of its first column."""
-    return block.anchor or env.columns[block.columns[0]].lanes[0].cells[0].sym
 
 
 def _beside_card(blocks: Sequence[Block], spilled: Mapping[str, str], broken: AbstractSet[str]) -> list[Block]:

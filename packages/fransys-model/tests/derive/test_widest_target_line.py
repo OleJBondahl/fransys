@@ -9,9 +9,9 @@ from fransys_model.kernel import Draft
 MODEL = frozen_with_library(Draft())
 
 
-@pytest.mark.parametrize(("page", "columns", "rows", "want"), [(1, 8, 6, "#9-p9:9F +9"), (10, 12, 8, "#99-p99:99H +9")])
-def test_each_extra_digit_of_the_page_or_the_frame_widens_the_line(page, columns, rows, want) -> None:
-    assert widest_target_line(MODEL, page, columns, rows, "9") == want
+@pytest.mark.parametrize(("digits", "columns", "rows", "want"), [(1, 8, 6, "#9-p9:9F +9"), (2, 12, 8, "#99-p99:99H +9")])
+def test_each_extra_digit_of_the_page_or_the_frame_widens_the_line(digits, columns, rows, want) -> None:
+    assert widest_target_line(MODEL, digits, columns, rows, "9") == want
 
 
 def test_the_line_is_the_plus_form_so_no_printed_line_is_longer() -> None:

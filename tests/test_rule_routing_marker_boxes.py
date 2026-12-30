@@ -50,12 +50,6 @@ _LOOKS = {
     "remote_io": 2,
 }  # ONE-PAGE (R1830, looks class): the widest reference text names the far document
 
-#: Strikes measured on 6a70c6824 (they stay red as rows of `tests/gap_flip_other.toml`):
-#: machine_panel
-#: 372, mcc 100, panel_di16p 259, remote_io 76. Every struck box WAS a route obstacle; the striking
-#: wires are the fixed lane, join, trunk and drop wires (and risers at their own pin), which never
-#: read obstacles (MAC-B STOP, R404 R409, R416).
-
 
 @pytest.mark.daily
 @pytest.mark.private_input  # reads internal/ (R462)

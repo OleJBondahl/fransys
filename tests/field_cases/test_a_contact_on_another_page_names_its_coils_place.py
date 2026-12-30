@@ -8,7 +8,7 @@ from _drawn_pages import drawn_pages
 from test_contacts_of_one_row_print_one_back_reference import _built
 
 from fransys_model.derive import function_placements, position_at
-from fransys_model.layout import Page, layout_of
+from fransys_model.layout import FrameCell, Page, layout_of
 from fransys_model.vocab.tables import functions
 
 _RELAYS = 34  # enough relays to fill page 1, so the poles of K1 stand on page 2
@@ -28,7 +28,7 @@ def test_a_contact_off_its_coils_page_prints_the_coils_place(relays: int) -> Non
     assert off, "the contacts stand with their coil: the check would pass over nothing"
     for contact in off:
         printed = {t.text for t in drawn_pages(model)[contact.page].texts}
-        assert position_at(model, pages[contact.page], pages[coil_at[0]], coil_at[1].column, coil_at[1].row) in printed
+        assert position_at(model, None, pages[contact.page], pages[coil_at[0]], FrameCell(column=coil_at[1].column, row=coil_at[1].row)) in printed
     # a contact on the coil's own page prints no place of it
     on = {t.text for t in drawn_pages(model)[coil.page].texts}
-    assert position_at(model, pages[coil.page], pages[coil_at[0]], coil_at[1].column, coil_at[1].row) not in on
+    assert position_at(model, None, pages[coil.page], pages[coil_at[0]], FrameCell(column=coil_at[1].column, row=coil_at[1].row)) not in on

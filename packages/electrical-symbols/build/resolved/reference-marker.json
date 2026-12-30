@@ -13,7 +13,7 @@
   "elements": [
     {
       "closed": true,
-      "fill": "none",
+      "fill": "tint",
       "polyline": [
         [
           0,

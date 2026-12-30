@@ -9,10 +9,4 @@ lazy from fransys_model.vocab import Document
 def is_system_document(model: Model, document: Id[Document]) -> bool:
     """Whether the document, by id, covers the whole system (the one home of that question)."""
     record = documents(model)[document]
-    return record.location is None and record.unit_name is None and record_unit(model, record) is None
-
-
-def is_keep_document(model: Model, document: Id[Document]) -> bool:
-    """Whether the document, by id, keeps named units or items, and so drops the rest."""
-    record = documents(model)[document]
-    return bool(record.keep_units or record.keep_items)
+    return record.location is None and record.unit_name is None and not record.items and record_unit(model, record) is None

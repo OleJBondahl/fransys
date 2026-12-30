@@ -14,9 +14,10 @@ from .sides import VERTICAL, step_out
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from collections.abc import Set as AbstractSet
 
     from .outputs import Trunk
-    from .values import XY, Box, Options, Orientation, PinRef, Side
+    from .values import XY, Box, Leg, Options, Orientation, PinRef, Side
 
 
 def lane_offset(lane: int, step: int) -> int:
@@ -34,12 +35,12 @@ def arrow_hang(lanes: int, step: int, arrow: int) -> int:
     return max(0, lane_offset(lanes - 1, step) + arrow - level_offset(lanes, 0, step))
 
 
-def trunk_room(lanes: int, step: int, leg: int = 0) -> tuple[int, int]:
+def trunk_room(lanes: int, step: int, leg: int = 0, *, pitch: int) -> tuple[int, int]:
     """The G a row holds above and below a trunk line: one step above; the band and the `leg` depth of its markers below.
 
     The one formula: the solver's edges, the trunk's `room` and the round-one estimate all read it.
     """
-    return step, level_offset(lanes, 0, step) + leg
+    return step, lane_offset(lanes - 1, pitch) + step + leg
 
 
 def lane_rows(ends: Sequence[tuple[int, int] | None]) -> tuple[int, ...]:
@@ -67,7 +68,7 @@ def _shares(ends: Sequence[tuple[int, int] | None], j: int) -> bool:
     return here is not None and after is not None and here[0] < here[1] == after[0]
 
 
-def lane_line(t: Trunk, pole: int, step: int) -> tuple[int, int, int, tuple[bool, bool]]:
+def lane_line(t: Trunk, pole: int) -> tuple[int, int, int, tuple[bool, bool]]:
     """(x0, x1, y, stood) of the line a pole's arrow stands on: the trunk's, or its own lane's when the trunk has `lanes` > 1.
 
     `stood` says whether the (left, right) end stood. One home: the marker stage stands the arrow on it and a leg stand clears it.
@@ -76,10 +77,10 @@ def lane_line(t: Trunk, pole: int, step: int) -> tuple[int, int, int, tuple[bool
     if not is_bundle(t.lanes):
         return t.x0, t.x1, t.y, stood
     x0, x1 = t.lane_ends[pole] or (t.x0, t.x1)
-    return x0, x1, t.y + lane_offset(lane_rows(t.lane_ends)[pole], step), stood
+    return x0, x1, t.y + lane_offset(lane_rows(t.lane_ends)[pole], t.step), stood
 
 
-def lane_span(t: Trunk, pole: int, step: int, *, right: bool) -> int:
+def lane_span(t: Trunk, pole: int, poles: AbstractSet[int], *, right: bool) -> int:
     """The G from a pole's arrow lane to the last lane below it that runs to the same end: the reach its flat edge stretches over (BUNDLE-ARROW).
 
     A lane that stops short of the arrow's x, or lies above it, is not in the reach.
@@ -88,7 +89,7 @@ def lane_span(t: Trunk, pole: int, step: int, *, right: bool) -> int:
     if not is_bundle(t.lanes) or own is None:
         return 0
     rows, at = lane_rows(t.lane_ends), own[int(right)]
-    return max((lane_offset(rows[k] - rows[pole], step) for k, e in enumerate(t.lane_ends) if e and e[int(right)] == at), default=0)
+    return max((lane_offset(rows[k] - rows[pole], t.step) for k, e in enumerate(t.lane_ends) if e and k in poles and e[int(right)] == at), default=0)
 
 
 def abut(options: Options, side: Side, x: int, y: int, key: tuple[PinRef, str]) -> tuple[int, int, Orientation]:
@@ -105,17 +106,22 @@ def arrow_box(options: Options, side: Side, x: int, y: int, key: tuple[PinRef, s
     return marker_drawn_at(ox, oy, options, turned, key)
 
 
-def split_stand(options: Options, side: Side, key: tuple[PinRef, str], *, turns: bool) -> tuple[XY | None, XY]:
+def split_aside(wide: int, grid: int) -> int:
+    """The fewest whole grids aside that clear half a box `wide`."""
+    return max(1, -(-wide // (2 * grid))) * grid
+
+
+def split_stand(options: Options, side: Side, key: tuple[PinRef, str], *, leg: Leg) -> tuple[XY | None, XY]:
     """From a mixed pin with no free side whose wire splits at a dot one grid out: the corner of its reference's leg and its box's near edge.
 
-    The wire turns at the dot: no corner, the box stands straight on two grids out. It runs on: the leg goes sideways the fewest
-    whole grids that clear half the box, then one grid on along the side (REF-AT-SPLIT).
+    `leg.way` 0, the wire turns at the dot: no corner, the box stands straight on two grids out. It runs on: the leg goes that way
+    (+1 or -1 along the side's edge) past `leg.past` and the fewest whole grids that clear half the box, on row `leg.rows` (REF-AT-SPLIT).
     """
     grid = options.wiring_grid
-    if turns:
+    if not leg.way:
         return None, step_out(side, 0, 0, 2 * grid)
     box = marker_box_at(0, 0, options, options.marker_facing[side], key)
     wide = box.w if side in VERTICAL else box.h
-    aside = max(1, -(-wide // (2 * grid))) * grid
+    aside = leg.way * (leg.past + split_aside(wide, grid))
     by = (aside, 0) if side in VERTICAL else (0, aside)
-    return step_out(side, *by, grid), step_out(side, *by, 2 * grid)
+    return step_out(side, *by, leg.rows * grid), step_out(side, *by, (leg.rows + 1) * grid)

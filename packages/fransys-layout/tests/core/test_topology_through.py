@@ -24,7 +24,7 @@ ON = replace(OPTIONS, bundle_direction=True)
 
 
 def _box(sym: Sym, order: tuple[str, ...]) -> Sym:
-    return replace(sym, box=BoxSpec(order, 16, 16))
+    return replace(sym, box=BoxSpec(order, 16, dict.fromkeys(order, 16)))
 
 
 def _mounted_overload() -> tuple[list[Sym], list[Net], str]:

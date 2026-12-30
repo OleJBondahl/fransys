@@ -15,3 +15,7 @@ def test_the_system_reading_draws_each_external_device_solid() -> None:
     boxes = tuple(box for d in diagrams.diagrams for sheet in d.sheets for box in sheet.boxes)
     assert len(boxes) == len(_TAGS)
     assert not any(box.dashed for box in boxes)
+
+
+def test_the_names_of_the_cables_leave_every_wire_a_path() -> None:
+    assert "WIRE_AS_REFERENCE" not in {f.code for f in _built(external=_EXTERNAL).findings}

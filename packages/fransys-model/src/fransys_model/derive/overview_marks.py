@@ -53,17 +53,30 @@ def _put(marks: dict[int, str], at: int, kind: str) -> None:
         marks[at] = kind
 
 
+def _marks(rows: ViewRows, new: set[Id[Any]], boxes: list[int], lines: list[tuple[int, str]]) -> tuple[DiffMark, ...]:
+    """Boxes, then lines; `added` only where the item, unit or cable drawn is in `new`.
+
+    A line with no cable draws none, so it keeps the kind its rows gave it.
+    """
+    marks = [DiffMark(on_line=False, at=a, status=_ADDED if rows.boxes[a].key.ref.held in new else _CHANGED) for a in boxes]
+    ends = [(a, k if (via := rows.lines[a].via) is None else _ADDED if via in new else _CHANGED) for a, k in lines]
+    return (*marks, *(DiffMark(on_line=True, at=a, status=k) for a, k in ends))
+
+
 def diff_marks(model: Model, rows: ViewRows, diff: ListingDiff) -> DiffViewMarks:
     """The boxes and lines of the view `rows` that `diff` marks, and which rows marked.
 
     A subject not drawn counts on its nearest drawn ancestor box. A line wins over a box for one
-    row; an added mark is never turned into a changed one. Boxes come first, by index.
+    row. A box or cable line is `added` only when its item, unit or cable is new, else `changed`;
+    a line with no cable keeps its rows' kind, `added` winning. Boxes come first, by index.
     """
     lookup = view_lookup(model, rows)
     boxes: dict[int, str] = {}
     lines: dict[int, str] = {}
     shown: set[int] = set()
+    new: set[Id[Any]] = set()
     for at, candidates in _candidates(model, diff):
+        new.update(candidates if _kind(diff.changes[at]) == _ADDED else ())
         for subject in candidates:
             on_boxes, on_lines = subject_marks(model, rows, lookup, subject)
             for one in on_lines or on_boxes:
@@ -71,9 +84,7 @@ def diff_marks(model: Model, rows: ViewRows, diff: ListingDiff) -> DiffViewMarks
                 shown.add(at)
             if on_lines or on_boxes:
                 break
-    marks = [DiffMark(on_line=False, at=a, status=k) for a, k in sorted(boxes.items())]
-    marks += [DiffMark(on_line=True, at=a, status=k) for a, k in sorted(lines.items())]
-    return DiffViewMarks(marks=tuple(marks), shown=tuple(sorted(shown)))
+    return DiffViewMarks(marks=_marks(rows, new, sorted(boxes), sorted(lines.items())), shown=tuple(sorted(shown)))
 
 
 def diff_rest(diff: ListingDiff, views: Sequence[DiffViewMarks]) -> tuple[DiffRest, ...]:

@@ -19,7 +19,8 @@ from fransys_model.kernel import Severity
 if TYPE_CHECKING:
     from fransys_el.drawn_netlist import Netlist
     from fransys_el.placement_kit import SymbolKit
-from fransys_model.vocab import functions, items
+from fransys_model.vocab import functions
+from fransys_model.vocab.tables import items
 
 
 def test_a_kit_without_the_cards_pick_names_the_cards_function() -> None:

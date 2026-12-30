@@ -35,11 +35,6 @@ weight = "normal"
 style = "solid"
 
 [[wire]]
-id = "diagram_line"
-weight = "normal"
-style = "solid"
-
-[[wire]]
 id = "link"
 weight = "normal"
 style = "dashed"

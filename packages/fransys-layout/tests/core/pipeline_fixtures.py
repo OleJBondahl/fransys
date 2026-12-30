@@ -39,7 +39,7 @@ def blocks_of(prob: PlacementProblem, options: Options | None = None) -> BlockLi
 def ordered_of(prob: PlacementProblem, options: Options | None = None) -> BlockList:
     """Stages 1 to 3 on a problem, with the layout stages' own host keys."""
     opts = _opts(options)
-    return order_blocks(blocks_of(prob, opts), flow_of(prob, opts), opts, prob.symbols, ("row_group", "net"))
+    return order_blocks(blocks_of(prob, opts), flow_of(prob, opts), opts, prob, ("row_group", "net"))
 
 
 def cut_of(prob: PlacementProblem, options: Options | None = None) -> CutResult:
@@ -86,7 +86,7 @@ def widened_of(prob: PlacementProblem, options: Options | None = None) -> tuple[
     cut = cut_of(prob, opts)
     placement = placed_from(cut, prob, opts)
     routes = route_pages(placement, cut, prob, opts)
-    _, placement, rnd, _, findings, _ = widen(cut, placement, Round((), (), routes, ()), prob, opts)
+    _, placement, rnd, _, findings = widen(cut, placement, Round((), (), routes, ()), prob, opts)
     return placement, rnd.routes, findings
 
 

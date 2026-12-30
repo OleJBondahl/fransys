@@ -16,11 +16,19 @@ from .baseline_codec_keys import (
     key_fields,
     key_kwargs,
 )
+from .baseline_facts import fact_changes
 from .baseline_item_order import key_ordered
-from .baseline_rules import KEYED_LISTING_VERSION, LAST_GAUGE_LISTING_VERSION, READABLE_LISTING_VERSIONS
+from .baseline_rules import (
+    FACTS_RULES_VERSION,
+    KEYED_LISTING_VERSION,
+    LAST_GAUGE_LISTING_VERSION,
+    MATES_RULES_VERSION,
+    READABLE_LISTING_VERSIONS,
+)
 from .rows_baseline import (
     BaselineBoundary,
     BaselineConductor,
+    BaselineFact,
     BaselineItem,
     BaselineMate,
     BaselineNestedUnit,
@@ -113,6 +121,7 @@ def dumps(listing: Listing) -> str:
         "boundary": [_boundary_dict(row) for row in listing.boundary],
         "conductors": [_conductor_dict(row) for row in listing.conductors],
         "mates": [_mate_dict(row) for row in listing.mates],
+        "facts": [dataclasses.asdict(row) for row in listing.facts],
         "nets": [_net_dict(row) for row in listing.nets],
     }
     return write_json(data, compact=True) + "\n"
@@ -229,7 +238,7 @@ def loads(text: str) -> Listing:
 
     Raises:
         SchemaError: the text is not valid canonical JSON, or its envelope is malformed.
-        SchemaVersionError: `text`'s `listing_version` is not 6 to 18, the versions this build reads (one shape:
+        SchemaVersionError: `text`'s `listing_version` is not in `READABLE_LISTING_VERSIONS` (one shape:
             keyed rows with `rating` and `operating` in the kernel's canonical form).
     """
     data = _mapping(read_json(text))
@@ -246,8 +255,16 @@ def loads(text: str) -> Listing:
         boundary=tuple(_boundary_from(d) for d in _array(data["boundary"])),
         conductors=tuple(_conductor_from(d, version) for d in _array(data["conductors"])),
         mates=tuple(_mate_from(d) for d in _array(data["mates"])),
+        mates_listed=version >= MATES_RULES_VERSION or bool(data["mates"]),
         nets=tuple(_net_from(d) for d in _array(data["nets"])),
+        facts=tuple(_fact_from(d) for d in _array(data["facts"] if version >= FACTS_RULES_VERSION else [])),
+        facts_listed=version >= FACTS_RULES_VERSION,
     )
+
+
+def _fact_from(value: object) -> BaselineFact:
+    d = _mapping(value)
+    return BaselineFact(subject=cast("str", d["subject"]), field=cast("str", d["field"]), value=cast("str", d["value"]))
 
 
 def _version_of(data: Mapping[str, object]) -> int:
@@ -259,7 +276,7 @@ def _version_of(data: Mapping[str, object]) -> int:
 
 
 def stored_version(text: str) -> int:
-    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but 6 to 18."""
+    """The `listing_version` of stored listing `text`, whatever it is; `loads` refuses all but `READABLE_LISTING_VERSIONS`."""
     return _version_of(_mapping(read_json(text)))
 
 
@@ -279,12 +296,28 @@ def matches(stored_text: str, fresh: Listing) -> bool:
     return not differing_sections(loads(stored_text), fresh)
 
 
+def as_listed(stored: Listing, fresh: Listing) -> Listing:
+    """`fresh` with only what `stored` lists: what it never held is not compared (R7462, R7496)."""
+    if not stored.facts_listed:  # before 25: no fact, no core colour, a nested unit named by other text
+        cores = tuple(dataclasses.replace(row, colour=None) if row.carrier is not None else row for row in fresh.conductors)
+        units = stored.units if _unnamed(stored) == _unnamed(fresh) else fresh.units
+        fresh = dataclasses.replace(fresh, facts=(), conductors=cores, units=units)
+    return fresh if stored.mates_listed else dataclasses.replace(fresh, mates=())
+
+
+def _unnamed(listing: Listing) -> list[BaselineNestedUnit]:
+    """`listing`'s nested unit rows with their instances counted, not named."""
+    return [dataclasses.replace(row, instances=("",) * len(row.instances)) for row in listing.units]
+
+
 def differing_sections(a: Listing, b: Listing) -> tuple[str, ...]:
     """The names of `a`'s and `b`'s top-level fields that differ, in field order.
 
     `parent` is not compared. Returns `()` when the listings are equal.
     """
-    a, b = without_parent(a), without_parent(b)
+    a, b = without_parent(a), without_parent(as_listed(a, b))
     a = dataclasses.replace(a, items=key_ordered(a.items))
     b = dataclasses.replace(b, items=key_ordered(b.items))
-    return tuple(field.name for field in dataclasses.fields(Listing) if getattr(a, field.name) != getattr(b, field.name))
+    names = (f.name for f in dataclasses.fields(Listing) if f.compare and f.name != "facts")
+    differing = tuple(name for name in names if getattr(a, name) != getattr(b, name))
+    return differing + (("facts",) if fact_changes(a, b) else ())  # not the raw rows: a one-sided document is none

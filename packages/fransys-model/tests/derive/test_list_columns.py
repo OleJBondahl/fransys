@@ -85,12 +85,15 @@ COLUMNS = {
         ("ends", "Ends", "Ends"),
     ),
     "cores": (
-        ("cable", "Cable", "cable"),
+        ("cable", "Designation", "cable"),
+        ("type", "Type", "type"),
         ("core", "Core", "core"),
         ("colour", "Colour", "colour"),
         ("pair", "Pair", "pair"),
-        ("end_a", "End a", "end_a"),
-        ("end_b", "End b", "end_b"),
+        ("end_a", "From", "end_a"),
+        ("pin_a", "Pin", "pin_a"),
+        ("end_b", "To", "end_b"),
+        ("pin_b", "Pin", "pin_b"),
         ("note", "Note", "note"),
     ),
 }

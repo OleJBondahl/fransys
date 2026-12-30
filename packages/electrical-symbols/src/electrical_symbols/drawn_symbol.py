@@ -64,6 +64,7 @@ def drawn_symbol(  # noqa: PLR0913 -- one keyword per fact of the box, `turn` th
     box's ports at those x; the body then ends one pitch past the last (model-0129). `sides` (port
     name to `n` or `s`) puts each box port on its side; none: the alternating sides. `turn` reads a
     box's markings bottom-up (PIN-MARK-PITCH).
+    Layout measures and render draws this one build.
     """
     if not texts:
         return library.get(key)

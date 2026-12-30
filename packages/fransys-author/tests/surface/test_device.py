@@ -7,7 +7,7 @@ import pytest
 from fransys_author import AuthorError
 from fransys_author.surface import Design, Device, Fn, TypedDevice, design
 
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.vocab import AspectNode, Placement, PlcRequestFacet
 from fransys_model.vocab import Item as ModelItem
 lazy from fransys_model.kernel import Draft
@@ -192,7 +192,7 @@ def test_plc_and_scale_reach_the_engine_function(parts: Draft) -> None:
     assert k1.coil.plc(Signal.DO, "Pump run") is not None
     (request,) = _records(d, PlcRequestFacet)
     assert (request.signal, request.signal_name) == (Signal.DO, "Pump run")
-    k1.coil.scale("bar", raw=(0, 100), eng=("0", "10"))
+    k1.coil.scale(Unit.BAR, raw=(0, 100), eng=("0", "10"))
 
 
 def test_a_device_reports_the_designation_it_was_given_or_none(parts: Draft) -> None:

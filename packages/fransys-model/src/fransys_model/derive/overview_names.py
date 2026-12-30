@@ -10,8 +10,9 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Item, Unit
 
-from .designation import location_node_designation
 from .lookups import unit_chain
+from .texts.context import PrintContext
+from .texts.designation_render import node_text
 
 __all__ = ["display_unit", "node_lines"]
 
@@ -29,7 +30,7 @@ def display_unit(model: Model, item: Id[Item], unit: Id[Unit] | None) -> Id[Unit
     return next((one for one in unit_chain(model, unit) if one in held), unit)
 
 
-def node_lines(model: Model, node: Id[AspectNode]) -> tuple[str, ...]:
-    """An aspect node's printed lines: its designation, then its description; none when empty."""
-    text = (location_node_designation(model, node), aspect_nodes(model)[node].description)
+def node_lines(model: Model, node: Id[AspectNode], parent: Id[AspectNode] | None = None) -> tuple[str, ...]:
+    """An aspect node's printed lines: its designation (below `parent`), then its description; none when empty."""
+    text = (node_text(model, node, PrintContext(location=parent)), aspect_nodes(model)[node].description)
     return tuple(line for line in text if line)

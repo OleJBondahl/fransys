@@ -12,6 +12,8 @@ import fransys as fr
 import pytest
 from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 
+from fransys_model import derive
+
 _NAME = "demo-lamp-box"
 
 
@@ -111,6 +113,6 @@ def test_the_design_set_equals_the_unit_alone_except_the_placement_column(twice,
 
 
 def test_a_design_sets_plc_rows_name_no_field_device_outside_the_unit(twice):
-    for unit in fr.derive.units(twice.model):
-        rows = fr.derive.plc_channel_rows(twice.model, unit=unit, design=True)
-        assert {(row.field_device_designation, row.wired_to) for row in rows} == {(None, None)}
+    for unit in derive.units(twice.model):
+        rows = derive.plc_channel_rows(twice.model, unit=unit, design=True)
+        assert {(row.field_device_designation, row.wired_to or "") for row in rows} == {(None, "")}

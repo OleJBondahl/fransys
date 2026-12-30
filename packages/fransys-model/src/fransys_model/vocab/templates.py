@@ -9,15 +9,15 @@ from .enums import Energy, FunctionKind, PartCategory, ProtectionType, TerminalB
 from .wiring_rows import WiringRow
 
 if TYPE_CHECKING:
-    from .connectivity import Conductor, Mate, Node, RailGroup
+    from .connectivity import Conductor, Interlock, Mate, Node, RailGroup
 
 
-def _holder(found: Node | Conductor | Mate | RailGroup | InternalLink | FunctionTemplate) -> Id[Any] | None:
+def _holder(found: Node | Conductor | Interlock | Mate | RailGroup | InternalLink | FunctionTemplate) -> Id[Any] | None:
     """The id of the record that refuses, for its error; `None` if it is not even an `Id`."""
     return found.id if type(found.id) is Id else None
 
 
-def _order_ends(found: Conductor | Mate | InternalLink, kind: str, refusal: str) -> None:
+def _order_ends(found: Conductor | Interlock | Mate | InternalLink, kind: str, refusal: str) -> None:
     """Store the ends `a` and `b` of `found` in id order; the same end twice is refused.
 
     Ends that are not `Id`s are left as they are: `freeze()` reports them.
@@ -117,13 +117,13 @@ class TerminalTemplate:
 
     Example: the relay's `coil` template declares `TerminalTemplate`s `A1` and `A2`
     (design/examples.md 11). Guarded by `part_conformance`. `marking` is the part's
-    own pin marking
-    (decision model-0053; F2): `None` means "print the port's name", `""` means "print
+    own pin marking (decision model-0053; F2): `None` means "print the port's name", `""` means "print
     nothing", any other string is printed as given. `side` (elecdef `Side.A`: line, `Side.B`: load) and `conductor_mark` are the
     pin's facts (decision model-0126; F9): which side of a switching device it is on, and its
     IEC 60445 conductor designation. `source_row` (model-0260) is the wiring row a pin sources,
     for a drive's output or a PSU's secondary; its `Terminal` carries a copy. `None` means not
     stated. `pin_role` is the pin's elecdef role (PE, COMMON, BREAK, MAKE ...), `None` if not stated.
+    `clamping_units` (R7459) counts the clamping units on this side of one terminal; `None` is one.
     `joins` (decision parts-0017; HA4) is a header pin's function port, on the same part: the two
     are one pin with no conductor between, and net closure joins them. `connector` and `connector_pin`
     (model-0448) name the connector pin a port sits at; unlike `joins` they close no net.
@@ -138,6 +138,7 @@ class TerminalTemplate:
     pin_role: TerminalRole | None = None
     side: Side | None = None
     conductor_mark: ConductorMark | None = None
+    clamping_units: int | None = None
     source_row: WiringRow | None = None
     joins: Id[TerminalTemplate] | None = None
     connector: Id[FunctionTemplate] | None = None

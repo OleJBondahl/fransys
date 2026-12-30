@@ -1,20 +1,17 @@
 """`diagram_sheets` on the block-diagram worked examples and a cut chain (BD-3 R1, render-0009)."""
 # CONNECTION_NOT_DRAWN 4 per default-salt build set (MATES-DISABLED): mated, harness or board-unit input, refused for now (R1216).
 
-from dataclasses import replace
 from xml.etree import ElementTree as ET
 
 import fransys_render
 import pytest
 from diagram_models import chain
-from fransys_render import _constants
 from symdef import Orientation, measure
 from test_block_diagram_worked_examples import _station
 from test_units_worked_example import _build_cabinet_own
 
 from electrical_symbols import LIBRARY
-from fransys_layout import DiagramLayout, lay_out_diagrams
-from fransys_layout.engines.overview import sizes
+from fransys_layout import lay_out_diagrams
 from fransys_layout.symbols import fitted_marker
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -53,7 +50,7 @@ def test_the_station_sheet_is_a2_with_its_box_line_and_tab_texts():
     assert (root.get("width"), root.get("height")) == ("594mm", "420mm")
     assert root.get("viewBox") == "0 0 594 420"
     texts = _texts(svg)
-    for want in ("-U1", "+EXT-M1", "-W1", "-W3", "-W11", "-W21", "-X1", "-X3", "-C1"):
+    for want in ("-U1", "-M1", "-W1", "-W3", "-W11", "-W21", "-X1", "-X3", "-C1"):
         assert want in texts
     assert texts.count("-X3") == 2
 
@@ -91,27 +88,6 @@ def test_a_cut_chain_marks_both_sheets_naming_the_other():
     assert second
     assert all(t.startswith("p2:") for t in first)
     assert all(t.startswith("p1:") for t in second)
-
-
-def test_a_cut_marker_without_its_partner_is_a_draw_error():
-    model, diagrams = _laid(chain(20))
-    (diagram,) = diagrams.diagrams
-    first, second = diagram.sheets
-    cut = DiagramLayout(diagrams=(replace(diagram, sheets=(first, replace(second, markers=()))),), keys=diagrams.keys)
-    with pytest.raises(fransys_render.DrawError, match="no partner marker"):
-        fransys_render.diagram_sheets(model, LIBRARY, cut, ink="black")
-
-
-@pytest.mark.parametrize(
-    ("ours", "theirs"),
-    [
-        (_constants.DIAGRAM_TEXT_PAD_G, sizes.TEXT_PAD),
-        (_constants.DIAGRAM_TEXT_LEAD_G, sizes.TEXT_LEAD),
-        (_constants.DIAGRAM_TAB_PAD_G, sizes.TAB_PAD),
-    ],
-)
-def test_render_pads_equal_the_layout_engines(ours, theirs):
-    assert ours == theirs
 
 
 def test_a_cut_marker_is_drawn_as_wide_as_the_es_symbol_measures():

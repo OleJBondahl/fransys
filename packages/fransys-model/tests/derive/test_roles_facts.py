@@ -5,14 +5,9 @@ from current_plant import device
 from plant import Plant
 from roles_plants import every_kind_member, function_of, roles_plant
 
-from fransys_model.derive import (
-    conductor_ends,
-    conductor_role,
-    function_role,
-    item_role,
-    link_role,
-    port_boundary,
-)
+from fransys_model.derive import conductor_ends, conductor_role, function_role, link_role
+from fransys_model.derive.facts.roles import port_boundary
+from fransys_model.derive.kinds import item_role
 from fransys_model.elecdef import LinkKind
 from fransys_model.vocab.enums import ConductorKind, FunctionKind, TerminalBoundary
 from fransys_model.vocab.roles import CONDUCTOR_ROLES

@@ -46,10 +46,11 @@ def symbol_placements(model: Model, function: Id[Function], ports: tuple[Id[Term
     """The placements of one symbol of `function`: a terminal's are its function's; a pin cell's are one per page, its first-read pin's."""
     if function_role(model, function).terminal:
         return function_placements(model).get(function, ())
-    held: dict[Id[Page], tuple[int, tuple[Id[Page], FrameCell]]] = {}
+    held: dict[Id[Page], tuple[tuple[int, tuple[int, int, int, str]], tuple[Id[Page], FrameCell]]] = {}
     for rank, at in (row for p in ports for row in _port_placements(model).get(p, ())):
-        if at[0] not in held or rank < held[at[0]][0]:
-            held[at[0]] = rank, at
+        key = rank, placement_key(model, *at)  # equal ranks read in placement order, never in table order
+        if at[0] not in held or key < held[at[0]][0]:
+            held[at[0]] = key, at
     return tuple(sorted((at for _, at in held.values()), key=lambda r: placement_key(model, *r)))
 
 

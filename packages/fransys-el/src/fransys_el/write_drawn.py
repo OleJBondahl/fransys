@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from fransys_layout.core import PinRef
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Set as AbstractSet
 
     from fransys_layout.core import Placed, Sym
 
@@ -28,6 +28,6 @@ def _sides(sym: Sym) -> dict[str, str]:
     return {} if sym.box is None else {p.id: p.side.lower() for p in sym.pins}
 
 
-def _leads(sym: Sym, wired: Mapping[PinRef, str]) -> tuple[str, ...]:
-    """The pins of `sym` that a wire or a reference reaches, in the symbol's pin order."""
+def _leads(sym: Sym, wired: AbstractSet[PinRef]) -> tuple[str, ...]:
+    """The pins of `sym` that a wire or a reference reaches on its page, in the symbol's pin order."""
     return tuple(p.id for p in sym.pins if PinRef(sym.id, p.id) in wired)

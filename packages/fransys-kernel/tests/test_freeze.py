@@ -58,6 +58,7 @@ def test_a_freeze_error_renders_through_the_draft_it_came_from(origin: Origin) -
     text = describe(excinfo.value, draft)
     assert "record: pumps.py:12 (2)" in text
     assert "field: owner" in text
+    assert "freeze_holder_probe.owner: " in text
 
 
 def _node(name: str, parent: Node | None) -> Node:

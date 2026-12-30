@@ -5,7 +5,7 @@ Fixed by R5560: a marker's reach is grown to the wire pitch, its drawn outline s
 from typing import NamedTuple
 
 import fransys as fr
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, markers_in
 from _factory import folded
 from _model_build_cover import unit_document
 from fransys.colours import BU, WH
@@ -58,6 +58,8 @@ def _built() -> fr.BuildResult:
 
 def test_every_connection_is_written_with_no_error() -> None:
     assert [f.code for f in _built().findings if f.severity == fr.Severity.ERROR] == []
+    pages = drawn_pages(_built().model).values()
+    assert max(i.y + i.h - o.y - o.h for d in pages for s in markers_in(d) if (o := s.outline) for _, i in s.slot_ink) <= 0
 
 
 def test_every_wire_point_on_the_pages_stands_on_the_wiring_grid() -> None:

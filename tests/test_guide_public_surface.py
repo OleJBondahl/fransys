@@ -1,6 +1,6 @@
 """Every public name and keyword appears in the guide as a backticked whole word (API-DOCS P7).
 
-The public surface is `fr.__all__`, `fr.derive.__all__`, `fransys.colours`, and every keyword
+The public surface is `fr.__all__`, `fransys.colours`, and every keyword
 of every public call and `d.*` method, with the `d.layout.profile` and `d.layout.sheet` numbers.
 """
 
@@ -51,7 +51,7 @@ def _number_names() -> set[str]:
 
 
 def public_names() -> set[str]:
-    names = set(fr.__all__) | set(fr.derive.__all__) | set(fransys.colours.__all__)
+    names = set(fr.__all__) | set(fransys.colours.__all__)
     for name in fr.__all__:
         for call in _calls_of(getattr(fr, name)):
             names |= _keywords(call)
@@ -83,10 +83,3 @@ def test_the_ordering_page_names_each_home_order_name() -> None:
     page = files("fransys").joinpath("guide", "ordering.md").read_text(encoding="utf-8")
     rows = set(re.findall(r"^\| `(\w+)` \|", page, re.MULTILINE))
     assert rows == set(order.__all__)
-
-
-def test_every_derive_name_the_guide_calls_is_public() -> None:
-    """The guide documents no `fransys.derive.NAME(` that is missing from `fr.derive.__all__`."""
-    called = set(re.findall(r"`fransys\.derive\.(\w+)\(", _guide_text()))
-    assert called, "the guide calls no derive name; the pattern is stale"
-    assert not called - set(fr.derive.__all__), sorted(called - set(fr.derive.__all__))

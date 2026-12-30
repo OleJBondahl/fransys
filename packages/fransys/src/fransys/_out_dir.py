@@ -7,7 +7,7 @@ lazy from collections.abc import Mapping
 from .errors import FransysError
 
 LIST_FILE = ".fransys-written"
-_SUFFIXES = frozenset({".csv", ".html", ".pdf", ".xlsx", ".xml"})  # what `write` writes
+_SUFFIXES = frozenset({".csv", ".dxf", ".html", ".json", ".pdf", ".svg", ".xlsx", ".xml"})  # what `write` writes
 
 
 def path(value: object, arg: str) -> Path:
@@ -44,7 +44,7 @@ def put(target: Path, data: bytes) -> None:
     target.write_bytes(data)
 
 
-def replace(out_dir: Path, sets: list[dict[str, bytes]], data_dir: str) -> tuple[Path, ...]:
+def replace(out_dir: Path, sets: list[dict[str, bytes]], dirs: tuple[str, ...]) -> tuple[Path, ...]:
     """Delete what the folder's list names, then write the new list and `sets`; their paths, each set sorted.
 
     With no list nothing is deleted, and one warning names the other export-like files.
@@ -52,7 +52,7 @@ def replace(out_dir: Path, sets: list[dict[str, bytes]], data_dir: str) -> tuple
     """
     exports = {name: data for one in sets for name, data in one.items()}
     listed = _listed(out_dir)
-    others = _others(out_dir, exports, data_dir) if listed is None else []
+    others = _others(out_dir, exports, dirs) if listed is None else []
     if listed is not None:
         _refuse(out_dir, set(listed), exports)
         _delete(out_dir, listed)
@@ -90,9 +90,9 @@ def _refuse(out_dir: Path, listed: set[str], exports: Mapping[str, bytes]) -> No
             raise FransysError(msg)
 
 
-def _others(out_dir: Path, exports: Mapping[str, bytes], data_dir: str) -> list[str]:
-    """The top-level, `data_dir` and `units/` files with a suffix `write` writes that are not in `exports`."""
-    found = (*out_dir.glob("*"), *(out_dir / data_dir).glob("*"), *(out_dir / "units").rglob("*"))
+def _others(out_dir: Path, exports: Mapping[str, bytes], dirs: tuple[str, ...]) -> list[str]:
+    """The top-level, `dirs` and `units/` files with a suffix `write` writes that are not in `exports`."""
+    found = (*out_dir.glob("*"), *(f for d in dirs for f in (out_dir / d).glob("*")), *(out_dir / "units").rglob("*"))
     names = {f.relative_to(out_dir).as_posix() for f in found if f.suffix in _SUFFIXES and not f.name.startswith(".") and f.is_file()}
     return sorted(names - exports.keys())
 

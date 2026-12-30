@@ -6,6 +6,8 @@ import fransys as fr
 import pytest
 from _field_designs import fc_design
 
+from fransys_model import derive
+
 _SALTS = ("a", "m", "z", "q", "k")
 _NATURAL = ["W1", "W2", "W10", "W11"]
 
@@ -19,7 +21,7 @@ def _core_count_order(salt: str) -> list[str]:
         cable.core(1, j1.x1[1], j2.x1[1])
     model = fr.build(d)
     return [
-        fr.derive.item_designation(model.model, one)
+        derive.item_designation(model.model, one)
         for f in model.findings
         if f.code in ("CABLE_CORES_FEWER", "CABLE_CORES_MORE")
         for one in f.subjects

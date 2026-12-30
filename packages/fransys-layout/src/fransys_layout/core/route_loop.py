@@ -10,7 +10,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from .anchors import Stood, anchor_leads, anchor_pages, page_keeps
-from .cut_loss import arrowed, restood, whole, withdrawn
+from .cut_loss import arrowed, restood, stated, whole, withdrawn
 from .cut_pieces import tied
 from .fallback import fallback
 from .outputs import Demand, Placements, Refused, Routes
@@ -57,13 +57,14 @@ class Round(NamedTuple):
 def plan_of(cut: CutResult, placement: Placements, problem: PlacementProblem, lost: Mapping[LostKey, Refused]) -> Plan:
     """The carriers after `lost`: each loss whole, as a fallback reference beside the cut's joins; each planned end at a withheld pin asked again."""
     fans = (cut.flow.fans, tied(problem.symbols))
-    gone = withdrawn(lost.values(), problem.facts.far_ends, cut.spec.drawn, fans)
-    groups, down = whole(lost.values(), problem.facts.far_ends, cut.spec.drawn, (gone, {p.sym for pg in placement.pages for p in pg.placed}), fans)
+    named = stated(lost.values(), cut.flow.columns, problem.facts.far_ends)
+    gone = withdrawn(named, problem.facts.far_ends, cut.spec.drawn, fans)
+    groups, down = whole(named, problem.facts.far_ends, cut.spec.drawn, (gone, {p.sym for pg in placement.pages for p in pg.placed}), fans)
     apart = tuple(Refused(n, pair) for n, pair in cut.spec.unjoined)
     refs = fallback(cut, placement, (*groups, *apart))
-    plan = arrowed(cut.spec.reference_plan, cut.flow.fans, cut.spec.pages, down.keys())
+    plan = arrowed(cut.spec.reference_plan, set(problem.facts.far_ends), down.keys())
     stood = restood(plan, down.keys(), groups, gone, cut.spec.drawn)
-    lost_pins = {p for r in lost.values() for p in r.ends}
+    lost_pins = {p for r in named for p in r.ends}
     withheld = frozenset(lost) | {lost_key(net, (pin,)) for pin, net in down.items() if pin not in lost_pins}
     withheld |= {Unlaid(lost_key(g.net, pair)) for g in groups for pair in gone if pair[0] in g.ends}  # a withdrawn conductor lays no wire
     return Plan(replace(cut, spec=replace(cut.spec, reference_plan=(*stood, *refs))), refs, withheld, apart)
@@ -105,7 +106,7 @@ def routed(placement: Placements, cut: CutResult, problem: PlacementProblem, opt
 def _stand(plan: Plan, placement: Placements, problem: PlacementProblem, options: Options, labels: Sequence[AnnexBox]) -> Round:
     """One round from one plan: fixed wires, every reference as a marker, then labels and A* round their boxes (E11).
 
-    `labels` are what the round before stood: they do not move.
+    `labels` are what the round before stood: each keeps its spot unless this round's keeps take it, as a new loss's marker does.
     """
     wires = fixed_wires(placement, plan.cut, problem, options, lost=plan.lost)
     fixed = {pg: f._replace(labels=tuple(a for a in labels if a.page == pg)) for pg, f in wires.items()}

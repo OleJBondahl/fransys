@@ -99,7 +99,7 @@ class FrameCut:
     """Where column `left` ends a sheet and column `right` starts the next; no channel is drawn.
 
     `lines` cross it, `same` are `left`'s same-column lines; `label` is the widest of both. The
-    zone is `tab_l`, `label`, marker on `left_sheet`; marker, `label`, `tab_r` from x 0 right.
+    zone is `tab_l`, `label`, marker on `left_sheet`; marker, `label`, `tab_r` from the page pad right.
     """
 
     left: int
@@ -112,6 +112,7 @@ class FrameCut:
     tab_r: int
     label: int
     left_zone: int
+    start: int  # the page pad, where the right sheet's markers begin
     pitch: int
 
 
@@ -125,12 +126,21 @@ class FrameSheet:
 
 
 @value
+class FrameLane:
+    """The y of the run a line takes under the boxes it skips."""
+
+    line: int
+    y: int
+
+
+@value
 class Frame:
     """Everything the router and labeller need: the sheets and the cuts between them."""
 
     sheets: tuple[FrameSheet, ...]
     cuts: tuple[FrameCut, ...]
     jumps: tuple[int, ...] = ()  # lines that skip a column across a sheet start: a marker on each sheet
+    lanes: tuple[FrameLane, ...] = ()  # each line that skips a column inside one sheet
 
     def ends_of(self, line: int) -> tuple[tuple[int, FrameBox, FrameEnd], ...]:
         """Each end of line `line` as (sheet number, its box, the end), in sheet order."""

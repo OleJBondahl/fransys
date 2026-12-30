@@ -8,7 +8,7 @@ import fransys_render
 import pypdfium2
 import pytest
 import typst
-from _model_build_cover import CABINET_PAGES, unit_document
+from _model_build_cover import CABINET_PAGES, cabinet_document, unit_document
 from _pdf_lists import source
 from demo_designs import cabinet_design
 from fransys.colours import BU
@@ -29,7 +29,7 @@ from fransys_model.derive import (
 from fransys_model.derive.frame_position import row_letter
 from fransys_model.derive.marker_targets import more_text
 from fransys_model.kernel import render_id
-from fransys_model.layout import DrawingSet, Page, layout_of, sheet_format_of
+from fransys_model.layout import DrawingSet, FrameCell, Page, layout_of, sheet_format_of
 
 # `/Type /Page` but not `/Type /Pages` (the page tree root) or `/Type /PageLabel` (NV4) --
 # confirmed by compiling and inspecting a real PDF (plan `.fransys/sdd-plan-pdf-stage2.md`, Task 7).
@@ -194,7 +194,7 @@ def test_every_page_carries_the_frame_including_a_drawing_page(tmp_path):
         assert "<fransys-page-counter>" in block, f"page {index} carries no document counter"
 
 
-_CITE = re.compile(r"#(\d+)-([^#]*?)p(\d+):\d+[A-Z]")
+_CITE = re.compile(r"#(\d+)-([^#\r\n]*?)p(\d+):\d+[A-Z]")
 
 
 def _pdf_page_texts(path):
@@ -265,13 +265,38 @@ def test_a_cited_page_is_the_pdf_page_that_holds_its_partner(tmp_path):
 
 
 @pytest.mark.rule("PAGE-NUMBER")
+def test_the_title_block_the_index_the_outline_and_the_viewer_print_the_pdf_page(tmp_path):
+    """One number per page, the cover being 1: thirty circuits make several sheets, so the document holds a Pages index."""
+    d = fr.design("demo_parts", location="C1")
+    d.project(title="Pages", number="P-1", customer="Example Co", revision=1, author="OJB")
+    d.revision(1, date="2026-10-15", text="First issue", created="XX")
+    cabinet = d.location("C1", "Cabinet")
+    for i in range(1, 31):
+        with d.group(f"F{i}", f"Circuit {i}"):
+            k, lamp = d.device(f"K{i}", "DEMO-RLY-2CO-24"), d.device(f"H{i}", "DEMO-LAMP-24")
+            fr.series(k.co_1[14], lamp.lamp[1], wire=(BU, 0.5))
+            fr.series(lamp.lamp[2], k.coil.A1, wire=(BU, 0.5))
+            fr.series(k.coil.A2, k.co_1[11], wire=(BU, 0.5))
+    fr.write(fr.build(d, cabinet_document(cabinet)), tmp_path)
+    pdf = pypdfium2.PdfDocument(next(tmp_path.glob("*.pdf")))
+    texts = [page.get_textpage().get_text_range() for page in pdf]
+    assert [pdf.get_page_label(i) for i in range(len(pdf))] == [str(i + 1) for i in range(len(pdf))]
+    assert [re.findall(r"\d+ of \d+", text) for text in texts] == [[f"{i} of {len(pdf)}"] for i in range(1, len(pdf) + 1)]
+    sheets = [(int(m[1]), entry.get_dest().get_index() + 1) for entry in pdf.get_toc() if (m := re.match(r"(\d+): ", entry.get_title()))]
+    assert len(sheets) >= 2
+    assert all(named == page for named, page in sheets), sheets
+    (index,) = (text.split("Title Page\r\n", 1)[1] for text in texts if "Title Page\r\n" in text)
+    assert [int(line.rsplit(" ", 1)[1]) for line in index.splitlines() if line.startswith("Circuit ")] == [page for _, page in sheets]
+
+
+@pytest.mark.rule("PAGE-NUMBER")
 def test_every_printed_position_fits_the_marker_box_placement_reserves(tmp_path):
     """The arrow's box is as wide as `#n-<position>` for every page pair of one drawing set, cell and `+k` form (R2066)."""
     model = _two_documents(tmp_path).model
-    reserved = marker_boxes_value(model, symbol_kit(model, LIBRARY), (None, LIBRARY), [], ())[0][None, "arrow"].drawn["R0"].w
+    reserved = marker_boxes_value(model, symbol_kit(model, LIBRARY), (None, LIBRARY, frozenset()), [], ())[0][None, "arrow"].drawn["R0"].w
     pages = tuple(layout_of(model, Page).values())
     lines = [
-        f"#{len(pages)}-{position_at(model, own, partner, column, row_letter(row))}{more_text(9)}"
+        f"#{len(pages)}-{position_at(model, None, own, partner, FrameCell(column=column, row=row_letter(row)))}{more_text(9)}"
         for own in pages
         for partner in pages
         if partner.drawing_set == own.drawing_set

@@ -58,13 +58,3 @@ def raised(items: Sequence[tuple[int, Hanging]], grid: int) -> list[Box]:
     """Each (pin x, hanging)'s box from its pin; a flag above or below is raised by its level."""
     got = staggered([shift(h.box_rel, x, 0) for x, h in items], [_side(h) for _, h in items], [x for x, _ in items], [True] * len(items), grid)
     return [_raised(h.box_rel, step, lv) for (_, h), (lv, step) in zip(items, got, strict=True)]
-
-
-def _below(boxes: Sequence[Box]) -> int:
-    return max((b.y + b.h for b in boxes if b.y + b.h > 0), default=0)
-
-
-def extra(items: Sequence[tuple[int, Hanging]], grid: int) -> int:
-    """The G the stagger adds past the plain flag boxes below the pins: what `raised` puts on a footprint's foot."""
-    flags = [(x, h) for x, h in items if h.kind in FLAGS]
-    return _below(raised(flags, grid)) - _below([h.box_rel for _, h in flags])

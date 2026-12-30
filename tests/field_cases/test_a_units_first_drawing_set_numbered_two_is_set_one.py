@@ -2,7 +2,6 @@
 The bug: the PDF's sheet text said p1.1, but the render check and the derived reference text printed the design-wide p2.1.
 Fixed by model-0436: every printed page text is the page's place in its PDF, `pdf_page`."""
 
-import re
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -10,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
+from _expected_codes import expect_codes
 from _model_build_cover import CABINET_PAGES
 from test_a_unit_boundary_port_wired_inside_and_out import _supply_cab
 
@@ -28,9 +28,9 @@ _UNIT: dict[str, Any] = {
 }
 
 
-def _built() -> Model:
+def _built(*, container: bool = True) -> Model:
     @fr.unit("demo-container", **_UNIT)
-    def container(c: Any) -> Any:
+    def box(c: Any) -> Any:
         io = c.add(_supply_cab, "U1")
         lamp = c.device("H1", "DEMO-LAMP-24")
         fr.series(lamp.lamp[1], getattr(io.T1.output, "+"), wire=("WH", 0.5))
@@ -38,12 +38,15 @@ def _built() -> Model:
         return io
 
     d = fr.design("demo_parts")
-    d.add(container, "C1", location=None)
+    d.add(box, "C1", location=None)
     root = Path(tempfile.mkdtemp())
     (root / "c.md").write_text("# c\n", encoding="utf-8")
     cover = fr.document("demo-container", "demo-container", pages=CABINET_PAGES, cover=root / "c.md")
     inner = fr.document("demo-supply-cab", "demo-supply-cab", pages=CABINET_PAGES, cover=root / "c.md")
-    return fr.build(d, cover, inner).model  # its own document: one printer per set (R331)
+    result = fr.build(d, *([cover] if container else []), inner)  # its own document: one printer per set (R331)
+    if not container:
+        expect_codes(result, "UNPRINTED_SET")  # the container's own set
+    return result.model
 
 
 def _inner_page(model: Model) -> Page:
@@ -55,13 +58,11 @@ def _inner_page(model: Model) -> Page:
 def test_a_units_first_set_numbered_two_is_named_set_one_everywhere() -> None:
     model = _built()
     page = _inner_page(model)
-    assert page_reference_text(model, page) == f"p{pdf_page(model, page)}"
+    assert page_reference_text(model, None, page) == f"p{pdf_page(model, None, page)}"
 
 
 @pytest.mark.rule("VIEW")
 def test_a_conductor_leaving_the_documents_unit_ends_in_a_stub_naming_the_far_end_and_no_page() -> None:
-    model = _built()
-    drawing = drawn_pages(model)[next(p.id for p in layout_of(model, Page).values() if p.id != _inner_page(model).id)]
-    shown = [t.text for t in drawing.texts] + [text for one in drawing.symbols for _, text in one.slots]
-    assert {"← -U1-T1:+", "→ -U1-T1:-"} <= set(shown)
-    assert not any(re.match(r"p\d+:", t) for t in shown)
+    model = _built(container=False)
+    shown = {text for d in drawn_pages(model).values() for one in d.symbols for _, text in one.slots}
+    assert {"→ -C1-H1:1", "→ -C1-H1:2"} <= shown  # a page would follow on a second line

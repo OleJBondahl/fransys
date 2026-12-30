@@ -13,15 +13,14 @@ from fransys_model.derive.document_sets import set_context
 from fransys_model.derive.facts.children import child_items
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import is_plc_module
-from fransys_model.derive.facts.roles import function_role, is_internal_port
+from fransys_model.derive.facts.roles import is_internal_port
 from fransys_model.derive.facts.subjects import subject_kind
 from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.instance_tag import instance_name, instance_tags
 from fransys_model.derive.lookups import item_location, position_rank
-from fransys_model.derive.memo import Memo
 from fransys_model.derive.order_authoring import functions_by_authoring_key
-from fransys_model.derive.order_ladder import designation_key, ladder_key, pin_rungs
-from fransys_model.derive.placement_reads import has_function, port_function, port_name
+from fransys_model.derive.order_ladder import designation_key, function_order_text, ladder_key, pin_rungs
+from fransys_model.derive.placement_reads import port_name
 from fransys_model.kernel import (
     DIGEST_CACHE_SIZE,
     AuthoringKey,
@@ -33,9 +32,9 @@ from fransys_model.kernel import (
     digest_cached,
     natural_key,
 )
-from fransys_model.layout import DrawingSet, FrameCell, GroupSheet, OrderHint, Page, layout_of, page_slice
+from fransys_model.layout import DrawingSet, FrameCell, GroupSheet, ItemOrder, OrderHint, Page, layout_of, page_slice
 from fransys_model.vocab.enums import SubjectKind
-from fransys_model.vocab.tables import aspect_nodes, conductors, functions, items, mates, terminals
+from fransys_model.vocab.tables import aspect_nodes, conductors, items, mates, terminals
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.derive.rows_drawn import ConductorEnd, MateEnd
 lazy from fransys_model.derive.rows_series_parallel import SeriesRowPart
@@ -48,7 +47,7 @@ if TYPE_CHECKING:
 
     from _typeshed import SupportsRichComparison
 
-    from fransys_model.derive.rows_baseline import Change
+    from fransys_model.derive.rows_baseline import BaselineEnd, Change
     from fransys_model.derive.rows_item_boxes import BoxCandidate
     from fransys_model.vocab.facets.terminal import TerminalFacet
 
@@ -148,30 +147,9 @@ def terminal_first[T](ends: Sequence[T], terminals: Sequence[T]) -> list[T]:
     return [*terminals[:1], *(one for one in ends if one not in terminals[:1])]
 
 
-def function_order_text(model: Model, function: Id[Function]) -> str:
-    """A function's order as text: its item's printed designation, contacts after the rest, its name, its authoring key; never an Id."""
-    record = functions(model)[function]
-    contact = int(function_role(model, function).contact)
-    return f"{item_designation(model, record.item)} {contact} {record.name} {'/'.join(record.key)}"
-
-
-@Memo
-def _function_key(model: Model, function: Id[Function]) -> NaturalKey:
-    return natural_key(function_order_text(model, function))
-
-
-def _function_rank(model: Model, key: Id[Function] | Id[Terminal]) -> tuple[NaturalKey, NaturalKey, tuple[Any, ...]]:
-    tie = ladder_key(model, key)[3]
-    as_function = cast("Id[Function]", key)
-    if has_function(model, as_function):
-        return _function_key(model, as_function), natural_key(""), tie
-    port = cast("Id[Terminal]", key)
-    return _function_key(model, cast("Id[Function]", port_function(model, port))), natural_key(port_name(model, port)), tie
-
-
 def functions_in_order(model: Model, keys: Iterable[Id[Function] | Id[Terminal]]) -> tuple[Id[Function] | Id[Terminal], ...]:
-    """Function keys (or a pin view's port) in `function_order_text` order, a port by its name; the authoring key ends a full tie."""
-    return tuple(sorted(keys, key=lambda key: _function_rank(model, key)))
+    """Function keys (or a pin view's port) in `ladder_key` order."""
+    return tuple(sorted(keys, key=lambda key: ladder_key(model, key)))
 
 
 def _port_place(model: Model, port: Id[Terminal]) -> tuple[Id[Unit] | None, Id[AspectNode] | None]:
@@ -241,6 +219,30 @@ def throw_key(model: Model, port: Id[Terminal]) -> NaturalKey:
 def port_designation_key(model: Model, port: Id[Terminal], *, unit: Id[Unit] | None = None) -> NaturalKey:
     """`natural_key` of `port`'s printed designation: the one spelling of "ports by designation"."""
     return natural_key(port_designation(model, port, unit=unit))
+
+
+def _pin_order[K: AuthoringKey](pin: tuple[str, str, K]) -> tuple[NaturalKey, NaturalKey, K]:
+    designation, name, key = pin
+    return natural_key(designation), natural_key(name), key
+
+
+def _first_pin_order[K: AuthoringKey](
+    net: tuple[tuple[str, ...], list[tuple[str, str, K]]],
+) -> tuple[NaturalKey, NaturalKey, K]:
+    _, pins = net
+    first, *_ = pins
+    return _pin_order(first)
+
+
+def nets_in_order[K: AuthoringKey](
+    nets: Iterable[tuple[Iterable[str], Iterable[tuple[str, str, K]]]],
+) -> list[tuple[tuple[str, ...], list[tuple[str, str, K]]]]:
+    """Nets of `(names, (designation, pin, key) pins)` as the nets list numbers them: by each net's first pin.
+
+    Each name once and every list in natural order; the authoring key settles equal texts.
+    """
+    held = [(tuple(sorted(sorted(set(names)), key=natural_key)), sorted(pins, key=_pin_order)) for names, pins in nets]
+    return sorted(held, key=_first_pin_order)
 
 
 def port_groups_in_order(model: Model, groups: Iterable[Iterable[Id[Terminal]]]) -> tuple[tuple[Id[Terminal], ...], ...]:
@@ -449,12 +451,18 @@ def _end_key(model: Model, end: ConductorEnd | MateEnd) -> tuple[str, ...]:
     return mates(model)[end.mate].key if isinstance(end, MateEnd) else conductors(model)[end.conductor].key
 
 
+def mate_ends_in_order(pairs: Iterable[Sequence[BaselineEnd]]) -> list[list[BaselineEnd]]:
+    """A listing's mates: each one's two ends by text, then the mates by those texts, naturally (R7462)."""
+    ordered = (sorted(pair, key=lambda end: end.text) for pair in pairs)
+    return sorted(ordered, key=lambda pair: [natural_key(end.text) for end in pair])
+
+
 def cores_in_lane_order(model: Model, index: Mapping[Id[Conductor], int], found: Iterable[Id[Conductor]]) -> list[Id[Conductor]]:
     """A line's conductors by core index (a wire past the cores has none and goes first), then the ladder."""
     return sorted(found, key=lambda c: (index.get(c, 0), ladder_key(model, c)))
 
 
-def order_hint_key(hint: OrderHint | GroupSheet) -> AuthoringKey:
+def order_hint_key(hint: OrderHint | ItemOrder | GroupSheet) -> AuthoringKey:
     """An order hint's or sheet's place in a list: its authoring key (model-0366)."""
     return hint.key
 

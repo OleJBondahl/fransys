@@ -38,7 +38,7 @@ def test_no_rail_terminal_is_drawn_and_each_device_pin_draws_the_rail_symbol() -
     rail = {i.id for i in items(model).values() if i.parent in strip_items}
     assert rail
     assert all(is_rail_terminal(model, i) for i in rail)
-    keys = sorted(s.key for d in drawn_pages(model).values() for s in d.symbols)
+    keys = sorted(s.key for d in drawn_pages(model).values() for s in d.symbols if s.kind != "wire-marking")
     # the supply, two lamps and the power symbols the core places (el-0045); no terminal symbol
     # the two lamp returns add two ground symbols to the supply's own: x1 became x3
     assert keys == ["generic-box", *["ground"] * 3, "lamp", "lamp", *["power-supply"] * 3]

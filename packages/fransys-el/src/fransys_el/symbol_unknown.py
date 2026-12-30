@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from electrical_symbols import is_generic_box
 from fransys_layout.core import CoreError
 from fransys_layout.symbols import library_symbol
-from fransys_model.derive import function_designation, page_reference_text
+from fransys_model.derive import function_designation, page_document, page_reference_text
 from fransys_model.layout import Membership, Page, layout_of
 lazy from fransys_model.kernel import Finding
 
@@ -45,7 +45,7 @@ def unknown_symbol_key_findings(laid: Model, unknown: dict[Id[Function], str]) -
     found = []
     for function, key in unknown.items():
         page = _page_of(laid, function)
-        where = "" if page is None else f"{page_reference_text(laid, page)}: "
+        where = "" if page is None else f"{page_reference_text(laid, page_document(laid, page), page)}: "
         message = f"symbol {key!r} is not in the library ({where}{function_designation(laid, function)})"
         found.append(drawn_finding("UNKNOWN_SYMBOL_KEY", (function,), message))
     return tuple(found)

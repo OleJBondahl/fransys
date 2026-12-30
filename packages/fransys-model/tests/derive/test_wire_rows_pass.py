@@ -8,9 +8,9 @@ import pytest
 from plant import Plant
 from rating_plant import AC_400, supply
 from test_plc_allocation_units_model import Site, _site
-from test_rail_pairs import _NC, _NO, _Relay
-from test_rail_pairs import _load as _rated_load
-from test_rail_pairs import _plant as _ac_plant
+from test_rail_states import _NC, _NO, _Relay
+from test_rail_states import _load as _rated_load
+from test_rail_states import _plant as _ac_plant
 
 from fransys_model.derive import resolve_wire_rows
 from fransys_model.elecdef import Current
@@ -20,7 +20,7 @@ from fransys_model.vocab import NetClass, Rail, RowSpec, WireFacet, WireRowHint,
 from fransys_model.vocab.tables import facets_of
 
 if TYPE_CHECKING:
-    from test_rail_pairs import _Pole
+    from test_rail_states import _Pole
 
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab.core import Terminal, Unit

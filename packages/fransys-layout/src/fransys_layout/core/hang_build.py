@@ -9,7 +9,6 @@ from .anchors import deepest, folded, posed
 from .band import arrow_box, split_stand
 from .cut_drawn import mate_ends, mating_stands, wire_only
 from .geometry import shift, sized, tag_lines_of, tagged, union
-from .hang_levels import extra
 from .hangings import Hanging
 from .ref_kind import kind_of
 from .route_env import pin_sides
@@ -22,10 +21,10 @@ if TYPE_CHECKING:
     from .flow_values import Block
     from .pack import PlacedColumn
     from .sym_values import Sym
-    from .values import Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RefEnd, Side
+    from .values import Leg, Options, Orientation, PagePlan, PinRef, PlacementProblem, Ref, RefEnd, Side
 
     Key = tuple[str, str, Orientation]
-    Page = tuple[int, frozenset[str], Mapping[PinRef, Mapping[Orientation, PinRef | None]], Mapping[PinRef, bool]]
+    Page = tuple[int, frozenset[str], Mapping[PinRef, Mapping[Orientation, PinRef | None]], Mapping[PinRef, Mapping[Orientation, Leg]]]
 
 
 def page_owners(plan: PagePlan, pcs: Mapping[str, PlacedColumn], blocks: Mapping[str, Block]) -> frozenset[str]:
@@ -49,11 +48,11 @@ def _ends(refs: Iterable[Ref], page: int) -> Iterable[tuple[PinRef, str, int, Re
                     yield end.pin, str(kind), len(ref.ends), end
 
 
-def _split_rel(fit: Options, side: Side, key: tuple[PinRef, str], end: RefEnd, *, turns: bool) -> Box:
+def _split_rel(fit: Options, side: Side, key: tuple[PinRef, str], end: RefEnd, *, leg: Leg) -> Box:
     """The box of a marker at a split pin where it will stand, one grid further out: the room the placement keeps for it."""
     if key[1] != "tag":  # a tag's `fit` is already sized by its lines
         fit = sized(fit, key, end.also, end.far)
-    box = arrow_box(fit, side, *split_stand(fit, side, key, turns=turns)[1], key)
+    box = arrow_box(fit, side, *split_stand(fit, side, key, leg=leg)[1], key)
     dx, dy = SIDE_STEP[side]
     grid = fit.wiring_grid
     return union(box, shift(box, dx * grid, dy * grid))
@@ -96,8 +95,8 @@ def page_hangings(
             at_mate = end in mating and kind == "stub" and not wire_only(end, ref_end.far, mates)
             pin = mating[end] if at_mate else stands.get(end, {}).get(orient) or end
             at = sides[pin.sym, pin.pin, orient]
-            turns = splits.get(end) if pin == end else None
-            rel = _marker_rel(fit, at, end, kind) if turns is None else _split_rel(fit, at, (end, kind), ref_end, turns=turns)
+            leg = splits.get(end, {}).get(orient) if pin == end else None
+            rel = _marker_rel(fit, at, end, kind) if leg is None else _split_rel(fit, at, (end, kind), ref_end, leg=leg)
             out.setdefault((pin.sym, pin.pin, orient), []).append(Hanging(pin, at, rel, "mate" if at_mate else kind))
     for key, hanging in _anchor_hangings(problem, owners, by_pin):
         out.setdefault(key, []).append(hanging)
@@ -127,22 +126,6 @@ def _lead_box(side: Side, options: Options) -> Box:
     """The box of a lead wire from a pin on `side`: one wiring grid out, no width."""
     x, y = step_out(side, 0, 0, options.wiring_grid)
     return Box(min(0, x), min(0, y), abs(x), abs(y))
-
-
-def stack_extra(sym: Sym, options: Options, wired: Container[str]) -> int:
-    """The G the fitted flags at the pins of `sym` stack beyond one level, the deepest view's (the cut's bound).
-
-    A pin in `wired` (a column stands on it) hangs no marker: its fits stack nothing.
-    """
-    fits = [(pin, kind) for pin, kind in options.marker_boxes if pin is not None and pin.sym == sym.id and pin.pin not in wired]
-    best = 0
-    for view in sym.views.values():
-        items = []
-        for pin, kind in fits:
-            turn = view.pins[next(i for i, p in enumerate(sym.pins) if p.id == pin.pin)]
-            items.append((turn.dx, Hanging(pin, turn.side, _marker_rel(options, turn.side, pin, kind), kind)))
-        best = max(best, extra(items, options.wiring_grid))
-    return best
 
 
 def fold_page(

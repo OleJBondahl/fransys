@@ -346,8 +346,8 @@ def test_the_overview_lists_its_items_by_natural_designation(first: _Run) -> Non
 
 def _designation(model: fr.Model, subject) -> str:
     if subject.kind == "port":
-        return fr.derive.port_designation(model, subject)
-    return fr.derive.item_designation(model, subject)
+        return model_derive.port_designation(model, subject)
+    return model_derive.item_designation(model, subject)
 
 
 @pytest.mark.parametrize("code", ["CABLE_CORES_FEWER"])

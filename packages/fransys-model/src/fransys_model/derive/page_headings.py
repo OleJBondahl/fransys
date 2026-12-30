@@ -46,7 +46,7 @@ def schematic_title(model: Model) -> str:
 
 
 def harness_drawing_title(model: Model) -> str:
-    """The title-block page title of a harness drawing with no cable run."""
+    """The title-block page title of every cable page, and its page index row."""
     return word(model, "harness_drawing")
 
 

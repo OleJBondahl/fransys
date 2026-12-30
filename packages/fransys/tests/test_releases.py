@@ -129,3 +129,18 @@ def test_the_rules_version_is_the_last_rules_recut_else_the_fransys_pin():
     assert baseline.rules_version(baseline.manifest_facts(json.dumps(data))) == "0.19.0"
     assert baseline.rules_version(baseline.manifest_facts(json.dumps(data | {"rebaselined": records}))) == "0.22.0"
     assert baseline.rules_version(baseline.manifest_facts(json.dumps(data | {"packages": []}))) is None
+
+
+@pytest.mark.parametrize("history", ["1.1", {"date": "d"}])
+def test_a_history_of_the_wrong_shape_raises(tmp_path, history):
+    _without(tmp_path, "warnings")
+    manifest = tmp_path / "a" / "1.1" / "baseline" / "manifest.json"
+    manifest.write_text(json.dumps(json.loads(manifest.read_text(encoding="utf-8")) | {"history": history}), encoding="utf-8")
+    with pytest.raises(ValueError, match="history"):
+        fr.releases(tmp_path)
+
+
+@pytest.mark.parametrize("command", [fr.release, fr.diff])
+def test_a_system_release_without_a_project_is_refused_naming_it(tmp_path, command):
+    with pytest.raises(fr.FransysError, match=r"d\.project"):
+        command(fr.build(fr.Design(fr.parts("demo_parts"))), tmp_path)

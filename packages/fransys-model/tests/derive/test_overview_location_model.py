@@ -1,11 +1,13 @@
 """`location_fold` (model-0199, O9) is absent under two top places; tests/test_overview_levels.py
 holds the folded boxes on the units example, where cables give the system level its boxes."""
 
+import pytest
 from cable_drawing_builders import cable, device, edit
 from plant import Plant
 
-from fransys_model.derive import location_fold, location_place_title
+from fransys_model.derive import location_fold, location_place_title, overview_view_rows
 from fransys_model.kernel import Id, Model, make_id
+from fransys_model.layout import OverviewMode
 from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item
@@ -48,7 +50,7 @@ def test_the_fold_is_absent_under_two_top_places() -> None:
     assert location_fold(_model(1)) is None
 
 
-def _cabled_plant(*, across: bool) -> tuple[Model, dict[str, Id[Item]]]:
+def _cabled_plant(*, across: bool, again: bool = False) -> tuple[Model, dict[str, Id[Item]]]:
     """Units UA and UB in +P0, UC in +P1; cable W1 joins UA and UB, W2 (if `across`) UA and UC."""
     plant = Plant()
     units = {key: plant.unit(key, name=key, tag=key.upper()) for key in ("ua", "ub", "uc")}
@@ -60,6 +62,7 @@ def _cabled_plant(*, across: bool) -> tuple[Model, dict[str, Id[Item]]]:
     for key in cables:
         edit(plant, make_id(CableProductFacet, (key, "part", "product")), core_colours=("BN",))
     runs = [("c1", "a1", "a2", "w1")] + ([("c2", "a1", "b1", "w2")] if across else [])
+    runs += [("c3", "a2", "b1", "w1"), ("c4", "a1", "b1", "w2")] if again else []
     for key, near, far, cable_key in runs:
         core = plant.core(ports[near], ports[far], key=key, carrier=cables[cable_key])
         plant.add(CoreFacet(id=make_id(CoreFacet, (key, "facet")), key=(key, "facet"), subject=core, index=1))
@@ -97,3 +100,23 @@ def test_a_place_title_is_its_designation_then_its_text() -> None:
     """The panel title and the box lines share one function (overview-0007)."""
     node = make_id(AspectNode, ("p0",))
     assert location_place_title(_model(2), node) == "+P0 Place"
+
+
+@pytest.mark.rule("WIRE-PEN")
+def test_a_system_line_counts_its_own_cores_and_a_place_line_sums_them() -> None:
+    views = overview_view_rows(_cabled_plant(across=True, again=True)[0], None)
+    got = {view.mode: sorted(line.wires for line in view.lines) for view in views}
+    assert (got[OverviewMode.PLAIN], got[OverviewMode.LOCATION]) == ([1, 1, 2], [3])
+
+
+@pytest.mark.rule("WIRE-PEN")
+def test_a_unit_line_is_thick_only_for_two_or_more_conductors() -> None:
+    plant = Plant()
+    unit = plant.unit("u", name="u", tag="U1")
+    a, b, c = (list(device(plant, k, k.upper(), *"1234", unit=unit)[1].values()) for k in "abc")
+    w1, w2 = cable(plant, "w1", "W1", unit=unit), cable(plant, "w2", "W2", unit=unit)
+    for n, (near, far, carrier) in enumerate([(a[0], b[0], w1), (a[1], b[1], w1), (a[2], b[2], w1), (b[3], c[0], w2)]):
+        plant.core(near, far, key=f"c{n}", carrier=carrier)
+    plant.wire(a[3], c[1], key="x")
+    plant.wire(a[3], c[2], key="y")
+    assert {tuple(sorted(line.wires for line in v.lines)) for v in overview_view_rows(plant.model(), unit)} == {(1, 2, 3)}

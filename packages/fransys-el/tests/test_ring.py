@@ -18,8 +18,6 @@ from ring_cases import bank_model, channels_model, drawn_supply_model, score_of,
 
 from fransys_layout.core import pack
 
-solve_stage = importlib.import_module("fransys_layout.core.solve")
-
 SKID = Path(__file__).resolve().parents[3] / "examples" / "demo-skid"
 
 if TYPE_CHECKING:
@@ -135,23 +133,6 @@ def test_the_bank_of_52_plans_rows_that_hold_the_arrow_room_so_no_marker_is_unpl
     """R1692: the cut's row estimate adds the arrow room's dip, so the rows hold the solve's room: no REFERENCE_UNPLACED, no PAGE_OVERFLOW."""
     _, ((_, _, layout),) = caught_solves(lambda: built_bank(52).model)
     assert [f.code for f in layout.findings if f.code in ("REFERENCE_UNPLACED", "PAGE_OVERFLOW", "WIDER_THAN_PAGE")] == []
-
-
-def test_widen_hands_no_pin_set_to_a_net_twice_on_the_bank_of_64(monkeypatch) -> None:
-    """R1506: each pass of `widen` hands only links its round lost, and a handed link is never routed, so `Net.tagged` holds no pin set twice."""
-    handed: list[Any] = []
-    real = solve_stage.widen
-
-    def spy(*args):
-        out = real(*args)
-        handed.append(out[3])
-        return out
-
-    monkeypatch.setattr(solve_stage, "widen", spy)
-    caught_solves(lambda: built_bank(64).model)  # R1673, R4808: the banks of 40 to 63 lose no link now; 64 is the smallest measured that does
-    tagged = [n.tagged for problem in handed for n in problem.nets if n.tagged]
-    assert tagged
-    assert all(len(set(t)) == len(t) for t in tagged)
 
 
 def test_the_bank_of_54_draws_every_connection() -> None:

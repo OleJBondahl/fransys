@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from options_fixtures import core_options
@@ -11,15 +13,16 @@ from turn_fixtures import marker_views, views_of
 from fransys_layout.core import Box, Facts, MarkerBoxes, Options, Pin, PinRef, PlacementProblem, Size, Sym
 from fransys_layout.core.clearance import NOBODY, Keep, KeepKind
 from fransys_layout.core.flow_values import Attach, Fan
+from fransys_layout.core.hangings import KEEP_KIND
 from fransys_layout.core.node_names import col_node, pin_node
 from fransys_layout.core.pack import lane_pins
 from fransys_layout.core.pack_row import RowSpec, solve_row
 from fransys_layout.core.place_env import PageEnv, page_envs
-from fransys_layout.core.place_lanes import Stand, _free, _lane_ends, _standing, _walked, stand_of
+from fransys_layout.core.place_lanes import Stand, _back, _free, _lane_ends, _standing, _walked, stand_of
 from fransys_layout.core.place_x import place_x, row_specs
 from fransys_layout.core.stand_fit import Limits, fit, may_cross
 
-from .conftest import NO_MARKERS
+from .conftest import MARKERS, NO_MARKERS
 from .cut_fixtures import AREA, LABEL, box_sym, elem, net
 from .pipeline_fixtures import cut_of
 from .place_fixtures import WALK_KEY, WALK_OPTIONS, walk_stand
@@ -94,6 +97,20 @@ def test_a_lane_end_crosses_a_foreign_riser_only_one_cell_clear_of_it() -> None:
     assert _free(154, -1, WALK_KEY, stand(150), ("mine",)) == 154  # it stands where it was
 
 
+@pytest.mark.parametrize(("start", "step", "riser", "stands"), [(164, -1, 166, 152), (150, 1, 155, 168)], ids=["left", "right"])
+def test_a_lane_end_stands_a_grid_clear_of_a_riser_off_the_grid(start: int, step: int, riser: int, stands: int) -> None:
+    """R7539: a tip under a grid from a riser moves on, one grid line at a time, though the riser is in another cell or unwalked."""
+    keeps = (Keep("", Box(riser, 90, 0, 30), KeepKind.WIRE, "other"),)
+    assert _free(start, step, WALK_KEY, walk_stand(8, 100, keeps), ("mine",)) == stands
+
+
+def test_a_lane_end_beside_a_riser_keeps_its_x_or_is_refused_by_the_walk_back() -> None:
+    """R7539: where the marker does not fit a line further the end stays; `_back` takes no stand beside a riser."""
+    stand = walk_stand(8, 100, (Keep("", Box(169, 90, 0, 30), KeepKind.WIRE, "other"),))
+    assert _free(164, -1, WALK_KEY, stand._replace(limits=Limits(Size(400, 200), margin=(156, 0))), ("mine",)) == 164
+    assert _back(156, -1, WALK_KEY, stand, 200) == 180
+
+
 def test_a_lane_end_stays_when_a_horizontal_wire_hides_the_riser_from_the_walk() -> None:
     """R1333: the end cell is tested against every foreign wire, not only those the box hit; a horizontal wire may not pull the walk past a riser."""
     riser, line = Keep("", Box(100, 90, 0, 30), KeepKind.WIRE, "other"), Keep("", Box(100, 104, 300, 0), KeepKind.WIRE, "third")
@@ -139,7 +156,7 @@ def test_a_lane_end_walks_past_another_fans_trunk_line_its_marker_would_touch() 
 
     att = Attach(None, 0, 0, PinRef("a", "p"), net="n")
     env = _env(core_options(marker_boxes=NO_MARKERS, flip_turn="R180", driver_first=True, arrow_sides=("E", "W")))
-    stand = stand_of(env, (100, None), (), {}, [("g", 102, ((att, 150, None), (att, 250, None)))])
+    stand = stand_of(env, (100, None, 8), (), {}, [("g", 102, ((att, 150, None), (att, 250, None)))])
     assert any(k.box == Box(150, 102, 100, 0) and k.kind == KeepKind.WIRE for k in stand.keeps)
     assert _free(148, 1, WALK_KEY, walk_stand(8, 100, tuple(k for k in stand.keeps)), ("mine",)) == 256
 
@@ -163,6 +180,14 @@ def test_an_end_whose_walk_out_leaves_the_content_box_stands_back_toward_the_pag
     assert _free(60, 1, WALK_KEY, stand, ("other",)) is None
     assert _standing((60, 0), 1, lane, ("other",), 44) == 44
     assert _standing((60, 0), 1, lane, ("other",), 52) is None
+
+
+@pytest.mark.rule("MARKER-FREE-SIDE")
+def test_a_walk_back_never_stops_on_a_tied_tap() -> None:
+    right = (frozenset[int](), frozenset({0}))  # 68 leaves the page, 60 fits it
+    stand = walk_stand(8, 100, poles=right, limits=Limits(Size(70, 200)))
+    for tied, stood in ((frozenset[tuple[int, int]](), True), (frozenset({(0, 60)}), False)):
+        assert _walked((0, (20, 68), (20, 60)), 100, stand._replace(tied=tied), ("other",)) == ((20, 60), (True, stood))
 
 
 @pytest.mark.rule("BUNDLE-LANE-END")
@@ -223,3 +248,19 @@ def test_a_later_trunk_keeps_clear_of_the_arrow_an_earlier_trunk_stood(monkeypat
     pa.assemble(env, x, place_y(env, x)[0])
     assert markers[0] == []
     assert [k.owner for k in markers[1]] == ["f:n1"]
+
+
+@pytest.mark.rule("MARKER-FREE-SIDE")
+@pytest.mark.parametrize("dy", [-90, 16], ids=["above", "below"])
+@pytest.mark.parametrize("kind", [k for k, v in KEEP_KIND.items() if v == KeepKind.MARKER])
+def test_no_lane_runs_between_a_pin_and_the_marker_straight_past_it(kind: str, dy: int) -> None:
+    straight = SimpleNamespace(kind=kind, box_rel=Box(-6, dy, 12, 74))
+    beside = SimpleNamespace(kind=kind, box_rel=Box(8, -8, 40, 16))  # a side pin's marker: no stem
+    area = SimpleNamespace(w=1000, h=1000)
+    env: Any = SimpleNamespace(hangings={("A", "p", "R0"): (straight, beside)}, options=core_options(marker_boxes=MARKERS))
+    env.problem = SimpleNamespace(area=area)
+    placed: Any = {"A": SimpleNamespace(orient="R0", pin_xy=(SimpleNamespace(pin="p", x=96, y=200),))}
+    stand = stand_of(env, (192, None, 8), (), placed, ())
+    between = 192 if dy < 0 else 208
+    assert not may_cross(Box(0, between, 200, 0), (0, between), stand.keeps, frozenset(), 8)
+    assert [k.kind for k in stand.keeps] == [KeepKind.MARKER]  # the one stem: a marker's own box is the caller's keep

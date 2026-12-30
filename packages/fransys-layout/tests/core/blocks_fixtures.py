@@ -7,13 +7,14 @@ A designation label is `Size(16, 8)` everywhere here. A column symbol is 16 wide
 from __future__ import annotations
 
 from dataclasses import replace
-lazy from collections.abc import Sequence
+lazy from collections.abc import Iterable, Sequence
 
 from options_fixtures import core_options
 from turn_fixtures import views_of
 
-from fransys_layout.core import Box, Facts, Hints, PinRef, PlacementProblem, Size, Sym
+from fransys_layout.core import Box, Facts, Hints, Net, PinRef, PlacementProblem, Size, Sym
 from fransys_layout.core.flow_values import Attach, Block, BlockList, Cell, Column, End, Fan, FlowGraph, Lane
+from fransys_model.kernel import natural_key
 
 from .pack_fixtures import card as card_sym
 
@@ -33,6 +34,18 @@ def sym(sid: str, group: str | None, reach: tuple[int, int] | None = None) -> Sy
         views=views_of(body, body, body, (), ("R0", "R180")),
         rank=0,
     )
+
+
+def natural_ranks(ids: Iterable[str]) -> dict[str, int]:
+    """Ranks in the natural order of hand-built ids, as a builder gives them."""
+    return {x: i for i, x in enumerate(sorted(ids, key=natural_key))}
+
+
+def ranked(syms: Sequence[Sym]) -> tuple[Sym, ...]:
+    """The symbols with distinct ranks, as a builder gives them: by the rank a test set, then natural order."""
+    by_id = natural_ranks(s.id for s in syms)
+    ranks = {s.id: i for i, s in enumerate(sorted(syms, key=lambda s: (s.rank, by_id[s.id])))}
+    return tuple(replace(s, rank=ranks[s.id]) for s in syms)
 
 
 def box_sym(sid: str, group: str | None, pins: int, north: int = 0) -> Sym:
@@ -68,11 +81,8 @@ def build(
     from fransys_layout.core.blocks import assign_blocks
 
     flow = FlowGraph(tuple(cols), tuple(fans), (), (), ())
-    return assign_blocks(
-        flow,
-        problem_of(syms, hints, area),
-        core_options(),
-    )
+    nets = tuple(Net(n, ()) for f in fans for n in f.nets)
+    return assign_blocks(flow, replace(problem_of(ranked(syms), hints, area), nets=nets), core_options())
 
 
 def flat(lists: BlockList) -> list[Block]:

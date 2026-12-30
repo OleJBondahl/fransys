@@ -11,7 +11,7 @@ Paste the block in [AGENTS.md](AGENTS.md) into your project's `AGENTS.md` or `CL
 
 ## The public surface
 
-The public surface has four parts: `fr.__all__`, `fr.derive.__all__`, `fransys.colours`, and every keyword of every public call and every `d.*` method, with the `d.layout.profile` keywords. Nothing else is public, and every part has an entry in this guide.
+The public surface has three parts: `fr.__all__`, `fransys.colours`, and every keyword of every public call and every `d.*` method, with the `d.layout.profile` keywords. Nothing else is public, and every part has an entry in this guide.
 
 ## Tiers
 
@@ -22,7 +22,7 @@ Every `fr.*` function and handle method opens its docstring with one of four tie
 - `Read:` reads a built model or a part library and changes nothing.
 - `Output:` builds, checks, reports, writes or releases.
 
-A namespace sets the tier of the names under it, so they carry no word: `d.*` is core, `d.layout.*` is detail, and `fr.derive.*` is read.
+A namespace sets the tier of the names under it, so they carry no word: `d.*` is core, and `d.layout.*` is detail.
 Types, constants, colours and exceptions have no tier.
 
 ## Which call first
@@ -82,7 +82,8 @@ from `fransys.colours`.
 | take one pole of a multi-pole function | `s1.main.pole(2)` | keywords-handles.md, Fn.pole |
 | list a function's pins in order | `fn.terminals` | detail.md, W1.core |
 | plug a connector | `fr.mate(plug, connector)`, across two units | authoring.md, plug a connector |
-| add a harness | `d.harness`, at the top level; inside a unit it is refused for now | authoring.md |
+| interlock two contactors | `fr.interlock(k1, k2)`, in one unit | authoring.md, interlock two contactors |
+| add a harness | `d.harness`; inside a unit, its document draws it | authoring.md |
 | group PLC modules in a rack | `d.rack` | plc-channels.md |
 | request a PLC channel, scale it | `K1.coil.plc(fr.DO, name)`, `.scale(...)` | plc-channels.md, request a PLC channel |
 | wire a path to a PLC channel | `fr.series(dc.plus, s1.make, a1)`; fixed: `a1.di_7` | plc-channels.md, how channels are numbered |
@@ -105,7 +106,8 @@ from `fransys.colours`.
 | test a baseline stays true | `fr.verify(result, baselines)` | release-baseline.md, Checking a baseline |
 | re-cut baselines after a printing rule moved | `fr.rebaseline(result, Path("releases"))` | release-baseline.md, Checking a baseline stays true |
 | list the releases on disk | `fr.releases(root)` | release-baseline.md, Listing the releases |
-| read a built model | `fr.derive.<function>(model, ...)` | reading.md |
+| the tag of a thing | `fr.tag(result, thing)` | reading.md |
+| read the facts of a model | the files `fr.write` wrote | reading.md |
 | an easy and an efficient level | same calls, a function or a loop around them | examples.md, easy and efficient |
 | A full cabinet from strips, rails, PLC and cables | `@fr.unit` and `d.add`, with `fr.series` for each path | examples.md, One full cabinet |
 
@@ -144,11 +146,11 @@ from `fransys.colours`.
 - `readability.md`: `fr.readability`, the per-page numbers behind the readability findings.
 - `ordering.md`: the ladder every list follows, and the home name of each order.
 
-### Reading a built model
+### Reading the written files
 
-- `reading.md`: reading a built model back: tables, rows, designations and ratings.
-- `reading-rows.md`: the column constants, row types, row functions and printed texts of `fr.derive`.
-- `reading-records.md`: the record types, lookups and ratings of `fr.derive`.
+- `reading.md`: which written file holds which fact, and `fr.tag`.
+- `reading-rows.md`: the columns of the written lists.
+- `reading-records.md`: the ratings and records a part file states.
 - `overview.md`: reading the system overview page `write` makes.
 
 ### Findings
@@ -163,6 +165,7 @@ from `fransys.colours`.
 
 ### Moving from an older release
 
+- `moving-to-0.29.md`: what 0.29.0 changes: `fr.derive` is gone, the unit of `scale` is a member of `fr.elecdef.Unit`, `HARNESS_NOT_DRAWN` is now `CABLE_NOT_SHOWN`.
 - `moving-to-0.28.md`: what 0.28.0 changes: a pin of a device with a part is reached through its function, and `fr.layout.sheet` replaces two layout verbs.
 - `moving-to-0.27.md`: what 0.27.0 changes: `fr.mate` builds again between two units.
 - `moving-to-0.26.md`: the names and pin spellings 0.26.0 renames or removes.

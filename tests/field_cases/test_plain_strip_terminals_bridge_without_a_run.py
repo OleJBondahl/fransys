@@ -6,6 +6,7 @@ from typing import Any
 
 import fransys as fr
 
+from fransys_model import derive
 from fransys_model.vocab.tables import items
 
 
@@ -14,7 +15,7 @@ def _x4_rows() -> list[Any]:
     d.terminal_strip("X4", "DEMO-TB-2.5", 6, bridged=(2, 6))
     model = fr.build(d).model
     strip = next(i for i, item in items(model).items() if item.key[-1] == "X4")
-    return list(fr.derive.terminal_rows(model, strip))
+    return list(derive.terminal_rows(model, strip))
 
 
 def test_plain_strip_terminals_bridge_without_a_run() -> None:

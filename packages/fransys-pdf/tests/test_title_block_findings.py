@@ -59,22 +59,22 @@ def _only(findings, code):
 
 def test_title_block_no_room_absent_for_the_house_sheets_exact_20mm_band():
     m, _doc = _cabinet()
-    assert _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_NO_ROOM") == []
+    assert _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM") == []
 
 
 def test_title_block_no_room_absent_for_a_20mm_band_and_present_for_a_19mm_one():
     """The off-by-one: 20 mm fits, one mm less does not."""
     m20, _doc = _cabinet(_tight(257))  # band = (297-10) - (10+257) = 20
-    assert _only(sheet_check(m20, document_sheets_of(m20, ())), "TITLE_BLOCK_NO_ROOM") == []
+    assert _only(sheet_check(m20, document_sheets_of(m20, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM") == []
     m19, doc = _cabinet(_tight(258))
-    (finding,) = _only(sheet_check(m19, document_sheets_of(m19, ())), "TITLE_BLOCK_NO_ROOM")
+    (finding,) = _only(sheet_check(m19, document_sheets_of(m19, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM")
     assert finding.subjects == (doc.id,)
     assert "19" in finding.message
 
 
 def test_title_block_no_room_is_a_warning_naming_the_sheet_format_and_its_band_height():
     m, doc = _cabinet(_tight(265))  # band = (297-10) - (10+265) = 12
-    (finding,) = _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_NO_ROOM")
+    (finding,) = _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM")
     assert finding.severity is Severity.WARNING
     assert finding.subjects == (doc.id,)
     assert "tight265" in finding.message
@@ -97,14 +97,14 @@ def test_notice_overflow_names_the_document_and_where_the_notice_is_authored():
     """pdf-0036: the finding reads `Document.notice`, needs no `Project`, and its fix text names
     `fr.document(notice=...)`."""
     m, doc = _notice_model("Property of Demo Co. " * 40)
-    (finding,) = _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_NOTICE_OVERFLOW")
+    (finding,) = _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_NOTICE_OVERFLOW")
     assert finding.subjects == (doc.id,)
     assert "fr.document(notice=" in finding.message
 
 
 def test_a_notice_that_fits_raises_no_overflow_finding():
     m, _doc = _notice_model("(c) Demo AS")
-    assert sheet_check(m, document_sheets_of(m, ())) == ()
+    assert sheet_check(m, document_sheets_of(m, ()), LIBRARY) == ()
 
 
 def _narrow(width: int) -> SheetFormat:
@@ -128,10 +128,10 @@ def _narrow(width: int) -> SheetFormat:
 def test_title_block_no_room_when_the_title_width_is_under_the_authored_one():
     """The title block never shrinks: 140 mm wide leaves 100 mm of title, 135 mm only 95."""
     wide, _doc = _cabinet(_narrow(140))
-    assert _only(sheet_check(wide, document_sheets_of(wide, ())), "TITLE_BLOCK_NO_ROOM") == []
+    assert _only(sheet_check(wide, document_sheets_of(wide, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM") == []
     assert all(s.counter_box for s in sheets(document_sheets_of(wide, ()), LIBRARY).values())
     narrow, doc = _cabinet(_narrow(135))
-    (finding,) = _only(sheet_check(narrow, document_sheets_of(narrow, ())), "TITLE_BLOCK_NO_ROOM")
+    (finding,) = _only(sheet_check(narrow, document_sheets_of(narrow, ()), LIBRARY), "TITLE_BLOCK_NO_ROOM")
     assert finding.subjects == (doc.id,)
     assert "95mm wide, under the required 97.5mm" in finding.message
     drawn = sheets(document_sheets_of(narrow, ()), LIBRARY).values()
@@ -150,7 +150,7 @@ def test_title_block_stack_overlap_is_an_error_at_a_large_text_height():
     """A 4 mm label and a 4 mm value need a 28.0669 mm band; the house sheet gives 20."""
     m, doc = _cabinet()
     m = _texts_at(m, "4")
-    (finding,) = _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_STACK_OVERLAP")
+    (finding,) = _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_STACK_OVERLAP")
     assert finding.severity is Severity.ERROR
     assert finding.subjects == (doc.id,)
     assert "the title-block band is 20 mm and the text height needs at least 28.0669 mm" in (finding.message)
@@ -164,18 +164,18 @@ def test_title_block_stack_overlap_fires_one_mm_under_the_need_and_not_at_it():
     """
     under, doc = _cabinet(_tight(252))
     under = _texts_at(under, "3.5")
-    (finding,) = _only(sheet_check(under, document_sheets_of(under, ())), "TITLE_BLOCK_STACK_OVERLAP")
+    (finding,) = _only(sheet_check(under, document_sheets_of(under, ()), LIBRARY), "TITLE_BLOCK_STACK_OVERLAP")
     assert finding.subjects == (doc.id,)
     assert "band is 25 mm and the text height needs at least 25.8866 mm" in finding.message
     at, _doc = _cabinet(_tight(251))
     at = _texts_at(at, "3.5")
-    assert _only(sheet_check(at, document_sheets_of(at, ())), "TITLE_BLOCK_STACK_OVERLAP") == []
+    assert _only(sheet_check(at, document_sheets_of(at, ()), LIBRARY), "TITLE_BLOCK_STACK_OVERLAP") == []
 
 
 def test_title_block_stack_overlap_absent_at_the_library_heights():
     m, _doc = _cabinet()
-    assert _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_STACK_OVERLAP") == []
-    assert sheet_check(m, document_sheets_of(m, ())) == ()
+    assert _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_STACK_OVERLAP") == []
+    assert sheet_check(m, document_sheets_of(m, ()), LIBRARY) == ()
 
 
 def test_the_title_block_forms_list_the_document_fields_then_each_pages_and_the_scope_once():
@@ -215,13 +215,13 @@ def test_a_page_without_a_group_has_its_over_wide_title_found(preset, key, where
     doc = document("d1", pages=preset, subject=None if preset is SYSTEM_PAGES else c1, cover="# Cover")
     m = _worded(model(c1, doc), key)
     listings = document_sheets_of(m, tuple(DiagramSheet(reading=None, number=n) for n in (1, 2)))
-    (finding,) = _only(sheet_check(m, listings), "TITLE_BLOCK_TEXT_OVERFLOW")
+    (finding,) = _only(sheet_check(m, listings, LIBRARY), "TITLE_BLOCK_TEXT_OVERFLOW")
     assert finding.message.startswith(f"page_title ({where}): ")
 
 
 def test_an_over_wide_words_label_is_found_once():
     m, doc = _cabinet()
     m = _worded(m, "customer")
-    (finding,) = _only(sheet_check(m, document_sheets_of(m, ())), "TITLE_BLOCK_TEXT_OVERFLOW")
+    (finding,) = _only(sheet_check(m, document_sheets_of(m, ()), LIBRARY), "TITLE_BLOCK_TEXT_OVERFLOW")
     assert finding.subjects == (doc.id,)
     assert finding.message.startswith("label.customer ([words]): ")

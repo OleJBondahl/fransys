@@ -19,6 +19,7 @@ from fransys_model.derive import (
     item_unit,
     port_function,
     scope_context,
+    touching_pairs,
     unit_index,
     unit_parent,
     written_units,
@@ -28,16 +29,16 @@ from fransys_model.derive.order import locations_in_order, units_in_order
 from fransys_model.kernel import render_id
 from fransys_model.layout import GroupSheet, layout_of
 
-from .kit_keys import function_of
+from .kit_keys import function_of, pick_functions
 from .placement_groups import label_of
 from .placement_ids import net_key, pin_ports, symbol_key
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from fransys_layout.core import PinRef
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import AspectNode, Terminal, Unit
+    from fransys_model.vocab import AspectNode, Function, Terminal, Unit
 
     from .placement_kit import PickKey, SymbolKit
 
@@ -85,14 +86,14 @@ def _filed(model: Model, kit: SymbolKit) -> tuple[_Filed, _Filed, _Filed, _Filed
     copied: _Filed = {}
     replicated: _Filed = {}
     abroad: _Filed = {}
-    for function in kit:
-        home, *copies = function_scopes(model, function_of(model, function))
-        replicas = function_replicas(model, function_of(model, function))
-        # A pin cell's replica keeps no stub to its inner wire; a terminal replica keeps its join (R652, R6212).
-        faces = frozenset() if function_role(model, function_of(model, function)).terminal else replicas
-        for key in function_abroad(model, function_of(model, function)) - faces:
-            abroad.setdefault(key, set()).add(symbol_key(model, function))
+    for function, pick in kit.items():
+        drawn = pick_functions(model, function, pick)
+        home, *copies = dict.fromkeys(k for f in drawn for k in function_scopes(model, f))
+        replicas = frozenset().union(*(function_replicas(model, f) for f in drawn))
         key_of = symbol_key(model, function)
+        # A pin cell's replica keeps no stub to its inner wire; a terminal replica keeps its join (R652, R6212).
+        for key in {k for f in drawn for k in function_abroad(model, f) if k not in replicas or function_role(model, drawn[0]).terminal}:
+            abroad.setdefault(key, set()).add(key_of)
         for key in (home, *copies):
             found.setdefault(key, set()).add(key_of)
             if key in replicas:
@@ -115,42 +116,58 @@ def sym_units(model: Model, kit: SymbolKit) -> dict[str, str]:
     return {symbol_key(model, f): "" if (u := home_unit(model, f)) is None else u.value for f in kit}
 
 
-def frame_titles(model: Model, kit: SymbolKit) -> dict[str, tuple[str, str]]:
+def frame_titles(model: Model, kit: SymbolKit, reading: Id[Unit] | None) -> dict[str, tuple[str, str]]:
     """Each frame key `DrawingScope.frames` holds -> its es symbol key and its title: a unit's, or the external root's own, empty by default."""
     roots = unit_index(model).external_root
     found: dict[str, tuple[str, str]] = {}
     for function in kit:
         if (home := home_unit(model, function)) is not None:
-            found[render_id(home)] = ("unit-outline", frame_title(model, home))
+            found[render_id(home)] = ("unit-outline", frame_title(model, home, reading))
         if (root := roots.get(function_item(model, function_of(model, function)))) is not None:
             found[render_id(root)] = ("unit-outline-by-others", external_frame_title())
     return found
 
 
-def _replica_frames(model: Model, function: PickKey, found: _Framed) -> None:
-    """File `function`'s symbol under its home unit's frame in each unit set that draws it as a replica (R900 G9)."""
+def _mated_frames(model: Model, function: PickKey, drawn: Id[Function], plugs: Sequence[Id[Function]], found: _Framed) -> None:
+    """File a mated board connector under its unit's frame in each set above that unit where its plug is drawn too (UNIT-OUTLINE)."""
     home = home_unit(model, function)
-    for key in function_replicas(model, function_of(model, function)):
-        if home is not None and scope_context(key) is not None:
+    shared = {key for plug in plugs for key in function_scopes(model, plug)}
+    for key in function_scopes(model, drawn):
+        if home is not None and key in shared and scope_context(key) != home:
             found.setdefault(key, {}).setdefault(render_id(home), set()).add(symbol_key(model, function))
 
 
-def _external_frames(model: Model, function: PickKey, found: _Framed) -> None:
-    """File an external `function`'s symbol under its root's frame in each set of a page with no unit above it (UNIT-SCOPE, R631 B6)."""
-    root = unit_index(model).external_root.get(function_item(model, function_of(model, function)))
-    if root is None:
-        return
-    for key in function_scopes(model, function_of(model, function)):
-        if (context := scope_context(key)) is None or unit_parent(model, context) is None:
-            found.setdefault(key, {}).setdefault(render_id(root), set()).add(symbol_key(model, function))
+def _plugs(model: Model) -> dict[Id[Function], list[Id[Function]]]:
+    """Each touching function -> the functions that plug into it."""
+    plugs: dict[Id[Function], list[Id[Function]]] = {}
+    for outer, inner in touching_pairs(model):
+        if (near := port_function(model, outer)) and (far := port_function(model, inner)):
+            plugs.setdefault(far, []).append(near)
+    return plugs
 
 
-def _framed(model: Model, kit: SymbolKit) -> _Framed:
-    """Per set, the symbols it draws grouped by frame key: replicas by their own unit (never a place set, R833), external symbols by their root."""
+def _framed(model: Model, kit: SymbolKit, drawn: _Filed, replicated: _Filed) -> _Framed:
+    """Per set, the symbols it draws grouped by frame key.
+
+    Replicas go by their own unit (never a place set, R833), external symbols by their root in each set of a page with no unit above it
+    (UNIT-SCOPE, R631 B6).
+    """
     found: _Framed = {}
-    for function in kit:
-        _replica_frames(model, function, found)
-        _external_frames(model, function, found)
+    roots = unit_index(model).external_root
+    plugs = _plugs(model)
+    for function, pick in kit.items():
+        for f in pick_functions(model, function, pick):
+            _mated_frames(model, function, f, plugs.get(f, ()), found)
+        name = symbol_key(model, function)
+        home = home_unit(model, function)
+        for key, names in replicated.items():
+            if name in names and home is not None and scope_context(key) is not None:
+                found.setdefault(key, {}).setdefault(render_id(home), set()).add(name)
+        if (root := roots.get(function_item(model, function_of(model, function)))) is None:
+            continue
+        for key, names in drawn.items():
+            if name in names and ((context := scope_context(key)) is None or unit_parent(model, context) is None):
+                found.setdefault(key, {}).setdefault(render_id(root), set()).add(name)
     return found
 
 
@@ -179,7 +196,7 @@ def drawing_scopes(model: Model, kit: SymbolKit) -> tuple[DrawingScope, ...]:
     interior in `units_in_order`; an interior is never split by place.
     """
     found, copied, replicated, abroad = _filed(model, kit)
-    framed = _framed(model, kit)
+    framed = _framed(model, kit, found, replicated)
     drawn = {scope_context(key) for key in found}
     return tuple(
         DrawingScope(

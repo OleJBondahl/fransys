@@ -85,6 +85,7 @@ def _add_ports(
             side=SIDE_WORDS[port["side"]] if "side" in port else None,
             conductor_mark=CONDUCTOR_WORDS[port["conductor"]] if "conductor" in port else None,
             source_row=WiringRow(port["source_row"]) if "source_row" in port else None,
+            clamping_units=port.get("clamping_units"),
             joins=_joins.target_id(function_key[:-2], port["joins"]) if "joins" in port else None,
             connector=connector,
             connector_pin=connector_pin,

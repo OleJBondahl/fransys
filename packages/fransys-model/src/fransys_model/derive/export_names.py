@@ -5,6 +5,7 @@ A function of the model alone, so `write` and the overview page name a file the 
 
 from fransys_model.vocab.tables import projects
 lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.layout import Page
 lazy from fransys_model.vocab.core import Item, Unit
 lazy from fransys_model.vocab.document import Document
 
@@ -17,6 +18,7 @@ from .facts.export_signs import fold_signs, name_key
 from .facts.house_settings import export_form_of
 from .release_identity import release_identity
 from .revision_text import revision_text
+lazy from .page_reference_text import pdf_page
 
 __all__ = [
     "document_export_name",
@@ -49,9 +51,7 @@ def reference_fragment(model: Model, item: Id[Item]) -> str:
 def export_ref(model: Model, item: Id[Item], unit: Id[Unit] | None) -> str:
     """The name fragment of `item`'s per-item export in the folder of `unit`.
 
-    Unit-relative `printed_designation` through `export_fragment` (`-X2` gives `X2`): no parent
-    path. The unit's own root gives "" (bare `connectors.csv`): its own tag is never printed in
-    its set.
+    Unit-relative `printed_designation` through `export_fragment`; the sole root of a unit with no nested unit gives "".
     """
     if unit is None:
         return reference_fragment(model, item)
@@ -101,6 +101,14 @@ def export_name(
     return f"{joined}.{extension}"
 
 
-def document_export_name(record: Document, extension: str = "pdf") -> str:
-    """One document's file name (`extension`, the PDF's by default): its declared name."""
-    return f"{record.name}.{extension}"
+def document_export_name(record: Document, extension: str = "pdf", *, page: tuple[Model, Page] | None = None) -> str:
+    """One document's file name (`extension`, the PDF's by default): its declared name.
+
+    A `page` adds `page_sign` and its printed PDF page number, after the `name_join`.
+    """
+    name = record.name
+    if page is not None:
+        model, drawn = page
+        form = export_form_of(model)
+        name = form.name_join.join((name, f"{form.page_sign}{pdf_page(model, record.id, drawn)}"))
+    return f"{name}.{extension}"

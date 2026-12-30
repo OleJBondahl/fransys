@@ -13,7 +13,7 @@ def drawn_designations(model: Model, ids: Iterable[str]) -> tuple[str, ...]:
 
     A `DrawnRow.devices` entry is such a text. Raises `KeyError` for text that names no item of `model`.
 
-    Example: `fr.derive.drawn_designations(result.model, row.devices)`.
+    Example: `derive.drawn_designations(result.model, row.devices)`.
     """
     items = {render_id(i): i for i in model.tables.get("item", {})}
     return tuple(item_designation(model, items[x]) for x in ids)

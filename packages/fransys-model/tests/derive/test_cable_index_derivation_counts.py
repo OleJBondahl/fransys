@@ -1,6 +1,6 @@
 """Speed guard: `derive.cable_cores`'s two cable indexes build once per digest.
 
-`cable_products_by_part` (`derive/facts/cables.py`) and `_cores_by_cable` (`derive/cable_cores.py`)
+`cable_products_by_part` (`derive/facts/cables.py`) and `cores_by_cable` (`derive/cable_cores.py`)
 replace two per-call O(n) scans (`_product_colours`'s linear search over every
 """
 
@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, cast
 from scale_units_fixture import build_scale
 
 from fransys_model.derive.cable_cores import (
-    _cores_by_cable,
     cable_rows,
+    cores_by_cable,
 )
 from fransys_model.derive.facts.cables import cable_products_by_part
 from fransys_model.vocab.facets.cable import CableFacet
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab.core import Item
 
-_TARGETS = (cable_products_by_part, _cores_by_cable)
+_TARGETS = (cable_products_by_part, cores_by_cable)
 
 
 def _cable_ids(model: Model) -> tuple[Id[Item], ...]:
@@ -69,7 +69,7 @@ def test_cable_indexes_build_once_per_digest_not_once_per_cable() -> None:
     model16 = build_scale(16).model
     counts8 = _sweep_counts(model8)
     counts16 = _sweep_counts(model16)
-    for name in ("cable_products_by_part", "_cores_by_cable"):
+    for name in ("cable_products_by_part", "cores_by_cable"):
         assert counts8[name] > 0, f"{name} never ran: the counter saw nothing"
         assert counts8[name] == 1, f"{name} ran {counts8[name]} times at n=8: built once per digest, not once per cable"
         assert counts16[name] == 1, f"{name} ran {counts16[name]} times at n=16: built once per digest, not once per cable"

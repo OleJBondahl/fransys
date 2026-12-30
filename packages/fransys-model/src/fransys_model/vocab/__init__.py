@@ -6,9 +6,9 @@ from fransys_model.refdef import Aspect
 from .aspects import AspectNode, Placement
 from .codes import FINDING_CODES
 from .colours import COLOUR_GRAMMAR, RESERVED_CODES
-from .connectivity import Conductor, Mate, Node, RailGroup
+from .connectivity import Conductor, Interlock, Mate, Node, RailGroup
 from .core import Function, Item, Terminal, Unit, UnitRelease
-from .designation_scheme import DESIGNATION_SCHEME, SCHEME
+from .designation_scheme import SCHEME
 from .document import Document
 from .enums import (
     ConductorKind,
@@ -39,7 +39,6 @@ from .facets import (
     OperatingFacet,
     PartRatingFacet,
     PcbFacet,
-    PlcBindingFacet,
     PlcChannelFacet,
     PlcRequestFacet,
     RatingFacet,
@@ -53,8 +52,8 @@ from .facets import (
     WireRowHint,
     WiringTable,
 )
-from .finding_ref import ref
 from .instantiate import PartBundle
+from .limits import LIMITS
 from .markings import identifier
 from .operating import Operating
 from .parallel_loop import LINK_KINDS, ParallelLoop
@@ -63,28 +62,13 @@ from .rail_defaults import RAIL_DEFAULTS
 from .revision import Revision
 from .roles import LINK_STATES, THROW_ROLES
 from .schema_version import SCHEMA_VERSION
-from .supply_system import Rail, SupplySystem, supply_rail_row
+from .supply_system import Rail, SupplySystem
 from .tables import (
     Boundary,
     UnusedBoundary,
     UnusedTerminal,
-    aspect_nodes,
-    boundaries,
-    conductors,
-    facet_subject,
-    facets_of,
     functions,
-    items,
-    nodes,
-    part_libraries,
-    parts,
-    placements,
-    projects,
-    revisions,
-    supply_systems,
     terminals,
-    unit_releases,
-    units,
 )
 from .templates import FunctionTemplate, InternalLink, Part, PartLibrary, TerminalTemplate
 from .wiring_rows import WiringRow
@@ -98,8 +82,8 @@ register_schema_version(SCHEMA_VERSION)
 
 __all__ = [
     "COLOUR_GRAMMAR",
-    "DESIGNATION_SCHEME",
     "FINDING_CODES",
+    "LIMITS",
     "LINK_KINDS",
     "LINK_STATES",
     "RAIL_DEFAULTS",
@@ -129,6 +113,7 @@ __all__ = [
     "FunctionKind",
     "FunctionTemplate",
     "HarnessFacet",
+    "Interlock",
     "InternalLink",
     "Item",
     "Mate",
@@ -146,7 +131,6 @@ __all__ = [
     "PartRatingFacet",
     "PcbFacet",
     "Placement",
-    "PlcBindingFacet",
     "PlcChannelFacet",
     "PlcRequestFacet",
     "PowerKind",
@@ -175,24 +159,7 @@ __all__ = [
     "WireRowHint",
     "WiringRow",
     "WiringTable",
-    "aspect_nodes",
-    "boundaries",
-    "conductors",
-    "facet_subject",
-    "facets_of",
     "functions",
     "identifier",
-    "items",
-    "nodes",
-    "part_libraries",
-    "parts",
-    "placements",
-    "projects",
-    "ref",
-    "revisions",
-    "supply_rail_row",
-    "supply_systems",
     "terminals",
-    "unit_releases",
-    "units",
 ]

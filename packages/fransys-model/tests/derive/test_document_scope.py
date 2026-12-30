@@ -4,6 +4,8 @@ EXPECTED is the base probe's output (`claude-tools/ro1_scope_probe.py`, run befo
 a loose plug pair, a cable and a terminal strip: names are authoring
 """
 
+from typing import NamedTuple
+
 import fransys as fr
 import pytest
 from _factory import built
@@ -11,6 +13,7 @@ from _model_build_cover import SYSTEM_PAGES
 from document_scope_probe import cases, check, document, document_scope
 from fransys.colours import BU
 
+from fransys_model import derive
 from fransys_model.derive.bom import TOP_LEVEL
 
 EXPECTED = {
@@ -20,8 +23,8 @@ EXPECTED = {
             "cables": ("LOOSE/cc",),
             "harnesses": (),
             "bom_scope": "TOP_LEVEL",
-            "strips": (),
-            "connector_items": [],
+            "strips": ("X1",),
+            "connector_items": ["LOOSE/PF1", "LOOSE/PF2"],
         },
         "location:location/L0": {
             "unit": None,
@@ -79,3 +82,29 @@ def test_a_system_document_has_no_unit_and_the_top_level_scope(models):
 def test_a_system_document_leaves_nothing_out(models):
     model = models["loose_design"]
     assert document_scope(model, document("s", SYSTEM_PAGES)).bom_without == ()
+
+
+class Box(NamedTuple):
+    X1: fr.TerminalStrip
+
+
+@fr.unit("demo-strip-box", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _box(u):
+    strip = u.terminal_strip("X1", "DEMO-TB-2.5", interface=True)
+    strip.run("5V", 2, bridged=True)
+    return Box(strip)
+
+
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("top", [pytest.param("-X9:24V:1", marks=pytest.mark.rule("LIST-COVERS"), id="LIST-COVERS")])
+def test_a_system_documents_ring_out_bridges_are_its_own_strips_and_a_units_are_its_own(top):
+    d = fr.design("demo_parts")
+    d.project(title="P", number="N", customer="C", revision=1, author="A")
+    d.revision(1, date="2026-01-01", text="first", created="AB")
+    l0 = d.location("L0", "Workshop")
+    d.terminal_strip("X9", "DEMO-TB-2.5", location=l0).run("24V", 2, bridged=True)
+    d.add(_box, "U1", location=l0)
+    subjects = {"system": None, "location": l0, "unit": "demo-strip-box"}
+    model = built(d, *(fr.document(name, at, pages=(fr.PageKind.TERMINAL_LIST,)) for name, at in subjects.items())).model
+    found = {doc.name: [row.from_ for row in derive.ring_out_rows(model, doc.id)] for doc in derive.document_rows(model)}
+    assert found == {"system": [top], "location": [top], "unit": ["-X1:5V:1"]}

@@ -107,12 +107,12 @@ def test_a_stub_on_a_cable_carries_it_and_prints_its_designation(w07_stubs) -> N
     carried = [s for s in stubs if s.pairs[0].carrier is not None]
     assert carried
     for stub in carried:
-        assert marker_text(written, stub).split(" ")[0] not in "←→"
-        assert "-W" in marker_text(written, stub).split(" ")[0]
+        assert marker_text(written, None, stub).split(" ")[0] not in "←→"
+        assert "-W" in marker_text(written, None, stub).split(" ")[0]
 
 
 def test_a_stub_on_a_wire_has_no_cable_part(w07_stubs) -> None:
     written, stubs = w07_stubs
     bare = [s for s in stubs if s.pairs[0].carrier is None]
     assert bare
-    assert all(marker_text(written, s)[0] in "←→" for s in bare)
+    assert all(marker_text(written, None, s)[0] in "←→" for s in bare)

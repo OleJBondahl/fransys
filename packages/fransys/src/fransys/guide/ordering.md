@@ -28,7 +28,7 @@ A script that needs an order reads the rows in the order a row gives them, so it
 | `finding_order_key` | one finding within its code |
 | `findings_in_order` | findings: key, then message |
 | `first_seen` | values without repeats, each where it first appears |
-| `function_order_text` | a function: its item's designation, name and key |
+| `function_order_text` | a function: its item's designation, least pin marking and key |
 | `functions_by_authoring_key` | functions by authoring key, before numbering |
 | `functions_in_order` | functions or a pin view's ports |
 | `in_designation_order` | items by natural designation, then authoring key |
@@ -59,4 +59,4 @@ A script that needs an order reads the rows in the order a row gives them, so it
 
 ## Related
 
-- [Rows, columns and printed texts](reading-rows.md): the order keys a script can call.
+- [Columns](reading-rows.md): the columns of the written lists.

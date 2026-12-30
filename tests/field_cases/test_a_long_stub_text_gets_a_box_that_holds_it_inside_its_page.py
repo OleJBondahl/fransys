@@ -62,7 +62,7 @@ def test_a_stub_box_holds_its_text_and_stands_inside_its_page() -> None:
     assert stubs
     for one in stubs:
         turned = _side(one) in MARKER_TURN_FACING  # over or under its pin the stub is the turned symbol (a leg's marker)
-        need = fitted_marker_views(turned_symbol if turned else symbol, MARKER_SLOT, marker_text(built.model, one), LIBRARY)
+        need = fitted_marker_views(turned_symbol if turned else symbol, MARKER_SLOT, marker_text(built.model, None, one), LIBRARY)
         wanted = need[cast("Orientation", (MARKER_TURN_FACING if turned else MARKER_FACING)[_side(one)])]
         along = one.height if _side(one) in ("N", "S") else one.width
         assert along >= (wanted.h if _side(one) in ("N", "S") else wanted.w), one.key

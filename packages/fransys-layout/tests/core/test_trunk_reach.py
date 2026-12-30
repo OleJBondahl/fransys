@@ -11,12 +11,12 @@ from .pipeline_fixtures import placed_of
 
 
 def _trunk_y(driver_foot: Box | None, leg_foot: Box | None) -> int:
-    d, k, m = elem("d", 16), elem("k", 16), elem("m", 16)
+    d, e, k, m = elem("d", 16), elem("e", 16), elem("k", 16), elem("m", 16)  # a leg stands under d, not under e
     if driver_foot:
-        d = refit(d, footprint=driver_foot)
+        e = refit(e, footprint=driver_foot)
     if leg_foot:
         k, m = refit(k, footprint=leg_foot), refit(m, footprint=leg_foot)
-    (trunk,) = placed_of(problem([d, k, m], [net("x", "d.s", "k.n", "m.n")])).pages[0].trunks
+    (trunk,) = placed_of(problem([d, e, k, m], [net("x", "d.s", "e.s", "k.n", "m.n")])).pages[0].trunks
     return trunk.y
 
 

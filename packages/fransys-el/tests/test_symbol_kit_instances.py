@@ -90,5 +90,5 @@ def test_a_connector_box_with_its_head_lines_draws_no_wire_through_its_body_and_
     model, kit = _kit(name)
     conventions = house()
     kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
-    _, findings, _ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
+    _, findings, *_ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     assert {f.code for f in findings} & {"WIRE_THROUGH_BODY", "TEXT_HIDES_TEXT", "OUT_OF_PAGE"} == set()

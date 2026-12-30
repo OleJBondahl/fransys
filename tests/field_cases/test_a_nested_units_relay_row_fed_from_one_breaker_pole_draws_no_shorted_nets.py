@@ -101,12 +101,19 @@ def _top(u: Any) -> _Io:
     return _Io()
 
 
-@folded
-def _codes() -> frozenset[str]:
+def _design() -> tuple[fr.Design, Any]:
     d = fr.design("demo_parts")
     d.add(_top, "S1")
-    return frozenset(f.code for f in fr.build(d, unit_document("demo-top")).findings if f.severity is fr.Severity.ERROR)
+    return d, unit_document("demo-top")
+
+
+@folded
+def _codes() -> tuple[frozenset[str], frozenset[str]]:
+    found = fr.build(*_design()).findings
+    return frozenset(f.code for f in found if f.severity is fr.Severity.ERROR), frozenset(f.code for f in found)
 
 
 def test_the_relay_row_draws_no_shorted_nets_and_no_wire_through_a_body() -> None:
-    assert _codes() == frozenset()
+    errors, codes = _codes()
+    assert errors == frozenset()
+    assert "WIRE_AS_REFERENCE" not in codes

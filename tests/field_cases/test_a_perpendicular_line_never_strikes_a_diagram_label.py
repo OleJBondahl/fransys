@@ -2,7 +2,7 @@
 The bug: a label was placed with no clearance test, so a perpendicular run of another cable's line passed through it.
 Fixed by layout-0199 (LEGACY-B3 L12), the label moves clear of every line; lint/diagram.py reports DIAGRAM_LABEL_STRUCK if one remains."""
 
-from _field_shared import cable_lines
+from _field_shared import cable_build, cable_lines
 
 lazy from fransys_layout import DiagramLine
 
@@ -26,3 +26,7 @@ def test_no_line_runs_through_a_label() -> None:
     lines = cable_lines(6, _EDGES)
     assert len(lines) == len(_EDGES)
     assert [(one.cable, other.cable) for one in lines for other in lines if _strikes(one, other)] == []
+
+
+def test_no_cable_name_stands_on_a_junction_dot() -> None:
+    assert [f.message for f in cable_build(6, _EDGES).findings if f.code == "OVERLAP"] == []

@@ -9,6 +9,7 @@ from fransys_author._origin import caller_origin
 from fransys_author._power import SeriesPower
 from fransys_author.design import Design
 
+from fransys_model.elecdef import Unit
 from fransys_model.kernel import make_id
 from fransys_model.vocab import Conductor, Revision, UnitRelease, UnusedBoundary, WireRowHint
 
@@ -295,21 +296,21 @@ def test_a_float_scale_bound_is_accepted(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
     bounds: Any = (0.0, 10.5)  # past the type: the signature says str or Decimal
-    k1.fn("coil").scale("m", raw=(0, 100), eng=bounds)
+    k1.fn("coil").scale(Unit.M, raw=(0, 100), eng=bounds)
 
 
 def test_str_or_decimal_scale_bounds_are_accepted(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
-    k1.fn("coil").scale("m", raw=(0, 100), eng=("0", Decimal(10)))
+    k1.fn("coil").scale(Unit.M, raw=(0, 100), eng=("0", Decimal(10)))
 
 
 def test_a_second_scale_on_one_channel_says_to_call_it_once(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
-    k1.fn("coil").scale("m", raw=(0, 100), eng=("0", "10"))
+    k1.fn("coil").scale(Unit.M, raw=(0, 100), eng=("0", "10"))
     with pytest.raises(AuthorError, match=r"Call \.scale once per channel"):
-        k1.fn("coil").scale("m", raw=(0, 100), eng=("0", "20"))
+        k1.fn("coil").scale(Unit.M, raw=(0, 100), eng=("0", "20"))
 
 
 def test_a_known_signal_type_is_not_an_error(parts):

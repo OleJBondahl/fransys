@@ -76,7 +76,7 @@ NO_HOME = frozenset(
 
 def calls() -> dict[str, object]:
     found = dict(tiered())
-    found |= {k: v for k, v in namespaced().items() if not k.startswith("fr.derive.")}
+    found |= namespaced()
     return {k: v for k, v in found.items() if k not in EXEMPT}
 
 

@@ -116,7 +116,7 @@ def conductors(nets: Sequence[Net]) -> tuple[tuple[PinRef, PinRef], ...]:
     return tuple(pair for n in nets for pair in pairwise(n.pins))
 
 
-def problem(syms: list[Sym], nets: list[Net], hints: Hints | None = None, area: Size = AREA) -> PlacementProblem:
+def problem(syms: Sequence[Sym], nets: list[Net], hints: Hints | None = None, area: Size = AREA) -> PlacementProblem:
     """A placement problem over the given symbols and nets, default hints and the test area."""
     return PlacementProblem(area, tuple(syms), tuple(nets), Facts(far_ends=conductors(nets)), hints or Hints())
 

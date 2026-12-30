@@ -10,10 +10,10 @@ from fractions import Fraction
 lazy from collections.abc import Collection, Hashable, Iterable, Mapping
 
 
-def _sorted_by[B: Hashable](
+def sorted_by[B: Hashable, R: Hashable](
     column: tuple[B, ...],
-    reference: tuple[B, ...],
-    ends: Mapping[B, list[B]],
+    reference: tuple[R, ...],
+    ends: Mapping[B, list[R]],
     rank: Mapping[B, int],
 ) -> tuple[B, ...]:
     """`column` sorted by the mean reference row of each box's line ends, ties by text rank."""
@@ -42,7 +42,7 @@ def order_columns[B: Hashable](
     result = list(columns)
     fixed = {i for i, column in enumerate(columns) if any(b in pinned for b in column)}
     for i in sorted(set(range(1, len(result))) - fixed):
-        result[i] = _sorted_by(result[i], result[i - 1], ends, rank)
+        result[i] = sorted_by(result[i], result[i - 1], ends, rank)
     for i in sorted(set(range(len(result) - 1)) - fixed, reverse=True):
-        result[i] = _sorted_by(result[i], result[i + 1], ends, rank)
+        result[i] = sorted_by(result[i], result[i + 1], ends, rank)
     return tuple(result)

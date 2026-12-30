@@ -6,6 +6,8 @@ from typing import NamedTuple
 
 import fransys as fr
 
+from fransys_model import derive
+
 _CONN = "DEMO-CONN-4P"
 
 
@@ -25,6 +27,6 @@ def test_a_loop_over_pins_lands_core_n_on_pin_n_at_both_ends() -> None:
     for core, (pin_a, pin_b) in enumerate(zip(a.X1.terminals, b.X1.terminals, strict=True), start=1):
         w1.core(core, pin_a, pin_b)
     model = fr.build(d).model
-    (cable,) = (i for i, item in fr.derive.items(model).items() if item.tag is not None and item.tag.text == "W1")
-    rows = fr.derive.cable_rows(model, cable)
+    (cable,) = (i for i, item in derive.items(model).items() if item.tag is not None and item.tag.text == "W1")
+    rows = derive.cable_rows(model, cable)
     assert [(r.index, r.end_a_designation, r.end_b_designation) for r in rows] == [(n, f"+C1-U1-X1:{n}", f"+C1-U2-X1:{n}") for n in (1, 2, 3, 4)]

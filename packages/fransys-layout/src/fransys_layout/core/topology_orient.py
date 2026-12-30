@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from .topology_chains import Facts, Node, flipped, group_columns
+from .topology_chains import Facts, Node, group_columns, reversed_pins
 from .values import Pin, PinRef
 lazy from .sym_values import Sym
 lazy from .topology_elements import NetEnd
@@ -50,7 +50,7 @@ def _pin_of(sym: Sym, pin_id: str) -> Pin:
 
 
 def _boxpin_bias(ref: PinRef, facts: Facts) -> int:
-    """Plus the weight when the net meets a box pin on its S side (head below it), else minus.
+    """Plus the weight when a box drives the net (head below it): all its pins on the net are on its S side; else minus.
 
     An anchored symbol's pin on a box net weighs the anchor: plus at a head, minus at a tail.
     """
@@ -60,8 +60,8 @@ def _boxpin_bias(ref: PinRef, facts: Facts) -> int:
         return 0
     if ref.sym in facts.anchor_of:
         return facts.anchor_of[ref.sym] * facts.anchor_weight
-    box = box_ends[0].pin
-    return facts.boxpin_weight if _pin_of(facts.syms[box.sym], box.pin).side == facts.drive else -facts.boxpin_weight
+    fed = {e.pin.sym for e in box_ends if _pin_of(facts.syms[e.pin.sym], e.pin.pin).side != facts.drive}
+    return facts.boxpin_weight if any(e.pin.sym not in fed for e in box_ends) else -facts.boxpin_weight
 
 
 def orient_chain(path: tuple[Node, ...], facts: Facts, *, turn: bool | None = None) -> tuple[Node, ...]:
@@ -70,7 +70,7 @@ def orient_chain(path: tuple[Node, ...], facts: Facts, *, turn: bool | None = No
         head, foot = _scores(path, facts)
         turn = foot > head
     if turn:
-        return tuple(Node(n.elem, n.bottom, n.top) for n in reversed(path))
+        return tuple(n if n.through else Node(n.elem, n.bottom, n.top) for n in reversed(path))
     return path
 
 
@@ -97,7 +97,9 @@ def _symbol_turns(paths: Sequence[tuple[Node, ...]], facts: Facts, bundled: Mapp
     same flip as in its bundled chain. An anchored chain keeps its own (layout-0181).
     """
     flip_of = {
-        facts.elems[n.elem].sym: flipped(n, facts.elems[n.elem]) for i, turn in bundled.items() for n in orient_chain(paths[i], facts, turn=turn)
+        facts.elems[n.elem].sym: reversed_pins(n, facts.elems[n.elem])
+        for i, turn in bundled.items()
+        for n in orient_chain(paths[i], facts, turn=turn)
     }
     out: dict[int, bool] = {}
     for column in group_columns(paths, facts.elems):
@@ -115,7 +117,7 @@ def _same_flip(path: tuple[Node, ...], facts: Facts, flip_of: Mapping[str, bool]
     for turn in (default, not default):
         for n in orient_chain(path, facts, turn=turn):
             if (sym := facts.elems[n.elem].sym) in flip_of:
-                if flipped(n, facts.elems[n.elem]) == flip_of[sym]:
+                if reversed_pins(n, facts.elems[n.elem]) == flip_of[sym]:
                     return turn
                 break
     return default

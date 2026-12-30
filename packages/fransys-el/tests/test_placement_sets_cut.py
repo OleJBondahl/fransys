@@ -73,7 +73,7 @@ def test_a_net_cut_with_three_in_set_pins_names_one_carrier_the_first() -> None:
 @pytest.mark.rule("VIEW")
 @pytest.mark.parametrize(
     "boundary",
-    [pytest.param("K2", marks=pytest.mark.rule("UNIT-CUT-CARRIERS"), id="UNIT-CUT-CARRIERS"), "K3"],
+    [pytest.param("K2", id="UNIT-CUT-CARRIERS"), "K3"],
 )
 def test_a_unit_boundary_pin_is_the_carrier_before_a_lower_pin(boundary) -> None:
     pins = tuple(PinRef(sym, "1") for sym in ("K1", "K2", "K3"))
@@ -129,7 +129,7 @@ def test_an_external_root_is_framed_by_others_in_each_set_with_no_unit_above_it(
     d.add(_ext, "U1", location=cab)
     model = built(d).model
     kit = symbol_kit(model, LIBRARY)
-    titles = frame_titles(model, kit)
+    titles = frame_titles(model, kit, None)
     by_others = {k for k, (es, text) in titles.items() if es == "unit-outline-by-others" and text == ""}
     assert len(by_others) == 1
     framed = [dict(s.frames) for s in drawing_scopes(model, kit) if s.frames]

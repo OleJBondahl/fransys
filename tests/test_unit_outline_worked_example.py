@@ -8,7 +8,7 @@ from typing import Any, NamedTuple
 import fransys as fr
 import fransys_parts
 from _core_boxes import box_rect, outline_rect
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, markers_in
 from _factory import built as built_once
 from _model_build_cover import CABINET_PAGES, printed, subject_name
 from test_units_worked_example import _system_design
@@ -30,34 +30,11 @@ def _box(rect):
     return Box(x0, y0, x1 - x0, y1 - y0)
 
 
-# 7, not 4 (measured directly against this build, a probe script, not guessed): the board-unit
-# ruling (model-0041) makes `DEMO-PCB-IO` -- the sole root item of its own
-# nested unit `demo-io-board` -- draw its own home set now, one page per cabinet instance
-# (`X1`, `K1`'s coil, `co_1`, `co_2`, four placements, zero outline groups: everything on it
-# is that unit's own content, none of it another unit's black-box replica). Those two pages
-# add no outline group of their own. The unit-documents worked example (this file's own copy
-# of `_system_design`, kept in sync with `tests/test_units_worked_example.py`) then adds one
-# more top-level page, at the top-level `FLD` location: the two motors and the one shared
-# switch (four placements: `M1`'s function, `M2`'s function, and the switch's two functions
-# `sw`/`x1`), none of them a unit, so it carries zero outline groups either -- it is a wholly
-# new, separate page, not a merge into any existing group page (the two 2-member-group pages
-# below, at locations `C1`/`C2`, are unaffected: still 2 placements, 0 non-members, each).
-# 6 (the old count) + 1 (this new page) = 7. Since layout-0214 round 2 the two `C1`/`C2` pages
-# go: their boxes draw no wire (each cable's stub stands at the cabinet's own page). 7 - 2 = 5.
-_EXPECTED_SYSTEM_PAGE_COUNT = 5
-
-# Group shapes, measured directly against this build (a probe script, not guessed): the
-# io-board's own 1-member `X1` boundary appears on each cabinet's own page, alongside 3
-# other placements of that cabinet's own content (`X2`'s two terminals, `P1`) -- a real,
-# non-vacuous exclusion check. The cabinet's own 2-member (`X2`'s pair) boundary appears on
-# the top-level page alone, and *only* that group's own two placements are on it -- the
-# exclusion check there has nothing else to check against, measured and asserted as such
-# (0), not silently skipped.
-_EXPECTED_SINGLE_MEMBER_GROUP_COUNT = 2
-_EXPECTED_TWO_MEMBER_GROUP_COUNT = 0  # layout-0214 round 2: the top-level box pages are gone
-_EXPECTED_TOTAL_GROUP_COUNT = _EXPECTED_SINGLE_MEMBER_GROUP_COUNT + _EXPECTED_TWO_MEMBER_GROUP_COUNT
-_EXPECTED_NON_MEMBERS_PER_SINGLE_MEMBER_GROUP = 3
-_EXPECTED_NON_MEMBERS_PER_TWO_MEMBER_GROUP = 0
+# Per cabinet: its own page, the board unit's own set, and its fed field devices' page (UNIT-SCOPE).
+# Only the cabinet's own page holds an outline: the board's `X1`, a black box, beside `X2`'s two terminals.
+_EXPECTED_SYSTEM_PAGE_COUNT = 6
+_EXPECTED_GROUP_COUNT = 2
+_EXPECTED_NON_MEMBERS_PER_GROUP = 2
 
 
 def test_every_outline_group_encloses_its_own_members_and_nothing_else():
@@ -73,42 +50,30 @@ def test_every_outline_group_encloses_its_own_members_and_nothing_else():
 
     outlines = [(d, o) for d in drawings.values() for o in d.outlines]
     titles = [o.label for _, o in outlines if o.label is not None]
-    single_member_group_count = 0
-    two_member_group_count = 0
     text_height = text_room_on(model, sheet_format_of(model, None), LIBRARY)
     for drawing, outline in outlines:
         box = outline_rect(outline)
-        bodies = [box_rect(symbol) for symbol in drawing.symbols]
+        marks = markers_in(drawing)
+        bodies = [box_rect(symbol) for symbol in drawing.symbols if symbol not in marks and symbol.key != "wire-marking"]
         members = [b for b in bodies if overlaps(_box(box), _box(b))]
-        assert members, "an outline encloses at least one black-box placement or box"
+        assert len(members) == 1, "the outline encloses the board's black box and nothing else"
         for m_min_x, m_min_y, m_max_x, m_max_y in members:
             assert box[0] <= m_min_x
             assert box[1] <= m_min_y
             assert m_max_x <= box[2]
             assert m_max_y <= box[3]
-        non_members = [b for b in bodies if b not in members]
-        assert len(non_members) == _EXPECTED_NON_MEMBERS_PER_SINGLE_MEMBER_GROUP
+        assert len([b for b in bodies if b not in members]) == _EXPECTED_NON_MEMBERS_PER_GROUP
 
         assert outline.label is not None
         title = outline.label.box
         assert title.y >= 0
-        outside = title.y + text_height <= box[1] or title.y >= box[3]
-        if len(members) == 1:
-            # Per layout-0153, the board's X1 ends the harness WH1, so the board is a middle
-            # outline and its title stands inside, left, between its edges
-            assert not outside
-            assert box[0] < title.x
-            assert box[1] < title.y
-            assert title.y + text_height < box[3]
-            single_member_group_count += 1
-        else:
-            assert outside  # A frame's title stands outside it
-            two_member_group_count += 1
+        # A one-member outline ends a harness (layout-0153): its title stands inside, between its edges
+        assert box[0] < title.x
+        assert box[1] < title.y
+        assert title.y + text_height < box[3]
 
-    assert single_member_group_count == _EXPECTED_SINGLE_MEMBER_GROUP_COUNT
-    assert two_member_group_count == _EXPECTED_TWO_MEMBER_GROUP_COUNT
-    assert len(outlines) == _EXPECTED_TOTAL_GROUP_COUNT
-    assert len(titles) == _EXPECTED_TOTAL_GROUP_COUNT
+    assert len(outlines) == _EXPECTED_GROUP_COUNT
+    assert len(titles) == _EXPECTED_GROUP_COUNT
 
 
 def test_every_unit_outline_and_its_title_stay_inside_the_content_box() -> None:

@@ -133,12 +133,12 @@ def test_head_follows_the_pin_side_when_nothing_else_decides_and_a_tie_keeps_the
     assert orient_chain(tie, r.facts) == tie
 
 
-def test_a_cell_is_r180_when_an_s_pin_points_at_the_head_and_a_hub_never_flips() -> None:
+def test_a_cell_is_r180_when_an_s_pin_points_at_the_head_a_hub_too() -> None:
     r = read([_stood("a"), _stood("b"), free("h")], [])
     path = (Node("a#0", "n", "s"), Node("b#0", "s", "n"), Node("h#0", "s", "n"))
     cells = cells_of(path, r.elems, r.syms, "R180")
-    assert [c.orient for c in cells] == ["R0", "R180", "R0"]
-    assert [(c.top_pin, c.bottom_pin) for c in cells] == [("n", "s"), ("s", "n"), ("n", "s")]
+    assert [c.orient for c in cells] == ["R0", "R180", "R180"]
+    assert [(c.top_pin, c.bottom_pin) for c in cells] == [("n", "s"), ("s", "n"), ("s", "n")]
 
 
 def test_a_symbol_has_the_orientation_of_its_first_chain_and_a_later_cell_takes_its_pins_from_it() -> None:

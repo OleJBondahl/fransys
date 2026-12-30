@@ -61,7 +61,7 @@ const lineNodes = (line, i) => {
     group: 'nodes', data: { id: 'p' + i + '_' + k, role: 'pt', line: i },
     position: { x: p[0] * K, y: p[1] * K } }));
   const edges = line.pts.slice(1).map((_, k) => ({
-    group: 'edges', data: { id: 'e' + i + '_' + k, role: 'line', line: i, kind: line.kind,
+    group: 'edges', data: { id: 'e' + i + '_' + k, role: 'line', line: i, kind: line.kind, wires: line.wires,
       source: 'p' + i + '_' + k, target: 'p' + i + '_' + (k + 1) } }));
   const label = line.text === '' ? [] : [{ group: 'nodes',
     data: { id: 'l' + i, role: 'text', line: i, label: line.text },
@@ -146,7 +146,7 @@ const styleSheet = () => {
       width: 'label', height: 'label', padding: 1, 'background-color': bg,
       'background-opacity': 0.85, 'text-valign': 'center', 'text-halign': 'center' } },
     { selector: 'edge', style: { width: 1.5, 'line-color': line, 'curve-style': 'straight' } },
-    { selector: 'edge[kind="cable"]', style: { width: 3 } },
+    { selector: 'edge[wires > 1]', style: { width: 3 } },
     { selector: '.dim', style: { opacity: 0.18 } },
     { selector: '.faded', style: { opacity: 0.08 } },
     { selector: 'node.hi[role="box"]', style: { 'border-width': 4 } },

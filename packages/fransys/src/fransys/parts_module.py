@@ -75,16 +75,14 @@ def _wrap(node: _Node, indent: int, comma: str = "") -> list[str]:
 
 
 def _literal(names: list[str]) -> tuple[str, list[_Node], str, bool]:
-    values: list[_Node] = []
-    for name in names:
-        values.append(_q(name))
-        if name.isdigit():
-            values.append(name)  # Q1[2] as well as Q1["2"]
-    return ("Literal[", values, "]", True)
+    return ("Literal[", [_q(name) for name in names], "]", True)
 
 
 def _getitem(names: list[str]) -> list[str]:
-    params: list[_Node] = ["self", ("m: Literal[", _literal(names)[1], "]", True)]
+    ints: list[_Node] = [n for n in names if n.isdecimal() and str(int(n)) == n]  # `[ ]` takes these
+    if not ints:
+        return []  # `TypedFn`'s `Never` stands
+    params: list[_Node] = ["self", ("m: Literal[", ints, "]", True)]
     node: _Node = ("def __getitem__(", params, ") -> Terminal: ...", True)
     return ["    if TYPE_CHECKING:", "", "        @override", *_wrap(node, 8)]
 
@@ -150,12 +148,13 @@ def _named_parts(model: Model) -> list[tuple[str, Part]]:
     return named
 
 
-def _header(sources: tuple[str, ...], digest: str) -> list[str]:
+def _header(sources: tuple[str, ...], digest: str, body: list[str]) -> list[str]:
     names = ", ".join(sources)
+    check, over = ("TYPE_CHECKING, ", ", override") if "    if TYPE_CHECKING:" in body else ("", "")
     return [
         (f"{_TRIPLE}Generated from {names}. Do not edit: regenerate with python -m fransys parts-module.{_TRIPLE}"),
         "",
-        "from typing import TYPE_CHECKING, ClassVar, Literal, Never, override",
+        f"from typing import {check}ClassVar, Literal, Never{over}",
         "",
         "from fransys import Terminal, Throw, TypedDevice, TypedFn",
         "",
@@ -182,4 +181,4 @@ def parts_module(*sources: str) -> str:
         for fn, pins in fns:
             body += _function_class(cls, fn, pins, changeover=(part.id, fn) in changeovers)
         body += [*_part_class(cls, part, fns), ""]
-    return "\n".join([*_header(sources, _data_digest(model)), *body]).rstrip("\n") + "\n"
+    return "\n".join([*_header(sources, _data_digest(model), body), *body]).rstrip("\n") + "\n"

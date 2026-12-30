@@ -18,6 +18,7 @@ from fransys_el import (
 from fransys_render import DrawError, svg
 
 from fransys_layout.symbols import text_room_on
+from fransys_model.derive import svg_keys
 from fransys_model.kernel import render_id
 from fransys_model.layout import DrawingSet, Page, layout_of, sheet_for, sheet_format_of
 from fransys_model.vocab import PageKind
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     from electrical_symbols import Library
     from fransys_layout.drawing import Drawing
     from fransys_model.kernel import Id, Model
+    from fransys_model.vocab import Document
 
 
 def _sheet_mm(model: Model, page: Id[Page]) -> tuple[int, int, int, int]:
@@ -41,17 +43,19 @@ def _sheet_mm(model: Model, page: Id[Page]) -> tuple[int, int, int, int]:
 
 
 NO_DRAWINGS: Mapping[Id[Page], Drawing] = cast("Mapping[Id[Page], Drawing]", {})
+NO_LATER: Mapping[tuple[Id[Document], Id[Page]], Drawing] = cast("Mapping[tuple[Id[Document], Id[Page]], Drawing]", {})
 
 type Laid = tuple[
     Model,
     tuple[Finding, ...],
     Mapping[Id[Page], Drawing],
     dict[str, str],
+    Mapping[tuple[Id[Document], Id[Page]], Drawing],
 ]
 
 
 def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object] | None = None) -> Laid:
-    """The laid-out model, the findings, the page `Drawing`s and page SVGs (F7).
+    """The laid-out model, the findings, the page `Drawing`s, page SVGs and each later document's page `Drawing`s (F7).
 
     Solved once per location (PAGE-02); a `ProblemError` becomes one ERROR, the model unchanged.
     """
@@ -66,9 +70,9 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
         )
         kit, (_, skipped), sets = build_fitted(model, kit, conventions, library)
     except ProblemError as error:
-        return model, (problem_finding(error, model),), NO_DRAWINGS, {}
-    laid, found, drawn = lay_out_drawn(model, kit, sets, conventions, library)
-    svgs, failed = page_svgs(laid, drawn, library)
+        return model, (problem_finding(error, model),), NO_DRAWINGS, {}, NO_LATER
+    laid, found, drawn, later = lay_out_drawn(model, kit, sets, conventions, library)
+    svgs, failed = page_svgs(laid, drawn, later, library)
     findings = (
         *skipped_findings(model, skipped),
         *undrawn_connection_findings(model, skipped),
@@ -76,18 +80,22 @@ def lay_out_on_core(model: Model, library: Library, layout: Mapping[str, object]
         *unknown_symbol_key_findings(laid, unknown_symbols(model, library)),
         *draw_findings(laid, failed),
     )
-    return laid, findings, drawn, svgs
+    return laid, findings, drawn, svgs, later
 
 
-def page_svgs(model: Model, drawn: Mapping[Id[Page], Drawing], library: Library) -> tuple[dict[str, str], dict[Id[DrawingSet], DrawError]]:
-    """Page key to the one SVG of each page `drawn` on its sheet, and each set's first error."""
+def page_svgs(
+    model: Model, drawn: Mapping[Id[Page], Drawing], later: Mapping[tuple[Id[Document], Id[Page]], Drawing], library: Library
+) -> tuple[dict[str, str], dict[Id[DrawingSet], DrawError]]:
+    """`svg_keys` key to the SVG of each page on its sheet, `drawn` and each `later` document's, and each set's first error."""
     look = style(library, muted=cast("str", settings().look["muted"]))
     pages = layout_of(model, Page)
     svgs: dict[str, str] = {}
     failed: dict[Id[DrawingSet], DrawError] = {}
-    for page, drawing in drawn.items():
+    sheets = [(render_id(page), page, drawing) for page, drawing in drawn.items()]
+    sheets += [(svg_keys(model, pages[page])[document], page, drawing) for (document, page), drawing in later.items()]
+    for key, page, drawing in sheets:
         try:
-            svgs[render_id(page)] = svg(drawing, library, look, sheet_mm=_sheet_mm(model, page))
+            svgs[key] = svg(drawing, library, look, sheet_mm=_sheet_mm(model, page))
         except DrawError as error:
             failed.setdefault(pages[page].drawing_set, error)
     return svgs, failed

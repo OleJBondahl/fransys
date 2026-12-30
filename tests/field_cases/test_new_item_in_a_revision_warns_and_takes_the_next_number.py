@@ -11,6 +11,7 @@ import pytest
 from _demo_board import demo_board
 from _model_build_cover import unit_document
 
+from fransys_model import derive
 from fransys_model.vocab.tables import items, units
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ def released(tmp_path_factory: pytest.TempPathFactory) -> Path:
     result = _build(1, relays=("k_a", "k_b"), modules=("m1", "m2"))
     model = result.model
     board = next(  # two instances share the name, so release by one instance's id
-        u for u in fr.derive.units(model) if fr.derive.unit_release(model, u).name == "demo-board"
+        u for u in derive.units(model) if derive.unit_release(model, u).name == "demo-board"
     )
     fr.release(result, into, unit=board)
     fr.release(result, into, unit="demo-cab")
@@ -88,12 +89,12 @@ def _inside(model: fr.Model, unit: Any, cabinet: Any) -> Any:
 def _numbers(result: fr.BuildResult) -> dict[str, str]:
     """Each relay and board by name: the unit's own printed text for it (a board by its `X1`)."""
     model = result.model
-    unit = next(u for u in fr.derive.units(model) if fr.derive.unit_release(model, u).name == "demo-cab")
+    unit = next(u for u in derive.units(model) if derive.unit_release(model, u).name == "demo-cab")
     found = {}
     for item in items(model).values():
         if item.key[-1] != "U9" and _inside(model, item.unit, unit):
             name = item.key[-2] if item.key[-1] == "X1" else item.key[-1]
-            found[name] = fr.derive.printed_designation(model, item.id, unit=unit)
+            found[name] = derive.printed_designation(model, item.id, unit=unit)
     return found
 
 

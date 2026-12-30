@@ -4,8 +4,9 @@ from typing import TYPE_CHECKING
 
 from fransys_kernel import decimal_text
 from fransys_model.derive.facade_reads import mpn_text
+from fransys_model.derive.facts.conductor_unit import conductor_unit
 from fransys_model.derive.facts.unit_index import item_unit, unit_index
-from fransys_model.derive.facts.units import external, is_sole_unit_root, unit_own_roots
+from fransys_model.derive.facts.units import external, is_sole_unit_root
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.vocab.facets.wire import WireFacet
 from fransys_model.vocab.tables import (
@@ -16,6 +17,7 @@ from fransys_model.vocab.tables import (
     facets_of,
     functions,
     items,
+    mates,
     nodes,
     parts,
     terminals,
@@ -25,24 +27,29 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
 from .baseline_designation import (
+    cross_function_end,
     cross_port_end,
     function_end,
+    nested_instance_name,
     net_port_end,
     unit_designation,
 )
+from .baseline_facts import fact_rows
 from .baseline_item_order import item_order, num_key
 from .baseline_keys import listing_key
 from .baseline_rules import CURRENT, ListingRules
+from .cable_cores import conductor_colour, cores_by_cable
+from .designation import is_own_unit_root
 from .facts.net_facts import net_class_name, net_potential
 from .lookups import lowest_common_unit
-from .order import NaturalKey, natural_key
+from .order import NaturalKey, mate_ends_in_order, natural_key
 from .release_identity import release_identity
-from .report_scope import _conductor_unit
 from .rows_baseline import (
     BaselineBoundary,
     BaselineConductor,
     BaselineEnd,
     BaselineItem,
+    BaselineMate,
     BaselineNestedUnit,
     BaselineNet,
     BaselineUnit,
@@ -66,8 +73,9 @@ def _opt_key(value: str | None) -> tuple[bool, NaturalKey]:
 
 
 def _listing_designation(model: Model, unit: Id[Unit] | None, item: Id[Item], rules: ListingRules) -> str:
-    """The `designation` the `items` section prints for `item`: `""` for a unit's sole root."""
-    return "" if is_sole_unit_root(model, item) else unit_designation(model, unit, item, rules)
+    """The `designation` the `items` section prints for `item`: `""` for the item that is the whole unit."""
+    whole = is_own_unit_root(model, item, unit) if rules.own_root_designation else is_sole_unit_root(model, item)
+    return "" if whole else unit_designation(model, unit, item, rules)
 
 
 def _item_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineItem, ...]:
@@ -108,11 +116,7 @@ def _nested_unit_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) 
     rows = []
     for (name, version, revision), nested_ids in groups.items():
         release = unit_release(model, nested_ids[0])
-        instances = tuple(
-            sorted(
-                (min(unit_designation(model, unit, root, rules) for root in unit_own_roots(model, nested)) for nested in nested_ids), key=natural_key
-            )
-        )
+        instances = tuple(sorted((nested_instance_name(model, unit, nested, rules) for nested in nested_ids), key=natural_key))
         rows.append(
             BaselineNestedUnit(
                 name=name,
@@ -150,9 +154,10 @@ def _boundary_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> 
 
 def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineConductor, ...]:
     wire_facets = {f.subject: f for f in facets_of(model, WireFacet).values()}
+    core_ids = {c.id for pairs in cores_by_cable(model).values() for c, _ in pairs}
     rows = []
     for conductor in conductors(own_records(model, unit)).values():
-        if _conductor_unit(model, conductor) != unit:
+        if conductor_unit(model, conductor) != unit:
             continue
         a_end, b_end = sorted(
             (
@@ -163,13 +168,16 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
         )
         carrier = None if conductor.carrier is None else unit_designation(model, unit, conductor.carrier, rules)
         facet = wire_facets.get(conductor.id)
+        colour = None if facet is None else facet.colour
+        if conductor.id in core_ids:
+            colour = conductor_colour(model, conductor.id) or None
         rows.append(
             BaselineConductor(
                 kind=conductor.kind.value,
                 a=a_end.text,
                 b=b_end.text,
                 carrier=carrier,
-                colour=None if facet is None else facet.colour,
+                colour=colour,
                 cross_section_mm2=None if facet is None else decimal_text(facet.cross_section_mm2),
                 length_mm=None if facet is None else facet.length_mm,
                 label=None if facet is None else facet.label,
@@ -189,6 +197,16 @@ def _conductor_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) ->
         )
     )
     return tuple(rows)
+
+
+def _mate_rows(model: Model, unit: Id[Unit] | None, rules: ListingRules) -> tuple[BaselineMate, ...]:
+    """The mates whose lowest unit holding both sides is `unit`; none under rules that list no mate."""
+    ends = []
+    for record in mates(model).values() if rules.mates else ():
+        sides = [functions(model)[side] for side in (record.a, record.b)]
+        if lowest_common_unit(model, *(item_unit(model, side.item) for side in sides)) == unit:
+            ends.append([cross_function_end(model, unit, side, rules) for side in sides])
+    return tuple(BaselineMate(a=a.text, b=b.text, **_end_keys(a, b)) for a, b in mate_ends_in_order(ends))
 
 
 def _net_unit(model: Model, port_ids: tuple[Id[Terminal], ...]) -> Id[Unit] | None:
@@ -265,6 +283,7 @@ def listing(model: Model, unit: Id[Unit] | None, rules: ListingRules = CURRENT) 
         units=_nested_unit_rows(model, unit, rules),
         boundary=_boundary_rows(model, unit, rules),
         conductors=_conductor_rows(model, unit, rules),
-        mates=(),
+        mates=_mate_rows(model, unit, rules),
         nets=_net_rows(model, unit, rules),
+        facts=fact_rows(model, unit) if rules.facts else (),
     )

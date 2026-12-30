@@ -1,10 +1,10 @@
 """Surface mixin for `series` and `parallel`; supplies and cables are its two bases."""
 
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 lazy from collections.abc import Callable
 
-from fransys_author._draft_view import draft_view
+from fransys_author._draft_view import records_view
 from fransys_author._power import SeriesPower
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Terminal, TerminalBlock
@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from fransys_author.surface._pairing import Landed
     from fransys_author.surface._potential import Hop, PortId
     from fransys_author.wiring import Follows, Wiring
+    from fransys_model.vocab import Terminal as ModelTerminal
 
 type _Maker = Callable[[int], tuple[Callable[..., None], Callable[..., None]]]  # by pole: one wire, a parallel group
 
@@ -83,13 +84,15 @@ def _faces_other_unit(design: Ledger, strip: TerminalBlock, around: tuple[object
     """Whether `strip`, the end of a series, is wired to a pin or terminal of another unit than its own (R1507)."""
     before, after = around
     other = after if before is None else before if after is None else None
+    draft = design._engine._design._draft
     if isinstance(other, TerminalBlock):
         item = other.id
     elif isinstance(other, Terminal):
-        item = item_of_port(draft_view(design._engine._design._draft), other.id)
+        function = cast("ModelTerminal", draft.record_of(other.id)).function
+        item = item_of_port(records_view(draft, other.id, function), other.id)
     else:
         return False
-    return crosses_unit(draft_view(design._engine._design._draft), strip.id, item)
+    return crosses_unit(records_view(draft, strip.id, item), strip.id, item)
 
 
 def _entered(design: Ledger, found: list[Ends], element: object, around: tuple[object, ...]) -> list[Ends]:

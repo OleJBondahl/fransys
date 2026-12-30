@@ -7,8 +7,8 @@ import fransys as fr
 import pytest
 from _factory import built
 
-from fransys_model.vocab import facets_of
 from fransys_model.vocab.facets.assigned_designation import AssignedDesignationFacet
+from fransys_model.vocab.tables import facets_of
 
 pytestmark = pytest.mark.wp("facade")
 

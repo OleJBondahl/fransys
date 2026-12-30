@@ -2,7 +2,7 @@
 
 from derive_helpers import house_record
 
-from fransys_model.derive import frame_labels
+from fransys_model.derive.frame_labels import frame_labels
 from fransys_model.layout import FrameForm
 
 

@@ -23,6 +23,11 @@ if TYPE_CHECKING:
 type Point = tuple[int, int]
 
 
+def core_ends(row: Any) -> tuple[str, str]:
+    """A core list row's two ends as `device:pin`, "" for none."""
+    return ":".join(filter(None, (row.end_a, row.pin_a))), ":".join(filter(None, (row.end_b, row.pin_b)))
+
+
 @fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
 def relay_cab(u: Any) -> Open:
     k1 = u.device("K1", "DEMO-RLY-2CO-24")
@@ -67,9 +72,14 @@ def diagram_lines(result: fr.BuildResult) -> tuple[DiagramLine, ...]:
     return tuple(line for d in diagrams.diagrams for sheet in d.sheets for line in sheet.lines)
 
 
-@folded
 def cable_lines(plugs: int, edges: tuple[tuple[int, int], ...]) -> tuple[DiagramLine, ...]:
-    """The diagram lines of one-core cables joining `plugs` connector devices along `edges`."""
+    """The diagram lines of `cable_build`."""
+    return diagram_lines(cable_build(plugs, edges))
+
+
+@folded
+def cable_build(plugs: int, edges: tuple[tuple[int, int], ...]) -> fr.BuildResult:
+    """One-core cables joining `plugs` connector devices along `edges`."""
     d = fr.design("demo_parts")
     d.project(title="Demo plant", number="P-1", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-01-01", text="first", created="AB")
@@ -82,7 +92,7 @@ def cable_lines(plugs: int, edges: tuple[tuple[int, int], ...]) -> tuple[Diagram
 
     for k, (a, b) in enumerate(edges, start=1):
         d.cable(f"W{k}", "DEMO-CBL-4G1.5", length_m=2).core(1, devices[a].x1[pin(a)], devices[b].x1[pin(b)])
-    return diagram_lines(fr.build(d, system_document()))
+    return fr.build(d, system_document())
 
 
 def crossings(result: fr.BuildResult) -> int:
@@ -91,7 +101,7 @@ def crossings(result: fr.BuildResult) -> int:
 
 
 def wire_ends(d: Any) -> set[frozenset[str]]:
-    return {frozenset((r.from_, r.to)) for r in fr.derive.wire_rows(fr.build(d).model)}
+    return {frozenset((r.from_, r.to)) for r in derive.wire_rows(fr.build(d).model)}
 
 
 def shape(one: Placed):  # the symbol's pins and body at R0, from symdef's data

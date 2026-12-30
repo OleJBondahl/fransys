@@ -141,7 +141,7 @@ def resolve_surface_names(modules: Iterable[str] | None = None) -> tuple[Surface
     a decorated surface function is still placed at its own `def`, not skipped as unplaceable),
     then uses `inspect.getsourcefile` (never the surface module's own file, since many names are
     re-exported from elsewhere in their package). Two kinds of name are skipped, neither an
-    error: a submodule reference (`fransys.__all__` lists `"author"`, `"derive"` -- module
+    error: a submodule reference (`fransys.__all__` lists `"elecdef"` -- module
     objects, not something with its own docstring to check this way), and a plain data value (a
     module-level constant such as `derive.TOP_LEVEL`, which `inspect.getsourcefile` cannot
     place, having no `def`/`class` node of its own). The same underlying object reachable

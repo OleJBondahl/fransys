@@ -46,6 +46,7 @@ _WORKSPACE_PACKAGES = (
     "fransys-render",
     "fransys-reports",
     "fransys-wago",
+    "fransys-dxf",
 )
 
 

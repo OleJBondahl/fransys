@@ -21,7 +21,7 @@ from fransys_model.kernel import natural_key
 
 from . import align_fixtures as fx
 from . import pipeline_fixtures
-from .blocks_fixtures import box_case, build, fan, loose
+from .blocks_fixtures import box_case, build, fan, loose, natural_ranks
 from .conftest import MARKERS, NO_MARKERS
 from .cut_fixtures import AREA, box_sym, chain, elem, free, net
 from .cut_respell import (
@@ -61,7 +61,7 @@ SPELLINGS = ("{}", "{:04d}")  # each keeps the natural order of the ranks, spell
 
 
 def two_page_fan() -> PlacementProblem:
-    """Two fans with free-sided hubs, each cut onto three pages: copies named feed2, feed10."""
+    """Two fans with free-sided hubs, each cut onto three pages: nets named feed2, feed10."""
     syms, nets = [], []
     for tag in ("2", "10"):
         syms += [free(f"t{tag}"), *(elem(f"a{tag}x{i}", 700, 400, f"G{tag}") for i in (1, 2, 3))]
@@ -177,7 +177,7 @@ def respell_order(fl: FlowGraph, blk: Block, cm: dict[str, str], sm: dict[str, s
 
 
 def result_order(blk: Block, fl: FlowGraph) -> tuple[str, ...]:
-    return order_columns(blk, fl, ORDER_OPTIONS).columns
+    return order_columns(blk, fl, ORDER_OPTIONS, natural_ranks(blk.columns)).columns
 
 
 @pytest.mark.parametrize("case", CASES_order)
@@ -702,5 +702,5 @@ def test_the_case_is_not_vacuous_without_the_demand(case: str) -> None:
     cut = cut_of(prob, PLAIN)
     placement = placed_from(cut, prob, PLAIN)
     routes = routed_from(cut, prob, PLAIN)
-    _, after, _, _, _, _ = widen(cut, placement, Round((), (), routes, ()), prob, PLAIN)
+    _, after, _, _, _ = widen(cut, placement, Round((), (), routes, ()), prob, PLAIN)
     assert [g.tracks for g in after.pages[0].gaps] != [1, 2]

@@ -1,8 +1,7 @@
 """Stage 8, where each reference end stands, from the placement alone.
 
 A pin end stands one marker box out from its pin on the pin's turned side. An arrow stands at the
-trunk end of its fan in the row of its column; a copy at the start of its fan's trunk on its
-page. A tag end that names a column stands at the net's pin nearest that column on its page.
+trunk end of its fan in the row of its column. A tag end that names a column stands at the net's pin nearest that column on its page.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from .band import abut as band_abut
 from .band import lane_line, lane_span, split_stand
 from .clearance import Keep, KeepKind, footprint_keeps
 from .cut_drawn import cut_splits, cut_stands, mate_ends, mating_stands, wire_only
-from .cut_end_rooms import pole_of, stub_right
+from .cut_end_rooms import named_poles, pole_of, stub_right
 from .errors import CoreError
 from .geometry import sized, tag_lines_of, tagged
 from .leg_lines import leg_feet, leg_lines
@@ -31,7 +30,7 @@ if TYPE_CHECKING:
     from .arrow_reserve import ArrowEnds
     from .flow_values import CutResult, Fan
     from .outputs import Placed, Placements, Trunk
-    from .values import XY, Options, Orientation, PlacementProblem, Ref, RefEnd, Side, Size
+    from .values import XY, Leg, Options, Orientation, PlacementProblem, Ref, RefEnd, Side, Size
 
 PinAt = tuple[int, int, int, "Orientation"]
 
@@ -61,9 +60,7 @@ class MarkEnv:
     bands: Mapping[int, tuple[tuple[int, int], ...]] = field(default_factory=dict)  # by page, the solved row bands
     ranks: Mapping[str, int] = field(default_factory=dict)  # a symbol -> its rank; no id text decides an order (RANK-INVARIANCE)
     columns: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # a column or hub id -> the ranks of its symbols, in cell order
-    splits: Mapping[PinRef, bool] = field(
-        default_factory=dict
-    )  # a mixed pin with no free side, off every fan -> true where its wire turns at the dot
+    splits: Mapping[PinRef, Mapping[Orientation, Leg]] = field(default_factory=dict)  # `cut_splits`
     mating: Mapping[PinRef, PinRef] = field(default_factory=dict)
     mates: Collection[tuple[PinRef, PinRef]] = ()
 
@@ -126,7 +123,7 @@ def mark_env(cut: CutResult, placement: Placements, problem: PlacementProblem, o
         columns=columns,
         mating=mating_stands(problem),
         mates=mate_ends(problem),
-        splits=cut_splits(stands, cut),
+        splits=cut_splits(stands, cut, problem, options),
     )
 
 
@@ -171,7 +168,8 @@ def stood_at(env: MarkEnv, pin: PinRef) -> PinRef:
 
 def _past_dot(env: MarkEnv, xy: PinRef, key: tuple[PinRef, str], side: Side, at: tuple[int, int]) -> Stand:
     """`abut` at `at`, or past the dot of its wire for a marker at a split pin (REF-AT-SPLIT)."""
-    dx, dy = split_stand(env.options, side, key, turns=env.splits[xy])[1] if xy == key[0] and xy in env.splits else (0, 0)
+    split = xy == key[0] and xy in env.splits
+    dx, dy = split_stand(env.options, side, key, leg=env.splits[xy][env.pins[(xy.sym, xy.pin)][3]])[1] if split else (0, 0)
     return abut(env.options, side, at[0] + dx, at[1] + dy, key)
 
 
@@ -205,7 +203,7 @@ def _trunk_of(env: MarkEnv, fan: str, end: RefEnd, ref: Ref) -> tuple[Trunk, ...
 
 
 def _named(ref: Ref, end: RefEnd) -> PinRef:
-    """The pin an arrow, copy or stub end names; stage 4 fills it, so none is a plan it cannot make."""
+    """The pin an arrow or stub end names; stage 4 fills it, so none is a plan it cannot make."""
     if end.pin is None:
         msg = f"marks: {who(ref)}: the end names no pin; stage 4 fills it"
         raise CoreError(msg)
@@ -218,7 +216,7 @@ def arrow_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
     if not trunks:
         msg = f"marks: {who(ref)}: no trunk in row {end.row}"
         raise CoreError(msg)
-    return _lane_stand(env, trunks[0], (_named(ref, end), str(kind_of(ref))), int(index != 0))
+    return _lane_stand(env, trunks[0], (_named(ref, end), str(kind_of(ref))), end.also, int(index != 0))
 
 
 def _reach_x(t: Trunk, pin: PinRef, lane: int, side: int, placed: int) -> int:
@@ -226,14 +224,15 @@ def _reach_x(t: Trunk, pin: PinRef, lane: int, side: int, placed: int) -> int:
     return next((r.end for r in t.reach if (r.pin, r.lane, r.side) == (pin, lane, side)), placed)
 
 
-def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], index: int) -> Stand:
+def _lane_stand(env: MarkEnv, t: Trunk, key: tuple[PinRef, str], also: tuple[PinRef, ...], index: int) -> Stand:
     """The stand at the end of the lane of the pin's pole: an arrow's, or a bundle's cross-document stub (R1338)."""
     side = env.options.arrow_sides[int(index != 0)]
     fan = env.fans.get(t.fan)
     pole = pole_of(fan, key[0]) if fan is not None else 0
-    x0, x1, y, stood = lane_line(t, pole, env.options.wiring_grid)
+    x0, x1, y, stood = lane_line(t, pole)
     x0, x1 = _reach_x(t, key[0], pole, 0, x0), _reach_x(t, key[0], pole, 1, x1)
-    span = lane_span(t, pole, env.options.wiring_grid, right=side == "E")
+    poles = named_poles(fan, key[0], also) if fan is not None else frozenset[int]()
+    span = lane_span(t, pole, poles, right=side == "E")
     return replace(abut(env.options, side, x1 if side == "E" else x0, y, key), stood=stood[side == "E"], span=max(span, 0))
 
 
@@ -246,15 +245,16 @@ def _fan_of(env: MarkEnv, ref: Ref) -> Fan:
     return fan
 
 
-def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, key: tuple[PinRef, str]) -> Stand:
+def _own_lane_stand(env: MarkEnv, ref: Ref, trunk: Trunk, end: RefEnd) -> Stand:
     """A bundled stub with no leg line stands at the end of its own pole's lane (R1938); a pole with no lane end is an error."""
     fan = _fan_of(env, ref)
+    key = (_named(ref, end), str(kind_of(ref)))
     pole = pole_of(fan, key[0])
     if not trunk.lane_ends[pole]:
         msg = f"marks: {who(ref)}: pole {pole} of the bundle has no lane end for the reference at {key[0].sym}.{key[0].pin}; "
         msg += "give the pole a pin on this page"
         raise CoreError(msg)
-    return _lane_stand(env, trunk, key, 0)
+    return _lane_stand(env, trunk, key, end.also, 0)
 
 
 def leg_stand(env: MarkEnv, ref: Ref, end: RefEnd, row: int) -> Stand:
@@ -278,14 +278,14 @@ def _end_trunk(env: MarkEnv, at: tuple[int, str | None], row: int | None) -> Tru
 def pinned_stand(env: MarkEnv, ref: Ref, end: RefEnd) -> Stand:
     """A stub stands below its lane (LEG), else at the trunk end of its fan (TRUNK_END), else at its boundary pin (ONE-SIDED-PIN)."""
     fan = next((f.id for f in env.fans.values() if ref.net in f.nets), None)
-    bundled = kind_of(ref) in (RefKind.STUB, RefKind.COPY) and fan is not None and env.fans[fan].bundled
+    bundled = kind_of(ref) is RefKind.STUB and fan is not None and env.fans[fan].bundled
     match end.stand:
         case StandClass.LEG if end.row is not None and end.pin in env.legs.get(end.page, {}):
             return leg_stand(env, ref, end, end.row)
         case StandClass.TRUNK_END if (trunk := _end_trunk(env, (end.page, fan), end.row)) is not None and end.pin not in env.leads:
-            key = (_named(ref, end), str(kind_of(ref)))
-            taken = [k for _, k in env.arrowed.get((end.page, fan, trunk.row), ())]
-            return _own_lane_stand(env, ref, trunk, key) if bundled else _lane_stand(env, trunk, key, int(not stub_right(ref, end, taken)))
+            if bundled:
+                return _own_lane_stand(env, ref, trunk, end)
+            return _lane_stand(env, trunk, (_named(ref, end), str(kind_of(ref))), end.also, int(not stub_right(ref, end)))
     pin = _named(ref, end)
     if wire_only(pin, end.far, env.mates):
         env = replace(env, mating={p: q for p, q in env.mating.items() if p != pin})
@@ -314,5 +314,5 @@ def end_stand(env: MarkEnv, ref: Ref, end: RefEnd, index: int) -> Stand:
             return arrow_stand(env, ref, end, index)
         case RefKind.TAG:  # a tag end stands at the pin stage 4 named for it
             return pin_stand(env, _named(ref, end), end.page, ref)
-        case RefKind.COPY | RefKind.STUB:
+        case RefKind.STUB:
             return pinned_stand(env, ref, end)

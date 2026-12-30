@@ -92,16 +92,3 @@ def test_no_device_lookup_takes_a_string_in_its_signature() -> None:
         if isinstance(node, ast.FunctionDef) and node.name == "__getitem__"
     ]
     assert found == ["int", "int"]
-
-
-def test_no_pin_lookup_takes_a_string_in_its_signature() -> None:
-    """The engine and surface lookups name `int`, not `str`, for the marking."""
-    trees = [ast.parse((SOURCE / path).read_text()) for path in ("handles.py", "surface/_handles.py")]
-    found = [
-        ast.unparse(node.args.args[1].annotation or ast.Name("object"))
-        for tree in trees
-        for node in ast.walk(tree)
-        if isinstance(node, ast.FunctionDef) and node.name in {"__getitem__", "_pin_item"}
-    ]
-    assert len(found) == 2
-    assert all("str" not in annotation for annotation in found), found

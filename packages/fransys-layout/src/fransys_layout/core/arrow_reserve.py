@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
+from itertools import product
 from typing import TYPE_CHECKING
 
 from .band import arrow_hang, trunk_room
@@ -15,16 +16,19 @@ from .cut_costs import item_height
 from .cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends, stub_room
 from .flow_values import is_bundle
 from .geometry import marker_box_at, marker_reach, sized, stub_views
+from .pack import attachments, box_edge
 from .ref_kind import kind_of
 from .values import RefKind, StandClass
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 
     from .annex_values import Annex
-    from .flow_values import Block, CutResult, Fan
+    from .cut_end_rooms import CutEnd
+    from .flow_values import Block, CutResult, Fan, FlowGraph, Rooms
     from .outputs import Trunk
-    from .values import Box, Options, PagePlan, PinRef, Ref, RefEnd
+    from .pack import Attached
+    from .values import Box, Options, PagePlan, PinRef, Ref, RefEnd, RowPlan
 
     ArrowEnds = Mapping[tuple[int, str, int], tuple[tuple[int, tuple[PinRef, str]], ...]]  # (page, fan, row) -> (pole, key) of each right cut end
 
@@ -90,24 +94,48 @@ def reserve(arrows: int, options: Options) -> int:
     return marker_box_at(0, 0, options, "R0", (None, str(RefKind.ARROW))).w
 
 
-def end_widths(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], row: int, options: Options) -> tuple[int, int]:
-    """The x the cut ends of `fans` keep free at the (left, right) end of a row: the widest of their measured keepout boxes and the arrow's.
+def _end_box(c: CutEnd, options: Options) -> Box:
+    """The measured keepout box, about its origin, at the cut end `c`: a stub's by its ledger lines (R1597), else the arrow's."""
+    pin, kind = c.key
+    if pin is None or kind == str(RefKind.ARROW):
+        return marker_box_at(0, 0, options, "R0", (None, str(RefKind.ARROW)))
+    facing = options.marker_facing[options.arrow_sides[int(not c.right)]]
+    return marker_box_at(0, 0, sized(options, (pin, kind), c.end.also, c.end.far), facing, (pin, kind))
 
-    A stub's box is the one its ledger lines size (R1597), read through `marker_box_at`.
+
+def end_widths(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], row: int, options: Options) -> tuple[int, int]:
+    """The x the cut ends of `fans` keep free at the (left, right) end of a row: the widest of their boxes (`_end_box`) and the arrow's.
+
     The arrow's `reserve` is the floor: a later cut may stand an arrow there.
     """
     out: list[int] = [0, 0]
     for c in cut_ends(refs, plan, fans, row):
-        side, (pin, kind) = int(not c.right), c.key
-        measured = (
-            0
-            if pin is None or kind == str(RefKind.ARROW)
-            else marker_box_at(
-                0, 0, sized(options, (pin, kind), c.end.also, c.end.far), options.marker_facing[options.arrow_sides[side]], (pin, kind)
-            ).w
-        )
-        out[side] = max(out[side], measured, reserve(1, options))
-    return out[1], out[0]
+        out[c.right] = max(out[c.right], _end_box(c, options).w, reserve(1, options))
+    return out[0], out[1]
+
+
+def _beside(row: RowPlan, i: int, step: int, attach: Attached, blocks: Mapping[str, Block]) -> str | None:
+    """The column next to the i-th that way: one on another edge of its card stands over or under it, not beside it (BOX-SIDES)."""
+    on = {c: (attach[c][0], box_edge(blocks, row, *attach[c][:2])) for c in row.columns if c in attach}
+    card, edge = on.get(row.columns[i], (None, None))
+    rest = (row.columns[j] for j in range(i + step, len(row.columns) if step > 0 else -1, step))
+    return next((c for c in rest if c not in on or on[c][0] != card or on[c][1] == edge), None)
+
+
+def end_rooms(refs: Collection[Ref], plans: Iterable[PagePlan], flow: FlowGraph, blocks: Mapping[str, Block], options: Options) -> Rooms:
+    """Per pair of columns side by side in `plans`, its gap's boxes at cut ends: (an arrow's fan or None, a tap of the fan there, the box) (R7340)."""
+    attach = attachments(flow.columns, blocks)
+    out: Rooms = {}
+    for plan, fan in product(plans, flow.fans):
+        for r, row in enumerate(plan.rows):
+            held = [i for i, column in enumerate(row.columns) if any(a.column == column for a in fan.attached)]
+            for c in cut_ends(refs, plan, (fan,), r) if held else ():
+                own = held[-1] if c.right else held[0]
+                if near := _beside(row, own, 1 if c.right else -1, attach, blocks):
+                    pair = (row.columns[own], near) if c.right else (near, row.columns[own])
+                    name = fan.id if c.key[1] == str(RefKind.ARROW) else None
+                    out[pair] = (*out.get(pair, ()), *((name, a, _end_box(c, options)) for a in fan.attached if a.column == pair[not c.right]))
+    return out
 
 
 def lead_reserve(width: int, options: Options) -> int:
@@ -236,7 +264,8 @@ def leg_room(legs: Sequence[tuple[int, PinRef]], options: Options, *, arrowed: b
 def row_legs(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], r: int, options: Options) -> int:
     """The x the legs take beyond the right end of row r's trunks: the widest fan's `leg_room`, each leg at its ledger box (R903, R1600)."""
     rows, fit = leg_rows(refs, plan.page), leg_fit(options, refs, plan.page)
-    return max((leg_room(leg_pins(f, rows, r), fit, arrowed=bool(arrow_ends(refs, plan, (f,), r)[1])) for f in fans), default=0)
+    held = ((f, legs) for f in fans if (legs := leg_pins(f, rows, r)))  # a fan with no leg takes no room: its cut ends are not read
+    return max((leg_room(legs, fit, arrowed=bool(arrow_ends(refs, plan, (f,), r)[1])) for f, legs in held), default=0)
 
 
 def column_legs(refs: Iterable[Ref], plan: PagePlan, fans: Iterable[Fan], at: tuple[int, str], options: Options) -> RowReserve:
@@ -289,6 +318,7 @@ def block_reserves(cut: CutResult, annexes: Sequence[Annex], options: Options) -
                     1,
                     options.wiring_grid,
                     arrow_hang(1, options.wiring_grid, arrow_room(cut.spec.reference_plan, plan, cut.flow.fans, cut.flow.fans, (r, options))),
+                    pitch=options.wiring_grid,
                 )[1]
                 - options.wiring_grid
             )

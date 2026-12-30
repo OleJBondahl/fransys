@@ -10,6 +10,23 @@ from fransys_layout.core.outputs import Gap
 STEP = 8
 
 
+def at(grid: Occupancy, cell: tuple[int, int]) -> int:
+    i = grid.index(cell)
+    assert i is not None
+    return i
+
+
+def marked(grid: Occupancy, cell: tuple[int, int]) -> dict[str, tuple[int, int, int]]:
+    """What the search reads in the cell: per net, its wires along h and v and its ends."""
+    names = {i: net for net, i in grid.ids.items()}
+    return {names[o]: (h, v, e) for o, h, v, e in grid.marks[at(grid, cell)] or ()}
+
+
+def walls(grid: Occupancy, cell: tuple[int, int]) -> frozenset[str] | None:
+    """The owners of the hard box the search reads in the cell, None where there is none."""
+    return grid.walls[at(grid, cell)]
+
+
 @pytest.fixture
 def grid() -> Occupancy:
     return Occupancy(12, 8, STEP)
@@ -23,17 +40,14 @@ def crossed(grid: Occupancy) -> Occupancy:
 
 def test_a_box_is_hard_for_every_net_and_axis(grid: Occupancy) -> None:
     grid.mark_box(Box(16, 8, 16, 8))
-    assert grid.blocked((2, 1), "h", "n")
-    assert grid.blocked((3, 1), "v", "n")
-    assert not grid.blocked((4, 1), "h", "n")
+    assert walls(grid, (2, 1)) == walls(grid, (3, 1)) == frozenset()
+    assert walls(grid, (4, 1)) is None
 
 
-def test_another_nets_wire_blocks_its_own_axis_and_is_crossed_on_the_other(crossed: Occupancy) -> None:
-    assert crossed.blocked((2, 2), "v", "n")
-    assert not crossed.blocked((2, 2), "h", "n")
+def test_a_wire_is_marked_on_its_own_axis_and_crossed_on_the_other(crossed: Occupancy) -> None:
+    assert marked(crossed, (2, 2)) == {"x": (0, 1, 0)}
     assert crossed.crossing((2, 2), "h", "n") == 1
     assert crossed.crossing((2, 2), "v", "n") == 0
-    assert not crossed.blocked((2, 2), "v", "x")
     assert crossed.crossing((2, 2), "h", "x") == 0
 
 
@@ -83,7 +97,7 @@ def test_a_port_end_blocks_every_other_net_and_none_of_its_own(grid: Occupancy) 
     """R472: a pin's end is foreign to a wire of another net, whether or not it has a wire."""
     grid.mark_end("x", (16, 16))
     assert grid.touched((2, 2), "n")
-    assert grid.blocked((2, 2), "h", "n")
+    assert marked(grid, (2, 2)) == {"x": (0, 0, 1)}
     assert not grid.touched((2, 2), "x")
     assert bool(grid.conflicts("n", ((0, 16), (40, 16))))
     assert not grid.conflicts("x", ((0, 16), (40, 16)))
@@ -108,11 +122,11 @@ def test_a_box_is_closed_on_its_far_edge_as_clearance_counts_it(grid: Occupancy)
 
     box = Box(16, 8, 16, 8)  # edges on grid lines: x 16..32, y 8..16
     grid.mark_box(box, edge="closed")
-    assert grid.blocked((4, 1), "h", "n"), "far edge column"
-    assert grid.blocked((2, 2), "v", "n"), "far edge row"
-    assert grid.blocked((2, 1), "h", "n"), "near edge"
-    assert not grid.blocked((5, 1), "h", "n"), "one cell outside"
-    assert not grid.blocked((2, 3), "h", "n"), "one cell outside"
+    assert walls(grid, (4, 1)) is not None, "far edge column"
+    assert walls(grid, (2, 2)) is not None, "far edge row"
+    assert walls(grid, (2, 1)) is not None, "near edge"
+    assert walls(grid, (5, 1)) is None, "one cell outside"
+    assert walls(grid, (2, 3)) is None, "one cell outside"
     keep = [Keep("", box, KeepKind.FOOTPRINT, "o")]
     for i in range(12):
         for j in range(8):
@@ -134,18 +148,36 @@ def test_unmarking_a_wire_keeps_another_wires_mark_on_a_shared_cell(grid: Occupa
 
 def test_a_hard_cell_is_open_to_a_wire_of_its_owner_only(grid: Occupancy) -> None:
     grid.mark_box(Box(16, 8, 16, 8), frozenset({"S"}), edge="closed")
-    assert grid.hard[(2, 1)] == {"S"}
-    assert grid.hard[(4, 2)] == {"S"}, "far edges included"
-    assert not grid.blocked((2, 1), "h", "n", frozenset({"S"}))
-    assert grid.blocked((2, 1), "h", "n", frozenset({"T"}))
-    assert grid.blocked((2, 1), "h", "n")
+    assert walls(grid, (2, 1)) == walls(grid, (4, 2)) == {"S"}, "far edges included"
+    grid.admit((2, 1), "T", "n")
+    assert grid.passable("f:n", frozenset({"T"})) == {at(grid, (2, 1))}
+    assert not grid.passable("m", frozenset({"T"}))
+    assert not grid.passable("n", frozenset())
 
 
-def test_present_counts_only_other_nets_on_the_same_axis(crossed: Occupancy) -> None:
-    crossed.mark_wire("y", ((16, 8), (16, 40)))
-    assert crossed.present((2, 2), "v", "n") == 2
-    assert crossed.present((2, 2), "v", "x") == 1
-    assert crossed.present((2, 2), "h", "n") == 0
+def test_the_flat_marks_follow_every_write_as_a_rebuild_would(grid: Occupancy) -> None:
+    grid.mark_wire("x", ((16, 8), (16, 40)))
+    grid.mark_wire("y", ((0, 24), (40, 24)))
+    grid.mark_end("port", (16, 24))
+    grid.mark_wire("x", ((0, 40), (24, 40)))
+    grid.unmark_wire("x", ((16, 8), (16, 40)))
+    assert marked(grid, (2, 3)) == {"y": (1, 0, 0), "port": (0, 0, 1)}
+    grid.remove_net("y")
+    assert marked(grid, (2, 3)) == {"port": (0, 0, 1)}
+    assert marked(grid, (1, 5)) == {"x": (1, 0, 0)}
+    assert not marked(grid, (2, 1))
+
+
+def test_a_write_off_the_grid_reaches_no_flat_cell() -> None:
+    grid = Occupancy(8, 9, STEP)
+    grid.mark_wire("x", ((24, 88), (40, 88)))  # cells (3..5, 11): x*rows+y would alias (4, 2) and its neighbours
+    grid.mark_end("x", (-8, 0))
+    grid.mark_box(Box(24, 88, 8, 8))
+    grid.add_history((3, 11), "h", 5)
+    assert grid.used[3, 11] == [("x", "h")]
+    assert grid.marks == [None] * 72
+    assert grid.walls == [None] * 72
+    assert not any(grid.toll)
 
 
 def test_history_accumulates_and_outlives_remove_net(crossed: Occupancy) -> None:
@@ -153,23 +185,8 @@ def test_history_accumulates_and_outlives_remove_net(crossed: Occupancy) -> None
     crossed.add_history((2, 2), "v", 4)
     crossed.remove_net("x")
     assert crossed.history == {((2, 2), "v"): 7}
-    assert crossed.present((2, 2), "v", "n") == 0
-
-
-def test_share_cost_lets_a_path_enter_a_cell_another_net_holds_on_its_axis(crossed: Occupancy) -> None:
-    assert crossed.blocked((2, 2), "v", "n")
-    crossed.share_cost = 5
-    assert not crossed.blocked((2, 2), "v", "n")
-    assert crossed.present((2, 2), "v", "n") == 1
-
-
-def test_a_soft_round_prices_another_nets_end_and_keeps_a_port_end_blocked(crossed: Occupancy) -> None:
-    crossed.mark_end("port", (40, 8))
-    assert crossed.blocked((2, 1), "h", "n")
-    crossed.share_cost = 5
-    assert not crossed.blocked((2, 1), "h", "n")
-    assert crossed.probe((2, 1), "h", "n").contested == 1
-    assert crossed.blocked((5, 1), "h", "n")
+    assert crossed.toll[at(crossed, (2, 2)) * 3 + 2] == 7
+    assert not marked(crossed, (2, 2))
 
 
 def test_conflicts_list_a_corner_on_another_nets_wire_and_a_run_along_it(grid: Occupancy) -> None:
@@ -191,23 +208,7 @@ def test_unmarking_a_wire_its_net_lost_to_remove_net_is_a_no_op(grid: Occupancy)
     grid.unmark_wire("x", ((0, 8), (40, 8), (40, 24)))
     assert not grid.used
     assert not grid.ends
-
-
-def test_one_probe_reads_what_the_separate_questions_answer(crossed: Occupancy) -> None:
-    crossed.mark_wire("y", ((16, 8), (16, 40)))
-    crossed.mark_end("port", (16, 16))
-    for net, axis in (("n", "v"), ("n", "h"), ("x", "v")):
-        got = crossed.probe((2, 2), axis, net)
-        assert (got.foreign, got.present, got.crossing, got.ends) == (
-            crossed.foreign((2, 2), net),
-            crossed.present((2, 2), axis, net),
-            crossed.crossing((2, 2), axis, net),
-            sum(1 for n in crossed.ends[(2, 2)] if n != net),
-        )
-    assert crossed.probe((2, 2), "v", "n")[:4] == (True, 2, 0, 1)
-    assert crossed.probe((2, 2), "h", "n")[:4] == (True, 0, 2, 1)
-    assert crossed.probe((9, 5), "h", "n") == crossed.probe((9, 6), "v", "x")
-    assert not any(crossed.probe((9, 5), "h", "n"))
+    assert not any(grid.marks)
 
 
 def test_own_is_the_net_whose_wire_is_in_the_cell_and_foreign_the_others(crossed: Occupancy) -> None:

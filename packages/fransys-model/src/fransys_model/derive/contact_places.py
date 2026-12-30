@@ -30,5 +30,5 @@ def conductor_places(model: Model, document: Id[Document]) -> Mapping[tuple[Id[C
             if row.shown is wanted and row.conductor is not None and row.page is not None:
                 page = pages[row.page]
                 labels = cell_labels(frame, sheet_format_of(model, page.sheet_format).frame_rows, row.cell.column, row.cell.row)
-                places.setdefault((row.conductor, row.key[-3]), position_text(refs, pdf_page(model, page), labels))
+                places.setdefault((row.conductor, row.key[-3]), position_text(refs, pdf_page(model, document, page), labels))
     return places

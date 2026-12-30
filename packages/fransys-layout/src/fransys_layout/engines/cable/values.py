@@ -89,7 +89,7 @@ class PlacedBracket:
 
 @value
 class PlacedBlock:
-    """One block's geometry in G from its top-left corner; `harness` is the dashed box, if any."""
+    """One block's geometry in G from its top-left corner; `frames` are the harness's dashed boxes, one per drawn part."""
 
     subject: Id[Any]
     unit: Id[Any] | None
@@ -97,7 +97,7 @@ class PlacedBlock:
     height: int
     pitch: int
     boxes: tuple[PlacedCable, ...]
-    harness: Box | None
+    frames: tuple[Box, ...]
     harness_label: str | None
     ends: tuple[PlacedEnd, ...]
     wires: tuple[PlacedWire, ...]

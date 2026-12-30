@@ -109,16 +109,19 @@ def symbol_classes(net: Netlist, model: Model) -> Iterator[tuple[str, RailClass,
         yield port, joined, _inked(net, page, part, port)
 
 
-def join_power(net: Netlist, model: Model) -> None:
+def join_power(net: Netlist, model: Model) -> list[tuple[tuple[Id[Page], tuple[int, int]], tuple[Id[Page], tuple[int, int]]]]:
     """Join the inked power symbols of one class: one scope, one symbol, one printed identity (POWER); ink only (CP-S2c-1).
 
     A ground class that carries a source unit is its own class, so two unbonded sources stay two pieces (R2590).
     """
     first: dict[RailClass, tuple[Id[Page], tuple[int, int]]] = {}
+    pairs = []
     for page, part, port, joined in _classed(net, model):
         if _inked(net, page, part, port):
             at = (page, part.ports[port])
-            net.union.union(first.setdefault(joined, at), at)
+            pairs.append((first.setdefault(joined, at), at))
+            net.union.union(*pairs[-1])
+    return pairs
 
 
 def power_findings(net: Netlist, model: Model) -> tuple[Finding, ...]:

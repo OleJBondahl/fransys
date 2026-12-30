@@ -1,4 +1,4 @@
-"""The five cross-link instances of the study (nontree.md), rebuilt from the builders it names.
+"""The five cross-link instances of the study (nontree.md), rebuilt from the builders it names; `drawn`'s builder stands here.
 
 Each row loads the case builder of the field-case test the study names (by path, as the tests
 cannot import a `test_` module) and returns its model. Where the test builds inline in its body
@@ -8,7 +8,7 @@ import importlib.util
 import tempfile
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 import fransys as fr
 from _factory import built as built_once
@@ -27,7 +27,6 @@ ROWS = {
     "pilot": "test_net_contact_is_not_a_spare",
     "channels": "test_a_bank_of_coils_returned_to_channels_does_not_cross",
     "units": "test_a_unit_profile_keeps_cross_references_to_the_cabinet_pages",
-    "drawn": "test_a_contact_image_lives_at_its_functions_home",
 }
 
 
@@ -55,20 +54,40 @@ def _units(case: ModuleType) -> Model:
         return cast("Model", case._built(Path(folder)).model)
 
 
-def _drawn(case: ModuleType) -> Model:
+class _Io(NamedTuple):
+    k1: fr.Device
+
+
+@fr.unit("demo-cab", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+def _cab(c: fr.Design) -> _Io:
+    k1 = c.device("K1", "DEMO-RLY-2CO-24", interface=("coil",))
+    h1 = c.device("H1", "DEMO-LAMP-24")
+    psu = c.device("G1", "DEMO-PSU-24")
+    wire = ("WH", 0.75)
+    fr.series(getattr(psu.output, "+"), k1.coil.A1, wire=wire)
+    fr.series(k1.coil.A2, getattr(psu.output, "-"), wire=wire)
+    fr.series(getattr(psu.output, "+"), k1.co_1[11], wire=wire)
+    fr.series(k1.co_1[14], h1.lamp[1], wire=wire)
+    fr.series(h1.lamp[2], getattr(psu.output, "-"), wire=wire)
+    return _Io(k1)
+
+
+def _drawn() -> Model:
+    """A unit's relay with its coil on the parent's page."""
     d = fr.design("demo_parts")
-    d.add(case._cab, "U1")
+    d.add(_cab, "U1")
     return built_once(d, unit_document("demo-cab")).model
 
 
 def study_model(row: str) -> Model:
-    """The model of study row `row` (a key of `ROWS`), built by its named test's builder."""
+    """The model of study row `row` (`drawn` or a key of `ROWS`), built by its named builder."""
+    if row == "drawn":
+        return _drawn()
     case = field_case(ROWS[row])
     builders = {
         "seal": _seal,
         "pilot": lambda c: c._built_net_contact(),
         "channels": lambda c: c._built(),
         "units": _units,
-        "drawn": _drawn,
     }
     return cast("Model", builders[row](case))

@@ -72,7 +72,7 @@ def _around(points: Any) -> Box:
 
 def _symbols() -> list[tuple[Any, Any]]:
     """Every symbol the core path draws, as (page, symbol); the strip's are the terminals."""
-    return [(page, s) for page, drawing in drawn_pages(_built().model).items() for s in drawing.symbols]
+    return [(page, s) for page, drawing in drawn_pages(_built().model).items() for s in drawing.symbols if s.kind != "wire-marking"]
 
 
 def test_the_strips_terminals_stand_in_outlines_with_one_note() -> None:

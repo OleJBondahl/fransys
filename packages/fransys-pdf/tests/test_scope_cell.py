@@ -122,7 +122,7 @@ def _pages(spelling):
     prob = PlacementProblem(Size(150, 200), syms, (Net("n", refs),), Facts(far_ends=()), Hints())
     opts = core_options(marker_boxes=plain_boxes(marker_views(Box(0, -8, 48, 16))))
     flow = build_flow(prob, opts)
-    result = cut_pages(order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob.symbols, ("row_group", "net")), flow, prob, opts)
+    result = cut_pages(order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob, ("row_group", "net")), flow, prob, opts)
     back = {new: old for old, new in spelling.items()}
     return {frozenset(back[c.removeprefix("c:").split("#")[0]] for r in p.rows for c in r.columns) for p in result.spec.pages}
 
@@ -148,5 +148,5 @@ def _rank_invariance():
     ],
 )
 def test_names(case: Callable[[], None]) -> None:
-    """G11: each member holds under a changed name, path or spelling (`ratchets.toml [law-members]`)."""
+    """G11: each member holds under a changed name, path or spelling."""
     case()

@@ -15,6 +15,7 @@ from fransys_layout.core.occupancy import Occupancy
 from fransys_layout.core.outputs import PinXY, Placed, Wire
 from fransys_layout.core.route_env import Drawn, RouteEnv
 from fransys_layout.core.route_guard import _reach, guard
+from fransys_layout.core.route_tree import stop_at_own
 
 from .route_fixtures import link_env
 
@@ -92,3 +93,18 @@ def test_a_wire_end_in_a_widened_room_is_no_body_end() -> None:
     wide = replace(box_fp, y=box_fp.y - 16, h=box_fp.h + 16)
     placed = {**env.placed, "B": replace(env.placed["B"], footprint=wide)}
     assert _reach(replace(env, placed=placed), (X, 88), (X, 168)) is None
+
+
+def test_a_piece_of_the_own_net_that_the_path_only_passes_through_does_not_end_it() -> None:
+    grid = Occupancy(100, 40, 8)
+    grid.mark_wire("n", [(16, 0), (16, 32)])
+    grid.mark_wire("n", [(48, 8), (80, 8)])
+    path = [(i, 1) for i in range(11)]
+    assert stop_at_own(grid, "n", path) == path[:7]
+
+
+def test_a_path_that_starts_on_its_own_wire_and_stays_on_it_is_its_start_cell() -> None:
+    grid = Occupancy(100, 40, 8)
+    grid.mark_wire("n", [(0, 8), (80, 8)])
+    path = [(i, 1) for i in range(11)]
+    assert stop_at_own(grid, "n", path) == path[:1]

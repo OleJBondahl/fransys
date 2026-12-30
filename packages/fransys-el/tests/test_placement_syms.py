@@ -97,7 +97,7 @@ def test_a_pick_the_library_lacks_raises_problem_with_fix(planted: tuple[Env, tu
 def test_nested_unit_sym_differs_and_syms_keep_the_kit_order(
     planted: tuple[Env, tuple[Sym, ...]],
 ) -> None:
-    """A sym inside a nested unit has that unit in `sym_units` (R6173), and syms come in function order (model-0396)."""
+    """A sym inside a nested unit has that unit in `sym_units` (R6173), and syms come in function order (model-0526)."""
     env, syms = planted
     units = sym_units(env.model, env.kit)
     nested = _sym(syms, sid(env.model, "U1-1.terminal"))

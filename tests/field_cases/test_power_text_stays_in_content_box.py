@@ -101,7 +101,7 @@ def test_no_power_text_touches_the_content_box_edge() -> None:
 def _t1(model):
     """The PSU's page: its box, its supply slot box, in G."""
     ground = next(
-        o for o in layout_of(model, PowerSymbol).values() if fr.derive.port_designation(model, o.port).startswith("-T1:") and o.symbol == "ground"
+        o for o in layout_of(model, PowerSymbol).values() if model_derive.port_designation(model, o.port).startswith("-T1:") and o.symbol == "ground"
     )
     drawing = drawn_pages(model)[ground.page]
     # a drawn symbol names no subject: the PSU is the box under its printed tag

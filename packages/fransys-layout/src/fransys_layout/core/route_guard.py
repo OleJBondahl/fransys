@@ -92,6 +92,10 @@ def _again(env: RouteEnv, grid: Occupancy, wire: Wire, net: str) -> tuple[XY, ..
         return None
     joined = grid.own(goal, net)  # an end that joins its net's other wire stops at the first cell of that wire
     path = stop_at_own(grid, net, path) if joined else path
+    (gx, gy), (qx, qy) = goal, path[-1]
+    past = (gx + (gx > qx) - (gx < qx), gy + (gy > qy) - (gy < qy))
+    if wire.kind in ("drop", "riser") and path[-1] != goal and not grid.own(past, net):
+        return None  # the trunk ended at the old foot, so a moved one would leave it a stub (R7549)
     back = [] if joined else [tail[i] for i in range(len(tail) - 2, -1, -1)]  # the tail chain read from the grid point to the pin
     return tidy((*head[:-1], *simplify(path, step), *back))
 
@@ -123,8 +127,10 @@ def _meets(
 
 
 def _on_marker(env: RouteEnv, wire: Wire, net: str, hard: tuple[Keep, ...]) -> bool:
-    """Whether a wire meets another net's reference box, its edge included."""
-    return bool(_in_hard(env, wire, net, [k for k in hard if k.kind == KeepKind.MARKER], "closed"))
+    """Whether a wire meets another net's reference box, its edge included, one on the wire's own symbol too."""
+    marks = [k for k in hard if k.kind == KeepKind.MARKER]
+    marks = [k._replace(owner="") if k.net is not None and net_of_key(k.net) != net else k for k in marks]
+    return bool(_in_hard(env, wire, net, marks, "closed"))
 
 
 def _settle(

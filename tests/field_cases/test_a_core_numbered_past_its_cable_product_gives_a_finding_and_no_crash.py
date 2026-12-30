@@ -10,8 +10,8 @@ from fransys.colours import BK, BN
 from fransys_model.checks import ALL_VALIDATORS
 from fransys_model.derive import cable_items, cable_rows, conductor_colour, open_core_rows
 from fransys_model.kernel import Model, Origin, evolve
-from fransys_model.vocab import facets_of
 from fransys_model.vocab.facets.cable import CoreFacet
+from fransys_model.vocab.tables import facets_of
 
 _CODE = "CORE_INDEX_PAST_PRODUCT"
 

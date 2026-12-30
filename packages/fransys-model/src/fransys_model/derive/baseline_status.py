@@ -4,13 +4,13 @@ The comparison runs under the rules of the release that cut the stored text, so 
 since is told apart from a change of the unit. Pure: takes values, reads no file.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Unit
 
-from .baseline_codec import differing_sections, loads, matches, stored_version
+from .baseline_codec import as_listed, differing_sections, loads, matches, stored_version
 from .baseline_listing import listing
 from .baseline_rules import CURRENT, holder_rule_release, listing_rules, rules_moved_in
 from .baseline_unchecked import leave_out
@@ -37,6 +37,7 @@ class ListingStatus:
     unchecked: int = 0
     compared: Listing | None = None
     against: Listing | None = None
+    facts_unlisted: bool = False  # stored before the facts section: they were not compared
 
 
 def listing_status(stored_text: str, model: Model, unit: Id[Unit] | None, fransys_version: str) -> ListingStatus:
@@ -45,14 +46,16 @@ def listing_status(stored_text: str, model: Model, unit: Id[Unit] | None, fransy
     if rules is None:
         return ListingStatus("too_old")
     fresh = listing(model, unit)
-    if matches(stored_text, fresh):
+    if matches(stored_text, fresh) and as_listed(loads(stored_text), fresh) == fresh:  # else: rules moved
         return ListingStatus("same")
     old = fresh if rules == CURRENT else listing(model, unit, rules)
-    against, compared, unchecked = leave_out(loads(stored_text), old)
+    stored = loads(stored_text) if rules.mates else replace(loads(stored_text), mates=())  # compared without mates (R7462)
+    against, compared, unchecked = leave_out(stored, old)
     if sections := differing_sections(against, compared):
         return ListingStatus("differs", sections, compared=compared, against=against)
+    unlisted = not stored.facts_listed
     if unchecked:
         moved_in = holder_rule_release()
-        return ListingStatus("rows_unchecked", moved_in=moved_in, unchecked=unchecked)
+        return ListingStatus("rows_unchecked", moved_in=moved_in, unchecked=unchecked, facts_unlisted=unlisted)
     moved_in = rules_moved_in(rules)
-    return ListingStatus("rules_moved", moved_in=moved_in)
+    return ListingStatus("rules_moved", moved_in=moved_in, facts_unlisted=unlisted)

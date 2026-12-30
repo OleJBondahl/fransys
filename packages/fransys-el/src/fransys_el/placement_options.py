@@ -9,6 +9,7 @@ from fransys_layout.symbols import outline_room
 
 from .placement_forms import TRUNK_FORMS
 from .placement_syms import PLAIN
+from .placement_views import MARKER_MIRRORS
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -47,6 +48,7 @@ def core_options(layout: Mapping[str, object], wiring_grid: int) -> Options:
         trunk_forms=TRUNK_FORMS,
         arrow_sides=("E", "W"),
         marker_facing=cast("Any", MARKER_FACING),
+        marker_mirrors=MARKER_MIRRORS,
         marker_moved=frozenset({"footprint", "body", "keepout"}),  # the keeps a room grant moves; every other keep stays where the slot meets it
     )
 

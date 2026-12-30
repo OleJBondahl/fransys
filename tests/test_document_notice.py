@@ -11,7 +11,7 @@ from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
 from fransys_author.design import Design
 from pypdfium2 import raw
 
-from fransys_model.vocab import projects, unit_releases
+from fransys_model.vocab.tables import projects, unit_releases
 
 NOTICE = "(c) Demo AS"
 LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#f00"/></svg>'

@@ -164,12 +164,18 @@ def deal(
     return made
 
 
-def turn_foot_hub(fan: FanDraft, facing: Mapping[str, str], turn: Orientation) -> None:
-    """Turn a free-sided hub at a lane's foot, or dealt to a leg's head, to meet the fan on its `facing` pin (by symbol; R924)."""
-    for lane, i in ((a.lane, -(a.where == "hub-foot")) for a in fan.legs if a.lane and a.where in ("hub-foot", "head")):  # -1 foot hub, 0 leg head
-        c = lane.cells[i]
-        if facing.get(c.sym, "") == c.bottom_pin:
-            lane.cells[i] = Cell(c.sym, turn, c.bottom_pin, c.top_pin, hold=c.hold)
+def turn_hubs(fan: FanDraft, facing: Mapping[str, str], turn: Orientation, wired: AbstractSet[PinRef] = frozenset()) -> None:
+    """Turn a free-sided hub so the side that meets the fan shows its `facing` pin (by symbol; R924, R7397).
+
+    A leg's head and a foot hub meet the fan with their top, a head hub with its foot; one with no conductor on its other pin (`wired`) stays.
+    """
+    for att in (*fan.drivers, *fan.legs):
+        if att.lane and att.where in ("hub-head", "hub-foot", "head"):
+            i = -(att.where == "hub-foot")  # -1 the foot hub, 0 the head hub and the leg's head
+            c = att.lane.cells[i]
+            met = att.where != "hub-head" or PinRef(c.sym, c.bottom_pin or "") in wired
+            if met and facing.get(c.sym, "") == (c.top_pin if att.where == "hub-head" else c.bottom_pin):
+                att.lane.cells[i] = Cell(c.sym, turn, c.bottom_pin, c.top_pin, hold=c.hold)
 
 
 def _own_symbols(fan: FanDraft, throughs: Sequence[Elem], elems: Mapping[str, Elem], apart: frozenset[str]) -> frozenset[str]:
@@ -192,16 +198,14 @@ def _stands_over(fan: FanDraft, reach: AbstractSet[PinRef], lane: LaneDraft) -> 
 def _deal_to_legs(fan: FanDraft, cells: Sequence[Cell], far: Mapping[str, AbstractSet[PinRef]]) -> list[Cell]:
     """Put each cell with a conductor to a free leg lane's head pin at that head; return the cells left over.
 
-    One that stands over the lane meets the trunk above it. One with that conductor only stands over the trunk like a hub at a head, in a fan
-    with no driver of its own: a net with drivers can leave its fan for a cross-link (y cycle), which has no trunk to stand over.
+    One that stands over the lane meets the trunk above it. One with that conductor only stands over the trunk like a hub at a head.
     """
-    # KI-1264: the all-hub-head conjunct is gated by FAN-HUB-ONE-CONDUCTOR's "hanging fan only" test; w08 draws one junction off its line
     left = list(cells)
     for i, lane in ((i, a.lane) for i, a in enumerate(fan.legs) if a.lane is not None and a.where == "head"):
         if hit := next((c for c in left if _stands_over(fan, far[c.sym], lane)), None):
             lane.cells.insert(0, hit)
             left.remove(hit)
-        elif all(d.where == "hub-head" for d in fan.drivers) and (hit := next((c for c in left if _head(lane) in far[c.sym]), None)):
+        elif hit := next((c for c in left if _head(lane) in far[c.sym]), None):
             _stand_hub(fan, i, lane, hit)
             left.remove(hit)
     return left

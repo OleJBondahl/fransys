@@ -6,3 +6,7 @@ class CoreError(Exception):
 
     The facade does not wrap it: a Fransys layout fault; report it with the design.
     """
+
+
+class NoPagePlanError(CoreError):
+    """No page plan holds a unit's blocks."""

@@ -1,6 +1,7 @@
 """The diagram engine's result: every reading's placed diagram, as one value (layout-0409)."""
 
 from fransys_layout.engines.overview.sheet_values import Ident, PlacedDiagram, PlacedSheet
+from fransys_layout.engines.overview.sizes import TAB_PAD, TEXT_LEAD, TEXT_PAD
 from fransys_layout.geometry import LayoutError
 from fransys_model.kernel import value
 
@@ -19,11 +20,14 @@ class DiagramLayout:
     """The placed diagram of each reading that could be drawn, in the engine's order.
 
     A reading that cannot be placed is absent. Every marker has a line of its cable and ends.
-    `keys` are the sheets' `diagram_sheet_key`, parallel to `sheet_places`.
+    `keys` are each sheet's `svg_keys`, parallel to `sheet_places`. The pads, in G, are what render draws with.
     """
 
     diagrams: tuple[PlacedDiagram, ...]
-    keys: tuple[str, ...]
+    keys: tuple[tuple[str, ...], ...]
+    text_pad: int = TEXT_PAD
+    text_lead: int = TEXT_LEAD
+    tab_pad: int = TAB_PAD
 
     def __post_init__(self) -> None:
         """Check every sheet's markers and that each sheet has its key."""

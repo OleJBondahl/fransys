@@ -3,15 +3,14 @@
 Direct membership only, never a nested unit's; see design/derive-queries.md.
 """
 
-from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.conductor_unit import conductor_unit
 from fransys_model.derive.facts.unit_index import item_unit
-from fransys_model.vocab.enums import ConductorKind
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Item, Unit
 
-from .lookups import board_set, lowest_common_unit, require, strip_set
+from .lookups import board_set, require, strip_set
 from .order import in_designation_order
 
 
@@ -66,19 +65,6 @@ def unit_boards(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
     return in_designation_order(model, boards_in(model, unit))
 
 
-def _conductor_unit(model: Model, conductor: Conductor) -> Id[Unit] | None:
-    """The unit `conductor` belongs to, or `None`.
-
-    A `core` conductor belongs to its cable item's own unit, never computed from its ends.
-    Any other belongs to the lowest unit whose subtree holds both ends' items.
-    """
-    if conductor.kind is ConductorKind.CORE and conductor.carrier is not None:
-        return item_unit(model, conductor.carrier)
-    a_unit = item_unit(model, item_of_port(model, conductor.a))
-    b_unit = item_unit(model, item_of_port(model, conductor.b))
-    return lowest_common_unit(model, a_unit, b_unit)
-
-
 def _conductor_belongs(model: Model, conductor: Conductor, unit: Id[Unit]) -> bool:
-    """Whether `conductor` belongs to `unit`: `_conductor_unit(...) == unit`."""
-    return _conductor_unit(model, conductor) == unit
+    """Whether `conductor` belongs to `unit`: `conductor_unit(...) == unit`."""
+    return conductor_unit(model, conductor) == unit

@@ -5,7 +5,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
 from .core_pairs import _product_colours
-from .designation import port_designation, printed_designation, unit_list_context
+from .designation import printed_designation, unit_list_context
 from .facts.cables import open_core_is_spare
 from .lookups import require
 from .open_core_ends import _open_by_cable
@@ -36,12 +36,7 @@ def open_core_rows(model: Model, cable: Id[Item], *, unit: Id[Unit] | None = Non
     rows = []
     for facet in _open_by_cable(model).get(cable, ()):
         colour = colours[facet.index - 1] if 1 <= facet.index <= len(colours) else ""
-        if facet.at is None:
-            text = ""
-        elif unit is None:
-            text = port_designation(model, facet.at)
-        else:
-            text = end_text(model, facet.at, FAR_END, PrintContext(reading=unit, location=context))
+        text = "" if facet.at is None else end_text(model, facet.at, FAR_END, PrintContext(reading=unit, location=context))
         rows.append(
             OpenCoreRow(
                 cable=cable,

@@ -48,6 +48,3 @@ def test_every_stub_box_stands_in_the_content_box(stubs: list[tuple[Any, Box]]) 
         if not (_CONTENT.x <= box.x and _CONTENT.y <= box.y and box.x + box.w <= _CONTENT.x + _CONTENT.w and box.y + box.h <= _CONTENT.y + _CONTENT.h)
     ]
     assert out == []
-
-
-# OVERLAP: a looks finding of this file's builds, on KI-1379 (R3557).

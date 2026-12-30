@@ -25,6 +25,11 @@ def conductor_count(product: CableProductFacet) -> int:
     return sum(colour != RESERVED_CODES["shield"] for colour in product.core_colours)
 
 
+def has_earth_core(product: CableProductFacet) -> bool:
+    """Whether a core of `product` is the protective earth one."""
+    return RESERVED_CODES["protective earth"] in product.core_colours
+
+
 def cores_past_product(product_cores: int, asked: int) -> bool:
     """True when core `asked` (1-based) is not one of a product's `product_cores` cores."""
     return not 1 <= asked <= product_cores

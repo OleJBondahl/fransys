@@ -85,14 +85,14 @@ def carriers(
     """How each directed conductor end is carried at its near pin; an uncarried end is left out (`stands`: stood pins, markers, page of each symbol).
 
     WIRE: one piece holds both pins. ARROW: pieces and pair references join them, on any page.
-    STUB: an anchor, lane, join or copy marker stands in the near piece, or a marker on its page names the far pin (a bundle lane: and back, R3541).
+    STUB: an anchor, lane or join stands in the near piece, or a marker on its page names the far pin (a bundle lane: and back, R3541).
     """
     stood, markers, page_of = stands
     markers = tuple(markers)
     wired = _joined(pieces)
     reffed = _joined([*pieces, *_placed_ends(refs, markers)])
     home = [(m, p) for m in markers for p in (m.end, *m.also) if m.page == page_of.get(p.sym)]
-    carried = {wired.find(key(p)) for p in stood} | {wired.find(key(p)) for m, p in home if m.kind is RefKind.COPY}
+    carried = {wired.find(key(p)) for p in stood}
     named = {(wired.find(key(m.end)), far) for m, p in home if p == m.end for far in m.far}
     lanes = {(wired.find(key(p)), far) for m, p in home if p != m.end for far in m.far}
     stub = (carried, named, lanes)

@@ -84,7 +84,7 @@ fr.earth(m1.motor.PE, s.pe[1])
 cover = Path("cover.md")
 cover.write_text("# Motor starter\n", encoding="utf-8")
 K = fr.PageKind
-pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.CORE_LIST, K.PARTS_LIST)
 targets = {"motor-starter": "motor-starter", "field": field}
 docs = [fr.document(name, t, pages=pages, cover=cover) for name, t in targets.items()]
 result = fr.build(d, *docs)

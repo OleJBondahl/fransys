@@ -10,7 +10,8 @@ from fransys import pipeline
 from gate_scan import load_module
 
 from fransys_model.kernel import Severity, render_id
-from fransys_model.vocab import aspect_nodes, functions, items, terminals
+from fransys_model.vocab import functions, terminals
+from fransys_model.vocab.tables import aspect_nodes, items
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,8 +27,8 @@ def test_the_core_path_page_svg_is_the_drawing_of_the_records() -> None:
     result = fr.build(*lamps_drafts())
     (svg,) = pipeline._result_svgs(result).values()
     assert svg.startswith("<svg")
-    # the content-box group, and the two coils (render-0027)
-    assert len(ET.fromstring(svg).findall(".//{*}g[@transform]")) == 3  # noqa: S314 - this build's own page SVG
+    # the content-box group, the two coils (render-0027) and their two wire markings
+    assert len(ET.fromstring(svg).findall(".//{*}g[@transform]")) == 5  # noqa: S314 - this build's own page SVG
 
 
 def test_a_core_path_card_writes_a_pdf(tmp_path: Path) -> None:

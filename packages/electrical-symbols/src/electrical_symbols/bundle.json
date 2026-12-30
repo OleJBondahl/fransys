@@ -12554,7 +12554,7 @@
       "elements": [
         {
           "closed": true,
-          "fill": "none",
+          "fill": "tint",
           "polyline": [
             [
               0,
@@ -17276,18 +17276,6 @@
             0
           ],
           "side": "C"
-        },
-        "mark_turned": {
-          "at": [
-            0,
-            0
-          ],
-          "box": [
-            0,
-            0
-          ],
-          "side": "C",
-          "turn": true
         }
       },
       "status": "unverified"
@@ -17505,11 +17493,6 @@
     },
     {
       "id": "core",
-      "style": "solid",
-      "weight": "normal"
-    },
-    {
-      "id": "diagram_line",
       "style": "solid",
       "weight": "normal"
     },

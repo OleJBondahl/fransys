@@ -11,7 +11,8 @@ import pytest
 
 from fransys_model.derive import function_templates, internal_links
 from fransys_model.kernel import Severity, freeze
-from fransys_model.vocab import Energy, ProtectionType, parts
+from fransys_model.vocab import Energy, ProtectionType
+from fransys_model.vocab.tables import parts
 
 _LIBRARY = 'schema = 2\nname = "l"\nversion = "0.1.0"\ndescription = "d"\n'
 _HEAD = """schema = 2

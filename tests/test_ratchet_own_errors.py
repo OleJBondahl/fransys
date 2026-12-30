@@ -24,6 +24,7 @@ BASES = {
     "fransys_kernel": ("fransys_kernel", "ModelError"),
     "fransys_model": ("fransys_model.kernel", "ModelError"),
     "fransys_author": ("fransys_author", "AuthorError"),
+    "fransys_dxf": ("fransys_dxf.page", "DxfError"),
     "fransys_parts": ("fransys_parts", "PartLibraryError"),
     "fransys_layout": ("fransys_layout.geometry.errors", "LayoutError"),
     "electrical_symbols": ("electrical_symbols", "SymbolsError"),

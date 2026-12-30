@@ -8,6 +8,7 @@ import pytest
 from _factory import folded
 from _field_designs import drawn_findings
 from _model_build_cover import unit_document
+from _reference_pairs import loose_pairs
 
 
 class _Io(NamedTuple):
@@ -43,5 +44,7 @@ def _build() -> fr.BuildResult:
 
 @pytest.mark.rule("BUNDLE-ARROW")
 def test_every_wire_of_a_board_whose_rcds_sort_after_its_breakers_is_drawn() -> None:
-    """No lane stops at a row that holds none of its pins."""
-    assert {"CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "REFERENCE_NOT_READABLE"}.isdisjoint(f.code for f in drawn_findings(_build()))
+    """No lane stops at a row that holds none of its pins, and no reference pair joins two pins that no conductor joins (R7425)."""
+    broken = {"CONNECTION_NOT_ACCOUNTED", "CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "REFERENCE_NOT_READABLE"}
+    assert broken.isdisjoint(f.code for f in drawn_findings(_build()))
+    assert loose_pairs(_build().model) == []

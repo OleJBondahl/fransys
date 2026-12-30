@@ -17,9 +17,9 @@ exception (DESIGN 4, decision layout-0037) is keyed to the qualified module path
 """
 
 from fransys_model.derive.designation import connector_designation, port_designation, port_marking
-from fransys_model.derive.document_sets import set_context
+from fransys_model.derive.document_sets import own_document, set_context
 from fransys_model.derive.document_subject import release_name
-from fransys_model.derive.facts.house_settings import revision_form_of, wire_label_text_of
+from fransys_model.derive.facts.house_settings import revision_form_of, wire_label_text_of, word
 from fransys_model.derive.facts.revision_label import revision_label
 from fransys_model.derive.frame_position import (
     content_extent,
@@ -27,7 +27,7 @@ from fransys_model.derive.frame_position import (
     position_text,
     row_letter,
 )
-from fransys_model.derive.instance_tag import instance_name, unit_tag
+from fransys_model.derive.instance_tag import instance_name, instance_tags
 from fransys_model.derive.location_text import (
     product_location,
     stub_far_end,
@@ -46,6 +46,7 @@ from fransys_model.derive.tag_text import (
     item_tag_text,
     tag_text,
 )
+from fransys_model.derive.title_block import document_facts
 from fransys_model.derive.unit_nodes import own_nodes
 from fransys_model.derive.unit_release import unit_release
 from fransys_model.derive.wire_ends import ordered_wire_ends
@@ -96,10 +97,13 @@ def outline_title(model: Model, unit: Id[Unit] | None) -> str:
     return release_title(revision_form_of(model), unit_release(model, unit))
 
 
-def frame_title(model: Model, unit: Id[Unit]) -> str:
-    """A nested unit's frame title: `"-U1  <label> rev <revision_text>"`, the instance designation first when it has one (R2485)."""
-    tag = unit_tag(model, unit)
-    return outline_title(model, unit) if tag is None else f"{instance_name((tag,))}  {outline_title(model, unit)}"
+def frame_title(model: Model, unit: Id[Unit], reading: Id[Unit] | None) -> str:
+    """A nested unit's frame title in `reading`'s set: `"-U1-U2  <label> rev <text>"`, its designation as the device tags read it (R2485)."""
+    tags = instance_tags(model, unit, reading)
+    title = f"{instance_name(tags)}  {outline_title(model, unit)}" if tags else outline_title(model, unit)
+    document = own_document(model, unit)  # a frame says where its unit is drawn in full (UNIT-OUTLINE)
+    number = "" if document is None else document_facts(model, document)[1]
+    return f"{title}, {word(model, 'drawn_in_full_in')} {number}" if number else title
 
 
 def external_frame_title() -> str:

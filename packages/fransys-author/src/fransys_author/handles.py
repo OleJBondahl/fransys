@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Never, Protocol
 lazy from decimal import Decimal
 
 from fransys_model.derive import has_terminal_template
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.kernel import AuthoringKey, Id, make_id, natural_join
 from fransys_model.vocab import (
     AspectNode,
@@ -172,7 +172,7 @@ class Fn:
         self._recorder._add(facet, caller_origin())
         return self
 
-    def scale(self, unit: str | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
+    def scale(self, unit: Unit | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
         """Engineering-unit scaling for this function; returns `self`.
 
         `eng` holds numbers or their text; a float is read through `str`. `unit=None` writes no unit.
@@ -267,6 +267,7 @@ class TerminalBlock:
     _fixed: bool = field(
         default=False, init=False, compare=False, repr=False
     )  # a series named this terminal by number; a container's whole-strip take skips it
+    _units: dict[str, int] = field(kw_only=True, compare=False, repr=False)  # its part's clamping units, by side
 
     if not TYPE_CHECKING:
 
@@ -352,7 +353,16 @@ class Strip:
         self._recorder._add(facet, origin)
         if group is not None:
             _write_placement(self._recorder, item.id, item.key, group, origin)
-        return TerminalBlock(id=item.id, key=item.key, function=item.as_function(), _scope=self._scope)
+        return TerminalBlock(id=item.id, key=item.key, function=item.as_function(), _scope=self._scope, _units=self._units_of(mpn))
+
+    def _units_of(self, mpn: str | tuple[str, str] | None) -> dict[str, int]:
+        """The clamping units on the `inner` and `outer` side of one terminal of `mpn`; unstated is one."""
+        found = {}
+        if mpn is not None:
+            bundle = self._recorder._catalogue.bundle(self._recorder._catalogue.find(mpn))
+            found = {port.boundary: port.clamping_units for port in bundle.port_templates}
+        sides = (("inner", TerminalBoundary.INTERNAL), ("outer", TerminalBoundary.EXTERNAL))
+        return {side: found.get(boundary) or 1 for side, boundary in sides}
 
     def _stamp(self, mpn: str | tuple[str, str] | None, key: AuthoringKey) -> tuple[Record, ...]:
         """The records of one terminal: the part's, or the part-less terminal's, in this strip's unit."""

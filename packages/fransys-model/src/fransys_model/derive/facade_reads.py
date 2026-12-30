@@ -21,7 +21,6 @@ from fransys_model.vocab.tables import (
     port_templates,
     projects,
     terminals,
-    unit_releases,
     units,
 )
 lazy from fransys_model.derive.rows_baseline import Listing
@@ -40,7 +39,6 @@ __all__ = [
     "mpn_text",
     "part_function_pins",
     "part_records",
-    "release_names",
     "subject_part_mpn",
     "unit_chain_below",
     "unit_ids",
@@ -96,11 +94,6 @@ def unit_owned_ids(model: Model, unit: Id[Unit]) -> frozenset[Id[Record]]:
     port_ids = {pid for pid, port in terminals(model).items() if port.function in function_ids}
     owned_documents = {i for i, r in documents(model).items() if document_unit(model, r.id) == unit}
     return frozenset(item_ids) | function_ids | port_ids | unit_subtree(model, unit) | owned_documents
-
-
-def release_names(model: Model) -> tuple[str, ...]:
-    """The name of every unit release, in table order."""
-    return tuple(release.name for release in unit_releases(model).values())
 
 
 def mpn_text(mpn: str | None) -> str:

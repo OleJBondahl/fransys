@@ -1,9 +1,10 @@
 """Wires route in drawn order, never in handle order.
 
-Two identical coil columns on `examples/demo-parts`: a feed terminal, a breaker, a carrier relay
-coil, a side relay coil strapped to it (D2), and a zero terminal. The long wire runs from the
+Two identical coil columns on `examples/demo-parts`: feed, breaker, carrier coil, side coil (D2), zero.
+The long wire runs from the breaker's lane to the side's, and the carrier's feed stub ends on it.
 """
 
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from _drawn_pages import drawn_pages
@@ -14,8 +15,8 @@ if TYPE_CHECKING:
 
 RELAY = "DEMO-RLY-2CO-24"
 # (carrier tag, side tag, breaker tag) per column. With these tags the handle of column 1's long
-# wire sorts before its join and column 2's long wire sorts after its join (the guard in the first
-# test checks it), found by a scratch search over the tags K1 to K6 (searched again for the R1070 id seed): the base router then draws
+# wire sorts before its join and column 2's long wire sorts after its join, found by a scratch
+# search over the tags K1 to K6 (searched again for the R1070 id seed): the base router then draws
 # column 1's long wire first, down the side coil's lane, and column 2's second, down the carrier's.
 COLUMNS = (("K1", "K4", "Q1"), ("K2", "K3", "Q2"))
 # `wire(..., n=12)` renames column 1's long conductor and nothing else: only its handle changes,
@@ -49,13 +50,12 @@ def _wires(model: Model) -> list[tuple[Point, ...]]:
     return [min(w.points, w.points[::-1]) for drawing in drawn_pages(model).values() for w in drawing.wires]
 
 
-def test_the_long_wire_of_a_side_element_net_runs_on_the_carriers_lane() -> None:
-    """In both columns the long wire runs down the carrier's lane, drawn the same way.
+def test_the_long_wire_of_a_side_element_net_runs_from_the_breakers_lane_to_the_sides() -> None:
+    """In both columns the long wire runs from the breaker's lane over the carrier's to the side's, drawn the same way.
 
     The handles of the two columns' wires sort opposite ways, so a handle-ordered router draws
     the long wire first in one column and second in the other, and the two columns differ.
     """
-    # UNDO: stages/_sides.py drawn_order, sort by `(edge.connection, edge.a.port, edge.b.port)`
     model = _build()
     columns = []
     for carrier_tag, side_tag, breaker_tag in COLUMNS:
@@ -69,8 +69,13 @@ def test_the_long_wire_of_a_side_element_net_runs_on_the_carriers_lane() -> None
             for w in carrier.drawing.wires
             if {x for x, _ in w.points} <= set(range(min(lanes), max(lanes) + 1))
         ]
-        runs = [w for w in carrier.drawing.wires if {x for x, _ in w.points} == {breaker.x, carrier.x}]
-        assert runs, "the long wire runs from the breaker's lane to the carrier's, not the side's"
+        runs = [w for w in carrier.drawing.wires if {x for x, _ in w.points} == {breaker.x, side.x}]
+        assert breaker.x == carrier.x < side.x
+        assert runs, "the long wire runs from the breaker's lane to the side's"
+        stubs = [w for w in carrier.drawing.wires if {x for x, _ in w.points} == {carrier.x}]
+        heights = [a[1] for w in runs for a, b in pairwise(w.points) if a[1] == b[1]]
+        tees = [w for w in stubs for y in heights if min(v for _, v in w.points) == y]  # from the wire down to the carrier
+        assert tees, "the carrier's feed stub ends on the long wire"
         columns.append(sorted(min(w, w[::-1]) for w in mine))
     assert columns[0] == columns[1]
 
@@ -81,7 +86,6 @@ def test_renaming_a_conductors_authoring_key_leaves_every_route_byte_identical()
     Column 1's long wire is renamed with `n=`; its handle then sorts after its join, where it
     sorted before, and a handle-ordered router draws the column the other way round.
     """
-    # UNDO: stages/_sides.py drawn_order, sort by `(edge.connection, edge.a.port, edge.b.port)`
     before, after = _build(), _build(rename=RENAMED)
     wires = _wires(before)
     assert wires

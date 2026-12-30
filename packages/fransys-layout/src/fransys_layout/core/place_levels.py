@@ -6,9 +6,7 @@ from collections import defaultdict
 from itertools import combinations, permutations
 from typing import TYPE_CHECKING, NamedTuple
 
-from fransys_model.kernel import natural_key
-
-from .band import arrow_hang, trunk_room
+from .band import arrow_hang, lane_offset, trunk_room
 from .intervals import levels
 from .place_trunk import trunk_node
 
@@ -31,9 +29,11 @@ class Span(NamedTuple):
     x1: int
     lanes: int
     side: str
+    pitch: int  # the y between two lanes (`lane_step`)
     drivers: tuple[int, ...] = ()
     legs: tuple[int, ...] = ()
     arrow: int = 0
+    above: int = 0  # what its marker takes over the line; a tag or a stub hangs down
     ends: tuple[str, ...] = ()
 
 
@@ -49,9 +49,11 @@ def trunk_levels(g: Graph, spans: Sequence[Span], options: Options) -> frozenset
         level = levels([(s.x0, s.x1) for s in order], range(len(order)))
         for i, upper in enumerate(order):
             for j in range(i + 1, len(order)):
-                if level[j] > level[i] and upper.x0 <= order[j].x1 and order[j].x0 <= upper.x1:
+                if level[j] > level[i] and _overlap(upper, order[j]):
                     a, b = trunk_node(upper.fan, upper.row), trunk_node(order[j].fan, order[j].row)
-                    g.after(a, b, trunk_room(upper.lanes, options.wiring_grid, arrow_hang(upper.lanes, options.wiring_grid, upper.arrow))[1])
+                    hang = arrow_hang(upper.lanes, options.wiring_grid, upper.arrow)
+                    under = trunk_room(upper.lanes, options.wiring_grid, hang, pitch=upper.pitch)[1]
+                    g.after(a, b, max(under, lane_offset(upper.lanes - 1, upper.pitch) + order[j].above))
                     below[g.uf.find(a)[0]].add(g.uf.find(b)[0])
                     lowered |= {a, b}
     return frozenset(lowered)
@@ -71,6 +73,11 @@ def _groups(spans: Sequence[Span]) -> list[list[Span]]:
     return groups
 
 
+def _overlap(a: Span, b: Span) -> bool:
+    """Whether two trunks of one row meet in x."""
+    return a.x0 <= b.x1 and b.x0 <= a.x1
+
+
 def _drop_cost(upper: Span, lower: Span) -> int:
     """The crossings with `upper` above `lower`: its legs drop through lower, lower's drivers up."""
     legs = sum(lower.x0 < x < lower.x1 for x in upper.legs)
@@ -84,12 +91,24 @@ def _level_order(g: Graph, below: Mapping[str, AbstractSet[str]], group: Sequenc
         return group
     cost = [[_drop_cost(a, b) for b in group] for a in group]
     classes = [g.uf.find(trunk_node(s.fan, s.row))[0] for s in group]
-    reach = [_reachable(below, c) for c in classes]
+    reach = _side_reach(below, group, classes)
     held = [[classes[i] != classes[j] and classes[j] in reach[i] for j in range(n)] for i in range(n)]
-    ranked = _exact_order(cost, held) if n <= EXACT_LIMIT else _greedy_order(cost, held, group)
+    ranked = _exact_order(cost, held) if n <= EXACT_LIMIT else _greedy_order(cost, held)
     if not any(s.drivers for s in group):
         ranked = _fewer_levels(group, cost, held, ranked)
     return [group[i] for i in ranked]
+
+
+def _side_reach(below: Mapping[str, AbstractSet[str]], group: Sequence[Span], classes: Sequence[str]) -> list[set[str]]:
+    """The classes each trunk stands over: the stacks', plus an above-side trunk over a below-side one it overlaps unless that closes a ring."""
+    reach = [_reachable(below, c) for c in classes]
+    sided = defaultdict(set, below)
+    for i, a in enumerate(group):
+        over = {classes[j] for j, b in enumerate(group) if a.side == "above" != b.side and _overlap(a, b) and classes[i] not in reach[j]}
+        sided[classes[i]] = sided[classes[i]] | over
+    closed = [_reachable(sided, c) for c in classes]
+    ring = any(c != d and c in s and d in r for (c, r), (d, s) in combinations(zip(classes, closed, strict=True), 2))
+    return reach if ring else closed
 
 
 def _fewer_levels(group: Sequence[Span], cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]], ranked: Sequence[int]) -> Sequence[int]:
@@ -124,10 +143,10 @@ def _exact_order(cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]]) 
     return best
 
 
-def _greedy_order(cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]], group: Sequence[Span]) -> list[int]:
-    """Insert the trunks in natural fan order, each where it adds the fewest crossings."""
+def _greedy_order(cost: Sequence[Sequence[int]], held: Sequence[Sequence[bool]]) -> list[int]:
+    """Insert the trunks in the group's order (leftmost first), each where it adds the fewest crossings."""
     order: list[int] = []
-    for n in sorted(range(len(cost)), key=lambda i: natural_key(group[i].fan)):
+    for n in range(len(cost)):
         slots: list[int] = [p for p in range(len(order) + 1) if not any(held[n][m] for m in order[:p]) and not any(held[m][n] for m in order[p:])]
         use: list[int] = slots or [len(order)]
         order.insert(min(_insertion(cost, order, n, p) for p in use)[2], n)

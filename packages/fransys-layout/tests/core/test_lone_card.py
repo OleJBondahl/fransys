@@ -7,6 +7,7 @@ immediately after the fan block that most trunks end at it from (ties: natural k
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import pytest
@@ -16,9 +17,9 @@ from fransys_layout.core import Hints
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.cut_guard import unplaced
 from fransys_layout.core.flow_values import BlockList, End
-from fransys_layout.core.order_bare import seat_bare_cards
+from fransys_layout.core.order_bare import Seating, seat_bare_cards
 
-from .blocks_fixtures import box_sym
+from .blocks_fixtures import box_sym, natural_ranks, ranked
 from .conftest import MARKERS
 from .flow_builders import elem, free, net, problem
 from .order_fixtures import block, flow
@@ -28,7 +29,7 @@ from .test_box_blocks import chain_shape
 
 if TYPE_CHECKING:
     from fransys_layout.core.flow_values import CutResult
-    from fransys_layout.core.values import PlacementProblem
+    from fransys_layout.core.values import Net, PlacementProblem, Sym
 
 
 OPTIONS = core_options(marker_boxes=MARKERS)
@@ -103,8 +104,23 @@ def test_a_lone_column_stands_after_the_one_block_that_shares_its_strip_or_net(s
     fl = flow(columns=[column(c, lane(c, *(("d",) if c == "l" and "d" in boxed else ())), head=heads[c]) for c in "lfg"])
     blocks = tuple(replace(block([c], kind="column" if c == "l" else "fan"), id=c) for c in "lfg")
     syms = [elem(c, row_group="X" if c in strips else "Y" if c == "l" else None) for c in "lfg"]
-    seated = seat_bare_cards(BlockList(blocks), fl, syms, ("row_group", "net"))
+    seated = seat_bare_cards(BlockList(blocks), fl, syms, ("row_group", "net"), Seating(natural_ranks("lfg")))
     assert "".join(b.id for b in seated.blocks) == expected
+
+
+@pytest.mark.rule("LONE-STRIP-SEAT")
+def test_an_order_call_wins_over_the_seat_of_a_lone_column() -> None:
+    fl = flow(columns=[column(c, lane(c)) for c in "lfg"])
+    blocks = tuple(replace(block([c], kind="column" if c == "l" else "fan"), id=c, group="A" if c == "l" else "B") for c in "lfg")
+    syms = [elem(c, row_group="X" if c in "lf" else "Y") for c in "lfg"]
+    seated = seat_bare_cards(BlockList(blocks), fl, syms, ("row_group",), Seating(natural_ranks("lfg"), frozenset("AB")))
+    assert "".join(b.id for b in seated.blocks) == "lfg"
+
+
+def test_a_second_seating_that_meets_no_more_pairs_is_dropped() -> None:
+    syms = [box_sym("A", "A", 1), box_sym("B", "B", 1), free("C1", group="C"), free("C2", group="C")]
+    prob = problem(syms, [net("n", "C1.e", "C2.e")], Hints(order_pairs=(("A", "B"), ("B", "C"))))
+    assert _seated(prob)[1:] == ["box:A", "box:B"]  # held, B would stand first: (A, B) broken for (B, C)
 
 
 def _box_pages(prob: PlacementProblem, box: str) -> list[int]:
@@ -180,6 +196,60 @@ def _star() -> PlacementProblem:
 def test_cards_wired_to_one_bare_card_follow_it_in_its_pin_order() -> None:
     """BARE-CARD-2 (layout-0580): a bare peer hosts; its leaves stand in its pin order, not in tag order."""
     assert _seated(_star()) == ["box:H", "box:L2", "box:L1"]
+
+
+def _chain(order: str, wires: int = 1, *, group: str = "PLC") -> tuple[list[Sym], list[Net]]:
+    """Boxes `order` (space split) wired one to the next, on their right pins out and left pins in."""
+    names, n = order.split(), range(1, wires + 1)
+    hops = [net(f"{a}{k}", f"{a}.p{wires + k}", f"{b}.p{k}") for a, b in pairwise(names) for k in n]
+    return [box_sym(x, group, 2 * wires) for x in names], hops
+
+
+def _boxes(order: str) -> list[str]:
+    return [f"box:{x}" for x in order.split()]
+
+
+@pytest.mark.rule("BARE-CARD-2")
+@pytest.mark.parametrize("order", ["J1 J5 J2 J6 J3 J7 J4 J8", "J8 J7 J6 J5 J4 J3 J2 J1"])
+def test_a_chain_of_boxes_stands_in_its_wired_order(order: str) -> None:
+    """R7465: tags shuffled or backwards along the chain; the boxes stand as they are wired."""
+    syms, nets = _chain(order, 2)
+    assert _seated(problem(ranked(syms), nets)) == _boxes(order)
+
+
+@pytest.mark.parametrize(
+    ("asked", "drawn"),
+    [("A1 A2 A3 A4", "A1 A2 A3 A4"), ("A4 A2 A3 A1", "A4 A2 A3 A1"), ("A2 A1", "A2 A1 A3 A4")],
+)
+def test_guard_an_asked_order_drops_the_chain(asked: str, drawn: str) -> None:
+    """R7465 addition 1: a guard; the order the engineer asks for wins over the wired order."""
+    hints = Hints(order_pairs=tuple(pairwise(asked.split())))
+    syms, nets = _chain("A1 A3 A2 A4")
+    assert _seated(problem(ranked(syms), nets, hints)) == _boxes(drawn)
+
+
+def test_guard_a_loose_card_stands_after_an_asked_chain() -> None:
+    """R7465 addition 2: a guard; the card in no chain goes to the unit's end."""
+    syms, nets = _chain("A1 A3 A2 A4")
+    hints = Hints(order_pairs=tuple(pairwise(["A1", "A2", "A3", "A4"])))
+    loose = [box_sym("Z", "PLC", 1), *syms]
+    assert _seated(problem(ranked(loose), nets, hints)) == _boxes("A1 A2 A3 A4 Z")
+
+
+def test_an_order_in_one_chain_leaves_the_other_wired() -> None:
+    """R7465 addition 1: the drop is per chain."""
+    (b, hb), (c, hc) = _chain("B1 B3 B2 B4"), _chain("C1 C3 C2 C4")
+    seated = _seated(problem(ranked(b + c), hb + hc, Hints(order_pairs=(("B2", "B1"),))))
+    assert seated == _boxes("B2 B1 B3 B4 C1 C3 C2 C4")
+
+
+def test_guard_a_box_with_columns_splits_the_chain() -> None:
+    """R7465 addition 1: two loose boxes each side of X make no chain of four, so tag order holds."""
+    syms, nets = _chain("A3 A1 X A4 A2")
+    syms[2] = box_sym("X", "PLC", 3)
+    nets.append(net("m", "X.p3", "F.n"))
+    seated = _seated(problem(ranked([*syms, free("F", group="PLC")]), nets))
+    assert [b for b in seated if b != "box:X"] == _boxes("A1 A2 A3 A4")
 
 
 @pytest.mark.rule("BARE-CARD-2")

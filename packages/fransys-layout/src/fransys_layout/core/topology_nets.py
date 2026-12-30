@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 from .flow_values import Attach, CrossLink, Fan
 from .net_keys import is_lone_cut
-from .topology_fans import PAIR, Att, FanDraft, LaneDraft, Slot, attached_pin, classify, deal, own_wired, plumbed, resolve, turn_foot_hub
+from .topology_fans import PAIR, Att, FanDraft, LaneDraft, Slot, attached_pin, classify, deal, own_wired, plumbed, resolve, turn_hubs
 from .values import Finding, PinRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from collections.abc import Set as AbstractSet
 
     from .sym_values import Sym
     from .topology_chains import Link
@@ -23,6 +25,8 @@ MIN_ATTS = 2
 
 Parts = dict[str, list[tuple[int, str, FanDraft]]]
 Attached = dict[tuple[str, int, str], PinRef]
+Held = dict[tuple[str, int, str], tuple[str, tuple["NetEnd", ...]]]
+Placed = tuple[tuple[Fan, ...], Attached, Held]  # the fans and attachments, by lane slot
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +43,7 @@ class FanEnv:
     cut: frozenset[str] = frozenset()  # nets with an end outside the set: a bundled one fans alone
     tag_across: bool = False  # Options.tag_across_body: a pin on the other side of the column's body is a tag pair
     flip_turn: Orientation = field(kw_only=True)  # Options.flip_turn: the turn of a flipped cell
+    wired: AbstractSet[PinRef] = frozenset()  # pins with a conductor
     drive: Side = field(kw_only=True)  # the foot of Options.card_edges: a box pin on it drives its net (R2761)
 
 
@@ -49,7 +54,7 @@ def fans_of(
     parts: Parts = {}
     cross: list[tuple[str, list[NetEnd], tuple[str, ...]]] = []
     attached: Attached = {}
-    held: dict[tuple[str, int, str], tuple[str, tuple[NetEnd, ...]]] = {}  # the net and ends of each attachment
+    held: Held = {}  # the net and ends of each attachment
     for net in (n for n in ends_by_net if n not in links):
         ends = ends_by_net[net]
         key, pin, onward = _attach(net, ends, env)
@@ -59,8 +64,57 @@ def fans_of(
         else:
             cross.extend(_net_cross(net, ends, parts, env))
     fans = tuple(_fan(_merged(key, items, one_side=env.one_side)) for key, items in parts.items())
+    fans, attached, held = _stood_under(fans, attached, held, ends_by_net, env)
     wires, attached, found = _links(cross, attached, held, env)
     return fans, wires, attached | plumbed(fans, attached, env.syms, env.drive), found
+
+
+def _stood_under(fans: tuple[Fan, ...], attached: Attached, held: Held, ends_by_net: Mapping[str, tuple[NetEnd, ...]], env: FanEnv) -> Placed:
+    """The first leg of each fan stands in the lane of its first driver, under it, whatever else joins there (PARALLEL-FIRST-PLUMB)."""
+    for i, net in [(i, net) for i, fan in enumerate(fans) if not fan.bundled for net in fan.nets]:
+        pair = _pair(fans[i], net, ends_by_net[net], env, attached)
+        if pair and not all(any(k[0] == ln.column for k in attached) for ln in pair):  # one column takes no box pin at both ends
+            above, below = pair
+            fans = tuple(_moved(f, below, above) for f in fans)
+            attached = {_slot(k, below, above): v for k, v in attached.items()}
+            held = {_slot(k, below, above): v for k, v in held.items()}
+            above.cells.extend(below.cells)
+            env.lanes[:] = [ln for ln in env.lanes if ln is not below]
+    return fans, attached, held
+
+
+def _moved(fan: Fan, old: LaneDraft, new: LaneDraft) -> Fan:
+    """The fan with each attachment of lane `old` under the cells `new` holds."""
+    at = partial(_under, old=old, new=new)
+    return replace(fan, drivers=tuple(map(at, fan.drivers)), legs=tuple(map(at, fan.legs)), head=fan.head and at(fan.head))
+
+
+def _under(a: Attach, old: LaneDraft, new: LaneDraft) -> Attach:
+    return replace(a, column=new.column, lane=new.index, cell=a.cell + len(new.cells)) if (a.column, a.lane) == (old.column, old.index) else a
+
+
+def _slot(key: tuple[str, int, str], old: LaneDraft, new: LaneDraft) -> tuple[str, int, str]:
+    return (new.column, new.index, key[2]) if key[:2] == (old.column, old.index) else key
+
+
+def _pair(fan: Fan, net: str, ends: tuple[NetEnd, ...], env: FanEnv, attached: Attached) -> tuple[LaneDraft, LaneDraft] | None:
+    """The first driver's lane and the first leg's, each the one lane of its column; None when the leg stays in its own."""
+    over = {e.pin for e in ends if e.site in {"bottom", "boxpin"}}  # a terminal none of them feeds is above, one they feed is wire
+    over |= {e.pin for e in ends if e.site == "through" and e.far and not e.far & over}
+    above = next((a for a in fan.drivers if a.net == net and a.column is not None and a.pin in over), None)
+    under = next((a for a in fan.legs if a.net == net and a.pin not in over), None)
+    if above is None or under is None or under.column in (None, above.column) or under.cell:
+        return None
+    # pack.placed_columns turns a column hung by its head from another edge than the foot; a leg under it stands on its head
+    if (
+        len(over) > 1
+        and sum(e.site == "top" for e in ends) > 1
+        and any(k[0] == above.column and k[2] == "head" and _side(env.syms, p) != env.drive for k, p in attached.items())
+    ):
+        return None
+    lanes = {id(ln): ln for ln in (*(s for s, _ in env.slot.values()), *env.lanes)}.values()
+    (top, *more), (tail, *rest) = ([ln for ln in lanes if ln.column == a.column] for a in (above, under))
+    return None if more or rest or above.cell != len(top.cells) - 1 or {c.sym for c in top.cells} & {c.sym for c in tail.cells} else (top, tail)
 
 
 def _attach(
@@ -210,7 +264,7 @@ def _fan_net(net: str, ends: tuple[NetEnd, ...], parts: Parts, env: FanEnv) -> b
     one = FanDraft(f"f:{key}", [net], drivers, legs, tied={e.pin for e in ends if len({p.sym for p in e.far.difference(own.values())}) > 1})
     rest = _stand_hubs(one, ends, env)
     env.lanes.extend(deal(one, rest, env.elems, "c:", env.apart))
-    turn_foot_hub(one, _facing(ends, env.elems), env.flip_turn)
+    turn_hubs(one, _facing(ends, env.elems), env.flip_turn, env.wired)
     _register_hubs(one, rest, env)
     one.drivers = [replace(a, net=net) for a in one.drivers]  # each attach carries its net
     one.legs = [replace(a, net=net) for a in one.legs]
@@ -243,7 +297,10 @@ def _register_hubs(one: FanDraft, throughs: Sequence[NetEnd], env: FanEnv) -> No
     """Record the lane each dealt through element heads, so its later nets find it: an element stands once."""
     by_cell = {(env.elems[t.elem or ""].sym, env.elems[t.elem or ""].n_pin): t.elem or "" for t in throughs}
     for att in one.legs:
-        if att.lane and att.lane.cells and (t := by_cell.get((att.lane.cells[0].sym, att.lane.cells[0].top_pin))):
+        if not (att.lane and att.lane.cells):
+            continue
+        c = att.lane.cells[0]
+        if t := by_cell.get((c.sym, c.top_pin)) or by_cell.get((c.sym, c.bottom_pin)):  # a turned hub shows its n pin below
             env.slot.setdefault((t, env.elems[t].n_pin or ""), (att.lane, "head"))
 
 

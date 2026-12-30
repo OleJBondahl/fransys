@@ -6,7 +6,8 @@ A head sold apart from its blocks states `operated_by` and has no function; its 
 
 from plant import Plant
 
-from fransys_model.derive import item_designation, operated_by, owned_contacts
+from fransys_model.derive import item_designation, operated_by
+from fransys_model.derive.contacts import owned_contacts
 from fransys_model.derive.passes.numbering import assign
 from fransys_model.elecdef import ActuatorKind
 from fransys_model.kernel import make_id

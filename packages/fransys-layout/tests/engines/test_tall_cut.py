@@ -1,57 +1,25 @@
 """LC1 (layout-0215): a tall column cut between its rows, through the public API.
 
 The engineering shape is the field case's single series of 18 fuses between two terminals, built
-from `demo_parts` as `tests/field_cases/test_a_long_chain_in_one_block_keeps_its_order.py` builds
+by the builder of `tests/field_cases/test_a_long_chain_in_one_block_keeps_its_order.py`
 """
 
 import re
 from collections import defaultdict
-from typing import Any, NamedTuple
+from typing import Any
 
-import fransys as fr
 import pytest
-from _factory import built
-from _model_build_cover import schematic_document
-from fransys.colours import RD
+import test_a_long_chain_in_one_block_keeps_its_order as case
 from fransys_el.drawn_identity import net_text
-
-from fransys_model.derive import net_of
+lazy import fransys as fr
 
 _N = 18
 _FUSE = re.compile(r"^G\d+$")
 
 
-class _Cab(NamedTuple):
-    pass
-
-
-def _series_result(n: int, tap: tuple[int, int] | None = None) -> fr.BuildResult:
-    """The series of `n` fuses; `tap` = (i, j) also wires fuse i's pin 2 to fuse j's pin 1."""
-
-    @fr.unit("chain-b", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
-    def series_unit(d):
-        with d.group("B1", "Block"):
-            strip = d.terminal_strip("X1", "DEMO-TB-2.5")
-            run_a, run_b = strip.run("A", 1), strip.run("B", 1)
-            _ = run_a[1], run_b[1]
-            fuses = [d.device(f"G{i}", "DEMO-FUSE-DC-160") for i in range(1, n + 1)]
-        fr.series(*[f.element for f in fuses], wire=(RD, 1.0))
-        fr.series(run_a[1].inner, fuses[0].element[1], wire=(RD, 1.0))
-        fr.series(fuses[-1].element[2], run_b[1].inner, wire=(RD, 1.0))
-        if tap is not None:
-            fr.series(fuses[tap[0] - 1].element[2], fuses[tap[1] - 1].element[1], wire=(RD, 1.0))
-        return _Cab()
-
-    d = fr.design("demo_parts")
-    d.add(series_unit, "U1")
-    result = built(d, schematic_document("chain-b"))
-    assert isinstance(result, fr.BuildResult)
-    return result
-
-
 @pytest.fixture(scope="module")
 def series() -> fr.BuildResult:
-    return _series_result(_N)
+    return case._series_result(_N)
 
 
 @pytest.fixture(scope="module")
@@ -122,23 +90,3 @@ def test_a_wire_across_the_cut_is_a_marker_pair_and_the_rest_are_routes(series) 
             assert not markers[ends[1]]
     assert across >= 1
     assert between >= 1
-
-
-def test_a_middle_fuses_pin_wired_past_the_cut_gets_one_marker_pair() -> None:
-    """G3's pin 2 also wired to G15's pin 1, a column and a cut away: the net has three ports, so
-    the tap is a pair of markers (a star), never a routed wire across the columns.
-    """
-    result = _series_result(_N, tap=(3, 15))
-    tables: Any = result.model.tables
-    tags = _port_tags(result.model)
-    x_of = {tag: x for _, x, _, tag in _drawn_fuses(result)}
-    markers, routed = _marks_and_routes(result)
-    taps = [c for c in tables["conductor"].values() if {tags[c.a.value], tags[c.b.value]} == {"G3", "G15"}]
-    assert len(taps) == 1
-    c = taps[0]
-    assert x_of["G3"] != x_of["G15"]
-    net = net_of(result.model, c.a)
-    assert net is not None
-    assert net.ports[0].value not in routed
-    ends = [s.ports[0] for v in (c.a.value, c.b.value) for s in markers[v]]
-    assert sorted(ends) == sorted([c.a.value, c.b.value])

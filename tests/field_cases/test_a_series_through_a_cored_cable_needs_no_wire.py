@@ -3,6 +3,7 @@ The bug: d.series raised "this series reaches no supply: give wire=(colour, size
 Fixed by author-0055 (API-FRICTION-2 C11), the cores take their colours from the core table and wire= is not asked for."""
 
 import fransys as fr
+from _field_shared import core_ends
 from fransys.colours import BU
 
 from fransys_model import derive as model_derive
@@ -18,7 +19,7 @@ def _design(**series) -> fr.Design:
 
 
 def _cores(d: fr.Design) -> list[tuple[int | None, str, str]]:
-    return [(r.core, r.colour, r.end_b) for r in model_derive.core_list_rows(fr.build(d).model)]
+    return [(r.core, r.colour, core_ends(r)[1]) for r in model_derive.core_list_rows(fr.build(d).model)]
 
 
 def test_the_cores_list_the_core_tables_colours_with_no_wire() -> None:

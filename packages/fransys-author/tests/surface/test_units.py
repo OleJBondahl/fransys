@@ -8,6 +8,7 @@ import fransys_author
 import pytest
 from fransys_author import AuthorError
 from fransys_author import surface as surface_module
+from fransys_author._scope_unit import UnitScope
 from fransys_author.surface import Design, Device, design, unit
 from series_parts import pair_library
 
@@ -84,6 +85,22 @@ def test_history_entries_are_written_before_the_own_entry() -> None:
     revisions = {r.revision: r for r in _records(d, Revision)}
     assert revisions[1].text == "first"
     assert (revisions[2].text, revisions[2].created) == ("t2", "XX")
+    assert (revisions[1].checked, revisions[1].approved) == ("", "")
+
+
+@pytest.mark.parametrize(("cd", "ef"), [("", ""), ("CD", "EF")])
+def test_a_units_current_revision_can_be_signed_and_restated_in_history(cd: str, ef: str) -> None:
+    now = {"revision": 2, "date": "d2", "text": "t2", "created": "XX"}
+    now |= {"checked": cd, "approved": ef} if cd else {}
+
+    @unit("demo-io-board", revision=2, interface_version=1, date="d2", text="t2", by="XX", history=[now], checked=cd, approved=ef)
+    def board(_d: Design) -> _Nothing:
+        return _Nothing()
+
+    d = design(pair_library())
+    d.add(board, "A1")
+    (revision,) = _records(d, Revision)
+    assert (revision.checked, revision.approved) == (cd, ef)
 
 
 @pytest.mark.parametrize("made", ["list", "dict", "tuple"])
@@ -253,3 +270,17 @@ def test_a_nested_units_inner_handle_is_refused_with_the_interface_strip_fix() -
     p1 = d.device("P1", "DEMO-CONN-2P")
     with pytest.raises(AuthorError, match=r"fr\.mate joins .*connect through OUT/N1's interface strip"):
         fr.mate(p1, _INNER[0])
+
+
+@pytest.mark.parametrize("history", [5, iter([_OLD])])
+def test_a_history_that_is_no_list_is_refused_by_name(history: object) -> None:
+    with pytest.raises(AuthorError, match="history= takes a list"):
+        unit("u", revision=2, interface_version=1, date="d2", text="t2", by="XX", history=history)  # ty: ignore[invalid-argument-type] -- planted
+
+
+def test_history_entry_keywords_are_d_revisions_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    def revision(_self: object, revision: int, *, sheet: str = "") -> None: ...
+
+    monkeypatch.setattr(UnitScope, "revision", revision)
+    with pytest.raises(AuthorError, match="valid: revision, sheet"):
+        unit("u", revision=2, interface_version=1, date="d2", text="t2", by="XX", history=[_OLD])

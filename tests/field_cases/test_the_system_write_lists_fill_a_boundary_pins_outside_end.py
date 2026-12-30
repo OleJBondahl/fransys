@@ -112,7 +112,7 @@ def test_the_cable_and_core_lists_fill_both_ends(written: _Written) -> None:
     (cable,) = _rows(written.system, "cables.csv")
     assert (cable["from_label"], cable["to_label"]) == ("-C1-X9", "+F1-M9")
     (core,) = _rows(written.system, "cores.csv")
-    assert (core["end_a"], core["end_b"]) == ("-C1-X9:1", "+F1-M9:U")
+    assert (core["end_a"], core["pin_a"], core["end_b"], core["pin_b"]) == ("-C1-X9", "1", "+F1-M9", "U")
 
 
 def test_the_units_own_cable_and_core_lists_name_nothing_outside(written: _Written) -> None:

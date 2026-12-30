@@ -3,6 +3,8 @@
 Row shapes beside `rows.py` (model-0199); they import nothing from it.
 """
 
+from dataclasses import field
+
 from fransys_model.elecdef import Rating
 from fransys_model.kernel import AuthoringKey, value
 from fransys_model.vocab.operating import Operating
@@ -113,6 +115,15 @@ class BaselineNet:
 
 
 @value
+class BaselineFact:
+    """One `facts` entry (R7496): an authored value some document prints and no other section holds."""
+
+    subject: str
+    field: str
+    value: str
+
+
+@value
 class Listing:
     """A unit's baseline listing: designation-relative, format-versioned."""
 
@@ -123,6 +134,9 @@ class Listing:
     conductors: tuple[BaselineConductor, ...]
     mates: tuple[BaselineMate, ...]
     nets: tuple[BaselineNet, ...]
+    mates_listed: bool = field(default=True, compare=False)  # False: stored by a release that listed no mate
+    facts: tuple[BaselineFact, ...] = ()
+    facts_listed: bool = field(default=True, compare=False)  # False: stored before listing_version 25
 
 
 @value
@@ -339,3 +353,4 @@ class ManifestFacts:
     nested: tuple[ManifestNested, ...]
     files: tuple[ManifestFile, ...]
     recut_by: str | None
+    history: ManifestHistory | None

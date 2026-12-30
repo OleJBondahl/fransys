@@ -25,6 +25,7 @@ from fransys_layout.core import (
 )
 
 from . import pipeline_fixtures
+from .flow_builders import conductors
 
 if TYPE_CHECKING:
     from fransys_layout.core.flow_values import CutResult
@@ -50,7 +51,7 @@ def elem(sym_id: str, width: int = 16, height: int = 32, group: str | None = Non
 
 
 def free(sym_id: str) -> Sym:
-    """A free-sided symbol: four pins in one node, so a fan may copy it."""
+    """A free-sided symbol: four pins in one node, so a fan may take it as its hub."""
     box = Box(-8, -16, 16, 32)
     pins = (
         Pin("n", "N", 0, -16, 0),
@@ -69,7 +70,7 @@ def free(sym_id: str) -> Sym:
     )
 
 
-def side(sym_id: str, width: int, height: int, group: str | None = None) -> Sym:
+def side(sym_id: str, width: int, height: int, group: str | None = None, pad: int = 0) -> Sym:
     """One pin e on the east side, so the symbol stands alone in its column."""
     box = Box(-(width // 2), -(height // 2), width, height)
     pins = (Pin("e", "E", width // 2, 0, 0),)
@@ -79,7 +80,7 @@ def side(sym_id: str, width: int, height: int, group: str | None = None) -> Sym:
         LABEL,
         pins,
         (("e",),),
-        views=views_of(box, box, box, pins, ("R0",)),
+        views=views_of(box, box, Box(box.x - pad, box.y, box.w + 2 * pad, box.h), pins, ("R0",)),
         rank=0,
     )
 
@@ -88,7 +89,7 @@ def box_sym(count: int, north: int = 0) -> Sym:
     """A box A1 of `count` pins p1.. in marking order; the first `north` face north, the rest S."""
     body = Box(0, 0, 16 * count + 16, 120)
     pins = tuple(Pin(f"p{i}", "N", 16 * i, 0, i - 1) if i <= north else Pin(f"p{i}", "S", 16 * i, 120, i - 1) for i in range(1, count + 1))
-    spec = BoxSpec(tuple(p.id for p in pins), 16, 16)
+    spec = BoxSpec(tuple(p.id for p in pins), 16, dict.fromkeys((p.id for p in pins), 16))
     return Sym(
         "A1",
         "PLC",
@@ -120,7 +121,7 @@ def cut_of(
     options: Options | None = None,
 ) -> CutResult:
     """Run stages 1 to 4 on a problem built from these symbols and nets."""
-    prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts or Facts(far_ends=()), hints or Hints())
+    prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts or Facts(far_ends=conductors(nets)), hints or Hints())
     return pipeline_fixtures.cut_of(prob, options)
 
 

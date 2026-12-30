@@ -52,6 +52,8 @@ def _tag(element: ET.Element) -> str:
 
 
 _TRANSLATE = re.compile(r"translate\(([-\d.]+)[ ,]+([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?")
+# a turned text turns about its own anchor, so its one point does not move
+_TURNED = re.compile(r"rotate\(-90 ([-\d.]+) ([-\d.]+)\)")
 _POINTS = {
     "line": (("x1", "y1"), ("x2", "y2")),
     "circle": (("cx", "cy"),),
@@ -67,7 +69,9 @@ def _all_coordinates(element: ET.Element, tx: float = 0.0, ty: float = 0.0, scal
     """
     tag = _tag(element)
     attrib = element.attrib
-    if "transform" in attrib:
+    if "transform" in attrib and tag == "text" and (turned := _TURNED.fullmatch(attrib["transform"])):
+        assert (turned[1], turned[2]) == (attrib["x"], attrib["y"]), (tag, attrib["transform"], "turned off its own anchor")
+    elif "transform" in attrib:
         match = _TRANSLATE.fullmatch(attrib["transform"])
         assert match, (tag, attrib["transform"], "unrecognised transform")
         tx, ty = tx + scale * float(match[1]), ty + scale * float(match[2])

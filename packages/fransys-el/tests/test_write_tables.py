@@ -13,9 +13,9 @@ from fransys_layout.drawing import DrawnText
 def _lines_under(text: DrawnText, monkeypatch: pytest.MonkeyPatch) -> list[DrawnText]:
     monkeypatch.setattr(write_tables, "where_link", lambda *_: None)
     rows = [("a", None), ("b", None), ("c", None)]
-    monkeypatch.setattr(write_tables, "tag_places", lambda _m, _f, here, _ports: [(f"p{r[0]}", r) for r in rows if r[0] != here[0]])
+    monkeypatch.setattr(write_tables, "tag_places", lambda _m, _d, _f, here, _ports: [(f"p{r[0]}", r) for r in rows if r[0] != here[0]])
     monkeypatch.setattr(write_tables, "symbol_placements", lambda _m, _f, _ports: rows)
-    return write_tables._lines(None, (LIBRARY, 3, "a"), text, (), None)  # ty: ignore[invalid-argument-type] - doubles (R2997)
+    return write_tables._lines(None, (LIBRARY, 3, "a", None), text, (), None)  # ty: ignore[invalid-argument-type] - doubles (R2997)
 
 
 def test_where_lines_step_one_line_pitch_down_under_an_upright_tag_and_right_of_a_turned_one(monkeypatch: pytest.MonkeyPatch) -> None:

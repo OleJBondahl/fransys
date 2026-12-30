@@ -73,7 +73,7 @@ def test_a_symbols_reach_holds_its_column_and_block_spans_out() -> None:
 
 
 def test_a_spans_band_is_the_room_the_solve_held_for_its_trunk() -> None:
-    """ROW-ON-GRID: the span reads `Trunk.room`, so a deeper room the solve held reaches the cut."""
+    """The span reads `Trunk.room`, so a deeper room the solve held reaches the cut."""
     prob = fan_legs()
     cut = cut_of(prob, PLAIN)
     page = placed_from(cut, prob, PLAIN).pages[0]

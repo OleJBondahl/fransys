@@ -183,7 +183,7 @@ def test_operated_by_head_without_function_lints_clean(tmp_path, word):
     """A head sold apart from its blocks states `operated_by` and has no `[[function]]`."""
     from fransys_model.elecdef import ActuatorKind
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     root = _root(tmp_path, parts={"p.toml": _OPERATED_HEAD.replace("mushroom", word)})
     assert "ENUM_VALUE" not in _codes(root)
@@ -202,7 +202,7 @@ def test_operated_by_unknown_value_is_an_enum_error(tmp_path):
 def test_part_without_operated_by_loads_none(tmp_path):
     """A part that does not state `operated_by` loads with `None`: not stated."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     (part,) = parts(freeze(fransys_parts.load_path(_root(tmp_path)))).values()
     assert part.operated_by is None
@@ -239,7 +239,7 @@ def test_loading_a_schema_1_library_raises_with_part_schema_old(tmp_path):
 def test_a_catalogue_description_loads_and_none_when_the_part_states_none(tmp_path):
     """`catalogue_description` is the maker's wording, apart from `description`; absent it is `None`."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     stated = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\ncatalogue_description = "2-channel analog input"\n')
     root = _root(tmp_path, parts={"p.toml": stated})
@@ -255,7 +255,7 @@ def test_a_catalogue_description_loads_and_none_when_the_part_states_none(tmp_pa
 def test_a_part_value_loads_and_a_non_string_value_is_refused(tmp_path):
     """`value` is typed text (R4199): absent it is `""`; a number is `FIELD_TYPE` (VALUE-TEXT)."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     stated = _PART_HEAD.replace('class_code = "X"\n', 'class_code = "X"\nvalue = "10k"\n')
     root = _root(tmp_path, parts={"p.toml": stated})
@@ -298,7 +298,8 @@ def test_a_signal_table_on_another_kind_is_a_facet_kind_mismatch(tmp_path):
 def test_a_signal_table_loads_as_a_signal_facet(tmp_path):
     from fransys_model.elecdef import OutputKind, Signal
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import SignalFacet, facets_of
+    from fransys_model.vocab import SignalFacet
+    from fransys_model.vocab.tables import facets_of
 
     part = _CLEAN_PART + _SIGNAL_FN + '\n[function.signal]\nsignal = "do"\noutput = "triac"\n'
     root = _root(tmp_path, parts={"p.toml": part})
@@ -350,6 +351,14 @@ def test_a_terminal_with_a_switched_link_is_refused_since_no_symbol_draws_it(tmp
     assert '"conductive" or "protective"' in finding.message
     linked = _PART_HEAD + _TERMINAL + 'links = [{ a = "internal", b = "external", kind = "protective" }]\n'
     assert "TERMINAL_BLOCK_LINK_SWITCHED" not in _codes(_root(tmp_path, parts={"p.toml": linked}))
+
+
+@pytest.mark.parametrize(("units", "codes"), [(2, set()), (0, {"FIELD_TYPE"}), (-1, {"FIELD_TYPE"})])
+def test_clamping_units_below_one_are_refused(tmp_path, units, codes):
+    """R7459: a port states the clamping units on its side of one terminal, one or more."""
+    ports = _TERMINAL.replace('role = "internal" }', f'role = "internal", clamping_units = {units} }}')
+    link = 'links = [{ a = "internal", b = "external", kind = "conductive" }]\n'
+    assert _codes(_root(tmp_path, parts={"p.toml": _PART_HEAD + ports + link})) == codes
 
 
 _SUPPLY = '\n[[supply]]\nsupplier = "Demo Supply"\nsupplier_part_number = "{}"\n'

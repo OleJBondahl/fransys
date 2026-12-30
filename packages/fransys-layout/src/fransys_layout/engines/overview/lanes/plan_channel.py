@@ -5,6 +5,7 @@ column meets another core's pin the column's core runs above it; a cycle of such
 broken by a jog, and the tracks fill from the top, each by left edge then core key.
 """
 
+from bisect import bisect_left
 from dataclasses import dataclass, replace
 lazy from collections.abc import Collection, Mapping, Sequence
 lazy from collections.abc import Set as AbstractSet
@@ -55,21 +56,24 @@ class Plan:
 def _above(nets: Sequence[Net]) -> dict[int, set[int]]:
     """Net index -> the nets that must run above it (they leave its pin column, or are its half)."""
     found: dict[int, set[int]] = {i: set() for i in range(len(nets))}
+    pinned: dict[int, list[int]] = {}  # pin column -> the nets standing on it
+    for j, other in enumerate(nets):
+        for x in set(other.pins):
+            pinned.setdefault(x, []).append(j)
+    lower = {n.core: j for j, n in enumerate(nets) if n.part == LOWER}
     for i, one in enumerate(nets):
-        for j, other in enumerate(nets):
-            if i == j:
-                continue
-            if one.core == other.core:
-                if (one.part, other.part) == (UPPER, LOWER):
-                    found[j].add(i)  # the first half's track runs above the second's
-            elif not one.link and one.top in other.pins:
-                found[j].add(i)
+        if one.part == UPPER and one.core in lower:
+            found[lower[one.core]].add(i)  # the first half's track runs above the second's
+        if not one.link:
+            for j in pinned.get(one.top, ()):
+                if nets[j].core != one.core:
+                    found[j].add(i)
     return found
 
 
-def _inside(x: int, net: Net) -> bool:
-    """Whether column `x` lies strictly between the two ends of `net`."""
-    return net.left < x < net.right
+def _within(ends: Sequence[tuple[int, int]], net: Net) -> Sequence[tuple[int, int]]:
+    """The `(column, net)` of the sorted `ends` whose column lies strictly between the two ends of `net`."""
+    return ends[bisect_left(ends, (net.left + 1,)) : bisect_left(ends, (net.right,))]
 
 
 def _spanned(nets: Sequence[Net]) -> dict[int, set[int]]:
@@ -78,9 +82,12 @@ def _spanned(nets: Sequence[Net]) -> dict[int, set[int]]:
     A net whose top lies inside another's span runs above it, one whose bottom does runs below it.
     A pair that asks both ways must cross whatever the tracks, so it asks nothing.
     """
-    pairs = [(i, j) for i in range(len(nets)) for j in range(len(nets)) if nets[i].core != nets[j].core]
-    asks = {(i, j) for i, j in pairs if _inside(nets[i].top, nets[j])}
-    asks |= {(j, i) for i, j in pairs if _inside(nets[i].bottom, nets[j])}
+    tops = sorted((n.top, i) for i, n in enumerate(nets))
+    bottoms = sorted((n.bottom, i) for i, n in enumerate(nets))
+    asks: set[tuple[int, int]] = set()
+    for j, net in enumerate(nets):
+        asks.update((i, j) for _, i in _within(tops, net) if nets[i].core != net.core)
+        asks.update((j, i) for _, i in _within(bottoms, net) if nets[i].core != net.core)
     found: dict[int, set[int]] = {i: set() for i in range(len(nets))}
     for upper, lower in asks:
         if (lower, upper) not in asks:

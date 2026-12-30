@@ -38,7 +38,7 @@ class ViewBox:
 
 @value
 class ViewLine:
-    """One line of a view: its ends, kind, cable, strip and text; `tab_a`, `tab_b` end tabs.
+    """One line of a view: ends, kind, cable, strip, text, `wires` (its conductors) and end tabs.
 
     `tab_a` and `tab_b` are the texts of the tabs the line ends on at its `a` and `b` box, else
     `None`.
@@ -50,6 +50,7 @@ class ViewLine:
     via: Id[Item] | None
     strip: Id[Item] | None
     text: str
+    wires: int
     tab_a: str | None = None
     tab_b: str | None = None
 

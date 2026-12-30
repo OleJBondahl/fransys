@@ -4,10 +4,13 @@ Three-phase feeds from a 3-pole breaker are the shape. A crossed feed is a bundl
 crossed end carries the permutation; a ragged feed is in none.
 """
 
+import tomllib
 from itertools import pairwise
+from pathlib import Path
 from typing import cast
 lazy from collections.abc import Callable
 
+import demo_parts
 import fransys as fr
 import pytest
 from _factory import built as built_once
@@ -16,6 +19,7 @@ from fransys.colours import BU
 from plant import Plant
 
 from fransys_model.derive.bundles import Bundle, bundle_of, bundles
+from fransys_model.kernel import natural_key
 from fransys_model.refdef import level_of
 from fransys_model.vocab.tables import conductors, functions, items, terminals
 lazy from fransys_model.kernel import Id
@@ -236,8 +240,8 @@ def test_a_crossed_bundle_takes_its_poles_from_the_same_end_at_every_salt() -> N
     assert all(run == runs[0] for run in runs)
 
 
-def test_functions_stand_in_designation_name_order_at_every_salt() -> None:
-    """Catches a function order read from the Id hash: it would differ between salts (model-0396)."""
+def test_functions_stand_in_designation_marking_order_at_every_salt() -> None:
+    """Catches a function order read from the Id hash: it would differ between salts (model-0526)."""
     from fransys_model.derive.order import function_order_text, functions_in_order
 
     def under(salt: str) -> list[tuple[str, str]]:
@@ -358,16 +362,19 @@ def test_harness_blocks_of_one_reading_stand_in_authoring_key_order_at_every_sal
     _tied_order_holds_the_authoring_key(make)
 
 
-def test_a_relay_lists_its_coil_before_its_contacts_though_the_names_sort_the_other_way() -> None:
-    """Catches the contact rank dropped from the function order: `co_1` sorts before `coil` by name alone."""
-    from fransys_model.derive.order import functions_in_order
+def test_the_function_text_gives_the_ladder_order_with_no_contact_rank() -> None:
+    """Catches the text drifting from `ladder_key`, and a contact rank: a relay's `11` and `21` stand before its `A1`."""
+    from fransys_model.derive.order import function_order_text, functions_in_order
 
     d = fr.design("demo_parts")
-    d.device("K1", "DEMO-RLY-2CO-24")
+    parts = [tomllib.loads(p.read_text())["part"] for p in sorted(Path(demo_parts.__file__).parent.glob("parts/*.toml"))]
+    mpns = [part["mpn"] for part in parts if part["category"] != "terminal"]  # a terminal is a strip's, not a device's
+    for number, mpn in enumerate(("DEMO-RLY-2CO-24", *mpns), 1):
+        d.device(f"K{number}", mpn)
     model = built_once(d).model
-    names = [functions(model)[cast("Id[Function]", f)].name for f in functions_in_order(model, functions(model))]
-    assert sorted(names) == ["co_1", "co_2", "coil"]
-    assert names == ["coil", "co_1", "co_2"]
+    ranked = functions_in_order(model, functions(model))
+    assert list(ranked) == sorted(functions(model), key=lambda f: natural_key(function_order_text(model, f)))
+    assert [functions(model)[cast("Id[Function]", f)].name for f in ranked[:3]] == ["co_1", "co_2", "coil"]
 
 
 def test_bundles_list_in_authoring_key_order_at_every_salt() -> None:

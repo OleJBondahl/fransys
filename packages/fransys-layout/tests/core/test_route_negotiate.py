@@ -146,7 +146,7 @@ def test_every_lift_keeps_the_fixed_trunk_and_leaves_no_mark_of_a_dead_end() -> 
 
 def _crossings(seed: int, ripup_worst: int) -> int:
     env, fresh = seeded_scene(seed)
-    grid, result = _run((env, fresh), ripup_worst=ripup_worst)
+    grid, result = _run((env, fresh), ripup_worst=ripup_worst, reroute_rounds=3)  # a fourth round parts seed 10 without a ripup
     return sum(len(_crossed(grid, net, wires)) for net, wires in _nets(result).items())
 
 

@@ -4,8 +4,11 @@ A test that needs a drawn fact (symbol, wire, text, outline, marker) calls `draw
 The test door notes each build it tells (`note`): its `drawings` stand under its model digest, so a test reads them after later builds.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 lazy from collections.abc import Mapping
+
+from fransys_el import draw_layout
 
 from electrical_symbols import MARKER_SLOT, MARKER_TURNED, marker_symbol
 lazy from fransys_layout.drawing import Drawing, DrawnSymbol, DrawnText
@@ -21,6 +24,7 @@ __all__ = [
     "box_pin_texts",
     "designation_line",
     "drawn_pages",
+    "lanes_as_trunk",
     "markers_in",
     "note",
     "printed_by",
@@ -123,3 +127,14 @@ def box_pin_rows(model: Model, tag: str) -> list[str]:
 def printed_by(model: Model, key: str) -> list[tuple[str, ...]]:
     """The marking texts of each drawn symbol of `key`, read from the pages; `()` for a symbol that prints none (R5530)."""
     return [tuple(t for slot, t in s.slots if slot.startswith("marking.")) for d in drawn_pages(model).values() for s in d.symbols if s.key == key]
+
+
+def lanes_as_trunk(patch: Any) -> None:
+    """Style each bundle lane "trunk" in the builds after PATCH, so a test tells it on the page: the product draws every wire alike (WIRE-PEN)."""
+    real = draw_layout._wires
+
+    def marked(wires: Any, *rest: Any) -> Any:
+        wires = tuple(wires)
+        return [(page, d if w.lane is None else replace(d, style="trunk")) for w, (page, d) in zip(wires, real(wires, *rest), strict=True)]
+
+    patch.setattr(draw_layout, "_wires", marked)

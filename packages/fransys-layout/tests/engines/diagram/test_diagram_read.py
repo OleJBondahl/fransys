@@ -5,8 +5,7 @@ from diagram_models import chain, loose, one_box, station
 
 from electrical_symbols import LIBRARY
 from fransys_layout.engines.diagram.read import read_diagrams, read_findings
-from fransys_layout.geometry import text_width_g
-from fransys_layout.symbols import frame_extent, text_room_on
+from fransys_layout.symbols import frame_extent, text_room_on, text_width_g
 from fransys_model.derive.block_diagram import (
     DIAGRAM_CABLE_ONE_BOX,
     DIAGRAM_LOOSE_WIRE,
@@ -36,7 +35,7 @@ def test_box_widths_dashes_and_order_follow_the_model_text():
     assert boxes == sorted(boxes, key=lambda box: box_order(model, box, None))
     for placed in facts.boxes:
         texts = box_lines(model, placed.box, None)
-        assert placed.text_widths == tuple(text_width_g(t, height=height) for t in texts)
+        assert placed.text_widths == tuple(text_width_g(LIBRARY.font, t, height=height) for t in texts)
     assert not any(b.dashed for b in facts.boxes)
     assert sum(box_dashed(model, b.box) for b in facts.boxes) == 2
 
@@ -48,9 +47,9 @@ def test_lines_keep_line_order_with_label_and_tab_widths():
     lines = diagram_lines(model, None)
     assert [(f.cable, f.a, f.b) for f in facts.lines] == [(x.cable, x.a, x.b) for x in lines]
     for fact, line in zip(facts.lines, lines, strict=True):
-        assert fact.label_width == text_width_g(line.designation, height=height)
+        assert fact.label_width == text_width_g(LIBRARY.font, line.designation, height=height)
         for width, tab in ((fact.tab_a, line.tab_a), (fact.tab_b, line.tab_b)):
-            assert width == (None if tab is None else text_width_g(tab, height=height))
+            assert width == (None if tab is None else text_width_g(LIBRARY.font, tab, height=height))
     assert any(f.tab_a is None or f.tab_b is None for f in facts.lines)
 
 

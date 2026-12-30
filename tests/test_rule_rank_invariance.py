@@ -5,6 +5,7 @@ each problem handed to `lay_out_core.solve` is solved as it is and with every id
 """
 
 import importlib
+import itertools
 from typing import Any
 
 import pytest
@@ -178,17 +179,23 @@ def test_bank40_trunks_with_legs_hold_their_leg_depth_in_the_room_the_row_keeps(
             fan = fans[t.fan]
             arrow = arrow_room(layout.references, plans[page.page], [fan], [fan], (t.row, options))
             depth = max(leg_depth(fan, stood, t.row, fit, arrow), stub_room(layout.references, plans[page.page], [fan], t.row, options))
-            assert t.room == trunk_room(t.lanes, options.wiring_grid, depth)
+            assert t.room == trunk_room(t.lanes, options.wiring_grid, depth, pitch=t.step)
             assert t.room[1] <= page.bands[t.row][1] - t.y  # the solved row keeps what the trunk says it holds
             deep = deep or depth > 0
     assert deep
 
 
-def test_bank40_joins_no_stub_pair_between_the_com_pins_of_k23_and_k24() -> None:
-    """BANK-PLAIN-PAIR (R3584, R6313): the two pins share a row, so no pair of any kind joins them.
+def test_bank40_joins_no_pair_between_neighbouring_contacts_of_one_row() -> None:
+    """BANK-PLAIN-PAIR (R3584, R6313, R7427): neighbouring contacts of one row share a line, so no pair of any kind joins them.
 
     The arrow pair for a row wrap is witnessed in test_cut_refs, a_row_wrap_inside_one_page.
     """
     layout = _solved("bank40")[0][2]
-    kinds = [r.kind for r in layout.references if {e.pin.sym.split(" ")[0] for e in r.ends} == {"U1-K23", "U1-K24"}]
-    assert kinds == []
+    neighbours = [
+        {a.sym, b.sym}
+        for page in layout.placement.pages
+        for top, bottom in page.bands
+        for a, b in itertools.pairwise(sorted((s for s in page.placed if "/fn/co_" in s.sym and top <= s.y < bottom), key=lambda s: s.x))
+    ]
+    assert neighbours
+    assert [r.kind for r in layout.references if {e.pin.sym for e in r.ends if e.pin} in neighbours] == []

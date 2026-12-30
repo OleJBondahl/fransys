@@ -8,6 +8,8 @@ import fransys as fr
 from _expected_codes import expect_codes
 from fransys.colours import BK
 
+from fransys_model import derive
+
 ALLOWED_CODES = {"ITEM_WITHOUT_PART"}  # the demo coils carry no part number
 
 
@@ -30,7 +32,7 @@ def test_three_coil_requests_on_one_channel_are_contested() -> None:
     assert findings[0].severity is fr.Severity.ERROR
     assert all(f"-K{n}" in findings[0].message for n in (1, 2, 3))
     assert "-A1:1" in findings[0].message
-    rows = fr.derive.plc_channel_rows(build.model)
+    rows = derive.plc_channel_rows(build.model)
     assert {row.pin: row.signal_name for row in rows if row.signal_name} == {"-A1:2": "K4 free"}
 
 
@@ -50,5 +52,5 @@ def test_one_request_among_three_coils_on_a_net_binds_the_wired_channel_without_
     build = fr.build(d)
     findings = [f.code for f in fr.check(build) if f.code not in ALLOWED_CODES]
     assert findings == []  # no PLC finding
-    named = {row.pin: row.signal_name for row in fr.derive.plc_channel_rows(build.model)}
+    named = {row.pin: row.signal_name for row in derive.plc_channel_rows(build.model)}
     assert named["-A1:2"] == "Contactors closed"

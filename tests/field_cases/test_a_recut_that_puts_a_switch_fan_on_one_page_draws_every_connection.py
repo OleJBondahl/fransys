@@ -10,6 +10,7 @@ import fransys as fr
 import pytest
 from _factory import folded
 from _model_build_cover import cabinet_document, unit_document
+from _names_on_cores import off_their_cores
 from fransys.colours import BK, BN, GNYE, GY, RD
 from fransys_el.drawing_invariants import page_overlaps
 
@@ -147,7 +148,7 @@ def _spied() -> tuple[Any, list[tuple[int, int]]]:
         result = plan_unit(unit, env, *args)
         flow, problem, options = env
         read.extend(
-            (w, row_width(one_row(b.columns, (b,), flow, problem, options)) + legs_x(result[0].arrows, b.anchor or b.id, b.columns))
+            (w, row_width(one_row(b.columns, (b,), flow, (problem, options))) + legs_x(result[0].arrows, b.anchor or b.id, b.columns))
             for b in unit.blocks
             if (w := result[0].widths.get(b.id))
         )
@@ -187,8 +188,10 @@ def test_motors_inside_the_unit_draw_without_an_error(spied: Any) -> None:
 
 def test_a_flagged_pe_run_wired_to_the_supply_pe_draws_without_no_cell() -> None:
     """KI-1614, closed: X5 flagged as a rail plus the X1-X5 PE:1 wire (the shape that raised NO_CELL) draws with no NO_CELL and no error."""
-    findings = _built(motors_inside=True, flagged=True).findings
+    built = _built(motors_inside=True, flagged=True)
+    findings = built.findings
     assert not [f"{f.code}: {f.message}" for f in findings if f.severity.name == "ERROR" or f.code in ("NO_CELL", "CONNECTION_NOT_DRAWN")]
+    assert not [*off_their_cores(built.model, built.drawings)]  # R7508: the PE leg's cable names stand on their own cores
 
 
 def test_a_cut_fans_width_is_its_current_columns_row_width(spied: Any) -> None:
@@ -198,7 +201,6 @@ def test_a_cut_fans_width_is_its_current_columns_row_width(spied: Any) -> None:
     assert all(width == row for width, row in read)
 
 
-@pytest.mark.rule("ROW-ON-GRID")
 def test_every_wire_point_of_the_recut_fan_stands_on_the_wiring_grid(spied: Any) -> None:
     """R5646: a footprint is whole cells, so no wire point of the recut fan with its motors inside lies between two grid lines."""
     drawings = spied[0].drawings.values()

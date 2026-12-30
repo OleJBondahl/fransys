@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def _cores_by_cable(model: Model) -> frozendict[Id[Item], tuple[tuple[Conductor, CoreFacet], ...]]:
+def cores_by_cable(model: Model) -> frozendict[Id[Item], tuple[tuple[Conductor, CoreFacet], ...]]:
     """Every core conductor and its `CoreFacet`, grouped by the cable (`carrier`) it belongs to.
 
     Built once per model digest from `ConductorKind.CORE` conductors with a carrier and facet.
@@ -89,6 +89,11 @@ def conductor_colour(model: Model, conductor: Id[Conductor]) -> str:
     raise SchemaError(msg, kind="conductor", record_id=conductor)
 
 
+def cable_print_context(model: Model, unit: Id[Unit] | None) -> PrintContext:
+    """How a cable's ends are read in `unit`'s own document; the core list prints them the same."""
+    return PrintContext(reading=unit, location=unit_list_context(model, unit, None))
+
+
 def cable_rows(model: Model, cable: Id[Item], *, unit: Id[Unit] | None = None) -> tuple[CableRow, ...]:
     """One `CableRow` per core of `cable`, sorted by `(core.index, conductor id)`.
 
@@ -107,11 +112,11 @@ def cable_rows(model: Model, cable: Id[Item], *, unit: Id[Unit] | None = None) -
     """
     require(items(model).get(cable), "item", cable)
     _require_unit(model, unit)
-    ctx = PrintContext(reading=unit, location=unit_list_context(model, unit, None))
+    ctx = cable_print_context(model, unit)
 
     product = cable_product(model, cable)
     rows = []
-    for conductor, facet in _cores_by_cable(model).get(cable, ()):
+    for conductor, facet in cores_by_cable(model).get(cable, ()):
         end_a, end_b = _oriented_ends(model, conductor.a, conductor.b)
         rows.append(
             CableRow(

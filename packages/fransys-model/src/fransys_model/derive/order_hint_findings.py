@@ -5,7 +5,7 @@ from graphlib import CycleError, TopologicalSorter
 from fransys_model.derive.drawn_groups import group_draws, group_members_drawn_in
 from fransys_model.derive.order import order_hint_key
 from fransys_model.derive.placement_reads import node_label
-from fransys_model.layout import GroupSheet, OrderHint, layout_of
+from fransys_model.layout import GroupSheet, ItemOrder, OrderHint, layout_of
 from fransys_model.vocab.codes import (
     ORDER_GROUP_DRAWS_NOTHING,
     ORDER_HINT_CYCLE,
@@ -20,17 +20,19 @@ __all__ = ["check_order_hint_cycle", "check_order_hint_draws_nothing"]
 
 def check_order_hint_cycle(model: Model) -> tuple[Finding, ...]:
     """One ERROR naming the Origin of each hint in a cycle of `fr.layout.order` hints, else none."""
-    hints = tuple(layout_of(model, OrderHint).values())
+    hints = (*layout_of(model, OrderHint).values(), *layout_of(model, ItemOrder).values())
+    ends = {h.id: (h.before, h.after) if type(h) is ItemOrder else ((h.before,), (h.after,)) for h in hints}
     graph: dict[object, set[object]] = {}
-    for hint in hints:
-        graph.setdefault(hint.after, set()).add(hint.before)
+    for before, after in ends.values():
+        for end in after:
+            graph.setdefault(end, set()).update(before)
     try:
         TopologicalSorter(graph).prepare()
     except CycleError as error:
         loop = set(error.args[1])
     else:
         return ()
-    ring = sorted((h for h in hints if h.before in loop and h.after in loop), key=order_hint_key)
+    ring = sorted((h for h in hints if all(loop.intersection(e) for e in ends[h.id])), key=order_hint_key)
     places = ", ".join(f"{model.origins[h.id].file}:{model.origins[h.id].line}" for h in ring)
     return (
         finding(

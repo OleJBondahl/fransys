@@ -14,7 +14,14 @@ from electrical_symbols import is_generic_box, library_version
 from fransys_layout.core import Box
 from fransys_layout.drawing import Drawing, DrawnOutline, DrawnRow, DrawnSymbol, DrawnText, DrawnWire, built_symbol
 from fransys_layout.symbols import ink_boxes, label_sizes, text_room_on
-from fransys_model.derive import build_indexes, function_item, ordered_pages, printed_strip_tag, printed_tag
+from fransys_model.derive import (
+    conductor_cables,
+    function_item,
+    item_tag_text,
+    ordered_pages,
+    printed_strip_tag,
+    printed_tag,
+)
 from fransys_model.derive.order import in_place_order
 from fransys_model.kernel import render_id
 from fransys_model.layout import sheet_format_of
@@ -45,27 +52,22 @@ if TYPE_CHECKING:
     from fransys_layout.core import CoreLayout, Wire
     from fransys_model.kernel import Id, Model
     from fransys_model.layout import LinkMarker, Page
+    from fransys_model.vocab import Document, Unit
 
     from .placement_kit import PickKey
     from .write_pages import Written
 
-__all__ = ["alone_of", "draw_set", "finish_drawings"]
+__all__ = ["alone_of", "draw_set", "finish_drawings", "strips_of"]
 
 
 def _wires(wires: Iterable[Wire], model: Model, pages: Mapping[int, Page], number: int) -> list[tuple[Id[Page], DrawnWire]]:
-    """One wire per core wire of drawing set `number`; the set number is in the id.
-
-    A wire's port on two nets is refused: a net can have wires in two sets, a port is on one net.
-    """
-    lead_of, nets_of = net_ports(model), build_indexes(model).nets_by_port
+    """One wire per core wire of drawing set `number`; the set number is in the id."""
+    lead_of = net_ports(model)
     found = []
     for i, w in enumerate(wires):
         lead = lead_of[w.net]
-        if len(nets_of.get(lead, ())) > 1:
-            refuse(f"port {w.net}", f"is on {len(nets_of[lead])} nets; put it on one net")
-        style = "trunk" if w.lane is not None else "wire"
         net = net_identity(model, lead)
-        drawn = DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style=style, net=net.net, kind="wire", data=net.data, title=net.name)
+        drawn = DrawnWire(id=wire_id(number, w.net, i), points=tuple(w.points), style="wire", net=net.net, kind="wire", data=net.data, title=net.name)
         found.append((pages[w.page].id, drawn))
     return found
 
@@ -90,27 +92,39 @@ def _in_place_order[T: DrawnSymbol | DrawnWire | DrawnText](
     return {page: in_place_order((*_place(item), item) for item in items) for page, items in pages.items()}
 
 
-def _tag(w: Written, keys: Mapping[str, PickKey], strips: Mapping[str, str], owner: str, alone: AbstractSet[str]) -> str | None:
+def _tag(w: Written, keys: Mapping[str, PickKey], strips: Mapping[str, str], owner: str, *, alone: bool) -> str | None:
     """The text of the label of `owner`: a symbol's tag (full when `alone` in its run), or a run's strip tag (the strip owns it); else None."""
     if owner in keys:
-        return printed_tag(w.model, keys[owner], unit=w.within, alone=owner in alone, boxed=is_generic_box(w.kit[keys[owner]].key))
+        return printed_tag(w.model, keys[owner], unit=w.within, alone=alone, boxed=is_generic_box(w.kit[keys[owner]].key))
     return printed_strip_tag(w.model, keys[strips[owner]], unit=w.within) if owner in strips else None
 
 
-def alone_of(layout: CoreLayout) -> set[str]:
-    """The symbols alone in their run: a strip terminal there prints its full tag (el-0125)."""
-    return {r.members[0] for page in layout.placement.pages for r in page.runs if len(r.members) == 1}
+def alone_of(layout: CoreLayout) -> set[tuple[int, str]]:
+    """The symbols alone in their run, each with its page: a strip terminal there prints its full tag (el-0125)."""
+    return {(page.page, r.members[0]) for page in layout.placement.pages for r in page.runs if not r.owes_strip_tag}
+
+
+def strips_of(layout: CoreLayout) -> list[tuple[int, str, str]]:
+    """Each run that owes a strip tag (STRIP-TAG-ONCE): its page, strip and first terminal."""
+    return [(page.page, r.strip, r.members[0]) for page in layout.placement.pages for r in page.runs if r.owes_strip_tag]
+
+
+def _cable_texts(model: Model, unit: Id[Unit] | None) -> dict[str, str]:
+    """The name each cable's annex prints, by the cable's id."""
+    return {c.value: item_tag_text(model, c, unit=unit) for c in conductor_cables(model).values()}
 
 
 def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], DrawnText]]:
     """One TAG text per core label, anchored NW at the label's box (CORE-TEXTS A); its box is the block placement sized (`label_sizes`)."""
     model, pages = w.model, w.pages
-    runs = [r for page in w.layout.placement.pages for r in page.runs]
-    strips = {r.strip: r.members[0] for r in runs}
+    strips = {strip: lead for _, strip, lead in strips_of(w.layout)}
     alone = alone_of(w.layout)
+    cables = _cable_texts(model, w.within)
     found = []
     for label in w.layout.annotations.annexes:
-        text = _tag(w, keys, strips, label.owner, alone) if label.page in pages else None
+        text = (
+            (_tag(w, keys, strips, label.owner, alone=(label.page, label.owner) in alone) or cables.get(label.owner)) if label.page in pages else None
+        )
         if text is None:
             refuse(
                 f"label of {label.owner} on page {label.page}",
@@ -119,10 +133,10 @@ def _labels(w: Written, keys: Mapping[str, PickKey]) -> list[tuple[Id[Page], Dra
             )
         page = pages[label.page]
         height = text_room_on(model, sheet_format_of(model, page.sheet_format), w.library)
-        size = label_sizes(w.library, text, height)
-        box = line_box(label.box, size.w, size.h, turned=label.turned)
+        turned, size = label.turned, label_sizes(w.library, text, height)
+        box = line_box(label.box, size.w, size.h, turned=turned)
         owner = core_symbol_id(label.owner) if label.owner in keys else label.owner
-        found.append((page.id, DrawnText(text, box, "TAG", "SW" if label.turned else "NW", owner, label.turned, data=text_data(owner))))
+        found.append((page.id, DrawnText(text, box, "TAG", "SW" if turned else "NW", owner, turned, data=text_data(owner))))
     return found
 
 
@@ -203,7 +217,7 @@ def draw_set(w: Written) -> dict[Id[Page], Drawing]:
     texts = _in_place_order(labels)
     rows = _rows(w, keys)
     frames: dict[Id[Page], tuple[DrawnOutline, ...]] = {}
-    for page, outline in drawn_outlines(layout, pages, frame_titles(model, kit)):
+    for page, outline in drawn_outlines(w.owner.number, layout, pages, frame_titles(model, kit, w.within)):
         frames[page] = (*frames.get(page, ()), outline)
     drawn = _in_place_order((*_wires(wires, model, pages, w.owner.number), *power_leads(model, powers, layout.annotations.anchored)))
     return {
@@ -224,16 +238,17 @@ def finish_drawings(
     laid: Model,
     drawn: Mapping[Id[Page], Drawing],
     markers: Iterable[LinkMarker],
-    library: Library,
-    tints: tuple[str, ...],
+    on: tuple[Library, tuple[str, ...]],
+    document: Id[Document] | None,
 ) -> dict[Id[Page], Drawing]:
-    """The drawings of `laid`'s pages with their markers in.
+    """The drawings of `laid`'s pages with their markers in, as `document` prints them.
 
     The pages come in the order they print. `laid` holds the pages and the markers.
+    A drawn page keeps its wires and texts and gains its markers after its symbols; a page not drawn is left out.
     """
-    markers = tuple(markers)
+    library, tints = on
     pages = {p.id: p for p in ordered_pages(laid)}
-    marks = ((m.page, drawn_marker(laid, m, library, tints)) for m in markers)
+    marks = ((m.page, drawn_marker(laid, m, library, tints, document)) for m in markers if m.page in drawn)
     by_page = _in_place_order(_inked(laid, library, pages, marks))
     found: dict[Id[Page], Drawing] = {}
     for page in ordered_pages(laid):

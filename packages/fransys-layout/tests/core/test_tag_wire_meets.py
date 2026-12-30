@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from fransys_layout.core import Box
-from fransys_layout.core.annex import Cand, _free, _frees, _marker_held
+from fransys_layout.core.annex import Cand, _frees, _marker_held, free_spot
 from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.outputs import Wire
 from fransys_layout.drawing import DrawnText, DrawnWire, struck_texts
@@ -55,4 +55,4 @@ def test_a_wire_on_each_edge_leaves_the_marker_held_and_the_frame_growth_paths_c
 @pytest.mark.parametrize(("kind", "free"), [(KeepKind.MARKER, False), (KeepKind.TEXT, True)])
 def test_a_label_may_not_touch_a_marker_box_and_may_touch_a_text(kind: KeepKind, *, free: bool) -> None:
     above = Keep("", Box(TAG.x, TAG.y - 16, TAG.w, 16), kind, "M1")  # its bottom edge is the tag's top edge (R7161)
-    assert _free(TAG, ([above], []), None) is free
+    assert free_spot(TAG, ([above], []), None) is free

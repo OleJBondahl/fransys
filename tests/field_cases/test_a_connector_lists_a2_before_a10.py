@@ -5,6 +5,8 @@ Fixed by model-0153: `marking_key` is the one marking order (amends model-0149).
 import fransys as fr
 import pytest
 
+from fransys_model import derive
+
 _PIN_ORDER = ["A2", "A10"]
 
 
@@ -21,7 +23,7 @@ def built() -> tuple[fr.BuildResult, object]:
 
 def test_the_connector_rows_list_a2_first(built) -> None:
     result, j1 = built
-    (row,) = fr.derive.connector_rows(result.model, j1.id)
+    (row,) = derive.connector_rows(result.model, j1.id)
     assert [pin.marking for pin in row.pins] == _PIN_ORDER
 
 

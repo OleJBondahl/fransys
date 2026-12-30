@@ -21,7 +21,7 @@ from fransys_model.vocab.tables import conductors, functions, items, nodes, term
 lazy from fransys_model.vocab.connectivity import Conductor, Node, RailGroup
 lazy from fransys_model.vocab.core import Function, Item, Terminal
 
-__all__ = ["LadderKey", "designation_key", "ladder_key", "pin_rungs", "rail_groups_in_order"]
+__all__ = ["LadderKey", "designation_key", "function_order_text", "ladder_key", "pin_rungs", "rail_groups_in_order"]
 
 type LadderKey = tuple[int, NaturalKey, tuple[Any, ...], tuple[Any, ...]]
 type _Subject = Id[Item] | Id[Terminal] | Id[Function] | Id[Node] | Id[Conductor]
@@ -62,11 +62,22 @@ def _port_rungs(model: Model, port: Id[Terminal]) -> LadderKey:
     return (l0, l1, (*terminal_rung, *l2), l3)
 
 
+def _least_marking(model: Model, function: Id[Function]) -> str:
+    """A function's least pin marking in natural order, or its name where no pin is marked (R4309)."""
+    markings = (port_marking(model, port) for port in build_indexes(model).ports_by_function.get(function, ()))
+    return min(markings, key=natural_key, default=functions(model)[function].name)
+
+
 def _function_rungs(model: Model, function: Id[Function]) -> LadderKey:
-    """A function's L2 is its least pin marking (R4309): a coil's `A1` before a contact's `13`, no contact rank."""
+    """A function's L2 is its least pin marking: a contact's `13` before a coil's `A1`, no contact rank."""
     record = functions(model)[function]
-    markings = [natural_key(port_marking(model, port)) for port in build_indexes(model).ports_by_function.get(function, ())]
-    return (*_held(model, record.item), (min(markings, default=natural_key(record.name)),), authoring_rung(record.key))
+    return (*_held(model, record.item), (natural_key(_least_marking(model, function)),), authoring_rung(record.key))
+
+
+def function_order_text(model: Model, function: Id[Function]) -> str:
+    """A function's `ladder_key` rungs as text: printed designation, least pin marking, authoring key; never an Id."""
+    record = functions(model)[function]
+    return f"{item_designation(model, record.item)} {_least_marking(model, function)} {'/'.join(record.key)}"
 
 
 def _net_rungs(model: Model, net: Id[Node]) -> LadderKey:

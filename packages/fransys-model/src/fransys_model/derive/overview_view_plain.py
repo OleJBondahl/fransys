@@ -76,6 +76,7 @@ def stub_rows(model: Model, unit: Id[Unit], placed: Sequence[tuple[OverviewRef, 
             via=ln.via,
             strip=None,
             text=ln.text,
+            wires=ln.count,
         )
         for ln in merged_lines
     )
@@ -108,6 +109,7 @@ def _line(line: OverviewLine) -> ViewLine:
         via=ref.via,
         strip=None,
         text=overview_line_text(line),
+        wires=line.count,
     )
 
 

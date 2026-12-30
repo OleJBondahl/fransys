@@ -52,20 +52,20 @@ def _assert_destinations(compiled: bytes, expected: dict[str, int]) -> None:
 
 def test_each_schematic_page_is_a_destination_on_its_own_page():
     m, doc, pages = _fixture()
-    expected = {page_reference_text(m, page): 1 + i for i, page in enumerate(pages)}
+    expected = {page_reference_text(m, None, page): 1 + i for i, page in enumerate(pages)}
     assert set(expected) == {"p2", "p3", "p4", "p5"}  # the label is the physical page, the cover being 1
     _assert_destinations(_compile(m, doc, pages), expected)
 
 
 def test_a_swapped_label_fails_the_destination_check(monkeypatch):
     m, doc, pages = _fixture()
-    expected = {page_reference_text(m, page): 1 + i for i, page in enumerate(pages)}
+    expected = {page_reference_text(m, None, page): 1 + i for i, page in enumerate(pages)}
     first, second = pages[0], pages[1]
-    swapped = {first.id: page_reference_text(m, second), second.id: page_reference_text(m, first)}
+    swapped = {first.id: page_reference_text(m, None, second), second.id: page_reference_text(m, None, first)}
     monkeypatch.setattr(
         page_nav,
         "page_reference_text",
-        lambda model, page: swapped.get(page.id, page_reference_text(model, page)),
+        lambda model, document, page: swapped.get(page.id, page_reference_text(model, document, page)),
     )
     compiled = _compile(m, doc, pages)
     with pytest.raises(AssertionError):

@@ -23,6 +23,7 @@ _NAMES = {
     "releases",
     "report",
     "settings",
+    "tag",
     "verify",
     "write",
 }

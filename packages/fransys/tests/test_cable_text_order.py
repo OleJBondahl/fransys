@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 
 import fransys as fr
+import pytest
 from _factory import built, folded
 from _model_build_cover import _COVER, SYSTEM_PAGES
 from fransys_author.design import Design
@@ -78,15 +79,17 @@ shielded = false
 """
 
 
-def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, monkeypatch):
-    """Three cores all BK read "1 BK", "2 BK", "3 BK": number, then colour, in core order."""
+@pytest.mark.parametrize("description", ["3 black cores", "a long run " * 100])  # fits its two lines, or does not
+def test_equal_colours_read_number_then_colour_in_core_order(description, tmp_path_factory, monkeypatch):
+    """Three cores all BK read "1 BK", "2 BK", "3 BK"; a part line too long for its two lines is reported (R7468)."""
     import demo_parts
 
     root = tmp_path_factory.mktemp("bk")
-    shutil.copytree(Path(demo_parts.__file__).parent, root / "bk_parts")
-    (root / "bk_parts" / "parts" / "cable-3bk.toml").write_text(_BK_CABLE)
+    name = f"bk{len(description)}_parts"  # one module name per case: an imported one is cached
+    shutil.copytree(Path(demo_parts.__file__).parent, root / name)
+    (root / name / "parts" / "cable-3bk.toml").write_text(_BK_CABLE.replace("3 black cores", description))
     monkeypatch.syspath_prepend(str(root))
-    parts = fr.parts("bk_parts")
+    parts = fr.parts(name)
     d = Design(parts)
     d.project(title="Cable", number="DEMO-5", customer="Demo Co", revision=1, author="d")
     d.revision(1, date="2026-10-07", text="First issue", created="XX")
@@ -104,3 +107,4 @@ def test_equal_colours_read_number_then_colour_in_core_order(tmp_path_factory, m
     (svg,) = dict(cable_blocks(result.model, lay_out_cables(result.model, LIBRARY)[0], LIBRARY, ink="black")).values()
     texts = _TEXT.findall(svg)
     assert texts[texts.index("-W1, 5000 mm") + 1 : -4] == ["1 BK", "2 BK", "3 BK"]
+    assert any("longer than two lines" in f.message for f in fr.check(result)) == (len(description) > 40)

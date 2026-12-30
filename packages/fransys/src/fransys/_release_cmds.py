@@ -15,6 +15,7 @@ from fransys_model.derive import (
     gone_or_moved,
     has_project,
     numbering_pins,
+    revision_text,
     unit_ids,
     unit_name_unresolved,
 )
@@ -25,11 +26,13 @@ lazy from fransys_model.vocab import Unit as ModelUnit
 
 from . import _revision_pins
 from ._baseline_findings import baseline_findings
+from ._codes import finding
 from ._export_ledger import changes_csv_file
-from ._exports import _Export, _exports, _resolve_unit
+from ._exports import _NO_PROJECT, _Export, _exports, _resolve_unit
 from ._out_dir import folder, put
 from ._rebaseline import plan_rebaseline, write_plan
 from ._release_checks import (
+    _changed_entry,
     _l4_findings,
     _pin_source,
     _previous_release_listing,
@@ -68,7 +71,9 @@ def release(result: BuildResult, into: Path, *, unit: object = None) -> Path:
     stored_text = stored_listing(target)
     if stored_text is not None and baseline.matches(stored_text, new_listing):
         return target
-    exports = _exports(_Export(_Drawn(model, result.drawings, result.diagrams, result.library, svgs), result.settings, resolved_unit))
+    exports = _exports(
+        _Export(_Drawn(model, result.drawings, result.diagrams, result.library, svgs, later=result.later_drawings), result.settings, resolved_unit)
+    )
     baseline_files = _baseline_files(model, resolved_unit, target_info, into, new_listing)
     manifest_text = _manifest(model, resolved_unit, exports=exports, baseline_files=baseline_files, raw_findings=raw_findings)
     _publish(target, (*exports.items(), *baseline_files.items()), manifest_text)
@@ -80,6 +85,8 @@ def _release_unit(model: Model, unit: object) -> Id[ModelUnit] | None:
     resolved, design = _resolve_unit(model, unit)
     if design:
         raise FransysError(unit_name_unresolved(model, str(engine_subject(unit))))
+    if resolved is None and not has_project(model):
+        raise FransysError(_NO_PROJECT)
     return resolved
 
 
@@ -143,6 +150,8 @@ def diff(result: BuildResult, baselines: Path, *, unit: object = None, against: 
     """
     model = result.model
     resolved_unit = _resolve_unit(model, unit)[0]
+    if resolved_unit is None and not has_project(model):
+        raise FransysError(_NO_PROJECT)
     b = baseline.listing(model, resolved_unit)
     target_info = _release_target(model, resolved_unit, baselines)
     a = _listing_against(target_info, against)
@@ -167,11 +176,11 @@ def _listing_against(target_info: _ReleaseTarget, against: str | None) -> Listin
 
 
 def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]:
-    """Output: return one `BASELINE_DIFFERS` `ERROR` per unit instance, or the system, that drifted.
+    """Output: return the `BASELINE_DIFFERS` `ERROR`s of every unit instance, and the system, that drifted.
 
-    Compares the rebuilt listing with the stored one under `baselines`, for every unit and for the
-    system when the model holds a `Project`, under the rules of the `fransys` that cut it: a rule
-    that moved since gives `BASELINE_RULES_MOVED` (INFO), one too old to know `BASELINE_TOO_OLD`.
+    Compares the rebuilt listing and revision entry with the stored ones under `baselines`, for every
+    unit and for the system when the model holds a `Project`; the listing under the rules of the
+    `fransys` that cut it. A rule that moved since gives `BASELINE_RULES_MOVED` (INFO), one too old to know `BASELINE_TOO_OLD`.
     The model digest is never compared.
     Also re-hashes every release file: `RELEASE_FILE_CHANGED`, `RELEASE_FILE_MISSING`.
     Meant for a consumer's test, wherever they want it.
@@ -191,6 +200,11 @@ def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]:
         if stored_text is None or manifest_broken(target.path):
             continue
         findings.extend(baseline_findings(model, unit, target, stored_text, nested=False))
+        if changed := _changed_entry(model, unit, target.path):
+            text = f"{target.name} {revision_text(target.version, target.revision)} differs from its released baseline in: revision entry {changed}"
+            findings.append(
+                finding("BASELINE_DIFFERS", () if unit is None else (unit,), f"{text}; restore it, or cut a new revision with fr.release")
+            )
     findings.extend(release_file_findings(baselines))
     return tuple(findings)
 

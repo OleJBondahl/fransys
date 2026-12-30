@@ -1,6 +1,6 @@
 """The placement core: plain values in, plain values out. It imports nothing outside the stdlib and `fransys_model.kernel` (layout-0269, R3668)."""
 
-from .annex_values import Annex, AnnexBox, Spot
+from .annex_values import Annex, AnnexBox, CableCore, Spot
 from .clearance import own_end, through
 from .cut_ledger import stub_bundles
 from .errors import CoreError
@@ -41,6 +41,7 @@ from .values import (
     Size,
     Unit,
 )
+from .wire_marks import Lead, MarkPage, dot_runs, pin_leads, place_marks, wire_pieces
 
 __all__ = (
     "LONE_KINDS",
@@ -52,12 +53,15 @@ __all__ = (
     "Box",
     "BoxSpec",
     "Bundle",
+    "CableCore",
     "CoreError",
     "CoreLayout",
     "CutEnd",
     "Facts",
     "Finding",
     "Hints",
+    "Lead",
+    "MarkPage",
     "Marker",
     "MarkerBoxes",
     "Net",
@@ -81,6 +85,7 @@ __all__ = (
     "Unit",
     "Wire",
     "build_flow",
+    "dot_runs",
     "from_plain",
     "grid_out",
     "grid_up",
@@ -93,6 +98,8 @@ __all__ = (
     "overlaps",
     "own_end",
     "page_graph",
+    "pin_leads",
+    "place_marks",
     "solve",
     "stood_again",
     "stub_bundles",
@@ -100,4 +107,5 @@ __all__ = (
     "tag_boxes",
     "through",
     "to_plain",
+    "wire_pieces",
 )

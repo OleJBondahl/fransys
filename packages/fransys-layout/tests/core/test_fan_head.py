@@ -57,12 +57,12 @@ def test_a_fan_with_several_drivers_has_no_head_and_reports_nothing() -> None:
     """Two drivers feed the net with three legs: the fan has no head, so P3 does not apply."""
     syms = [
         elem("d0", 500, 400),
-        elem("d1", 500, 400),
+        elem("d1", 300, 400),
         elem("k1", 300, 400),
         elem("k2", 300, 400),
         elem("k3", 300, 400),
     ]
-    result = cut_of(syms, [net("feed", "d0.s", "d1.s", "k1.n", "k2.n", "k3.n")])
+    result = cut_of(syms, [net("feed", "d1.s", "d0.s", "k1.n", "k2.n", "k3.n")])
     (fan,) = result.flow.fans
     assert len(fan.drivers) == 2
     assert fan_head(fan) is None

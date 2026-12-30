@@ -55,7 +55,7 @@ def test_a_strap_between_neighbouring_cells_is_drawn_when_a_wire_turns_before_it
     # the fault stays reproduced: K2 beside K1, nothing between them
     assert (one.page, one.y) == (two.page, two.y)
     assert one.x < two.x
-    assert not [s for s in one.drawing.symbols if one.x < s.x < two.x]
+    assert not [s for s in one.drawing.symbols if s.kind != "wire-marking" and one.x < s.x < two.x]
     assert _errors(result) == []
     assert not markers_in(one.drawing)
     ports = {pin_at(one, "1.in"), pin_at(two, "1.in")}

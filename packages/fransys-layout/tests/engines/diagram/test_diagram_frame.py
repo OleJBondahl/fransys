@@ -6,17 +6,19 @@ from typing import Any
 
 from _factory import folded
 from diagram_models import diagram_facts, station
+lazy import pytest
 
 from electrical_symbols import LIBRARY
 from fransys_layout.core import grid_up
 from fransys_layout.engines.diagram.read import read_diagrams
 from fransys_layout.engines.overview.compose import place_diagram
+from fransys_layout.engines.overview.lanes import diagram_channels
 from fransys_layout.engines.overview.lanes.diagram_channels import _apart
 from fransys_layout.engines.overview.lanes.diagram_frame import build_frame
 from fransys_layout.engines.overview.lanes.frame_values import FrameTrack
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.scene import scene_of
-from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, LineFacts
+from fransys_layout.engines.overview.sheet_values import BoxFacts, DiagramFacts, LineFacts, PlaceRoom, PlaceTitle
 from fransys_layout.engines.overview.sizes import (
     attach_pitch,
     label_room,
@@ -205,7 +207,7 @@ def test_columns_fill_a_sheet_until_the_next_one_would_not_fit():
     assert last.x + last.width + cut.left_zone <= limit
     assert last.x + last.width + gap + nxt.width + cut.left_zone > limit  # kills: cut too early
     assert (cut.left, cut.right, cut.left_sheet) == (last.index, last.index + 1, 1)
-    leading_zone = cut.tab_r + label_room(20) + BARE_MARKER
+    leading_zone = PAGE_PAD + cut.tab_r + label_room(20) + BARE_MARKER
     assert small.sheets[1].columns[0].x == leading_zone
     assert small.sheets[0].columns[0].x == PAGE_PAD
     assert small.sheets[0].channels[-1].left != last.index  # no channel drawn at a cut
@@ -282,6 +284,13 @@ def test_runs_that_meet_only_where_they_cross_stay_on_their_tracks() -> None:
     assert _apart(runs, frozenset(), 5) == runs
 
 
+def test_a_long_channel_asks_each_run_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked, real = [], diagram_channels._struck
+    monkeypatch.setattr(diagram_channels, "_struck", lambda *a: asked.append(1) or real(*a))
+    _apart(tuple(_run(i, i, i + 1, i) for i in range(50)), frozenset({50}), 50)
+    assert len(asked) == 50
+
+
 def test_a_column_one_box_taller_than_the_sheet_continues_on_the_next_sheet() -> None:
     """BLOCK-DIAGRAM-CUT: the moved box starts sheet 2; its hub line is a jump with a marker on each sheet and passes through no box."""
     boxes = [_box("h"), *(_box(f"l{k}") for k in range(5))]
@@ -297,6 +306,26 @@ def test_a_column_one_box_taller_than_the_sheet_continues_on_the_next_sheet() ->
     assert [[m.at_sheet for m in s.markers] for s in placed.sheets] == [[2], [1]]
     codes = {f.code for s in placed.sheets for f in lint_diagram(scene_of(facts, s))}
     assert "DIAGRAM_LINE_THROUGH_BOX" not in codes
+
+
+def test_a_lane_with_no_room_becomes_a_marker_pair() -> None:
+    """The sheet ends just under the lowest box: the line that skips a column is a pair of markers (R7419 item 5).
+
+    Probe: the sheet too low for a lane gives no diagram.
+    """
+    places = [_id(name) for name in ("p", "q", "r")]
+    boxes = [dataclasses.replace(_box(name), places=(place,)) for name, place in zip(("hub", "a", "b"), places, strict=True)]
+    framed = dataclasses.replace(
+        diagram_facts(boxes, [_line("hub", "a"), _line("a", "b"), _line("hub", "b")]),
+        frames=tuple(PlaceTitle(frame=place, text="+P", width=20) for place in places),
+        room=PlaceRoom(margin=16, title_x=8, title_y=8, title_height=16, least_width=16, least_height=16),
+    )
+    (lane,) = _build(framed).lanes
+    low = dataclasses.replace(framed, height=lane.y + framed.page_pad - WIRING_GRID)
+    placed = place_diagram(low)
+    assert placed is not None
+    assert [(m.cable.value, m.at_sheet) for s in placed.sheets for m in s.markers] == [("w-hubb", 1)] * 2
+    assert not [f.code for s in placed.sheets for f in lint_diagram(scene_of(low, s))]
 
 
 def test_the_row_gap_and_track_pitch_come_from_the_facts() -> None:
@@ -324,3 +353,12 @@ def test_the_page_pad_comes_from_the_facts() -> None:
     facts = _star(3)
     wide = _build(dataclasses.replace(facts, page_pad=facts.page_pad + WIRING_GRID))
     assert wide.sheets[0].columns[0].x == PAGE_PAD + WIRING_GRID
+
+
+def test_no_track_runs_through_a_cut_marker() -> None:  # R7419 add.6: a cut with jump stubs, a same-column line and a crossing line
+    lines = [_line("h", n) for n in "abcd"] + [_line("a", "g"), _line("a", "c"), _line("b", "d")]
+    placed = place_diagram(diagram_facts([_box(n) for n in "habcdg"], lines, height=319))
+    assert placed is not None
+    runs = [(s, a.x, sorted((a.y, b.y))) for s in placed.sheets for ln in s.lines for a, b in itertools.pairwise(ln.points) if a.x == b.x]
+    marks = [(s, m.x, m.x + (BARE_MARKER if m.facing is Direction.E else -BARE_MARKER), m.y) for s in placed.sheets for m in s.markers]
+    assert not [x for s, m, far, y in marks for t, x, (low, high) in runs if t is s and min(m, far) < x < max(m, far) and low <= y <= high]

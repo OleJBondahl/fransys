@@ -16,9 +16,9 @@ dev = [
     "ty==1.0.0",
     "fonttools==4.68.0",
     "typst==0.15.2",
-    "symdef==0.45.0",
+    "symdef==0.46.0",
     "refdef==0.5.2",
-    "elecdef==0.12.0",
+    "elecdef==0.13.0",
     "electrical-symbols",
     "fransys-kernel",
     "fransys-model",
@@ -55,6 +55,7 @@ members = [
     "packages/fransys-pdf",
     "packages/fransys-kicad",
     "packages/fransys-wago",
+    "packages/fransys-dxf",
     "packages/fransys-overview",
     "packages/fransys-generic",
     "packages/fransys",
@@ -76,6 +77,7 @@ fransys-reports = { workspace = true }
 fransys-pdf = { workspace = true }
 fransys-kicad = { workspace = true }
 fransys-wago = { workspace = true }
+fransys-dxf = { workspace = true }
 fransys-overview = { workspace = true }
 fransys-generic = { workspace = true }
 demo-parts = { workspace = true }
@@ -302,7 +304,7 @@ used-names = ["good", "move"]
 # The import table of CLAUDE.md invariant 2 (decision 0658): its one home. A package with no table-<name> contract (fransys) may import every package.
 # tests/test_boundaries.py reads these contracts with tomllib.
 [tool.importlinter]
-root_packages = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+root_packages = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -311,7 +313,7 @@ name = "fransys_kernel imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_kernel"]
-forbidden_modules = ["fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_model"
@@ -319,7 +321,7 @@ name = "fransys_model imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_model"]
-forbidden_modules = ["electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-electrical_symbols"
@@ -327,7 +329,7 @@ name = "electrical_symbols imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["electrical_symbols"]
-forbidden_modules = ["fransys_kernel", "fransys_model", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_model", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_parts"
@@ -335,7 +337,7 @@ name = "fransys_parts imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_parts"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_author"
@@ -343,7 +345,7 @@ name = "fransys_author imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_author"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_layout"
@@ -351,7 +353,7 @@ name = "fransys_layout imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_layout"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_el"
@@ -359,7 +361,7 @@ name = "fransys_el imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_el"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_render"
@@ -367,7 +369,7 @@ name = "fransys_render imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_render"]
-forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys"]
+forbidden_modules = ["fransys_kernel", "fransys_parts", "fransys_author", "fransys_el", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_reports"
@@ -375,7 +377,7 @@ name = "fransys_reports imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_reports"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_pdf"
@@ -383,7 +385,7 @@ name = "fransys_pdf imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_pdf"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_kicad"
@@ -391,7 +393,7 @@ name = "fransys_kicad imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_kicad"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_wago", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_wago", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_wago"
@@ -399,7 +401,15 @@ name = "fransys_wago imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_wago"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
+
+[[tool.importlinter.contracts]]
+id = "table-fransys_dxf"
+name = "fransys_dxf imports only the packages the table allows"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["fransys_dxf"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_overview", "fransys_generic", "fransys", "symdef", "fransys_model", "fransys_wago"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_overview"
@@ -407,7 +417,7 @@ name = "fransys_overview imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_overview"]
-forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_generic", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_generic", "fransys_dxf", "fransys", "symdef"]
 
 [[tool.importlinter.contracts]]
 id = "table-fransys_generic"
@@ -415,7 +425,7 @@ name = "fransys_generic imports only the packages the table allows"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = ["fransys_generic"]
-forbidden_modules = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys", "symdef"]
+forbidden_modules = ["fransys_kernel", "fransys_model", "electrical_symbols", "fransys_parts", "fransys_author", "fransys_layout", "fransys_el", "fransys_render", "fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_dxf", "fransys", "symdef"]
 [[tool.importlinter.contracts]]
 id = "table-fransys"
 name = "fransys imports every workspace package and no symbol library of its own"
@@ -465,6 +475,9 @@ allow_indirect_imports = true
 source_modules = ["fransys_model.checks"]
 forbidden_modules = ["fransys_model.derive"]
 ignore_imports = [
+    "fransys_model.checks.limits -> fransys_model.derive.designation",        # R7110: the printed designation
+    "fransys_model.checks.limits -> fransys_model.derive.designation_label",  # R7110
+    "fransys_model.checks.limits -> fransys_model.derive.lookups",            # R7110: unit_chain, strip_of
     "fransys_model.checks.** -> fransys_model.derive.facts.**",
     "fransys_model.checks.documents -> fransys_model.derive.export_set",  # R4365: the check reads the one home of the composed names; copies nothing
 ]

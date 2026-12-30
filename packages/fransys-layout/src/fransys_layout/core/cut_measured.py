@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from .arrow_reserve import RowReserve
     from .cut_costs import Item
-    from .flow_values import Block, CutResult, FlowGraph
+    from .flow_values import Block, CutResult, FlowGraph, Rooms
     from .outputs import Placements
     from .values import Options, PlacementProblem
 
@@ -41,6 +41,7 @@ class Measured:
     """A card's box id to what its row keeps free in G (`block_reserves`): the cut must see it."""
     rows: Mapping[RowKey, tuple[int, int]] = field(default_factory=dict)
     """A window's `row_key` to the (need width, band height) placement gave it, the larger over the rounds (R2000)."""
+    rooms: Rooms = field(default_factory=dict)  # `end_rooms`
 
 
 type RowKey = tuple[tuple[str, ...], tuple[str, ...]]
@@ -88,7 +89,7 @@ def block_widths(
     The one home of a block's width: the cut's wrap test reads it, so it is never stored on the block.
     """
     return {
-        b.id: row_width(one_row(b.columns, (b,), flow, problem, options)) + legs_x(arrows, b.anchor or b.id, b.columns)
+        b.id: row_width(one_row(b.columns, (b,), flow, (problem, options))) + legs_x(arrows, b.anchor or b.id, b.columns)
         for b in blocks
         if b.fan is not None or b.kind == "column"
     }

@@ -6,6 +6,8 @@ import fransys as fr
 import pytest
 from fransys_author import AuthorError
 
+from fransys_model import derive
+
 _FEED = "DEMO-TB-2.5"
 _PE = "DEMO-TB-PE-2.5"
 
@@ -22,7 +24,7 @@ def _strip(pe: str | None = None) -> fr.Design:
 def test_pe_run_takes_the_pe_part() -> None:
     """Two PE terminals of the `pe=` part, three feed-through ones in the other run."""
     d = _strip(_PE)
-    counts = {line.mpn: line.count for line in fr.derive.bom_lines(fr.build(d).model)}
+    counts = {line.mpn: line.count for line in derive.bom_lines(fr.build(d).model)}
     assert counts == {_PE: 2, _FEED: 3}
 
 

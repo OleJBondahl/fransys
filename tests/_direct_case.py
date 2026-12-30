@@ -89,5 +89,5 @@ def laid_again(unlaid):
     conventions = house_conventions(fr.settings().layout, LIBRARY, text_height=8, sheet=SHEET, tints=TINTS)
     kit = symbol_kit(unlaid, LIBRARY)
     kit, _, sets = build_fitted(unlaid, kit, conventions, LIBRARY)
-    laid, _, drawn = lay_out_drawn(unlaid, kit, sets, conventions, LIBRARY)
+    laid, _, drawn, _ = lay_out_drawn(unlaid, kit, sets, conventions, LIBRARY)
     return laid, drawn

@@ -7,18 +7,21 @@ one still blocked after that is a LABEL_NO_ROOM finding.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from functools import partial, reduce
+from typing import TYPE_CHECKING, cast
 
 from .anchors import Stood, anchor_leads, page_keeps, wire_keeps
-from .annex import crowded, place_labels, reseat_labels, stood_at, text_keeps, title_clear
+from .annex import crowded, off_wires, place_labels, reseat_labels, split_ink, stood_at, text_keeps, title_clear
 from .clearance import KeepKind
 from .errors import CoreError
-from .geometry import union
-from .outline import grown
-from .outputs import Demand
-from .route_runs import alone_annexes, named
+from .geometry import around, contains, inside, overlaps, shift, union
+from .outline import grown, outline_keeps, unit_hulls
+from .outputs import Demand, Placements
+from .route_runs import alone_annexes, lined_annexes, named
 from .row_extent import grid_out
+from .sides import SIDE_STEP
 from .values import Box
 
 if TYPE_CHECKING:
@@ -26,21 +29,21 @@ if TYPE_CHECKING:
 
     from .annex_values import Annex, AnnexBox
     from .clearance import Keep
-    from .outputs import CoreLayout, PagePlacement, Wire
+    from .outputs import CoreLayout, Outline, PagePlacement, Wire
     from .route_env import RouteEnv
     from .sym_values import Turned
-    from .values import Finding, Options, OutlineRoom, PlacementProblem
+    from .values import Finding, Options, OutlineRoom, PlacementProblem, Side
 
 
-def _need(env: RouteEnv, annex: Annex) -> Demand | None:
-    """The tracks the gap beside the owner's column must hold for the box: the label's width, widening the pitch (T6)."""
+def _need(env: RouteEnv, annex: Annex, *, left: bool | None = None) -> Demand | None:
+    """The tracks the gap beside the owner's column holds for the box: the label's width (T6); with `left`, one more on that side."""
     col = next((c for c in env.columns if any(cell.sym == annex.owner for lane in c.lanes for cell in lane.cells)), None)
     if col is None:
         return None
-    gap = next((g for g in env.gaps if g.left == col.id), None) or next((g for g in env.gaps if g.right == col.id), None)
+    gap = next((g for x in ((False, True) if left is None else (left,)) for g in env.gaps if (g.right if x else g.left) == col.id), None)
     if gap is None:
         return None
-    more = -(-(annex.size.w + env.options.label_gap) // env.options.wiring_grid)
+    more = -(-(annex.size.w + env.options.label_gap) // env.options.wiring_grid) if left is None else 1
     return Demand(gap.id, max(gap.tracks, 1) + more)
 
 
@@ -56,7 +59,16 @@ def _grown(g: Box | None, rooms: Mapping[str, int], box: Box | None, step: int) 
 
 def _held(view: Turned, rooms: Mapping[str, int], box: Box | None, step: int) -> Turned:
     """The view whose footprints also hold `box` (relative to the origin) and each side's room in G (R1831, R1961)."""
-    return replace(view, footprint=_grown(view.footprint, rooms, box, step), row_footprint=_grown(view.row_footprint, rooms, box, step))
+    bare = _held(view.bare or view, {}, box, step) if view.bare or any(rooms.values()) else None
+    return replace(view, footprint=_grown(view.footprint, rooms, box, step), row_footprint=_grown(view.row_footprint, rooms, box, step), bare=bare)
+
+
+def _past_frame(d: Demand, held: Box | None, step: int) -> int:
+    """`d.drop`, longer by what a frame member's frame reaches past the name room, plus a step: the drop clears it."""
+    if not (d.box and held and held != d.box):
+        return d.drop
+    below = SIDE_STEP[cast("Side", d.side)][1] > 0
+    return d.drop + step + (held.y + held.h - d.box.y - d.box.h if below else d.box.y - held.y)
 
 
 def roomed(problem: PlacementProblem, needs: Iterable[Demand], step: int, room: OutlineRoom | None = None) -> PlacementProblem:
@@ -66,16 +78,23 @@ def roomed(problem: PlacementProblem, needs: Iterable[Demand], step: int, room: 
     """
     members = frozenset().union(*(m for _, m in problem.hints.frames)) if room else frozenset()
     ask: dict[str, tuple[dict[str, int], Box | None]] = {}
+    drops: dict[str, dict[str, int]] = {}
     for d in needs:
         if d.owner and (d.room or d.box):
             rooms, box = ask.get(d.owner, ({}, None))
             rooms[d.side] = max(rooms.get(d.side, 0), d.room)
             held = grown(d.box, room, step) if room and d.box and d.owner in members else d.box
+            if d.drop:
+                side = drops.setdefault(d.owner, {})
+                side[d.side] = max(side.get(d.side, 0), _past_frame(d, held, step))
             ask[d.owner] = (rooms, held if box is None or held is None else union(box, held))
     if not ask:
         return problem
     fits = {s.id: {o: _held(v, *ask[s.id], step) for o, v in s.views.items()} for s in problem.symbols if s.id in ask}
-    return replace(problem, symbols=tuple(replace(s, views=fits[s.id]) if s.id in fits else s for s in problem.symbols))
+    held_drops = {s.id: {**s.drop, **{k: max(v, s.drop.get(k, 0)) for k, v in drops.get(s.id, {}).items()}} for s in problem.symbols}
+    return replace(
+        problem, symbols=tuple(replace(s, views=fits[s.id], drop=frozendict(held_drops[s.id])) if s.id in fits else s for s in problem.symbols)
+    )
 
 
 _STANDING = (KeepKind.MARKER, KeepKind.ANCHOR, KeepKind.HANGING, KeepKind.KEEPOUT, KeepKind.BODY, KeepKind.OUTLINE, KeepKind.WIRE)
@@ -96,9 +115,11 @@ def stood_again(layout: CoreLayout, problem: PlacementProblem, sized: PlacementP
     Only the labels' boxes move: symbols and wires stand (R6802).
     """
     boxes = list(layout.annotations.annexes)
-    old_sizes, new_sizes = (p.wider[layout.rise - 1] if layout.rise else p.annexes for p in (problem, sized))
+    drawn = Counter(p.sym for pg in layout.placement.pages for p in pg.placed)
+    repeated = {s for s, times in drawn.items() if times > 1}
+    old, fresh = lined_annexes(problem.annexes, repeated), lined_annexes(sized.annexes, repeated)
     for pg in layout.placement.pages:
-        was, now = alone_annexes(old_sizes, pg.runs), alone_annexes(new_sizes, pg.runs)
+        was, now = alone_annexes(old, pg.runs), alone_annexes(fresh, pg.runs)
         grown = {new.owner: (old, new) for old, new in zip(was, now, strict=True) if old != new}
         placed = {p.sym: p for p in pg.placed}
         here = [i for i, a in enumerate(boxes) if a.page == pg.page]
@@ -112,17 +133,40 @@ def stood_again(layout: CoreLayout, problem: PlacementProblem, sized: PlacementP
     return replace(layout, annotations=replace(layout.annotations, annexes=tuple(boxes)))
 
 
+def _by_height(frame: Outline, pg: PagePlacement, problem: PlacementProblem, options: Options, tags: Sequence[AnnexBox]) -> list[Outline]:
+    mine = [p for p in pg.placed if p.sym in dict(problem.hints.frames)[frame.key] and contains(frame.box, p.body)]
+    levels = [(frame.key, frozenset(p.sym for p in mine if p.footprint.y == y)) for y in dict.fromkeys(p.footprint.y for p in mine)]
+    made, found = unit_hulls(Placements((pg,)), replace(problem, hints=replace(problem.hints, frames=tuple(levels))), options)
+    parts: list[Outline] = []
+    near = [t for t in tags if t.page == pg.page]
+    room = cast("OutlineRoom", options.outline)  # a frame stands, so there is one
+    for o in made if len(levels) > 1 and not found else ():
+        held = {p.sym for p in mine if contains(o.box, p.body)}
+        held |= {r.strip for r in pg.runs if held.issuperset(r.members)}  # a strip tag is its terminals'
+        box = reduce(union, (grid_out(around(t.box, room.margin), options.wiring_grid) for t in near if t.owner in held), o.box)
+        if not inside(box, problem.area, edge="closed") or any(overlaps(box, p.footprint) for p in pg.placed if p.sym not in held):
+            return []
+        parts.append(replace(o, box=box, label=shift(room.label_of(frame.key), box.x, box.y)))
+    return parts
+
+
 def titled(layout: CoreLayout, problem: PlacementProblem, options: Options) -> CoreLayout:
-    """`layout` with each frame title standing clear of the routed wires where the page allows it (`annex.title_clear`)."""
+    """`layout` with each frame's lines and title off the routed wires where the page allows: moved (`title_clear`), else one per height (R7427)."""
     frames = dict(problem.hints.frames)
     outlines = list(layout.annotations.outlines)
-    for i, frame in enumerate(outlines):
+    for i, frame in enumerate(layout.annotations.outlines):
         pg = next(p for p in layout.placement.pages if p.page == frame.page)
         rest = replace(layout, annotations=replace(layout.annotations, outlines=(*outlines[:i], *outlines[i + 1 :])))
         labels = text_keeps(a for a in layout.annotations.annexes if a.page == frame.page)
         foreign = [p.footprint for p in pg.placed if p.sym not in frames[frame.key]]
         keeps = (*_final_keeps(rest, pg, problem, options), *labels)
-        outlines[i] = title_clear(frame, keeps, foreign, (layout.area, options.label_gap))
+        own = frames[frame.key] | {r.strip for r in pg.runs if frames[frame.key].issuperset(r.members)}  # a strip tag is its terminals'
+        clear = partial(title_clear, keeps=keeps, foreign=foreign, on=(layout.area, options.label_gap, options.wiring_grid, own))
+        off = partial(off_wires, ink=split_ink(keeps), foreign=foreign, on=(layout.area, options.wiring_grid, own))
+        outlines[i] = clear(frame)
+        cut = [clear(o) for o in _by_height(frame, pg, problem, options, layout.annotations.annexes) if off(outlines[i]) != outlines[i]]
+        if cut == [*map(off, cut)] != [] and not any(overlaps(k.box, t.box) for k in outline_keeps(cut, options.outline, pg.page) for t in labels):
+            outlines[i], *outlines[len(outlines) :] = [replace(o, run=frame.run + n * (1 + max(a.run for a in outlines))) for n, o in enumerate(cut)]
     return replace(layout, annotations=replace(layout.annotations, outlines=tuple(outlines)))
 
 
@@ -136,7 +180,8 @@ def page_labels(env: RouteEnv, wires: Sequence[Wire]) -> tuple[tuple[AnnexBox, .
     labels, found, blocked = named(env.runs, *place_labels(env.annexes, placed, keeps, on, env.labels))
     standing = text_keeps(a for i, a in enumerate(labels) if i not in blocked)
     gaps = (_need(env, replace(a, owner=env.runs[a.owner][1].sym) if a.owner in env.runs else a) for a in (env.annexes[i] for i in blocked))
-    asked = crowded(env.annexes, placed, keeps, (env.area, env.options.label_gap, env.runs), labels)
+    beside = {(a.owner, x): d for a in env.annexes if a.owner not in env.runs for x in (False, True) if (d := _need(env, a, left=x))}
+    asked = crowded(env.annexes, placed, keeps, (env.area, env.options.label_gap, env.runs, beside), labels)
     return tuple(labels), standing, tuple(found), (*blocked.values(), *asked, *(d for d in gaps if d))
 
 

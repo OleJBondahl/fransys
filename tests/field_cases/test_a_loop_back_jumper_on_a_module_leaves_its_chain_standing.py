@@ -3,6 +3,7 @@ The bug (KI-398): the jumper unchains all three, so the two modules it never tou
 Open: the repro of the rows gap_flip.toml lists."""
 
 from itertools import pairwise
+from typing import Any
 
 import fransys as fr
 import pytest
@@ -10,8 +11,7 @@ from _drawn_facts import symbol_subjects
 from _model_build_cover import unit_document
 
 
-@pytest.mark.parametrize("jumper", [False, True], ids=["plain", "jumper"])
-def test_the_first_two_modules_stand_one_above_the_other(*, jumper: bool) -> None:
+def _design(*, jumper: bool) -> tuple[fr.Design, Any]:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("CH", "Chain"):
@@ -21,7 +21,12 @@ def test_the_first_two_modules_stand_one_above_the_other(*, jumper: bool) -> Non
             fr.series(getattr(a.OUT, pin), getattr(b.IN, pin), wire=fr.BUSBAR)
     if jumper:
         fr.series(getattr(mods[-1].OUT, "1"), getattr(mods[-1].OUT, "2"), wire=fr.BUSBAR)
-    drawn = {s.tag: s for s in symbol_subjects(fr.build(d, unit_document(cab)).model)}
+    return d, unit_document(cab)
+
+
+@pytest.mark.parametrize("jumper", [False, True], ids=["plain", "jumper"])
+def test_the_first_two_modules_stand_one_above_the_other(*, jumper: bool) -> None:
+    drawn = {s.tag: s for s in symbol_subjects(fr.build(*_design(jumper=jumper)).model)}
 
     upper, lower = drawn["D1"], drawn["D2"]
     assert lower.page == upper.page

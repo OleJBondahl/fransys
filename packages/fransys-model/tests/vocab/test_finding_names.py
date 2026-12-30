@@ -71,6 +71,16 @@ def test_no_rendered_message_for_a_unit_holds_unit_unit() -> None:
         assert "unit unit" not in named.message
 
 
+def test_a_nested_unit_is_named_by_its_tags_from_the_system_level() -> None:
+    plant = Plant()
+    one = plant.unit("a-key", tag="U1")
+    two = plant.unit("b-key", tag="U3")
+    inner = plant.unit("c-key", tag="U2", parent=one)
+    other = plant.unit("d-key", tag="U2", parent=two)
+    model = plant.model()
+    assert [name_of(model, unit) for unit in (inner, other)] == ["unit -U1-U2", "unit -U3-U2"]
+
+
 def test_no_validator_template_writes_unit_right_before_a_unit_reference() -> None:
     root = Path(checks.__file__).parent
     joined = {path: re.sub(r'"\s*f"', "", path.read_text()) for path in root.glob("*.py")}
@@ -98,5 +108,5 @@ def test_a_frame_title_prints_the_instance_designation_before_the_outline_title(
     untagged = plant.unit("a-key", name="relay-board")
     tagged = plant.unit("b-key", name="io-board", tag="U1")
     model = plant.model()
-    assert frame_title(model, tagged) == f"-U1  {outline_title(model, tagged)}"
-    assert frame_title(model, untagged) == outline_title(model, untagged)
+    assert frame_title(model, tagged, None) == f"-U1  {outline_title(model, tagged)}"
+    assert frame_title(model, untagged, None) == outline_title(model, untagged)

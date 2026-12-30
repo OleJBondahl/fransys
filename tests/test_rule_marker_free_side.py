@@ -6,6 +6,7 @@ reference, so a stub stands only where no wire is drawn: a far end on another pa
 
 import dataclasses
 import tomllib
+from itertools import permutations
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -105,10 +106,18 @@ def bare_conductors(problem, layout, *, one_sided: bool = False) -> list[tuple[s
 
     `one_sided` picks the pins with no free side to stand at (ONE-SIDED-PIN); the default picks the others.
     """
-    stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols)
+    stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols, lanes=())
     referenced = {q for r in layout.references for e in r.ends for q in (e.pin, *e.also) if q}  # an end stands for its `also` pins (R3564)
     mixed = {near for near, _ in layout.drawn}
     powered = {a.pin for a in problem.anchors}  # a power symbol at a pin draws its connection: the pin is covered (CL1)
+    ink = UnionFind()
+    for a, b in layout.drawn:
+        ink.union((a.sym, a.pin), (b.sym, b.pin))
+    wired, listed = set(), set()  # the wired nets and far pins one reference leads between: a bundle names one pin of a lane (BUNDLE-ARROW)
+    for r in layout.references:
+        at = [{ink.find((q.sym, q.pin)) for q in (e.pin, *e.also) if q} for e in r.ends]
+        wired |= {(n, f) for here, there in permutations(at, 2) for n in here for f in there}
+        listed |= {(n, f) for here in at for n in here for e in r.ends for f in e.far}
     return [
         (f"{near.sym}.{near.pin}", f"{far.sym}.{far.pin}")
         for near, far in problem.facts.far_ends
@@ -117,8 +126,21 @@ def bare_conductors(problem, layout, *, one_sided: bool = False) -> list[tuple[s
         and (not any(stands[near].values())) is one_sided
         and (near, far) not in layout.drawn
         and near not in referenced
+        and (ink.find((near.sym, near.pin)), ink.find((far.sym, far.pin))) not in wired
+        and (ink.find((near.sym, near.pin)), far) not in listed
         and near not in powered
     ]
+
+
+def test_a_wired_pins_reference_covers_only_the_far_end_it_leads_to() -> None:
+    a, b, c, other, far = (PinRef(s, "1") for s in "abcof")
+    problem = SimpleNamespace(facts=SimpleNamespace(far_ends=((a, far),)), symbols=(), anchors=())
+    on_b, on_far, bare = (b, ()), (far, ()), [("a.1", "f.1")]
+    for ends, found in (((on_b, on_far), []), (((b, (far,)),), []), ((on_b, (other, ())), bare), (((c, ()), on_far), bare)):
+        reference = SimpleNamespace(ends=tuple(SimpleNamespace(pin=pin, also=(), far=listed) for pin, listed in ends))
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setitem(globals(), "stand_pins", lambda *_, **__: {a: {"N": True}})
+            assert bare_conductors(problem, SimpleNamespace(drawn=((a, b),), references=(reference,))) == found
 
 
 # R804: every undrawn conductor of a mixed pin has a reference at the pin
@@ -144,7 +166,7 @@ def test_every_undrawn_conductor_of_a_one_sided_mixed_pin_has_a_reference(solved
 def test_a_mixed_pin_draws_no_stub(name) -> None:
     count = 0
     for problem, layout in _solved(name):
-        stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols)
+        stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols, lanes=())
         count += sum(1 for r in layout.references if r.kind.value == "stub" for e in r.ends if e.pin in stands and any(stands[e.pin].values()))
     assert count == 0
 
@@ -199,7 +221,7 @@ def faced(m: Any, pin: tuple[int, int]) -> tuple[Any, Any]:
 
 def page_side_strikes(problem, layout) -> list[object]:
     """Each marker standing on a side a drawn wire of its page leaves its (stand) pin by."""
-    stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols)
+    stands = stand_pins(problem.facts.far_ends, (layout.drawn, (), ()), problem.symbols, lanes=())
     xy = {(p.sym, q.pin): (q.x, q.y) for page in layout.placement.pages for p in page.placed for q in p.pin_xy}
     turned = {p.sym: p.orient for page in layout.placement.pages for p in page.placed}
     wires = {pr.page: [w.points for w in pr.wires] for pr in layout.routes.pages}

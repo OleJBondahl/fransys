@@ -6,7 +6,8 @@ from placement_fixtures import planted_model
 lazy import fransys as fr
 
 from fransys_model.kernel import Model, Severity, render_id
-from fransys_model.vocab import conductors, terminals
+from fransys_model.vocab import terminals
+from fransys_model.vocab.tables import conductors
 
 
 def _codes(model: Model, code: str) -> list[fr.Finding]:

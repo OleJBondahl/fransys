@@ -40,13 +40,7 @@ def spec_of(syms: list[Sym], flow: FlowGraph, edges: CardEdges, area: Size = ARE
     assert box is not None
     kept = tuple(pin_order(keep, {c.id: c for c in flow.columns}, box.order))
     block = card_block("A1", kept, edges.pin_edges)
-    return one_row(
-        kept,
-        (block,),
-        flow,
-        problem_of(syms, area=area),
-        core_options(),
-    )
+    return one_row(kept, (block,), flow, (problem_of(syms, area=area), core_options()))
 
 
 def width_of(syms: list[Sym], flow: FlowGraph, edges: CardEdges) -> int:

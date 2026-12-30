@@ -8,8 +8,10 @@ import random
 from options_fixtures import core_options
 
 from fransys_layout.core import Options, PinRef, order
-from fransys_layout.core.flow_values import Attach, Block, BlockKind, Column, CrossLink, End, Fan, FlowGraph
+from fransys_layout.core.flow_values import Attach, Block, BlockKind, Cell, Column, CrossLink, End, Fan, FlowGraph, Lane
 from fransys_model.kernel import natural_key
+
+from .blocks_fixtures import natural_ranks
 
 OPTIONS = core_options()
 
@@ -67,11 +69,11 @@ def block(
 
 
 def box_column(col: str, pin: str) -> Column:
-    return Column(col, (), (End("boxpin", pin=PinRef("=U1", pin), lane=0),), (), 0, 0)
+    return Column(col, (Lane((Cell(col, "R0", None, None),), 0),), (End("boxpin", pin=PinRef("=U1", pin), lane=0),), (), 0, 0)
 
 
 def ordered(blk: Block, fl: FlowGraph, options: Options = OPTIONS) -> list[str]:
-    return list(order.order_columns(blk, fl, options).columns)
+    return list(order.order_columns(blk, fl, options, natural_ranks(blk.columns)).columns)
 
 
 def comb(n: int) -> tuple[Block, FlowGraph]:

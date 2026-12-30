@@ -39,6 +39,14 @@ def test_an_unknown_table_raises(tmp_path: Path) -> None:
         fr.settings(_file(tmp_path, "[papper]\nx = 1\n"))
 
 
+def test_every_table_the_refusal_lists_as_known_is_accepted(tmp_path: Path) -> None:
+    with pytest.raises(fr.SettingsError) as refused:
+        fr.settings(_file(tmp_path, "[papper]\nx = 1\n"))
+    names = str(refused.value).split("known: ")[1].split(", ")
+    assert "words" in names
+    fr.settings(_file(tmp_path, "".join(f"[{name.strip()}]\n" for name in names)))
+
+
 def test_a_per_kind_key_in_the_file_raises(tmp_path: Path) -> None:
     with pytest.raises(fr.SettingsError, match=r"fr\.settings\(paper="):
         fr.settings(_file(tmp_path, '[paper]\nblock_diagram = "A2"\n'))
@@ -72,8 +80,8 @@ def test_our_pdf_table_holds_the_list_share_gutter_and_page_numbers() -> None:
         "page_margin_mm": 5,
         "cable_run_header_mm": 11,
         "bridge_column_mm": 15,
+        "core_piece_rows": 40,
         "cable_block_gap_mm": 4,
-        "cable_header_ascent_mm": 4,
         "cover_gap_mm": 5,
     }
 

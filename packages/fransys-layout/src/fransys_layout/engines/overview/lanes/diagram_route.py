@@ -80,5 +80,10 @@ def route(frame: Frame, line: int, first: Where, second: Where) -> tuple[Point, 
     if first[2].side is second[2].side:
         x = _same_x(frame, sheet, first[1], line)
         return tidy((start, Point(x=x, y=start.y), Point(x=x, y=stop.y), stop))
-    channel = next(c for c in sheet.channels if line in c.lines)
-    return between(channel, line, start, stop)
+    channels = [c for c in sheet.channels if line in c.lines]
+    lane = next((one.y for one in frame.lanes if one.line == line), None)
+    if lane is None:
+        return between(channels[0], line, start, stop)
+    ends = (channels[0], channels[-1]) if start.x <= stop.x else (channels[-1], channels[0])
+    one, two = (c.track_x(next(t.track for t in c.tracks if t.line == line)) for c in ends)
+    return tidy((start, Point(x=one, y=start.y), Point(x=one, y=lane), Point(x=two, y=lane), Point(x=two, y=stop.y), stop))

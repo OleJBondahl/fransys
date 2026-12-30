@@ -64,6 +64,7 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
     A dot on a marker is `over_markers`'s; a dot on its symbol's own pin point is a connection.
     """
     held = [s for s in drawing.symbols if s.outline is not None]
+    markers = {s.id: s for s in held if is_marker(s)}
     for a, b in combinations(held, 2):
         if a.outline and b.outline and overlaps(a.outline, b.outline) and not dot_on_marker(a, b) and not dot_on_pin(a, b, ports):
             yield f"{a.key} / {b.key}", _mark(a), _mark(b)
@@ -71,13 +72,18 @@ def _meets(drawing: Drawing, ports: Mapping[str, XY], texts: Sequence[DrawnText 
         b = t.box  # a tag meets a marker box it shares an edge with: the stroke covers its letters (R7161)
         edged = (Box(b.x - 1, b.y, b.w + 2, b.h), Box(b.x, b.y - 1, b.w, b.h + 2)) if t.kind == "TAG" else (b,)
         for s in held:
-            if s.outline and any(overlaps(x, s.outline) for x in (edged if is_marker(s) else (b,))) and not (t.kind == "SLOT" and t.owner == s.id):
+            if s.outline and any(overlaps(x, s.outline) for x in (edged if is_marker(s) else (b,))) and not _own_slot(t, s, markers):
                 yield f"{_text_name(t, t.box)} / {s.key} at {_at(s.outline)}", _side(t), _mark(s)
     for a, b in text_overlaps(texts):
         yield f"{_text_name(a, a.box)} / {_text_name(b, b.box)}", _side(a), _side(b)
-    markers = {s.id for s in drawing.symbols if is_marker(s)}  # a wire on a marker is WIRE_OVER_REFERENCE's
     for w, t in struck_texts(drawing.wires, [t for t in texts if not (t.kind == "SLOT" and t.owner in markers)]):
         yield f"{wire_name(w)} / {_text_name(t, t.box)}", None, _side(t)
+
+
+def _own_slot(t: DrawnText | SlotText, s: DrawnSymbol, markers: Mapping[str, DrawnSymbol]) -> bool:
+    """A symbol's slot meets its own box; a dot on a marker is `over_markers`'s, under the marker's words too."""
+    under = markers.get(t.owner or "")
+    return t.kind == "SLOT" and (t.owner == s.id or (under is not None and dot_on_marker(s, under)))
 
 
 # KI-1142: the stock of corpus:legacy_shape and example:board_cab, which no test file anchors (R2647, R2667).

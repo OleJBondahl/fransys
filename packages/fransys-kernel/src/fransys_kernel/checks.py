@@ -131,6 +131,7 @@ def record_problems(records: tuple[Record, ...], bad_kinds: frozenset[str]) -> t
 def reference_problems(references: tuple[tuple[Id[Any], Reference], ...], ids: frozenset[Id[Any]]) -> tuple[Problem, ...]:
     """Report each reference whose target is not in `ids`, or is of another kind than declared."""
     problems = []
+    holder: Id[Any]
     for holder, reference in references:
         if reference.kind is not None and reference.target.kind != reference.kind:
             why = f"the field declares a {reference.kind} but the id is of another kind"
@@ -138,7 +139,7 @@ def reference_problems(references: tuple[tuple[Id[Any], Reference], ...], ids: f
             why = "the id names no record"
         else:
             continue
-        error = RefError(why, record_id=holder, field=reference.path, target=reference.target)
+        error = RefError(f"{holder.kind}.{reference.path}: {why}", record_id=holder, field=reference.path, target=reference.target)
         problems.append(Problem(_REFERENCE, holder, reference.path, error))
     return tuple(problems)
 

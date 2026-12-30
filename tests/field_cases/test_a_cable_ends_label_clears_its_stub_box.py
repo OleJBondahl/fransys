@@ -7,7 +7,7 @@ from typing import NamedTuple
 import fransys as fr
 from _expected_codes import expect_codes
 from _factory import folded
-from _field_designs import fc_design
+from _field_designs import drawn_findings, fc_design
 from _model_build_cover import cabinet_document, unit_document
 from fransys.colours import BK, BU
 
@@ -71,6 +71,18 @@ def test_a_motor_cabled_from_a_three_pole_overloads_strips_draws_its_bundle_stub
     built = fr.build(d, cabinet_document(d.location("DECK", "Upper deck")))
     expect_codes(built, "UNPRINTED_SET")  # the document prints only the motor unit's location
     assert [f.message for f in built.findings if f.code == "PLACEMENT_PROBLEM"] == []
-    assert "DRAWN_READ_INCOMPLETE" not in {f.code for f in built.findings}
+    assert not {"DRAWN_READ_INCOMPLETE", "DANGLING_WIRE_END"} & {f.code for f in (*built.findings, *drawn_findings(built))}
     stubs = [m for m in layout_of(built.model, LinkMarker).values() if len(m.pairs) == 3]  # one stub for the whole line
-    assert [(m.width, m.height, off_stub_text(built.model, m)) for m in stubs] == [(91, 32, ("-W1 → +ROOM-CS-X4",))]
+    assert [(m.width, m.height, tuple(line for line, _ in off_stub_text(built.model, None, m))) for m in stubs] == [(124, 32, ("-W1 → +ROOM-CS-X4",))]
+
+
+def test_a_supply_terminals_cable_reference_stands_above_it() -> None:
+    d = fr.design("demo_parts", location="C1")
+    x1, f1, w1 = d.terminal_strip("X1", "DEMO-TB-2.5"), d.device("F1", "DEMO-OVERLOAD-3P"), d.cable("W1", "DEMO-CBL-4G1.5", length_m=5)
+    m1 = d.device("M1", "DEMO-LAMP-24", location=d.location("FLD", "Field"))
+    fr.series(x1[1].inner, f1.main[1], wire=(BK, 2.5))
+    w1.core(1, m1.lamp[1], x1[1])
+    built = fr.build(d, cabinet_document(d.location("C1", "Cabinet")))
+    expect_codes(built, "UNPRINTED_SET")  # the far device's location is not printed
+    stubs = layout_of(built.model, LinkMarker).values()
+    assert [m.facing.name for m in stubs if m.facing] == ["N", "N"]  # the terminal's, and the far device's

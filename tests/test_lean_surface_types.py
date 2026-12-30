@@ -150,6 +150,7 @@ def test_the_two_known_violators_are_closed_and_the_check_holds_them():
         "DiagramBox",
         "PlacedDiagram",
         "PlacedEnd",
+        "PlacedFrame",
         "DiagramLine",
         "PlacedMarker",
         "PlacedSheet",

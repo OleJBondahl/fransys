@@ -17,10 +17,6 @@ def test_the_four_text_roles_are_the_iso_capital_heights():
     assert heights == (Decimal("1.8"), Decimal("2.5"), Decimal("3.5"), Decimal(5))
 
 
-def test_the_ascent_ratio_is_the_records_exact_fraction():
-    assert sizes.ascent_ratio(MODEL) == Decimal(1556) / 2048
-
-
 @pytest.mark.parametrize("height", ["1.8", "2.5", "3.5", "5.0", "2.0", "3.0", "2.2"])
 def test_a_font_size_is_the_old_division_to_four_places(height):
     """The lookup keeps every printed size: the old formula, quantized, is the reference."""

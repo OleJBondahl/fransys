@@ -65,7 +65,7 @@ def box_picks(
     found: dict[Id[Function], Pick] = {}
     views = item_box_views(model, candidates, wired)
     for view in (v for v in views if not v.lone):
-        names = {p: box_port_text(name_of[f], port_name(model, p)) for f in view.members for p in box_ports(model, f, *view.members)}
+        names = {p: box_port_text(name_of[f], port_name(model, p)) for f in view.members for p in box_ports(model, f)}
         rest = tuple(f for f in view.members if f != view.lead)
         found[view.lead] = Pick(GENERIC_BOX_KEY, 1, frozendict(names), rest)
     grouped = {f for view in views if not view.lone for f in view.members}

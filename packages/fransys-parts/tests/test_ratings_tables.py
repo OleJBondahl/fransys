@@ -9,14 +9,8 @@ from part_roots import part_root
 
 from fransys_model.elecdef import Current, Quantity, Unit, Utilisation
 from fransys_model.kernel import Severity, freeze, make_id
-from fransys_model.vocab import (
-    FunctionTemplate,
-    OperatingFacet,
-    Part,
-    PartRatingFacet,
-    RatingFacet,
-    facets_of,
-)
+from fransys_model.vocab import FunctionTemplate, OperatingFacet, Part, PartRatingFacet, RatingFacet
+from fransys_model.vocab.tables import facets_of
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
 

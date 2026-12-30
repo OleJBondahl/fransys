@@ -52,6 +52,7 @@ THIRD_PARTY: dict[str, frozenset[str]] = {
     "fransys_wago": frozenset(),
     "fransys_overview": frozenset(),
     "fransys_generic": frozenset(),
+    "fransys_dxf": frozenset({"ezdxf"}),
     "fransys": frozenset({"typst"}),
 }
 
@@ -124,11 +125,11 @@ def test_inputs_import_no_layout_name_beyond_the_frozen_list():
     files = [path for package in sorted(INPUTS) for path in sorted((PACKAGES_ROOT / package.replace("_", "-") / "src").rglob("*.py"))]
     assert files, "the input source walk found no file"
     extra = [f"{path.relative_to(ROOT)}:{line} {name}" for path in files for line, name in extra_layout_names(path.read_text(encoding="utf-8"))]
-    assert extra == [], "an input imports no `layout` name beyond the 8 frozen ones (M10)"
+    assert extra == [], "an input imports no `layout` name beyond the 9 frozen ones (M10)"
 
 
 def test_the_frozen_layout_list_check_can_fail():
-    assert len(LAYOUT_FOR_INPUTS) == 8
+    assert len(LAYOUT_FOR_INPUTS) == 9
     ok = "from fransys_model.layout import Side, OrderHint\n"
     assert extra_layout_names(ok) == []
     bad = "x = 1\nfrom fransys_model.layout import Side, Page\n"
@@ -306,8 +307,8 @@ def test_package_crosses_into_another_package_only_through_its_surface(package_d
 def test_the_surface_check_can_fail():
     # A deep path, even of a name in its entry point's own `__all__`, fails; the
     # same name from the surface module itself passes.
-    assert surface_violations("fransys_render", "from fransys_model.vocab.tables import items") == {"fransys_model.vocab.tables.items"}
-    assert surface_violations("fransys_render", "from fransys_model.vocab import items") == set()
+    assert surface_violations("fransys_render", "from fransys_model.vocab.tables import functions") == {"fransys_model.vocab.tables.functions"}
+    assert surface_violations("fransys_render", "from fransys_model.vocab import functions") == set()
     # A name not in the module's `__all__` fails, and so does a `_` name.
     assert surface_violations("fransys_render", "from fransys_model.vocab import not_a_real_name") == {"fransys_model.vocab.not_a_real_name"}
     assert surface_violations("fransys_render", "from fransys_model.vocab import _hidden") == {"fransys_model.vocab._hidden"}
@@ -719,7 +720,7 @@ def test_render_imports_only_layout_vocab_kernel_and_derive_of_the_model():
 
 
 def test_render_calls_no_derive_function_beyond_its_allowlist():
-    assert gate("render_derive_imports") == []
+    assert gate("render_derive_imports", done=True) == []
 
 
 def test_render_holds_no_svg_element_literal_beyond_its_allowlist():

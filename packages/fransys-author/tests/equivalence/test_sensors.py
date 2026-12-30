@@ -46,7 +46,7 @@ def typed(lib: Draft) -> Draft:
 def engine(lib: Draft) -> Draft:
     e = Design(lib)
     c1, g = e.location("C1"), e.group("SENS", "Sensors")
-    x1 = e.strip("X1", at=c1)
+    x1 = e.strip("X1", at=c1, group=g)
     e._block = g.id  # the engine spelling of `with d.group(...)`: wires made now carry the block (model-0442)
     wire = e.wiring(colour="BU", cross_section="0.75")
     for tag, n in SENSORS.items():

@@ -8,7 +8,7 @@ from itertools import count, pairwise
 
 import pytest
 
-from fransys_layout.core import Annex, Box, PlacementProblem, Placements, Size, Spot
+from fransys_layout.core import Box, PlacementProblem, Placements, Size
 from fransys_layout.core.cut_measured import Measured
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import BlockList, FlowGraph
@@ -22,12 +22,13 @@ from fransys_layout.core.row_measure import row_measures
 from fransys_layout.core.text_markers import placed_marks
 from fransys_layout.core.values import Finding, PinRef, RefKind, RowTerm
 from fransys_layout.core.widen import Round, _culprit, measured_of, overflows, widen
-from fransys_layout.core.widen_rounds import digits_of, tagged_by
+from fransys_layout.core.widen_rounds import tagged_by
 
 from .conftest import MARKERS, TAGS
 from .pipeline_fixtures import cut_of, placed_from, routed_from, widened_of
 from .route_fixtures import two_links_one_gap
 from .solve_fixtures import ring_beside_a_tall_chain
+from .test_labels import test_a_label_with_no_free_candidate_makes_room_by_moving_the_one_in_its_way as moves_a_blocking_label
 from .test_widen import PLAIN, fan_legs, three_columns
 from .text_fixtures import PLANTS
 from .widen_fixtures import overflowing_row
@@ -49,7 +50,7 @@ def run(prob: PlacementProblem, demand: int = 0, gap: int = 1):
         page = replace(routes.pages[0], demand=(Demand(gid, demand),))
         routes = replace(routes, pages=(page, *routes.pages[1:]))
     rnd = Round((), (), routes, ())
-    cut2, placement2, rnd2, _, over, _ = widen(cut, placement, rnd, prob, OPTS)
+    cut2, placement2, rnd2, _, over = widen(cut, placement, rnd, prob, OPTS)
     return (cut, placement, rnd), (cut2, placement2, rnd2, over)
 
 
@@ -70,7 +71,7 @@ def test_a_page_too_short_for_the_widened_block_gets_a_second_page() -> None:
 
 
 def test_the_re_mark_passes_the_marker_boxes_of_the_re_cut_to_the_router(monkeypatch) -> None:
-    prob = replace(fan_legs(), area=Size(184, 120))  # a row end holds a 56 G arrow reserve (R1362): 120 high holds the tag and the copy
+    prob = replace(fan_legs(4), area=Size(184, 144))  # a row end holds a 56 G arrow reserve (R1362); 4 legs still take two pages
     seen: list[tuple[int, tuple[Box, ...]]] = []
     real = loop_module.route_pages
 
@@ -127,7 +128,7 @@ def test_a_page_the_placement_gave_too_tall_is_cut_again_into_room() -> None:
     page = replace(placement.pages[0], bands=((16, 5000),))
     tall = Placements((page,), placement.findings)
     routes = routed_from(cut, prob, OPTS)
-    cut2, after, _, _, found, _ = widen(cut, tall, Round((), (), routes, ()), prob, OPTS)
+    cut2, after, _, _, found = widen(cut, tall, Round((), (), routes, ()), prob, OPTS)
     assert len(cut2.spec.pages[0].rows) > len(cut.spec.pages[0].rows)  # the recorded 4984 G window is refused: the rows split (R2000)
     assert overflows(after, cut2, prob, OPTS) == ()
     assert found == ()
@@ -226,7 +227,7 @@ def test_the_recut_returns_the_least_excess_attempt_the_latest_among_equals(monk
     excess = {"placed0": 9, "placed1": 5, "placed2": 5, "placed3": 142}
     monkeypatch.setattr(widen_module, "_attempt", lambda *_: next(attempts))
     monkeypatch.setattr(widen_module, "_excess", lambda placed, *_: (excess[placed], 1))  # width over: the loop goes on
-    monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
+    monkeypatch.setattr(widen_module, "_spans_of", lambda measured, *_: measured)
     monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)  # no lane to add: the repeat of cut3 ends the loop
     assert widen_module._recut(BlockList(()), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
 
@@ -236,7 +237,7 @@ def _planted(monkeypatch, excess: tuple[int, int]) -> list[int]:
     made: list[int] = []
     monkeypatch.setattr(widen_module, "_attempt", lambda *_: (made.append(1), (f"cut{len(made)}", f"placed{len(made)}"))[1])
     monkeypatch.setattr(widen_module, "_excess", lambda *_: excess)
-    monkeypatch.setattr(widen_module, "_spans_of", lambda *_: None)
+    monkeypatch.setattr(widen_module, "_spans_of", lambda measured, *_: measured)
     monkeypatch.setattr(widen_module, "_lanes", lambda lanes, *_: lanes)
     return made
 
@@ -254,45 +255,6 @@ def test_a_width_only_recut_that_lowers_no_width_ends_at_its_second_attempt(monk
     made = _planted(monkeypatch, (0, 552))
     assert widen_module._recut(BlockList(()), FlowGraph((), (), (), (), ()), three_columns(), OPTS, Measured()) == ("cut2", "placed2")
     assert len(made) == 2
-
-
-def _wide_prob() -> PlacementProblem:
-    """`three_columns` with one annex at each of 1, 2 and 3 digits of a where-text page number (R1883), each a wider box."""
-    prob = three_columns()
-    sets = [
-        tuple(Annex(s.id, Size(8 * k, 8), None, frozendict({"R0": (Spot("TR", "TR", 0, 0, "down"),)}), Size(8, 8 * k)) for s in prob.symbols)
-        for k in (1, 2, 3)
-    ]
-    return replace(prob, annexes=sets[0], wider=tuple(sets[1:]))
-
-
-def _pages_of(prob: PlacementProblem, count: int) -> Placements:
-    placement = placed_from(cut_of(prob, OPTS), prob, OPTS)
-    return replace(placement, pages=placement.pages * count)
-
-
-def test_the_annexes_follow_the_digits_of_the_page_count_and_the_digits_only_rise() -> None:
-    prob = _wide_prob()
-    one, risen, _ = digits_of(_pages_of(prob, 9), prob, 0)
-    assert (one is prob, risen) == (True, 0)
-    two, risen, _ = digits_of(_pages_of(prob, 10), prob, risen)
-    assert (two.annexes, risen) == (prob.wider[0], 1)
-    back, risen, _ = digits_of(_pages_of(prob, 2), two, risen)  # fewer pages leave the 2-digit annexes
-    assert (back is two, risen) == (True, 1)
-    capped, risen, _ = digits_of(_pages_of(prob, 1000), two, risen)  # 4 digits: only 3 are held
-    assert (capped.annexes, risen) == (prob.wider[1], 2)
-
-
-def test_a_round_whose_page_count_needs_more_digits_routes_again_with_the_wider_annexes(monkeypatch) -> None:
-    monkeypatch.setattr(widen_module, "_widened", lambda cut, placement, *_: (cut, placement, ()))  # the padded pages are no cut's
-    prob = _wide_prob()
-    cut = cut_of(prob, OPTS)
-    placement = _pages_of(prob, 10)
-    rnd = Round((), (), routed_from(cut, prob, OPTS), ())
-    _, _, _, problem, _, _ = widen(cut, placement, rnd, prob, OPTS)
-    assert problem.annexes == prob.wider[0]
-    _, _, _, same, _, _ = widen(cut, _pages_of(prob, 1), rnd, prob, OPTS)
-    assert same.annexes == prob.annexes
 
 
 def _grants_for(monkeypatch, rounds: int) -> int:
@@ -366,7 +328,7 @@ def test_a_label_blocked_after_every_recut_is_asked_for_exactly_label_recut_limi
     monkeypatch.setattr(widen_module, "roomed", lambda problem, needs, *_: replace(problem) if needs else problem)
     monkeypatch.setattr(widen_module, "_widened", lambda c, p, *_: (c, p, ()))
     monkeypatch.setattr(widen_module, "route_round", lambda *_: _blocked(routes, next(wide)))
-    *_, rnd, _, _, _ = widen(cut, placement, _blocked(routes, 8), prob, replace(OPTS, label_recut_limit=limit))
+    *_, rnd, _, _ = widen(cut, placement, _blocked(routes, 8), prob, replace(OPTS, label_recut_limit=limit))
     assert next(wide) - 9 == limit
     assert rnd.routes.pages[0].needs[0].owner == "c:a0"  # still blocked: the finding of the final round names it
 
@@ -463,13 +425,9 @@ def test_a_blocked_labels_gap_is_widened_first_and_cut_without_it_when_the_page_
             marks=pytest.mark.rule("WIDEN-FLOORED"),
             id="WIDEN-FLOORED",
         ),
-        pytest.param(
-            test_a_round_whose_page_count_needs_more_digits_routes_again_with_the_wider_annexes,
-            marks=pytest.mark.rule("OPTION-FIELDS"),
-            id="OPTION-FIELDS",
-        ),
+        pytest.param(lambda _: moves_a_blocking_label(), marks=pytest.mark.rule("OPTION-FIELDS"), id="OPTION-FIELDS"),
     ],
 )
 def test_widening_options(case, monkeypatch) -> None:
-    """Class test of WIDEN-FLOORED and OPTION-FIELDS: a blocked label widens its gap; more page digits route again."""
+    """Class test of WIDEN-FLOORED and OPTION-FIELDS: a blocked label widens its gap; one moves the label in its way."""
     case(monkeypatch)

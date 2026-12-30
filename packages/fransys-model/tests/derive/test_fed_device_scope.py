@@ -1,6 +1,7 @@
 """A device a unit's strips feed is keyed `(feeding unit, place)` and prints on the place's document, else the unit's (R4078, R331 cl.2)."""
 
-from typing import NamedTuple
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 import fransys as fr
 import pytest
@@ -8,10 +9,13 @@ from _expected_codes import expect_codes
 from _factory import built
 from _model_build_cover import CABINET_PAGES, subject_name
 
-from fransys_model.derive import check_unprinted_sets, function_scopes, printing_document
+from fransys_model.derive import check_unprinted_sets, function_scopes, printing_document, unprinted_set_findings
 from fransys_model.derive.designation import unit_location
 from fransys_model.derive.function_scopes import port_scopes
 from fransys_model.vocab.tables import documents, functions, items, terminals
+
+if TYPE_CHECKING:
+    from fransys_model.layout import DrawingSet
 
 PRESET = CABINET_PAGES
 
@@ -74,10 +78,6 @@ def _scope(model, tag):
     return function_scopes(model, function)[0]
 
 
-def _fed_codes(model):
-    return [f for f in check_unprinted_sets(model) if f.code == "FED_DEVICE_NOT_PRINTED"]
-
-
 def test_an_own_fed_device_is_keyed_by_its_feeding_unit_and_prints_on_that_unit_document(tmp_path) -> None:
     model = _build(tmp_path, by_others=True)
     unit, place = _scope(model, "M1")
@@ -87,7 +87,6 @@ def test_an_own_fed_device_is_keyed_by_its_feeding_unit_and_prints_on_that_unit_
     assert printer is not None
     assert documents(model)[printer].unit is not None
     assert _scope(model, "M2")[0] is None
-    assert _fed_codes(model) == []
 
 
 def test_an_own_fed_device_takes_the_document_of_its_place_before_its_feeding_unit(tmp_path) -> None:
@@ -96,43 +95,25 @@ def test_an_own_fed_device_takes_the_document_of_its_place_before_its_feeding_un
     printer = printing_document(model, unit, place)
     assert printer is not None
     assert documents(model)[printer].location == place
-    assert _fed_codes(model) == []
 
 
 def _unprinted_set_names(model) -> list[str]:
     return [f.message for f in check_unprinted_sets(model) if f.code == "UNPRINTED_SET"]
 
 
-def test_a_fed_device_whose_place_has_no_document_is_an_unprinted_set_not_a_fed_refusal(tmp_path) -> None:
+def test_a_fed_device_whose_place_has_no_document_is_an_unprinted_set(tmp_path) -> None:
     result = _result(tmp_path, documented="bare")
     expect_codes(result, "UNPRINTED_SET")
-    assert _fed_codes(result.model) == []
     assert [m for m in _unprinted_set_names(result.model) if "-M1" in m]
 
 
-def test_a_fed_device_whose_place_has_a_document_raises_no_refusal(tmp_path) -> None:
-    result = _result(tmp_path, documented="field")
-    expect_codes(result, "UNPRINTED_SET")
-    assert _fed_codes(result.model) == []
-    assert not [m for m in _unprinted_set_names(result.model) if "-M1" in m]
-
-
-def test_a_device_fed_by_two_documented_units_refuses_naming_both(tmp_path) -> None:
-    result = _result(tmp_path, feeders=2, documented="all")
-    expect_codes(result, "FED_DEVICE_NOT_PRINTED")
-    (found,) = _fed_codes(result.model)
-    assert "M1" in found.message
-    assert "U1" in found.message
-    assert "U2" in found.message
-
-
-def test_a_device_fed_by_two_documented_units_raises_no_refusal_when_its_own_place_has_a_document(tmp_path) -> None:
-    assert _fed_codes(_build(tmp_path, feeders=2, documented="all_field")) == []
-
-
-@pytest.mark.parametrize("documented", ["unit", "place"])
-def test_a_documented_feeder_raises_no_refusal(tmp_path, documented: str) -> None:
-    assert _fed_codes(_build(tmp_path, documented=documented)) == []
+@pytest.mark.parametrize(("documented", "printed"), [("all", False), ("all_field", True)])
+def test_a_device_fed_by_two_units_stands_in_its_own_place(tmp_path, documented: str, *, printed: bool) -> None:
+    result = _result(tmp_path, feeders=2, documented=documented)
+    if not printed:
+        expect_codes(result, "UNPRINTED_SET")
+    assert _scope(result.model, "M1")[0] is None
+    assert bool([m for m in _unprinted_set_names(result.model) if "-M1" in m]) is not printed
 
 
 def test_a_unit_interior_set_at_the_unit_own_location_keeps_the_unit_document_beside_a_place_document(tmp_path) -> None:
@@ -185,3 +166,12 @@ def test_two_documents_of_one_place_name_both_and_the_action(tmp_path) -> None:
     assert set(found.subjects) == set(documents(result.model))
     assert {"documents a, b have one subject", "documents b, a have one subject"} & {found.message[:31]}
     assert "keep one document per location or unit" in found.message
+
+
+def test_an_item_is_named_when_only_its_second_function_stands_in_the_unprinted_set(tmp_path, monkeypatch) -> None:
+    model = _build(tmp_path)
+    motor = next(i.id for i in items(model).values() if i.tag is not None and i.tag.text == "M1")
+    scopes = {"elsewhere": ((None, None),), "here": ((None, "place"),)}
+    monkeypatch.setattr(unprinted_set_findings, "item_functions", lambda _: {motor: tuple(scopes)})
+    monkeypatch.setattr(unprinted_set_findings, "function_scopes", lambda _, name: scopes[name])
+    assert unprinted_set_findings._items_of(model, cast("DrawingSet", SimpleNamespace(unit=None, location="place"))) == "-M1"

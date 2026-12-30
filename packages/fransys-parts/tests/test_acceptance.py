@@ -19,7 +19,7 @@ def test_demo_library_loads_and_freezes():
 def test_overload_relays_take_class_code_b():
     """Owner 2026-09-23: an overload relay is B (IEC 81346-2:2019), the 3-pole one too."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
     codes = {p.mpn: p.class_code for p in parts(model).values() if "OVERLOAD" in p.key[-1]}
@@ -29,7 +29,7 @@ def test_overload_relays_take_class_code_b():
 def test_demo_switch_takes_class_code_b():
     """DEMO-SWITCH-2P is a position switch: class B, not K (decision parts-0014)."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
     codes = {p.mpn: p.class_code for p in parts(model).values() if p.mpn == "DEMO-SWITCH-2P"}
@@ -95,14 +95,16 @@ def test_demo_library_record_counts_and_keys():
     """
     from fransys_model.derive import function_templates, internal_links, port_templates
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
-    assert len(parts(model)) == 109  # BOX-BY-ITS-PINS +2 (ctrl-26, plug-8), UNUSED-HIDDEN-BOUNDARY (R6626) +1 (was 106)
-    assert len(function_templates(model)) == 275  # BOX-BY-ITS-PINS +2, R6626 +2 (was 271)
-    assert len(port_templates(model)) == 601  # BOX-BY-ITS-PINS +34, R6626 +4 (was 563)
-    assert len(internal_links(model)) == 100  # SYMBOLS-FIRE-GAS-DOC (R6094): was 99
-    assert len(model.tables["layout.symbol_choice"]) == 55  # CBR-1: 14 connector `symbol=` lines gone (was 69); older moves: see git log
+    assert len(parts(model)) == 110  # CLAMPING-UNITS-READ +1 (quattro terminal), BOX-BY-ITS-PINS +2, R6626 +1 (was 106)
+    assert len(function_templates(model)) == 276  # CLAMPING-UNITS-READ +1, BOX-BY-ITS-PINS +2, R6626 +2 (was 271)
+    assert len(port_templates(model)) == 603  # CLAMPING-UNITS-READ +2, BOX-BY-ITS-PINS +34, R6626 +4 (was 563)
+    assert len(internal_links(model)) == 101  # CLAMPING-UNITS-READ +1, SYMBOLS-FIRE-GAS-DOC (R6094) +1 (was 99)
+    assert (
+        len(model.tables["layout.symbol_choice"]) == 56
+    )  # CLAMPING-UNITS-READ +1; CBR-1: 14 connector `symbol=` lines gone (was 69); older moves: see git log
 
     relay = next(p for p in parts(model).values() if p.mpn == "DEMO-RLY-2CO-24")
     assert relay.key == ("part", "Demo", "DEMO-RLY-2CO-24")
@@ -116,7 +118,7 @@ def test_the_demo_switch_has_eight_one_pin_connectors_and_a_supply():
     """DEMO-SW-8P: eight one-pin connector functions beside one 24 V supply function."""
     from fransys_model.derive import function_templates, port_templates
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
     part = next(p for p in parts(model).values() if p.mpn == "DEMO-SW-8P")
@@ -172,8 +174,9 @@ def test_port_marking_round_trips_from_the_part_file_to_an_instance(tmp_path):
 
     from fransys_model.derive import function_templates, internal_links, port_templates
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import PartBundle, parts
+    from fransys_model.vocab import PartBundle
     from fransys_model.vocab.core import Terminal
+    from fransys_model.vocab.tables import parts
 
     (tmp_path / "library.toml").write_text('schema = 2\nname = "t"\nversion = "0.0.0"\ndescription = "d"\n')
     (tmp_path / "parts").mkdir()
@@ -464,7 +467,8 @@ def test_part_records_its_library_and_the_part_headers_own_line(tmp_path):
     line, so `_build_part_file`'s `library=library_id` and `origins.get(("part",), 1)` survive
     untested."""
     from fransys_model.kernel import Origin, freeze, make_id
-    from fransys_model.vocab import PartLibrary, parts
+    from fransys_model.vocab import PartLibrary
+    from fransys_model.vocab.tables import parts
 
     (tmp_path / "library.toml").write_text('schema = 2\nname = "t"\nversion = "0.0.0"\ndescription = "d"\n')
     (tmp_path / "parts").mkdir()
@@ -498,7 +502,7 @@ def test_part_records_its_library_and_the_part_headers_own_line(tmp_path):
 def test_demo_redundancy_module_takes_class_code_r():
     """DEMO-RED-2IN blocks back-flow: class R, not U or T (DEMO-RENAMES); the IO parts stay U."""
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import parts
+    from fransys_model.vocab.tables import parts
 
     model = freeze(fransys_parts.load_path(DEMO))
     codes = {p.mpn: p.class_code for p in parts(model).values() if p.key[-1].startswith("DEMO-RED")}
@@ -510,9 +514,9 @@ def test_demo_housings_name_the_parts_they_mate_with():
     """parts-0016: `mates` is data on the connector facet; schema version 10."""
     from fransys_model.derive import function_templates
     from fransys_model.kernel import freeze
-    from fransys_model.vocab import SCHEMA_VERSION, parts
+    from fransys_model.vocab import SCHEMA_VERSION
     from fransys_model.vocab.facets.connector import ConnectorFacet
-    from fransys_model.vocab.tables import facets_of
+    from fransys_model.vocab.tables import facets_of, parts
 
     model = freeze(fransys_parts.load_path(DEMO))
     mpn_of = {p.id: p.key[-1] for p in parts(model).values()}
@@ -522,7 +526,7 @@ def test_demo_housings_name_the_parts_they_mate_with():
         "DEMO-HSG-4F": ("DEMO-HSG-4M", "DEMO-CONN-4P"),
         "DEMO-HSG-4M": ("DEMO-HSG-4F",),
     }
-    assert SCHEMA_VERSION == 56
+    assert SCHEMA_VERSION == 67
 
 
 def test_cable_product_cross_section_unknown_loads_as_none(tmp_path):

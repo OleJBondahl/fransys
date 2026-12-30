@@ -9,18 +9,20 @@ import pytest
 from fransys.colours import BK, BN, GY
 from fransys_author import AuthorError
 
+from fransys_model import derive
+
 _POLES = ((BN, 1.5), (BK, 2.5), (GY, 4))
 
 
 def _colours(d: fr.Design) -> dict[str, str]:
     """The colour of each wire, by the strip terminal it starts or ends on."""
     model = fr.build(d).model
-    return {row.from_: row.colour for row in fr.derive.wire_rows(model)}
+    return {row.from_: row.colour for row in derive.wire_rows(model)}
 
 
 def _sizes(d: fr.Design) -> list[str]:
     model = fr.build(d).model
-    return [str(row.cross_section_mm2) for row in fr.derive.wire_rows(model)]
+    return [str(row.cross_section_mm2) for row in derive.wire_rows(model)]
 
 
 def _strip_to_breaker(wire: Any) -> fr.Design:
@@ -91,6 +93,6 @@ def test_a_parallel_branch_takes_the_colour_of_its_pole() -> None:
     mains = d.ac_supply("400V", 230, x0[1], x0[2], x0[3])
     q1, q2 = (d.device(tag, "DEMO-MCB-3P") for tag in ("Q1", "Q2"))
     fr.series(mains, fr.parallel(q1.element, q2.element), out, wire=_POLES)
-    rows = fr.derive.wire_rows(fr.build(d).model)
+    rows = derive.wire_rows(fr.build(d).model)
     by_pole = {(end, r.colour) for r in rows for end in (r.from_, r.to) if end.startswith("+C1-X3")}
     assert by_pole == {("+C1-X3:1", BN), ("+C1-X3:2", BK), ("+C1-X3:3", GY)}

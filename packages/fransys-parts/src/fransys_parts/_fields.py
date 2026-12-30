@@ -130,6 +130,8 @@ PORT_FIELDS = {
     # parts-0010: stated pole side and IEC 60445 conductor; PE is a role, so "PE" is refused
     "side": _Field(str, required=False, enum=SIDE_WORDS),
     "conductor": _Field(str, required=False, enum=CONDUCTOR_WORDS),
+    # R7459: the clamping units on this side of one terminal (elecdef `TerminationPoint`); unstated is one
+    "clamping_units": _Field(int, required=False),
     # model-0260: the wiring row a pin sources (a drive output, a PSU secondary), by row name
     "source_row": _Field(str, required=False, enum=WiringRow),
     # parts-0017: a header pin's function port, "<function>.<port>" of the same part

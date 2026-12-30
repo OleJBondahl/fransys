@@ -1,6 +1,6 @@
-"""Field case: an interface device whose every port is a spare keeps its box and ports under hide_unused_pins.
-The bug: the box was left with no port, so the device stood on no page and no finding said so.
-Fixed by layout-0139 (amended 2026-10-11): the boundary function stays drawn, and the box keeps its ports when all are spare."""
+"""Field case: an interface function with no wire keeps its box and ports under hide_unused_pins, whatever its neighbours have.
+The bug: its ports went, and no finding said so, when the box was all spare and later when a neighbour in it was wired.
+Fixed by layout-0139 (amended 2026-10-11, and by R7515): a boundary function with no wired port keeps its ports."""
 
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -29,6 +29,11 @@ def _build(part: str, wired: tuple[str, ...], tmp_path: Path, *, hide: bool, ext
             fr.series(end, u.device(f"G{pin}", None, external=True, terminals=("P",)).P, wire=("WH", 0.75))
         return _Io(x1)
 
+    return _pages(box, tmp_path)
+
+
+def _pages(box: Any, tmp_path: Path) -> tuple[fr.BuildResult, list[tuple[Any, ...]]]:
+    """The build of one `box` unit in a cabinet, and the key and printed slots of every symbol it draws."""
     tmp_path.mkdir()
     d = fr.design("demo_parts", location="C1")
     cabinet = d.location("C1", "Cabinet")
@@ -51,10 +56,31 @@ def test_a_wholly_idle_interface_box_is_drawn_with_its_pins(part: str, tmp_path:
     assert "SET_WITHOUT_PAGE" not in codes
 
 
-def test_a_box_with_a_wired_input_still_leaves_its_idle_output_off(tmp_path: Path) -> None:
-    """A mixed box is not wholly spare."""
-    _, hidden = _build("DEMO-PSU-24", ("L", "N"), tmp_path / "a", hide=True)
-    assert ("generic-box", (("marking.input.L", "L"), ("marking.input.N", "N"))) in hidden
+def test_a_box_with_a_wired_input_still_keeps_its_idle_output(tmp_path: Path) -> None:
+    """The output is a boundary function with no wire, so it keeps its pins beside the wired input."""
+    _, plain = _build("DEMO-PSU-24", ("L", "N"), tmp_path / "a", hide=False)
+    _, hidden = _build("DEMO-PSU-24", ("L", "N"), tmp_path / "b", hide=True)
+    assert plain
+    assert hidden == plain
+
+
+def test_an_idle_interface_connector_keeps_its_pins_beside_a_wired_one_and_an_idle_one_stays_hidden(tmp_path: Path) -> None:
+    """J1 is returned and idle, J2 is wired inside, J3 and J4 are idle and not on the boundary."""
+
+    class Returned(NamedTuple):
+        J1: Any
+
+    @fr.unit("demo-idle-box", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+    def box(u: fr.Design) -> Returned:
+        u.layout.profile(hide_unused_pins=True)
+        a1 = u.device("A1", "DEMO-BOARD-4J", interface=("j1",))
+        lamp = u.device("H1", "DEMO-LAMP-24")
+        fr.series(a1.j2[1], lamp.lamp[1], wire=("WH", 0.75))
+        return Returned(a1.j1)
+
+    _, hidden = _pages(box, tmp_path / "a")
+    pins = {slot for key, slots in hidden if key == "generic-box" for slot, _ in slots}
+    assert pins == {"marking.j1.1", "marking.j1.2", "marking.j2.1"}  # a wired function still drops its other pins
 
 
 def test_a_coil_wired_interface_device_draws_the_same_with_the_switch_on(tmp_path: Path) -> None:

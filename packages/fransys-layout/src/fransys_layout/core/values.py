@@ -7,10 +7,10 @@ jsonform.py gives every value here a JSON form. Lengths are in G; x grows right,
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, NamedTuple
 lazy from collections.abc import Mapping
 
-lazy from .annex_values import Annex
+lazy from .annex_values import Annex, CableCore
 lazy from .series_values import Series
 lazy from .sym_values import Sym
 
@@ -20,13 +20,20 @@ Side = Literal["N", "E", "S", "W"]
 Orientation = Literal["R0", "R90", "R180", "R270", "MR0", "MR90", "MR180", "MR270"]
 
 
+class Leg(NamedTuple):
+    """A split leg: the way it goes (0: the wire turns at the dot), the grids it runs past an outer pin and the row of its box."""
+
+    way: int
+    past: int = 0
+    rows: int = 1
+
+
 class RefKind(StrEnum):
     """What a reference is; read through `ref_kind.kind_of`, the one reader (layout-0292)."""
 
     TAG = "tag"
     ARROW = "arrow"
     STUB = "stub"
-    COPY = "copy"
 
 
 class Carrier(StrEnum):
@@ -57,7 +64,7 @@ class RowTerm(StrEnum):
     ANNEX = "annex"
 
 
-WireKind = Literal["straight", "drop", "riser", "trunk", "routed", "join"]
+WireKind = Literal["straight", "drop", "riser", "trunk", "routed", "join", "lead"]
 FindingCode = Literal[
     "CARD_OVERFULL",
     "NO_CELL",
@@ -71,6 +78,7 @@ FindingCode = Literal[
     "OUTLINE_NO_ROOM",
     "OUTLINE_SPLIT",
     "SHEET_OVERFLOWS",
+    "ORDER_NOT_DRAWN",
     "FILL_UNDER_MIN",
     "WIDER_THAN_PAGE",
     "REFERENCE_UNPLACED",
@@ -134,11 +142,15 @@ class Pin:
 
 @dataclass(frozen=True, slots=True)
 class BoxSpec:
-    """Fact 16: movable pins in printed-marking order; `lead` and `tail` are the body beyond the first and last pin."""
+    """Fact 16: movable pins in printed-marking order; `lead` is the body before the first pin, `tail` the room past each N and S pin."""
 
     order: tuple[str, ...]
     lead: int
-    tail: int
+    tail: Mapping[str, int]
+
+    def past(self, pin: str, at: int) -> int:
+        """The body's width up to its room past `pin`, which stands `at` past the first pin."""
+        return self.lead + at + self.tail[pin]
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,6 +214,7 @@ class Facts:
     hangs: tuple[tuple[str, str], ...] = ()  # (box id, host id): the box hangs on the host (`derive.hangs_on`)
     mated_out: tuple[tuple[PinRef, PinRef], ...] = ()  # mate pairs with one half on the page; only `mating_stands` reads them
     connectors: frozenset[str] = frozenset()  # connector boxes: each joins no two pins (R5572)
+    touching: tuple[tuple[PinRef, PinRef], ...] = ()  # (box pin, host pin) of each mate with a unit below: they stand at one point
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,8 +223,16 @@ class Hints:
 
     group_order: tuple[str, ...] = ()
     order_pairs: tuple[tuple[str, str], ...] = ()
+    item_pairs: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = ()  # ORDER-DEVICES: symbol ids before, after
     sheets: tuple[tuple[str, ...], ...] = ()  # SHEET-HINT: the groups of each sheet, each on a run of pages of its own
+
+    @property
+    def sheet_call(self) -> dict[str | None, int]:
+        """A group's sheet call; no entry for a group none names."""
+        return {g: i for i, call in enumerate(self.sheets) for g in call}
+
     frames: tuple[tuple[str, frozenset[str]], ...] = ()  # R900 G9: (unit key, member symbol ids) of each unit frame
+    apart: tuple[frozenset[str], ...] = ()  # WHERE-WIRED: a symbol and its repeats, no two on one page
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,11 +288,10 @@ class PlacementProblem:
     hints: Hints = field(default_factory=Hints)
     anchors: tuple[Anchor, ...] = ()
     annexes: tuple[Annex, ...] = ()
-    wider: tuple[
-        tuple[Annex, ...], ...
-    ] = ()  # the annexes at 2, 3, ... digits of a where-text page number (R1883): `widen` swaps them in as pages grow
     unit: str = ""
+    cores: tuple[CableCore, ...] = ()
     stranded: frozenset[PinRef] = frozenset()  # box pins whose column off the card lost its wire: it starts a page
+    tight: int = 0  # touching pairs each shared row leaves off, after a row too wide for the page or with no room for a frame
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,6 +318,7 @@ class Options:
     exact_order_limit: int = field(kw_only=True)
     exact_order_nodes: int = field(kw_only=True)
     label_gap: int = field(kw_only=True)  # the distance a designation keeps from a wire
+    mark_gap: int = field(kw_only=True)  # the distance a wire marking keeps from its own wire
     # the card's head edge, then its foot edge: pin k of each stands over one x (BOX-SIDES)
     card_edges: tuple[Side, Side] = field(kw_only=True)
     w_tag: float = field(kw_only=True)
@@ -317,7 +338,6 @@ class Options:
     share_penalty: int = field(kw_only=True)  # a negotiated round's price of a cell another net holds
     history_step: int = field(kw_only=True)  # added to a shared cell's history after each round
     ripup_worst: int = field(kw_only=True)  # links laid alone again after a negotiation, most crossings first
-    where_digit_rounds: int = field(kw_only=True)  # rises of the where-text page number's digit count `widen` follows (R1883)
     label_moves: int = field(kw_only=True)  # standing labels a blocked label may move before the recut (R1479)
     label_recut_limit: int = field(kw_only=True)  # recuts one blocked label asks for before the loop stops asking (R2486)
     recut_limit: int = field(kw_only=True)  # attempts one `widen._recut` makes before the least-excess one stands (R4238)
@@ -345,6 +365,7 @@ class Options:
     # passes `MARKER_FACING` once, and the core names no turn of its own
     marker_facing: Mapping[Side, Orientation] = field(kw_only=True)
     marker_moved: frozenset[str] = field(kw_only=True)  # the keep kinds a marker's room grant moves away; el names them, the core names none
+    marker_mirrors: Mapping[Orientation, Orientation] = field(default_factory=frozendict)  # R7458: each turned flag's orientation to its mirror
     outline: OutlineRoom | None = None  # R889, R900: the unit frame's room; None draws no frame
     # layout-0440: a pin on one side of a body wired to a column hung on its other side is a tag pair, not a wire round the body
     tag_across_body: bool = field(kw_only=True)

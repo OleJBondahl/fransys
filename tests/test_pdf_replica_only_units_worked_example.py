@@ -5,9 +5,11 @@ Since layout-0214 a box cell the top does not wire is not drawn, so its set draw
 
 import re
 from decimal import Decimal
+from functools import partial
 
 import fransys as fr
 import fransys_parts
+import fransys_pdf
 import fransys_render
 from _drawn_pages import drawn_pages
 from _factory import built as built_once
@@ -15,7 +17,6 @@ from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, layout_trigger_docum
 from _pdf_lists import PDF, source
 from fransys._layout_core import lay_out_on_core
 from fransys_author.design import Design
-from fransys_pdf import check
 from fransys_pdf._drawings import replica_only_sets, schematic_pages
 from fransys_pdf._lists import bom_page
 from fransys_render import cable_blocks as render_cable_blocks
@@ -33,6 +34,8 @@ from fransys_model.vocab import Document, Item, PageKind, PartCategory
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet
 from fransys_model.vocab.tables import units as units_table
 from fransys_model.vocab.templates import Part
+
+check = partial(fransys_pdf.check, wrap=partial(fransys_render.wrapped_lines, font=LIBRARY.font, bold=True))
 
 _UNWIRED_FIELD_TERMINALS = 2  # the first two field terminals; a third is wired to a neighbour
 _ORIGIN = Origin(file="tests/test_pdf_replica_only_units_worked_example.py", line=1, note="replica-only probe")
@@ -256,7 +259,7 @@ def test_adding_one_top_level_cable_draws_the_section_and_clears_the_info():
         fransys_render.sheets(document_sheets_of(model, ()), LIBRARY),
     )
     # The cable is one drawn block, its SVG from `render.cable_blocks`.
-    assert text.count("#image(bytes(") == 1
+    assert text.count("let art = image(bytes(") == 1
     assert '#par(text("No drawings."))' not in text
 
 

@@ -5,7 +5,6 @@ Fixed by layout-0208 (amended by R1), the fit gate never sends a channel's coil 
 from typing import Any
 
 import fransys as fr
-import pytest
 from _drawn_facts import symbol_subjects
 from _drawn_pages import drawn_pages
 from _factory import folded
@@ -99,9 +98,8 @@ def test_the_contacts_stay_with_the_loads_they_switch() -> None:
         assert pages[(f"K{i}", "co_1")] == pages[(f"P{i}", "lamp")]
 
 
-@pytest.mark.rule("ROW-ON-GRID")
 def test_every_symbol_origin_and_wire_end_x_stands_on_the_wiring_grid() -> None:
     """The row solver's positions are whole cells: a lead meets its rail at one x (KI-318, R1614 solved positions on the wiring grid)."""
     drawings = list(drawn_pages(_built()).values())
-    assert [s.x for d in drawings for s in d.symbols if s.x % 8] == []
+    assert [s.x for d in drawings for s in d.symbols if s.kind != "wire-marking" and s.x % 8] == []
     assert [pt for d in drawings for w in d.wires for pt in (w.points[0], w.points[-1]) if pt[0] % 8] == []

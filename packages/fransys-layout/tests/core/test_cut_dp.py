@@ -20,7 +20,7 @@ from turn_fixtures import refit
 
 from fransys_layout.core import Box, Hints, Sym
 from fransys_layout.core.cut_costs import Boundary, Item, cut_cost
-from fransys_layout.core.cut_dp import Cut, _unbreakable, page_findings, pages, row_sizes, splits_block
+from fransys_layout.core.cut_dp import Cut, _unbreakable, page_findings, pages, row_sizes
 from fransys_layout.core.cut_ends import rows_of as plan_rows
 from fransys_layout.core.flow_values import Block
 lazy from fransys_layout.core.flow_values import CutResult
@@ -81,9 +81,9 @@ def test_the_same_page_cut_wins_when_the_pair_violation_costs_nothing() -> None:
         elem("a0", 600, 180, "G1"),
         elem("a1", 600, 180, "G1"),
         elem("b", 600, 400, "G2"),
-        side("c", 200, 180, "G2"),
-        side("d0", 1200, 200, "G3"),
-        elem("d1", 1200, 200, "G3"),
+        replace(side("c", 200, 180, "G2"), rank=1),  # a builder's ranks: a full tie would decide b against c
+        replace(side("d0", 1200, 200, "G3"), rank=2),
+        replace(elem("d1", 1200, 200, "G3"), rank=3),
     ]
     nets = [net("ra", "a0.s", "a1.n"), net("p", "c.e", "d0.e"), net("rd", "d0.s", "d1.n")]
     held, cut = (
@@ -236,7 +236,7 @@ def _old_rows(cut: Cut, i: int) -> list[dict[int, _Old]]:
         found = [
             st
             for s, fit in zip(range(j, i - 1, -1), sizes[j], strict=False)
-            if not splits_block(cut, s, j)
+            if fit
             for prev in ([_Old(Fraction(0), 0, 0, i, None)] if s == i else states[s - 1].values())
             if (st := _old_extend(cut, prev, s, j, fit)) is not None
         ]
@@ -371,6 +371,13 @@ def test_a_together_set_over_several_blocks_stands_in_one_row_when_a_row_holds_i
     assert [r for r in rows if set(r) & set(range(6, 12))] == [list(range(6, 12))]
 
 
+def test_two_items_held_apart_stand_on_two_pages_though_one_page_holds_both() -> None:
+    cut = _set_cut(4, 150, ())
+    assert len(pages(cut) or []) == 1
+    plan = pages(replace(cut, apart=[frozenset({1, 2})])) or []
+    assert [(i, k) for i, k, _ in plan] == [(0, 1), (2, 3)]
+
+
 def test_a_together_set_wider_than_the_room_breaks_like_a_wide_fan() -> None:
     """A set of ten 150 G columns (1470 G) is wider than the 1120 G room, so the cut breaks it and still plans."""
     cut = _set_cut(12, 150, range(2, 12))
@@ -385,14 +392,13 @@ def test_a_together_set_taller_than_the_page_breaks_and_the_cut_still_plans() ->
     assert _rows(cut) == [[0], [1]]
 
 
-def test_a_broken_together_set_is_named_once_per_page_with_its_cause() -> None:
-    """OUTLINE_SPLIT once per set and page: "no row holds them" for a wide set, the order's cause for a set split by a foreign column."""
+def test_a_set_no_row_holds_is_named_once_per_page_with_its_cause() -> None:
+    """OUTLINE_SPLIT once per set and page for a set no row holds; a set split only by a foreign column says nothing."""
     wide = _set_cut(12, 150, range(2, 12))
     apart = _set_cut(3, 700, (0, 2))
     found = [(f.code, f.subject, f.text.rsplit(": ", 1)[1]) for cut in (wide, apart) for f in page_findings(cut, pages(cut) or [], 1, "x")]
     assert found == [
         ("OUTLINE_SPLIT", "u", "no row holds them"),
-        ("OUTLINE_SPLIT", "u", "other symbols stand between them in the block order"),
     ]
 
 

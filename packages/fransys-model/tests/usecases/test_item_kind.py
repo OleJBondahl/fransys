@@ -3,7 +3,8 @@
 from cabinet import build_cabinet
 from harness_board import build_harness_board
 
-from fransys_model.derive import ItemKind, SignalKind, is_cable, item_kind, printed_designation, signal_kind
+from fransys_model.derive import ItemKind, SignalKind, item_kind, printed_designation, signal_kind
+from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.plc_wiring import is_digital_out
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Model, freeze, merge

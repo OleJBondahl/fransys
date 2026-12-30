@@ -64,11 +64,6 @@ def _key(item: CrossLink | Rise) -> str:
     return item.key if isinstance(item, CrossLink) else item.net
 
 
-def _anchors(env: RouteEnv, item: CrossLink | Rise) -> Marks:
-    """A link's anchor runs, as the marks `mark_anchors` makes; a rise has none."""
-    return [(item.key, a) for a in end_anchors(env, item)] if isinstance(item, CrossLink) else []
-
-
 def _mark(grid: Occupancy, marks: Marks, more: Marks) -> None:
     """Put the wires on the map as the item's own."""
     for net, points in more:
@@ -149,7 +144,7 @@ def _check(grid: Occupancy, items: Sequence[CrossLink | Rise], routed: Routed, m
 def _repair(env: RouteEnv, grid: Occupancy, failed: Sequence[tuple[int, CrossLink | Rise, Marks]], routed: Routed) -> None:
     """Each failed item alone on the settled map, hard, costliest first (R623, R596)."""
     for _, item, marks in failed:
-        _mark(grid, marks, _anchors(env, item))
+        _mark(grid, marks, [*end_anchors(env, item)])
     for k, item, marks in failed:
         routed[k] = _lay(env, grid, item, marks)
         if routed[k] is None:
@@ -188,7 +183,7 @@ def negotiate(env: RouteEnv, grid: Occupancy, links: Sequence[CrossLink], rises:
     options, items = env.options, (*rises, *links)
     routed: Routed = [None] * len(items)
     grid.share_cost = options.share_penalty
-    marks = [_anchors(env, it) for it in items]  # the caller marked each link's anchors on the map
+    marks: Owned = [[*end_anchors(env, it)] for it in items]  # the caller marked each link's anchors on the map
     for _ in range(1 + options.reroute_rounds):
         _round(env, grid, items, routed, marks)
         if not _heat(grid, items, routed, options.history_step):

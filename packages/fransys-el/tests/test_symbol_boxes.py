@@ -15,7 +15,8 @@ lazy from fransys_el.placement_kit import Pick
 
 from electrical_symbols import GENERIC_BOX_KEY, LIBRARY
 from fransys_model.derive import box_port_text
-from fransys_model.vocab import functions, items, terminals
+from fransys_model.vocab import functions, terminals
+from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import Model
 
 if TYPE_CHECKING:

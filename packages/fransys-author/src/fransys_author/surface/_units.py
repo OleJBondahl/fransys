@@ -5,7 +5,10 @@ from typing import TYPE_CHECKING, Any, cast
 lazy from collections.abc import Callable, Mapping, Sequence
 lazy from types import EllipsisType
 
+from fransys_author._design_support import _validated_fields
 from fransys_author._keys import scoped
+from fransys_author._scope_unit import UnitScope
+from fransys_author._values import instance
 from fransys_author.errors import AuthorError
 from fransys_author.handles import Location, Terminal
 from fransys_model.derive import spliced
@@ -52,6 +55,8 @@ def unit[R: tuple[Any, ...]](  # noqa: PLR0913 -- the release's own fields [publ
     date: str,
     text: str,
     by: str,
+    checked: str = "",
+    approved: str = "",
     version: int = 1,
     title: str = "",
     number: str = "",
@@ -66,9 +71,16 @@ def unit[R: tuple[Any, ...]](  # noqa: PLR0913 -- the release's own fields [publ
     Does not build anything: `d.add(fn, "U1")` does. `history` entries take `d.revision`'s keywords.
     A `history=` entry with no `version` is numbered as this unit's own `version`; two entries of
     one version and revision must match, else `d.add` raises (`AuthorError` for the unit's own
-    current revision, `MergeConflictError` for another).
+    current revision or one instance's second writing, `MergeConflictError` across instances).
     """
     entry = {"revision": revision, "date": date, "text": text, "created": by}
+    instance(history, Sequence, "history=", "a list of d.revision keyword dicts")
+    code, defaults = UnitScope.revision.__code__, UnitScope.revision.__kwdefaults__ or {}  # the one list of the keywords
+    required = tuple(name for name in code.co_varnames[1 : code.co_argcount + code.co_kwonlyargcount] if name not in defaults)  # [0]: self
+    for past in history:
+        instance(past, Mapping, "history=", "a list of d.revision keyword dicts")
+        _validated_fields(dict(past), required, defaults, what="history= entry of d.revision")
+    entry |= {k: v for k, v in (("checked", checked), ("approved", approved)) if v}
     return lambda build: UnitDef(
         build,
         name,
@@ -83,7 +95,8 @@ def unit[R: tuple[Any, ...]](  # noqa: PLR0913 -- the release's own fields [publ
 
 
 def check_history(definition: UnitDef[Any]) -> None:
-    """Raise `AuthorError` for a history entry that meets the release's own revision record."""
+    """Raise `AuthorError` for what is no unit, or a history entry that meets the release's own revision record."""
+    instance(definition, UnitDef, "d.add", "a @fr.unit function first, then the tag")
     own = definition.entry
     for entry in definition.history:
         version = entry.get("version", definition.version)

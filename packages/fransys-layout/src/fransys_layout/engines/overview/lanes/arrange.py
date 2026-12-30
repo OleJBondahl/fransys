@@ -10,6 +10,7 @@ lazy from collections.abc import Callable, Mapping
 
 from fransys_layout.core import grid_up
 from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
+from fransys_layout.engines.overview.place_frames import bottom_room, top_room
 from fransys_layout.engines.overview.sizes import (
     TEXT_LEAD,
     TEXT_PAD,
@@ -101,11 +102,12 @@ def stack(columns: tuple[tuple[Ident, ...], ...], height: Mapping[Ident, int], f
     """Each box's y, columns centred on the tallest; None when the tallest does not fit."""
     totals = [sum(height[b] for b in col) + facts.row_gap * (len(col) - 1) for col in columns]
     tallest = max(totals, default=0)
-    if tallest + 2 * facts.page_pad > facts.height:
+    top = top_room(facts)
+    if tallest + top + bottom_room(facts) + 2 * facts.page_pad > facts.height:
         return None
     y: dict[Ident, int] = {}
     for col, total in zip(columns, totals, strict=True):
-        cursor = facts.page_pad + grid_up((tallest - total) // 2, WIRING_GRID)
+        cursor = facts.page_pad + top + grid_up((tallest - total) // 2, WIRING_GRID)
         for box in col:
             y[box] = cursor
             cursor += height[box] + facts.row_gap

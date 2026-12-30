@@ -5,12 +5,14 @@ from importlib.resources import files
 
 import fransys as fr
 
+from fransys_model import derive
+
 _SECTION = re.compile(r"## How channels are numbered\n(.*?)\n## ", re.DOTALL)
 _BLOCK = re.compile(r"```python[^\n]*\n(.*?)```", re.DOTALL)
 
 
 def _list(design: fr.Design) -> list[tuple[str, str | None]]:
-    return [(r.pin, r.signal_name) for r in fr.derive.plc_channel_rows(fr.build(design).model)]
+    return [(r.pin, r.signal_name) for r in derive.plc_channel_rows(fr.build(design).model)]
 
 
 def _worked_example() -> fr.Design:

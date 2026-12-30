@@ -36,6 +36,7 @@ class Turned:
     row_footprint: Box | None = None
     ink: Box | None = None  # body and every slot but the designation's, what a label keeps off (TP4)
     texts: tuple[Box, ...] = ()  # the ink of each pin string (every slot but the designation's), what a marker keeps off
+    bare: Turned | None = None  # this view without the N and S room granted to labels; None: none granted
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +46,6 @@ class Sym:
     labels is the size of the designation symbol (the symdef layer's) per drawing set, keyed by its unit ("" the whole model); the text stage
     places it after the symbols and the footprint holds no text (R327). Text is the builder's. `rank` is the builder's place for the
     symbol among all (layout-0388): ties keep to its order, whatever the ids say.
-    `wider` is `labels` again with a where-text page number of 2, 3, ... digits (R1883); empty for a symbol with no where-text.
     """
 
     id: str
@@ -64,10 +64,15 @@ class Sym:
     """The builder's resolved `[layout.label]` value: the annex of this symbol ends its ladder with the upright tag beside the body."""
     band: int | None = None
     item: str | None = None
+    repeats: bool = False
+    """The builder's word that the symbol may be drawn again, one on each page its conductors reach (`where_wired`)."""
     rank: int = field(kw_only=True)
-    wider: tuple[Mapping[str, Size], ...] = ()
     alone: Mapping[str, Size] = field(default_factory=dict)
     """`labels` again for the full-form tag a terminal prints when it stands alone in its run (STRIP-TAG-ONCE); empty for any other symbol."""
+    lined: Mapping[str, Size] = field(default_factory=dict)
+    """`labels` again with the shortest where-line under the tag: the size a repeat prints at least; empty unless `repeats`."""
+    drop: Mapping[str, int] = field(default_factory=dict)
+    """Per side "N" or "S", the least length of a trunk drop past a pin there: the name room (`Demand.drop`) or a frame's reach."""
 
     @property
     def in_row(self) -> bool:

@@ -31,7 +31,6 @@ def _anchored_overlaps(name: str) -> tuple[int, list[str]]:
     return count, found
 
 
-@pytest.mark.rule("PLACEMENT")
 @pytest.mark.rule("POWER")
 @pytest.mark.parametrize("name", CASE_PARAMS)
 def test_no_anchored_item_overlaps_in_a_case(name: str) -> None:

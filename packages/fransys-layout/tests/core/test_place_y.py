@@ -164,7 +164,7 @@ def test_a_card_box_clears_every_lane_end_by_box_gap_or_the_footprint_or_keepout
     card = SimpleNamespace(body=Box(0, 0, 40, 10), footprint=Box(0, 0, 40, 10))
     syms = {"BOX": card, **{c.sym: None for c in cells}}
     env: Any = SimpleNamespace(
-        options=SimpleNamespace(wire_min=4, box_gap=8, wiring_grid=1), syms=syms, attach={"c": ("BOX",)}, flow=SimpleNamespace(fans=())
+        options=SimpleNamespace(wire_min=4, box_gap=8, wiring_grid=1), syms=syms, attach={"c": ("BOX",)}, flow=SimpleNamespace(fans=(), columns=())
     )
     pc: Any = SimpleNamespace(id="c", lanes=[[cells[0]], [cells[1], cells[2]] if above else [cells[1]]])
     g = Graph()
@@ -389,3 +389,27 @@ def test_the_y_graph_runs_the_keep_out_on_each_placed_column_with_the_solved_ord
 def test_align_retry(case, monkeypatch) -> None:
     """Class test of ALIGN-RETRY: a refused clearance is solved again with the trunk's legs loose."""
     case(monkeypatch)
+
+
+@pytest.mark.parametrize(("box", "kind", "grows"), [("X", "", 16), ("Y", "", 0), ("X", "foot", 0), ("X", "trunk", 0)])
+def test_the_row_gap_holds_the_room_of_a_box_wire_from_the_row_above(box: str, kind: str, grows: int, monkeypatch) -> None:
+    """R7396: only a box wire whose box stands in the row above opens the gap; each footprint stays in its band."""
+    monkeypatch.setattr(home, "_footprint", lambda *_: Box(0, 0, 8, 16))
+    options = core_options()
+    rows = [SimpleNamespace(columns=[c], blocks=[i]) for i, c in enumerate("ab")]
+    end = SimpleNamespace(foot=kind == "foot", trunk=kind == "trunk", lane=0, pin=SimpleNamespace(sym=box))
+    col = {c: SimpleNamespace(id=c, lanes=[["cell"]], box_pins=[end] if c == "b" else []) for c in "ab"}
+    blocks = [SimpleNamespace(anchor=n, holds_box=True) for n in "XY"]
+    env: Any = SimpleNamespace(plan=SimpleNamespace(rows=rows), pcs=col, columns=col, blocks=blocks, options=options)
+
+    def solved_ys(rooms: dict[tuple[str, int, int], int]) -> dict[str, int]:
+        g = Graph()
+        for r in (0, 1):
+            home._row_constraints(g, r, env, rooms)
+        return g.solve() or {}
+
+    a, b = cell_node("a", 0, 0), cell_node("b", 0, 0)
+    before, after = solved_ys({}), solved_ys({("b", 0, -1): options.row_gap + 16})
+    assert (after[b] - after[a]) - (before[b] - before[a]) == grows
+    assert after[a] + 16 <= after["foot:0"]
+    assert after["row:1"] <= after[b]

@@ -48,7 +48,7 @@ def _screened(*, earthed: bool, spare_rest: bool) -> fr.BuildResult:
 
 
 def _cable_rows(result: fr.BuildResult):
-    (cable,) = fr.derive.cable_items(result.model)
+    (cable,) = model_derive.cable_items(result.model)
     return model_derive.open_core_rows(result.model, cable)
 
 

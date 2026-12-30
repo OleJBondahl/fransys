@@ -17,12 +17,13 @@ from .jog_rows import bend_rows, taken_rows
 from .net_keys import net_of_key
 from .outputs import Refused, Wire
 from .route_bend import bend_side
-from .route_env import Drawn, Jog, body_hit, hard_keeps, own_syms, pin_point, z_wire
+from .route_env import Drawn, Jog, body_hit, hard_keeps, own_syms, pin_point, pin_side, z_wire
 from .sides import step_out
+from .unionfind import UnionFind
 from .values import Box, Finding, PinRef
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from typing import NoReturn
 
     from .clearance import Keep
@@ -32,28 +33,26 @@ if TYPE_CHECKING:
     from .values import XY
 
 
-def straight_or_jog(net: str, page: int, a: XY, b: XY, ends: tuple[PinRef, ...]) -> Wire | Jog:
-    """Straight when the ends share x or y; else a jog, nested later with its neighbours."""
-    if a[0] == b[0] or a[1] == b[1]:
-        return Wire(net, page, (a, b), "straight")
-    top, bottom = (a, b) if a[1] <= b[1] else (b, a)
-    return Jog(net, top, bottom, ends=ends)
-
-
 def _pair(env: RouteEnv, net: str, a: PinRef, b: PinRef) -> Drawn | None:
-    """The wire between two placed pins, or None when either is not placed."""
+    """The wire between two placed pins, or None when either is not placed.
+
+    Straight on a shared x, or a shared y of pins not both facing one of N and S; else a jog, nested later with its neighbours.
+    """
     pa, pb = pin_point(env, a.sym, a.pin), pin_point(env, b.sym, b.pin)
     if pa is None or pb is None:
         return None
-    item = straight_or_jog(net, env.page, pa, pb, (a, b))
-    return Drawn(jogs=(item,)) if isinstance(item, Jog) else Drawn(wires=(item,))
+    one_way = pin_side(env, a.sym, a.pin) == pin_side(env, b.sym, b.pin) in ("N", "S")  # a flat run would cross the pins between
+    if pa[0] == pb[0] or (pa[1] == pb[1] and not one_way):
+        return Drawn(wires=(Wire(net, env.page, (pa, pb), "straight"),))
+    top, bottom = (pa, pb) if pa[1] <= pb[1] else (pb, pa)
+    return Drawn(jogs=(Jog(net, top, bottom, ends=(a, b)),))
 
 
 def _box_pair(env: RouteEnv, net: str, box: PinRef, cell: PinRef) -> Drawn | None:
     """A box pin's wire to a cell pin below it: long on the box's pin column, in by the pin's side.
 
     A jog nested from the top would run its long vertical on the lane's own pin column, through
-    the lane's cells (SHORTS-ROUTE, layout-0381).
+    the lane's cells (SHORTS-ROUTE, layout-0381). A path that meets any body is a jog between the two pins instead (R7501).
     """
     pb, pc = pin_point(env, box.sym, box.pin), pin_point(env, cell.sym, cell.pin)
     placed = env.placed.get(cell.sym)
@@ -64,8 +63,10 @@ def _box_pair(env: RouteEnv, net: str, box: PinRef, cell: PinRef) -> Drawn | Non
     x = _column_clear_of_bodies(env, pb, pc, stub[1])
     turn = pb[1] + env.options.wiring_grid  # one grid down the pin's own column: the jog never runs along the box's outline
     points = (pb, (pb[0], turn), (x, turn), (x, stub[1]), stub, pc) if x != pb[0] else (pb, (x, stub[1]), stub, pc)
-    if body_hit(env, net, points):
-        return Drawn(lost=(Refused(net, (box, cell)),))  # the long way round is the router's: a body stands on it (R1290 ii)
+    if body_hit(env, net, points):  # the guard excepts a wire's own symbols, so none would reroute it
+        return _pair(env, net, box, cell)
+    if x == pb[0] and stub[1] < pc[1]:  # the cell pin is entered from above
+        return Drawn(jogs=(Jog(net, pb, pc, ends=(box, cell), from_foot=True),))
     return Drawn(wires=(Wire(net, env.page, points, "straight"),))
 
 
@@ -195,7 +196,7 @@ def join_wires(env: RouteEnv, col: Column) -> Drawn:
     return out
 
 
-def _rows(env: RouteEnv, key: tuple[int, int, bool, int], count: int) -> list[int]:
+def _rows(env: RouteEnv, key: tuple[int, int, bool, int], count: int, *, from_foot: bool = False) -> list[int]:
     """The y of each bend row a stair may take, nearest the pins first: between them, or beyond the two pins that face away from it.
 
     Beyond them a row keeps one step inside the content box, as an A* lane does (PAGE).
@@ -203,57 +204,75 @@ def _rows(env: RouteEnv, key: tuple[int, int, bool, int], count: int) -> list[in
     y0, y1, _, side = key
     grid, area = env.options.wiring_grid, env.area
     if side == 0:
-        return [y0 + grid * (r + 1) for r in range(stair_room(y0, y1, grid))]
+        start, step = (y1, -grid) if from_foot else (y0, grid)  # from_foot: nearest the lower pin first (a box pin's wire)
+        return [start + step * (r + 1) for r in range(stair_room(y0, y1, grid))]
     reach = count if area is None else (area.h - y1 if side > 0 else y0) // grid - 1
     return [(y1 if side > 0 else y0) + side * grid * (r + 1) for r in range(reach)]
 
 
-def _stair(env: RouteEnv, key: tuple[int, int, bool, int], members: Sequence[Jog], taken: Sequence[Taken], keeps: Sequence[Keep]) -> Drawn:
-    """One group of jogs and joins between the same two pin levels, shifting the same way (E6).
+def _stair(env: RouteEnv, side: int, members: Sequence[Jog], held: tuple[Sequence[Taken], Sequence[Keep]]) -> Drawn:
+    """One stair of jogs and joins shifting the same way: one pin level, or between the pins levels that share a top or a bottom (E6).
 
     Nearest the top first: the end furthest along the shift turns highest, by source x, then by
     destination x; spans that do not overlap share a level. Same-facing pins bend beyond them (layout-0541).
     """
-    left, side = key[2], key[3]
+    left = members[0].bottom[0] < members[0].top[0]
+    taken, keeps = held
+    from_foot = members[0].from_foot  # the long run stays on the box pin's column, so the order and the rows turn over
     ordered = sorted(
         members,
         key=lambda j: (*((j.source_x, j.dest_x) if side == 0 else (abs(j.top[0] - j.bottom[0]), j.source_x)), natural_key(j.net)),
-        reverse=side == 0 and not left,
+        reverse=(side == 0 and not left) != from_foot,
     )
+    ys = _rows(env, (min(j.top[1] for j in ordered), max(j.bottom[1] for j in ordered), left, side), len(ordered), from_foot=from_foot)
     spans = [(min(j.top[0], j.bottom[0]), max(j.top[0], j.bottom[0])) for j in ordered]
-    level = levels(spans, range(len(ordered)))
-    ys = _rows(env, key, len(ordered))
+    level = levels(spans, range(len(ordered)), [j.net if j.drawn_as == "join" else str(k) for k, j in enumerate(ordered)])
     by_level = [
-        [(*s, own_syms(env, net_of_key(j.net), j.net), (j.top, j.bottom)) for k, s, j in zip(level, spans, ordered, strict=True) if k == n]
+        [(*s, own_syms(env, net_of_key(j.net), j.net), (j.top, j.bottom), j.net) for k, s, j in zip(level, spans, ordered, strict=True) if k == n]
         for n in range(max(level) + 1)
     ]
-    rows = bend_rows(ys, by_level, taken, (keeps, pin_points(env.placed)), grid=env.options.wiring_grid)
-    kept = [(row, j) for k, j in zip(level, ordered, strict=True) if (row := rows[k]) is not None]
+    rows = bend_rows(ys, by_level, taken, (keeps, pin_points(env.placed), side == 0), grid=env.options.wiring_grid)
+    at = [rows[k].pop(0) for k in level]  # by_level keeps the order of `ordered`
+    kept = [(row, j) for row, j in zip(at, ordered, strict=True) if row is not None]
     laid = [(j, z_wire(j.net, env.page, (j.top, j.bottom), ys[row], j.drawn_as)) for row, j in kept]
     hit = [
         body_hit(env, w.net, w.points) is not None for _, w in laid
     ]  # a Z through any body, its own pins' too, is the router's loss, not a drawn wire (R1290 ii, layout-0541)
-    wires = tuple(w for (_, w), h in zip(laid, hit, strict=True) if not h)
-    lost = tuple(Refused(j.net, j.ends) for k, j in zip(level, ordered, strict=True) if rows[k] is None)
-    return Drawn(wires=wires, lost=lost + tuple(Refused(j.net, j.ends) for (j, _), h in zip(laid, hit, strict=True) if h))
+    refused = [j for row, j in zip(at, ordered, strict=True) if row is None] + [j for (j, _), h in zip(laid, hit, strict=True) if h]
+    return Drawn(  # from_foot: no free row keeps the row next above its pin, and the guard reroutes it
+        wires=tuple(w for (_, w), h in zip(laid, hit, strict=True) if not h)
+        + tuple(z_wire(j.net, env.page, (j.top, j.bottom), ys[0]) for j in refused if from_foot),
+        lost=tuple(Refused(j.net, j.ends) for j in refused if not from_foot),
+    )
+
+
+def _stairs(groups: Mapping[tuple[int, int, bool, int, bool], Sequence[Jog]]) -> dict[tuple[str, bool, int, bool], list[Jog]]:
+    """The jogs of each stair, in laying order: between the pins, groups that share a top or a bottom level are one (R7401)."""
+    shared, stairs = UnionFind(), defaultdict[tuple[str, bool, int, bool], list[Jog]](list)
+    names = {k: (f"top {k[0]} {k[2]}", f"bottom {k[1]} {k[2]}") if k[3] == 0 and not k[4] else (str(k), str(k)) for k in groups}
+    for top, bottom in names.values():  # a from_foot jog's refused row is its stair's first: keep it on its own levels
+        shared.union(top, bottom)
+    for key in groups:
+        stairs[(shared.find(names[key][0])[0], *key[2:])] += groups[key]
+    return stairs
 
 
 def nest_jogs(env: RouteEnv, jogs: Sequence[Jog], taken: Sequence[Taken] = (), keeps: Sequence[Keep] = ()) -> Drawn:
-    """E6: jogs between the same levels that shift one way nest; the outermost source turns highest.
+    """E6: jogs that shift one way nest, between the pins also where they share one level; the outermost source turns highest.
 
     A bend row on a `taken` run, a jog's end point (R1520) or a `keeps` footprint moves to the next free row (R428).
     Pins facing away from each other are lost to the loop (layout-0541).
     """
-    groups: dict[tuple[int, int, bool, int], list[Jog]] = defaultdict(list)
+    groups: dict[tuple[int, int, bool, int, bool], list[Jog]] = defaultdict(list)
     out = Drawn()
     for j in jogs:
         if (side := bend_side(env, j)) is None:
             out += Drawn(lost=(Refused(j.net, j.ends),))
         else:
-            groups[(j.top[1], j.bottom[1], j.bottom[0] < j.top[0], side)].append(j)
+            groups[(j.top[1], j.bottom[1], j.bottom[0] < j.top[0], side, j.from_foot)].append(j)
     held = [*taken, *((p[1], p[0], p[0]) for j in jogs for p in (j.top, j.bottom))]
-    for key in sorted(groups):
-        laid = _stair(env, key, groups[key], held, keeps)
+    for (_, _, side, _), members in _stairs({k: groups[k] for k in sorted(groups)}).items():
+        laid = _stair(env, side, members, (held, keeps))
         held += taken_rows([s for w in laid.wires for s in pairwise(w.points)])
         out += laid
     return out

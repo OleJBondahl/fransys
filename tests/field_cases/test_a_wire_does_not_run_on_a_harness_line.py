@@ -7,13 +7,15 @@ from pathlib import Path
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, lanes_as_trunk
 from board_cab import build_board_cab
 
 
 @pytest.fixture(scope="module")
 def built() -> fr.BuildResult:
-    return build_board_cab()
+    with pytest.MonkeyPatch.context() as patch:
+        lanes_as_trunk(patch)
+        return build_board_cab()
 
 
 def test_no_wire_is_drawn_joined_to_a_harness_line(built: fr.BuildResult) -> None:

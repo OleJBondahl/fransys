@@ -267,7 +267,7 @@ def bom_lines(
 
     - `None` (default): every installed item of the model, no unit lines.
     - `Id[Item]`: that item and its descendants; `Id[AspectNode]`: the items at or below it.
-    - `Id[Unit]`: its own items and a `part=None` line per nested unit; its sole root prints none.
+    - `Id[Unit]`: its own items and a `part=None` line per nested unit; its sole root prints none if no unit nests in it.
     - `TOP_LEVEL`: items with no unit, plus one line per top-level unit, the same way.
     - `without`: items the `None`, item, node and `TOP_LEVEL` scopes leave out, and units `TOP_LEVEL` leaves out.
 

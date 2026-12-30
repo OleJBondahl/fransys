@@ -12,6 +12,7 @@ from _model_build_cover import CABINET_PAGES
 from fransys_el import lay_out_core
 from fransys_el.drawn_netlist import drawn_netlist
 
+from fransys_model import derive
 from fransys_model.derive import port_designation
 
 if TYPE_CHECKING:
@@ -84,7 +85,7 @@ def test_every_conductor_is_drawn_and_none_that_is_not_there(
     result = fr.build(d, fr.document("cab", cab, pages=CABINET_PAGES, cover=tmp_path / "cover.md"))
     assert "INK_WITHOUT_CONDUCTOR" not in {f.code for f in fr.check(result)}
     inked = _inked(caught)
-    ends = [(c.a, c.b) for c in fr.derive.conductors(result.model).values()]
+    ends = [(c.a, c.b) for c in derive.conductors(result.model).values()]
     assert [
         (port_designation(result.model, a), port_designation(result.model, b)) for a, b in ends if frozenset((a.value, b.value)) not in inked
     ] == []

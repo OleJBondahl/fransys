@@ -38,10 +38,7 @@ def units(model: Model) -> tuple[Id[Unit], ...]:
 def unit_subtree(model: Model, unit: Id[Unit]) -> frozenset[Id[Unit]]:
     """`unit` and every unit whose `parent` chain reaches it.
 
-    Reads the per-model unit index.
-
-    Raises:
-        SchemaError: `unit` is not a unit of `model`.
+    Raises `SchemaError` when `unit` is not a unit of `model`.
     """
     require(units_table(model).get(unit), "unit", unit)
     return unit_index(model).subtree_of[unit]
@@ -145,19 +142,10 @@ def unit_own_roots(model: HasTables, unit: Id[Unit]) -> tuple[Id[Item], ...]:
 
 
 def is_sole_unit_root(model: HasTables, item: Id[Item]) -> bool:
-    """Whether `item` is the only own-root item of its own unit.
+    """Whether `item` is the only own-root item of its own unit; `False` with no unit.
 
-    `False` when `item.unit` is `None`. Otherwise `True` only when `unit_own_roots` of that
-    unit is exactly `(item,)` (external items are not roots): a board
-    that is the *whole* content of its own `Unit` is a nested unit, not a
-    board sitting inside a larger one -- and a board sitting inside a larger unit still carries
-    that larger unit on itself and on everything nested under it via `parent=`, so "shares a
-    unit with an ancestor board" cannot tell the two cases apart; only "is the sole root of its
-    unit" can. `enclosing_boards` above answers "which board (if any) encloses this item";
-    this answers "is that board a whole unit on its own, or merely furniture inside one".
-
-    Raises:
-        SchemaError: `item` is not an item of `model`.
+    Tells a board that is a whole nested unit from one sitting inside a larger one. Raises `SchemaError`
+    when `item` is not an item of `model`.
     """
     unit = item_unit(model, item)
     if unit is None:

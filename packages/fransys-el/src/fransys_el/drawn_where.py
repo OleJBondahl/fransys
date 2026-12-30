@@ -11,10 +11,9 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
     cell_destination,
-    drawn_stands,
-    far_pins,
     function_placements,
-    function_role,
+    named_across,
+    page_document,
     port_function,
     position_at,
     printed_by_release,
@@ -28,22 +27,19 @@ from fransys_model.derive import (
     where_line,
     where_targets,
 )
-from fransys_model.derive.page_nav import coil_places, same_pdf, stand_places
+from fransys_model.derive.page_nav import coil_places, interlock_places, same_pdf, stand_places
 from fransys_model.layout import DrawingSet, FrameCell, Page, layout_of
 
-from .drawn_finding import drawn_finding
-
 if TYPE_CHECKING:
-    from fransys_model.kernel import Finding, Id, Model
+    from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Document, Function, Terminal
 
     from .drawn_netlist import Netlist
 
 __all__ = [
-    "named_across",
+    "first_places",
     "page_printed",
     "tag_places",
-    "terminal_off_page",
     "where_joined",
     "where_link",
     "where_named",
@@ -54,10 +50,10 @@ __all__ = [
 type _Place = tuple[Id[Page], FrameCell]
 
 
-def where_text(model: Model, here: _Place, there: _Place) -> str:
+def where_text(model: Model, document: Id[Document] | None, here: _Place, there: _Place) -> str:
     """The where-text of the placement `here`: where `there` is, read from `here`'s page (R1397)."""
     pages = layout_of(model, Page)
-    return position_at(model, pages[here[0]], pages[there[0]], there[1].column, there[1].row)
+    return position_at(model, document, pages[here[0]], pages[there[0]], there[1])
 
 
 def where_places(model: Model, function: Id[Function], page: Id[Page], ports: tuple[Id[Terminal], ...]) -> tuple[_Place, ...]:
@@ -80,35 +76,33 @@ def _on_paper(model: Model, page: Id[Page]) -> bool:
     return page_printed(model, page) or not printed_by_release(model, set_unit(drawn))
 
 
-def named_across(home: Id[Document] | None, far: Id[Document] | None) -> bool:
-    """False when one PDF prints the reading page and another the place: no position is named across PDFs (R7079)."""
-    return home is None or far is None or far == home
+def first_places(model: Model, function: Id[Function], here: _Place, ports: tuple[Id[Terminal], ...]) -> tuple[tuple[str, _Place | None], ...]:
+    """The `tag_places` of the page's first document: what layout measures and the checks read."""
+    return tag_places(model, page_document(model, layout_of(model, Page)[here[0]]), function, here, ports)
 
 
-def _document(model: Model, page: Id[Page]) -> Id[Document] | None:
-    drawn = layout_of(model, DrawingSet)[layout_of(model, Page)[page].drawing_set]
-    return printing_document(model, set_unit(drawn), drawn.location)
-
-
-def tag_places(model: Model, function: Id[Function], here: _Place, ports: tuple[Id[Terminal], ...]) -> tuple[tuple[str, _Place], ...]:
-    """The places the tag of `function` at `here` names, each after its printed line: the `where_places`, a plain contact's coil.
+def tag_places(
+    model: Model, document: Id[Document] | None, function: Id[Function], here: _Place, ports: tuple[Id[Terminal], ...]
+) -> tuple[tuple[str, _Place | None], ...]:
+    """Each line under the tag of `function` at `here` with the place it names: the `where_places`, a contact's coil, an interlocked coil.
 
     Placement, printing and the printed-text check all read this one answer (R6614); a place line names its cable (R6631).
     Across PDFs a copy prints its cable name alone (R7086), any other stand the stub's text (R7079).
     """
-    places = where_places(model, function, here[0], ports) if prints_where(model, function) else ()
-    own, home = symbol_placements(model, function, ports), _document(model, here[0])
+    places = where_places(model, function, here[0], ports) if prints_where(model, ports) else ()
+    own, pages = symbol_placements(model, function, ports), layout_of(model, Page)
     found = []
     for there in places:
-        if named_across(home, _document(model, there[0])):
-            lines = (where_line(model, here[0], ports, where_text(model, here, there)),)
+        if named_across(document, page_document(model, pages[there[0]], document)):
+            lines = (where_line(model, here[0], ports, where_text(model, document, here, there)),)
         elif there in own:
             lines = (where_line(model, here[0], ports, ""),)
         else:
             lines = _stub_lines(model, function, here[0], ports, there)
         found.extend((line, there) for line in lines if line)
-    coils = (at for at in coil_places(model, function, here[0]) if named_across(home, _document(model, at[0])))
-    return (*found, *((where_text(model, here, there), there) for there in coils))
+    coils = coil_places(model, document, function, here[0])
+    named = ((where_text(model, document, here, at), at) for at in coils if named_across(document, page_document(model, pages[at[0]], document)))
+    return (*found, *named, *interlock_places(model, document, function, here[0]))
 
 
 def _stub_lines(model: Model, function: Id[Function], page: Id[Page], ports: tuple[Id[Terminal], ...], there: _Place) -> tuple[str, ...]:
@@ -118,12 +112,12 @@ def _stub_lines(model: Model, function: Id[Function], page: Id[Page], ports: tup
     return stub_texts(model, set_context(drawn), stub_far(model, ports, pins), north=False)
 
 
-def where_link(model: Model, here: _Place, there: _Place) -> str | None:
-    """The destination label of the cell of `there`, or `None` when `there` is outside the PDF that prints `here` (PDF-LINKS R1, R3)."""
+def where_link(model: Model, document: Id[Document] | None, here: _Place, there: _Place | None) -> str | None:
+    """The destination label of the cell of `there`; `None` with no place or one outside the PDF of `document` (PDF-LINKS R1, R3)."""
     pages = layout_of(model, Page)
-    if not same_pdf(model, pages[here[0]], pages[there[0]], None):
+    if there is None or not same_pdf(model, pages[here[0]], pages[there[0]], document):
         return None
-    return cell_destination(model, pages[there[0]], there[1])
+    return cell_destination(model, document, pages[there[0]], there[1])
 
 
 def where_joined(model: Model, net: Netlist) -> set[str]:
@@ -140,7 +134,7 @@ def where_joined(model: Model, net: Netlist) -> set[str]:
         both = symbol_placements(model, function, ports)
         if len(both) > 1 and all(
             _tagged(net, owner, here[0])
-            and all(_prints(net, owner, here[0], line) for line, there in tag_places(model, function, here, ports) if there in both)
+            and all(_prints(net, owner, here[0], line) for line, there in first_places(model, function, here, ports) if there in both)
             for here in both
         ):
             found.add(port)
@@ -183,31 +177,5 @@ def where_named(model: Model, net: Netlist) -> set[tuple[str, str]]:
 def _names(model: Model, net: Netlist, drawn: tuple[str, Id[Function]], here: _Place, there: _Place) -> bool:
     """True when the symbol `owner` of `drawn` draws, on the page of `here`, the `tag_places` lines of `there`."""
     owner, function = drawn
-    lines = [line for line, at in tag_places(model, function, here, symbol_ports(net, owner)) if at == there]
+    lines = [line for line, at in first_places(model, function, here, symbol_ports(net, owner)) if at == there]
     return bool(lines) and all(_prints(net, owner, here[0], line) for line in lines)
-
-
-def _terminal(model: Model, port: str, net: Netlist) -> bool:
-    """True when `port` is a terminal's."""
-    function = port_function(model, net.ids[port])
-    return function is not None and function_role(model, function).terminal
-
-
-def terminal_off_page(model: Model, net: Netlist) -> tuple[Finding, ...]:
-    """One finding per terminal conductor end whose far end is drawn on a page of the terminal's scope with no point of it (KI-647)."""
-    held = [net.ids[p] for p in net.placed if net.at_home(p) and p not in net.skipped and _terminal(model, p, net)]
-    railed = drawn_stands(model)
-    found = []
-    for near, far in far_pins(model, held):
-        here = {page for page, _ in net.placed.get(near.value, ())}
-        pages = [page for page, _ in net.placed.get(far.value, ())]
-        if near in railed or far in railed or (_terminal(model, far.value, net) and here & set(pages)):
-            continue
-        found.extend(
-            drawn_finding(
-                "TERMINAL_BLOCK_OFF_PAGE", (near,), f"terminal conductor end drawn off the terminal's page: {far.value} on page {page.value}"
-            )
-            for page in pages
-            if page in net.home[near.value] and page not in here
-        )
-    return tuple(found)

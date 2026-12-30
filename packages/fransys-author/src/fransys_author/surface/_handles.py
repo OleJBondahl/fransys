@@ -11,7 +11,7 @@ lazy from fransys_author.handles import Terminal, attribute_pin, refuse_string_p
 lazy from fransys_author.surface import _fn_pole, _throws
 lazy from fransys_author.surface._removed import refuse
 lazy from fransys_model.derive.order import pin_rungs
-lazy from fransys_model.elecdef import Signal
+lazy from fransys_model.elecdef import Signal, Unit
 lazy from fransys_model.kernel import Id, natural_join
 lazy from fransys_model.vocab import Function as ModelFunction
 
@@ -36,10 +36,10 @@ def fn_label(fn: Fn) -> str:
     return f"{fn._label}.{fn._fn.name}"
 
 
-class Fn[P: str | int = Any]:
+class Fn[P: int = Any]:
     """One function of a device: `K1.coil`; a pin by `[ ]` (`Q1.main[2]`) or by name (`K1.coil.A1`).
 
-    `P` is the pin names it accepts: any by default, none on `TypedFn`, so a generated part's stub names them.
+    `P` is the pin numbers it accepts: any by default, none on `TypedFn`, so a generated part's stub names them.
 
     Does not accept a guessed name: an unknown pin raises and lists the pins it has.
     """
@@ -50,7 +50,7 @@ class Fn[P: str | int = Any]:
 
     @property
     def id(self) -> Id[ModelFunction]:
-        """The model id of the function, the key `fr.derive` reads it by after a build.
+        """The model id of the function, as a page's `data-function` value names it.
 
         Does not change between the draft and the built model.
         """
@@ -122,11 +122,11 @@ class Fn[P: str | int = Any]:
         self._fn.plc(signal, name, routing=routing, configured=configured, description=description)
         return self
 
-    def scale(self, unit: str | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
+    def scale(self, unit: Unit | None = None, *, raw: tuple[int, int], eng: tuple[str | Decimal, str | Decimal]) -> Fn:
         """Core: scale the raw signal range `raw` to the engineering range `eng` in `unit`.
 
         Does not round: a float in `eng` is read through `str`. `unit=None` writes no unit
-        and `""` raises. On a spare analogue channel's handle it scales that channel.
+        and a string raises. On a spare analogue channel's handle it scales that channel.
         """
         self._fn.scale(unit, raw=raw, eng=eng)
         return self

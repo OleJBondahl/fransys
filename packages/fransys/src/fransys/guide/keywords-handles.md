@@ -32,7 +32,7 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| [`unit`](plc-channels.md#request-a-plc-channel) | `None` | The engineering unit of the scaled value. It prints in the Wago rack XML only, not in the PLC list. `None` writes no `Unit`; `""` raises. | `ai.scale("bar", raw=(0, 27648), eng=("0", "10"))` |
+| [`unit`](plc-channels.md#request-a-plc-channel) | `None` | The engineering unit of the scaled value, a member of `fr.elecdef.Unit`. Its symbol prints in the Wago rack XML only, not in the PLC list. `None` writes no `Unit`; a string raises. | `ai.scale(fr.elecdef.Unit.BAR, raw=(0, 27648), eng=("0", "10"))` |
 | [`raw`](plc-channels.md#request-a-plc-channel) | required | The raw range as two integers. | `raw=(0, 27648)` |
 | [`eng`](plc-channels.md#request-a-plc-channel) | required | The engineering range as two strings or Decimals. Floats are refused. | `eng=("0", "10")` |
 
@@ -47,7 +47,7 @@ A pin, or a tuple of one device's pins, is a series element anywhere. First, its
 | [`interface`](units.md#the-interface) | `False` | Marks the run's terminals as the unit's boundary: `True` marks all, a tuple of terminal numbers marks those. | `x1.run("24V", 4, interface=True)` |
 | [`unused`](units.md#the-interface) | `False` | Marks the run's terminals as unused: `True` marks all, a tuple marks those. | `x1.run("SPARE", 2, unused=True)` |
 
-`TerminalStrip.label` is the strip's label as the design printed it (`"X5"`); `Run.label` is the run's own label (`"PE"`). Both are read-only.
+`TerminalStrip.label` is the strip's label as the design printed it (`"X5"`); `Run.label` is the run's own label (`"PE"`). Both are read-only. `count` is the terminals a strip or run holds (see [Strips and bridges](strips.md#bridges)).
 
 ## `Cable.core`
 
@@ -69,7 +69,7 @@ Use `fr.series` through the cable first: it takes the next free core. Use `core`
 
 ## `fr.layout.order`
 
-`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. A name that is not a group handle raises `AuthorError`. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`.
+`fr.layout.order(*groups)` takes function groups: each neighbour pair is drawn in this order. It has no named keyword. Example: `with d.group("PUMPS", "Pumps") as pumps: ...`, then `fr.layout.order(pumps, valves)`. It also takes devices and functions of one group, `fr.layout.order(s1, k1.coil)`: their circuits are drawn in this order, and a device means all its circuits. Groups and devices are never mixed in one call; a name that is no such handle raises `AuthorError`.
 
 ## `fr.layout.sheet`
 

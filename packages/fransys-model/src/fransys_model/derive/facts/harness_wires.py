@@ -1,11 +1,13 @@
 """The harnesses a WIRE conductor's ends sit under (model-0171).
 
 A wire's end port belongs to the nearest harness among its item and that item's ancestors;
-`checks` and `derive` read this one fact.
+a harness holds only the wires of its own unit. `checks` and `derive` read this one fact.
 """
 
+from fransys_model.derive.facts.conductor_unit import conductor_unit
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.roles import conductor_role
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.facts.units import is_harness, item_chain
 from fransys_model.kernel import DIGEST_CACHE_SIZE, digest_cached
 from fransys_model.vocab.tables import conductors
@@ -21,12 +23,13 @@ def port_harness(model: Model, port: Id[Terminal]) -> Id[Item] | None:
 
 
 def wire_harnesses(model: Model, conductor: Id[Conductor]) -> tuple[Id[Item], ...]:
-    """The distinct harnesses of a WIRE conductor's ends, sorted; empty for any other kind."""
+    """The distinct harnesses of a WIRE conductor's ends in the wire's unit, sorted; empty for any other kind."""
     if not conductor_role(model, conductor).wire:
         return ()
     record = conductors(model)[conductor]
+    unit = conductor_unit(model, record)
     found = {port_harness(model, end) for end in (record.a, record.b)}
-    return tuple(sorted(harness for harness in found if harness is not None))
+    return tuple(sorted(h for h in found if h is not None and item_unit(model, h) == unit))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

@@ -5,13 +5,13 @@
 """
 
 from fransys_model.derive.facts.roles import conductor_role
-from fransys_model.vocab.tables import conductors
+from fransys_model.vocab.tables import HasTables, conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.connectivity import Conductor
 lazy from fransys_model.vocab.core import Terminal
 
 
-def is_bridge(model: Model, conductor: Id[Conductor]) -> bool:
+def is_bridge(model: HasTables, conductor: Id[Conductor]) -> bool:
     """Whether `conductor` bridges two terminals of a strip: a `BRIDGE` only."""
     return conductor_role(model, conductor).bridge
 

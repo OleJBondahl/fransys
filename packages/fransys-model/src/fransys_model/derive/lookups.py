@@ -162,18 +162,7 @@ def item_description(model: Model, item: Id[Item]) -> str:
 def item_location(model: Model, item: Id[Item]) -> Id[AspectNode] | None:
     """The `LOCATION` node `item` is placed at, own or inherited; `None` if it has none.
 
-    `effective_placement` in the `LOCATION` aspect. A unit's list document with no location of its
-    own reads its strip's or board's here.
-
-    Args:
-        model: The model to read.
-        item: The item whose location is looked up.
-
-    Returns:
-        The `LOCATION` `AspectNode` id, own or inherited, or `None` when there is none.
-
-    Raises:
-        SchemaError: `item` is not an item of `model`.
+    A unit's list document with no location of its own reads its strip's or board's here.
     """
     return effective_placement(model, item, Aspect.LOCATION)
 

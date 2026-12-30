@@ -90,9 +90,9 @@ def _own_sides(model: Model, pick: Pick, names: Sequence[str]) -> tuple[str, ...
 
 def hung_on(model: Model, picks: Mapping[PickKey, Pick], pick: Pick) -> PickKey | None:
     """The key of the box pick of its own unit that `pick` hangs on (`derive.hangs_on`), or `None`."""
-    if hangs_on(model, tuple(pick.ports)) is None:
+    if (host := hangs_on(model, tuple(pick.ports))) is None:
         return None
-    far = {f for _, f in far_pins(model, tuple(pick.ports))}
+    far = {f for _, f in far_pins(model, tuple(pick.ports)) if port_function(model, f) == host}  # not its mate ends
     hosts = [k for k, p in picks.items() if is_generic_box(p.key) and far <= p.ports.keys()]
     if len(hosts) != 1:
         return None
@@ -108,7 +108,7 @@ def box_sides(model: Model, picks: Mapping[PickKey, Pick], pick: Pick, names: Se
     there = picks[host]
     order = default_order({name: box_pin_text(model, port) for port, name in there.ports.items()}, natural_key)
     at = dict(zip(order, _own_sides(model, there, order), strict=True))
-    faced = {at[there.ports[far]] for _, far in far_pins(model, tuple(pick.ports))}
+    faced = {at[there.ports[far]] for _, far in far_pins(model, tuple(pick.ports)) if far in there.ports}  # not its mate ends
     if len(faced) != 1:
         return _own_sides(model, pick, names)
     port_of = {name: port for port, name in pick.ports.items()}

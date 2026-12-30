@@ -28,7 +28,7 @@ from fransys_layout.core.band import arrow_box, arrow_hang, trunk_room
 from fransys_layout.core.clearance import Keep, KeepKind
 from fransys_layout.core.cut_end_rooms import arrow_ends, arrow_poles, arrow_room, cut_ends
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.flow_values import Attach, Fan
+from fransys_layout.core.flow_values import Attach, Block, Column, End, Fan, FlowGraph, Lane
 from fransys_layout.core.geometry import marker_box_at, overlaps
 from fransys_layout.core.leg_lines import _clear, leg_feet, leg_line, leg_lines
 from fransys_layout.core.outputs import Trunk
@@ -95,18 +95,6 @@ def test_a_stub_that_is_no_laned_bundles_is_a_cut_end_only_at_its_trunk_end() ->
     assert cut_ends((leg,), _plan(2, ("c1",)), (replace(fan, lanes=1),), 0) == ()
     boxed, box_stub = _bundle(None)
     assert cut_ends((box_stub,), _plan(2, ("c1",)), (boxed,), 0) == ()
-    assert cut_ends((replace(stub, kind=RefKind.COPY),), _plan(2, ("c1",)), (fan,), 0) == ()
-
-
-def test_a_single_lane_copy_at_the_trunk_end_is_a_right_cut_end() -> None:
-    """KI-757: a copy standing at the trunk's end takes the room an arrow takes; a laned bundle's copy and a leg copy do not."""
-    fan, stub = _bundle("c1")
-    plain, copy = replace(fan, lanes=1), replace(stub, kind=RefKind.COPY)
-    (found,) = cut_ends((copy,), _plan(2, ("c1",)), (plain,), 0)
-    assert (found.key, found.right) == ((PinRef("a", "p"), "copy"), True)
-    assert arrow_ends((copy,), _plan(2, ("c1",)), (plain,), 0) == (0, 1)
-    leg = replace(copy, ends=(replace(copy.ends[0], stand=StandClass.LEG),))
-    assert cut_ends((leg,), _plan(2, ("c1",)), (plain,), 0) == ()
 
 
 def _arrow(page: int, row: int) -> Ref:
@@ -185,7 +173,7 @@ def _leg_plant():
     pins = [PinRef("a", "out"), PinRef("b", "out"), PinRef("c", "out")]
     drivers = tuple(Attach("c", 0, 0, p, i, net=f"n{i}") for i, p in enumerate(pins))
     fan = Fan("f", ("n0", "n1", "n2"), drivers, (), "H", 3, "S")
-    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 208)))
+    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, ((40, 508), (80, 308), (120, 208)), step=8)
     refs = [Ref(f"n{i}", RefKind.STUB, (RefEnd(1, "c", pins[i], 0, StandClass.LEG),), 0) for i in (0, 1)]
     refs.append(Ref("n2", RefKind.STUB, (RefEnd(2, "c", pins[2], 0, StandClass.LEG),), 0))  # another page: no leg here
     return fan, trunk, pins, refs
@@ -205,7 +193,7 @@ def _stands(ends: tuple[int, ...]) -> list[int]:
 
     fan, _, _, refs = _leg_plant()
     rows = leg_rows(refs, 1)
-    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, tuple((40, e) for e in ends))
+    trunk = Trunk("f", 1, 100, 40, 500, 3, 0, tuple((40, e) for e in ends), step=8)
     placed = leg_lines([trunk], {"f": fan}, rows, OPTIONS, ((), {}, None))
     return [placed["f", 0, pin][1][0] for _, pin in leg_pins(fan, rows, 0)]
 
@@ -240,7 +228,7 @@ def test_no_two_legs_of_one_trunk_end_share_a_stand_whatever_the_lane_ends() -> 
 
 def test_the_leg_of_a_one_lane_bundle_drops_at_the_arrow_one_marker_width_back_from_the_stepped_out_end() -> None:
 
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     grid = OPTIONS.wiring_grid
     legs = ((0, PinRef("a", "out")),)
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), ARROWED, (), None)) == (
@@ -260,9 +248,9 @@ def test_a_leg_starts_at_its_lanes_end_so_it_draws_no_run_over_a_lane_that_runs_
     """R1679 point 2: a lane that runs past the leg's drop carries the leg; the leg is only the drop, no second run along the lane."""
 
     legs = ((1, PinRef("a", "out")),)
-    short = _must(Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (40, 500 + OPTIONS.wiring_grid))), 0, legs, OPTIONS)
+    short = _must(Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (40, 500 + OPTIONS.wiring_grid)), step=8), 0, legs, OPTIONS)
     drop = short[1][0]
-    long = _must(Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (40, drop + 40))), 0, legs, OPTIONS)
+    long = _must(Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (40, drop + 40)), step=8), 0, legs, OPTIONS)
     assert long[1:] == short[1:]
     assert short[0][0] < drop
     assert long[0][0] == drop  # the lane runs on past the drop: the leg starts at its x, with no run
@@ -270,7 +258,7 @@ def test_a_leg_starts_at_its_lanes_end_so_it_draws_no_run_over_a_lane_that_runs_
 
 def test_a_leg_steps_out_from_its_slot_until_its_marker_box_hits_no_footprint() -> None:
 
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     x = 500 - OPTIONS.wiring_grid
     near = Box(x + MARKER_BOX.h // 2 - 2, 100 + OPTIONS.wiring_grid, 20, 60)  # starts two short of the marker box's far edge
@@ -282,7 +270,7 @@ def test_a_leg_steps_out_from_its_slot_until_its_marker_box_hits_no_footprint() 
 def test_a_leg_clears_the_legs_already_placed_and_the_page_edge_else_has_no_place() -> None:
     """MARKER-FREE-SIDE (L2, L3): a placed leg's marker box and run are obstacles, the marker box stays inside the page, and no clear x is no leg."""
 
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     own = leg_line(trunk, 0, legs, OPTIONS)
     assert own is not None
@@ -300,12 +288,12 @@ def test_a_leg_stands_past_another_fans_trunk_it_would_end_on() -> None:
     """R1299: a sibling trunk below the lane is an obstacle: the leg steps out past it and always reaches its full length."""
 
     grid = OPTIONS.wiring_grid
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     free = _must(trunk, 0, legs, OPTIONS)
-    on = Trunk("g", 1, 100 + grid, 0, 900, 1, 0, ((0, 900),))
-    far = Trunk("g", 1, 100 + 4 * grid, 0, 900, 1, 0, ((0, 900),))
-    beside = Trunk("g", 1, 100 + grid, 0, 100, 1, 0, ((0, 100),))
+    on = Trunk("g", 1, 100 + grid, 0, 900, 1, 0, ((0, 900),), step=8)
+    far = Trunk("g", 1, 100 + 4 * grid, 0, 900, 1, 0, ((0, 900),), step=8)
+    beside = Trunk("g", 1, 100 + grid, 0, 100, 1, 0, ((0, 100),), step=8)
     assert free[2][1] == 100 + grid
     past = _must(trunk, 0, legs, OPTIONS, ((), (), {}, [on], None))
     assert past[2][1] == free[2][1]
@@ -314,7 +302,7 @@ def test_a_leg_stands_past_another_fans_trunk_it_would_end_on() -> None:
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [replace(on, fan="f")], None)) == free
     start, turn, _ = free
     mid = (start[0] + turn[0]) // 2  # R7171: a point trunk on the lane's own y, on the run
-    level = Trunk("g", 1, turn[1], mid, mid, 1, 0, ((mid, mid),))
+    level = Trunk("g", 1, turn[1], mid, mid, 1, 0, ((mid, mid),), step=8)
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [level], Size(4000, 400))) is None
     assert leg_line(trunk, 0, legs, OPTIONS, ((), (), {}, [replace(level, fan="f")], Size(4000, 400))) == free
 
@@ -326,7 +314,7 @@ def test_a_legs_run_never_lies_along_a_foreign_pin_tip(ahead: int) -> None:
 
     grid = OPTIONS.wiring_grid
     page = Size(4000, 400)
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     free = _must(trunk, 0, legs, OPTIONS, ((), (), {}, (), page))
     lane = free[0][1]
@@ -344,7 +332,7 @@ def test_a_legs_run_never_lies_along_a_foreign_pin_tip(ahead: int) -> None:
 def test_a_run_blocked_on_a_page_of_no_edge_ends_the_search_with_no_leg() -> None:
     """ONE-SIDED-PIN: a footprint's pin tip on the run blocks every farther stand, so the search ends: no leg, never a loop."""
 
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     assert leg_line(trunk, 0, legs, OPTIONS, ([Box(501, 99, 8, 2)], (), {}, (), None)) is None
 
@@ -355,7 +343,7 @@ def test_legs_of_two_fans_that_would_stand_on_one_x_take_two_xs() -> None:
     grid = OPTIONS.wiring_grid
     pins = [PinRef("a", "in"), PinRef("b", "in")]
     fans = {f"f{i}": Fan(f"f{i}", (f"n{i}",), (Attach("c", 0, 0, pins[i], 0, net=f"n{i}"),), (), "H", 1, "S") for i in (0, 1)}
-    trunks = [Trunk(f"f{i}", 1, 100 + i * grid, 40, 500, 1, 0, ((40, 500),)) for i in (0, 1)]
+    trunks = [Trunk(f"f{i}", 1, 100 + i * grid, 40, 500, 1, 0, ((40, 500),), step=8) for i in (0, 1)]
     rows = {pins[0]: 0, pins[1]: 0}
     lines = leg_lines(trunks, fans, rows, OPTIONS, ((), {}, None))
     assert lines["f0", 0, pins[0]][1][0] != lines["f1", 0, pins[1]][1][0]
@@ -366,7 +354,7 @@ def test_a_leg_never_drops_into_another_fans_arrow_box_at_its_trunk_end() -> Non
 
     pin = PinRef("a", "in")
     fans = {"f0": Fan("f0", ("n0",), (Attach("c", 0, 0, pin, 0, net="n0"),), (), "H", 1, "S")}
-    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),)), Trunk("f1", 1, 104, 40, 500, 1, 0, ((40, 500),))]
+    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),), step=8), Trunk("f1", 1, 104, 40, 500, 1, 0, ((40, 500),), step=8)]
     box = MARKER_BOX
     walls = Box(500 + box.x, 104 + box.y, box.w, box.h)
 
@@ -385,7 +373,7 @@ def test_a_leg_never_drops_into_the_arrow_standing_at_the_lane_end_of_a_three_la
 
     pin = PinRef("a", "in")
     fans = {"f0": Fan("f0", ("n0",), (Attach("c", 0, 0, pin, 0, net="n0"),), (), "H", 1, "S")}
-    trunks = [Trunk("f0", 1, 100, 40, 540, 1, 0, ((40, 540),)), Trunk("f1", 1, 104, 40, 500, 3, 0, ((40, 500), (40, 560), (40, 520)))]
+    trunks = [Trunk("f0", 1, 100, 40, 540, 1, 0, ((40, 540),), step=8), Trunk("f1", 1, 104, 40, 500, 3, 0, ((40, 500), (40, 560), (40, 520)), step=8)]
     box = MARKER_BOX
     arrow = Box(560 + box.x, 104 + OPTIONS.wiring_grid + box.y, box.w, box.h)  # lane 1: its end 560, one grid below the trunk line
     stub = marker_box_at(0, 0, OPTIONS, "R90", (pin, str(RefKind.STUB)))
@@ -405,7 +393,7 @@ def test_two_pins_on_one_pole_stand_two_legs_at_two_x() -> None:
 
     pins = [PinRef("a", "out"), PinRef("b", "out")]
     fan = Fan("f", ("n0",), tuple(Attach("c", 0, 0, p, 0, net="n0") for p in pins), (), "H", 1, "S")
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = leg_pins(fan, dict.fromkeys(pins, 0), 0)
     assert legs == ((0, pins[0]), (0, pins[1]))
     first, second = (_must(trunk, i, legs, OPTIONS)[1][0] for i in (0, 1))
@@ -417,7 +405,7 @@ def test_two_legs_of_one_pole_stand_in_the_fans_order_each_past_the_one_before()
 
     pins = [PinRef("a", "out"), PinRef("b", "out")]
     fan = Fan("f", ("n0",), tuple(Attach("c", 0, 0, p, 0, net="n0") for p in pins), (), "H", 1, "S")
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     lines = leg_lines([trunk], {"f": fan}, dict.fromkeys(pins, 0), OPTIONS, ([Box(515, 110, 45, 60)], {}, None))
     assert lines["f", 0, pins[0]][1][0] < lines["f", 0, pins[1]][1][0]
 
@@ -427,7 +415,7 @@ def test_a_pin_with_no_clear_place_stands_no_leg_and_one_with_a_place_keeps_it()
 
     pins = [PinRef("a", "out"), PinRef("b", "out")]
     fan = Fan("f", ("n0",), tuple(Attach("c", 0, 0, p, 0, net="n0") for p in pins), (), "H", 1, "S")
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     rows = dict.fromkeys(pins, 0)
     whole = leg_lines([trunk], {"f": fan}, rows, OPTIONS, ([], {}, Size(2000, 400)))
     assert set(whole) == {("f", 0, p) for p in pins}
@@ -464,7 +452,7 @@ def test_no_leg_foot_ends_on_another_fans_leg_run() -> None:
     grid = OPTIONS.wiring_grid
     pins = [PinRef("a", "in"), PinRef("b", "in")]
     fans = {f"f{i}": Fan(f"f{i}", (f"n{i}",), (Attach("c", 0, 0, pins[i], 0, net=f"n{i}"),), (), "H", 1, "S") for i in (0, 1)}
-    trunks = [Trunk("f0", 1, 100, 40, 500, 1, 0, ((40, 500),)), Trunk("f1", 1, 100 + grid, 40, 700, 1, 0, ((40, 700),))]
+    trunks = [Trunk("f0", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8), Trunk("f1", 1, 100 + grid, 40, 700, 1, 0, ((40, 700),), step=8)]
     lines = leg_lines(trunks, fans, {pins[0]: 0, pins[1]: 0}, OPTIONS, ((), {}, None))
     (a_cut, a_y), (a_x, _), (_, a_foot) = lines["f0", 0, pins[0]]
     (b_cut, b_y), (b_x, _), (_, b_foot) = lines["f1", 0, pins[1]]
@@ -583,7 +571,7 @@ def test_the_held_room_of_a_trunk_holds_the_arrow_room_of_its_row() -> None:
     grid = env.options.wiring_grid
     room = arrow_room(env.refs, env.plan, [fan], [fan], (0, env.options))
     assert room > 0
-    assert held_room(fan, env, 0) == trunk_room(fan.lanes, grid, arrow_hang(fan.lanes, grid, room))
+    assert held_room(fan, env, 0) == trunk_room(fan.lanes, grid, arrow_hang(fan.lanes, grid, room), pitch=grid)
     assert held_room(fan, replace(env, refs=()), 0)[1] == fan.lanes * grid
 
 
@@ -606,7 +594,7 @@ def test_a_leg_stands_clear_of_a_hanging_at_a_placed_pin_as_of_a_footprint() -> 
 
     pin = PinRef("a", "in")
     fans = {"f0": Fan("f0", ("n0",), (Attach("c", 0, 0, pin, 0, net="n0"),), (), "H", 1, "S")}
-    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),))]
+    trunks = [Trunk("f0", 1, 100, 40, 480, 1, 0, ((40, 480),), step=8)]
     free = leg_lines(trunks, fans, {pin: 0}, OPTIONS, ((), {}, None))["f0", 0, pin]
     hung = {"card": (Box(free[1][0] - 6, 100 + OPTIONS.wiring_grid, 12, 40),)}  # a planned tag at a card pin, hanging over the free leg's drop
     held = leg_lines(trunks, fans, {pin: 0}, OPTIONS, (leg_feet((), hung), {}, None))["f0", 0, pin]
@@ -655,7 +643,7 @@ def test_a_legs_run_along_a_body_outline_is_refused_and_a_corner_touch_is_free()
 def test_a_one_lane_leg_that_stands_inside_the_trunk_span_starts_at_its_own_stand() -> None:
     """R4122: the stand lies inside the trunk span, so the leg is a T onto the trunk, with no run along it (KI-1530)."""
 
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     line = _must(trunk, 0, ((0, PinRef("a", "out")),), OPTIONS, ((), (), ARROWED, (), None))
     assert trunk.x0 <= line[1][0] < trunk.x1
     assert line[0] == (line[1][0], 100)
@@ -665,10 +653,21 @@ def test_a_blocked_leg_moves_one_grid_step_so_its_stand_stays_on_the_wiring_grid
     """LEG-STEP-ON-GRID: the stand search steps by the wiring grid, not by one unit."""
 
     grid = OPTIONS.wiring_grid
-    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
+    trunk = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
     legs = ((0, PinRef("a", "out")),)
     free = _must(trunk, 0, legs, OPTIONS, ((), (), ARROWED, (), None))[1][0]
     wide = Box(470, 100 + grid, 203, 60)  # its far edge is off the grid
     moved = _must(trunk, 0, legs, OPTIONS, ([wide], (), ARROWED, (), None))[1][0]
     assert moved > free
     assert (moved - free) % grid == 0
+
+
+def test_the_room_past_a_cut_end_is_asked_of_the_column_beside_not_the_one_on_the_other_edge() -> None:
+    """BOX-SIDES: on box K pin 1 is N, 2 S and 3 N, so column b stands over or under a, and c beside it."""
+    fan, stub = _bundle("a")
+    cols = tuple(Column(c, (Lane((), 0),), (End("boxpin", pin=PinRef("K", n), lane=0),), (), 0, 0) for c, n in zip("abc", "123", strict=True))
+    edges = (("1", "N"), ("2", "S"), ("3", "N"))
+    card = Block("k", "box", ("a", "b", "c"), "K", None, None, 0, keep_whole=True, forced_break_before=False, seat="none", pin_edges=edges)
+    plan = PagePlan(1, (RowPlan(card.columns, ("k",)),), ())
+    rooms = ar.end_rooms((stub,), (plan,), FlowGraph(cols, (fan,), (), (), ()), {"k": card}, OPTIONS)
+    assert list(rooms) == [("a", "c")]

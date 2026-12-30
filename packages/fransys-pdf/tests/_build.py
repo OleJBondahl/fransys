@@ -5,6 +5,7 @@ rule applies to `src/`, not to a package's own `tests/`, so building here with
 """
 
 from decimal import Decimal
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import fransys_pdf
@@ -580,10 +581,11 @@ PDF = {
     "page_margin_mm": 5,
     "cable_run_header_mm": 11,
     "bridge_column_mm": 15,
+    "core_piece_rows": 40,
     "cable_block_gap_mm": 4,
-    "cable_header_ascent_mm": 4,
     "cover_gap_mm": 5,
 }
+WRAP = partial(fransys_render.wrapped_lines, font=LIBRARY.font, bold=True)
 
 
 def page_links(model):

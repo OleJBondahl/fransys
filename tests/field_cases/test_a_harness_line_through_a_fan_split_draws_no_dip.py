@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import fransys as fr
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, lanes_as_trunk
 from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU
 
@@ -44,8 +44,9 @@ def _dir(one: tuple[int, int], two: tuple[int, int]) -> tuple[int, int]:
     return (two[0] > one[0]) - (two[0] < one[0]), (two[1] > one[1]) - (two[1] < one[1])
 
 
-def test_a_line_meets_a_fan_split_along_the_row_it_leaves_on() -> None:
+def test_a_line_meets_a_fan_split_along_the_row_it_leaves_on(monkeypatch) -> None:
     """At the split of a two-row fan the line passes through, its run in and out are one way."""
+    lanes_as_trunk(monkeypatch)
     model = _model()
     turns, through = [], 0
     for drawing in drawn_pages(model).values():

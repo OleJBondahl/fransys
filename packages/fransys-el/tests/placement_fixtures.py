@@ -116,7 +116,7 @@ def _generic(p: _Parts) -> None:
 def _unit(p: _Parts) -> None:
     """Two switches in parallel between the unit's two terminals: each terminal is a net of three pins."""
     io = p.d.add(_feed, "U1")
-    s4 = p.d.device("S4", "DEMO-PB-NO")
+    s4 = p.d.device("S4", "DEMO-PB-NO", location=p.d.location("C1", "Cabinet"))  # a second set reaches -U1-X1
     s5 = p.d.device("S5", "DEMO-PB-NO")
     s8 = p.d.device("S8", "DEMO-PB-NO")
     s9 = p.d.device("S9", "DEMO-PB-NO")
@@ -213,5 +213,5 @@ def placed(model: Model, kit: SymbolKit, conventions: Conventions) -> Placements
     kit, (prob, _), _ = build_fitted(model, kit, conventions, LIBRARY)
     opts = drawn_options(model, kit, prob, conventions)
     flow = build_flow(prob, opts)
-    lists = order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob.symbols, ("row_group", "net"))
+    lists = order_blocks(assign_blocks(flow, prob, opts), flow, opts, prob, ("row_group", "net"))
     return place_pages(cut_pages(lists, flow, prob, opts), prob, opts)

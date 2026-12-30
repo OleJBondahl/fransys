@@ -12,9 +12,8 @@ from functools import lru_cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import UnionFind
-
 from .band import lane_offset
+from .cable_names import named_labels
 from .clearance import KeepKind
 from .cut_pieces import joined, key
 from .flow_values import CrossLink
@@ -24,7 +23,7 @@ from .junctions import page_junctions
 from .occupancy import Occupancy
 from .outputs import PageRoutes, Refused, Routes, Wire
 from .route_counts import counts, demand
-from .route_env import Drawn, hard_keeps, ink_parts, lost_key, pin_point, route_envs, withheld
+from .route_env import Drawn, hard_keeps, ink_parts, lost_key, pin_point, route_envs, wire_box, withheld
 from .route_fixed import Fixed, Laid, fixed_page, fixed_wires
 from .route_guard import guard, hand_rise
 from .route_labels import page_labels, seated
@@ -34,11 +33,15 @@ from .route_runs import alone_annexes, stand_runs
 from .route_tree import mark_anchors, on_segment, tree
 from .route_trunk import Line, arrow_taps
 from .route_wires import join_wires, lane_wires, nest_jogs
+from .row_extent import grid_out
 from .score_wiring import bundles
 from .values import Box, Finding
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from collections.abc import Set as AbstractSet
+
+    from fransys_model.kernel import UnionFind
 
     from .annex_values import AnnexBox
     from .clearance import Keep
@@ -46,25 +49,32 @@ if TYPE_CHECKING:
     from .jog_rows import Taken
     from .outputs import Placements, StripRun
     from .route_env import Rise, RouteEnv
-    from .values import Options, PlacementProblem
+    from .values import Options, PinRef, PlacementProblem
 
 
 def _taken(env: RouteEnv, laid: Drawn) -> tuple[Taken, ...]:
     """The rows a jog bend must not land on: trunk lane lines, laid runs and wire ends (R428)."""
-    grid = env.options.wiring_grid
-    lines = [(t.y + (lane_offset(k, grid) if env.fans[t.fan].bundled else 0), t.x0, t.x1) for t in env.trunks for k in range(t.lanes)]
-    runs = [s for w in laid.wires for s in pairwise(w.points)]
-    ends = [(w.points[i][1], w.points[i][0], w.points[i][0]) for w in laid.wires for i in (0, -1)]
-    return (*lines, *taken_rows(runs), *ends)
+    lines = [(t.y + (lane_offset(k, t.step) if env.fans[t.fan].bundled else 0), t.x0, t.x1) for t in env.trunks for k in range(t.lanes)]
+    return (*lines, *_wire_rows(laid.wires))
+
+
+def _wire_rows(wires: Sequence[Wire]) -> tuple[Taken, ...]:
+    """The rows these wires' runs and ends hold."""
+    ends = [(w.points[i][1], w.points[i][0], w.points[i][0]) for w in wires for i in (0, -1)]
+    return (*taken_rows([s for w in wires for s in pairwise(w.points)]), *ends)
 
 
 def _fixed_wires(env: RouteEnv, fixed: Fixed) -> Drawn:
     """Lane wires, joins and nested jogs of one page, between its leads and its trunks (stage 6a's)."""
-    out = lead_wires(env)
+    out = leads = lead_wires(env)
     for col in env.columns:
         out += lane_wires(env, col) + join_wires(env, col)
     jogs = tuple(j for j in out.jogs if lost_key(j.net, j.ends) not in env.lost)
-    nested = nest_jogs(env, jogs, _taken(env, out), hard_keeps(env))
+    nets = {j.net for j in jogs}
+    mine = [w for w in leads.wires if w.net in nets]  # a lead's row is free for jogs of its own net only
+    rows = replace(out, wires=tuple(w for w in out.wires if w not in mine))
+    taken = (*_taken(env, rows), *((t[0], t[1], t[2], w.net) for w in mine for t in _wire_rows((w,))))
+    nested = nest_jogs(env, jogs, taken, hard_keeps(env))
     out = Drawn(out.wires + nested.wires, (), out.findings + nested.findings, out.rises, out.lost + nested.lost)
     return out + fixed.trunks
 
@@ -96,16 +106,17 @@ def _mark_edge_ring(grid: Occupancy) -> None:
 
 
 def _mark_fixed(env: RouteEnv, grid: Occupancy) -> None:
-    """Every footprint and obstacle box is hard; each owner is admitted at its pins' port cells."""
+    """Every symbol's wire box and obstacle box is hard; each owner is admitted at its pins' port cells."""
     _mark_edge_ring(grid)
     nets = {(r.sym, r.pin): n for n, refs in env.net_pins.items() for r in refs}
     for sym, p in env.placed.items():
-        grid.mark_box(p.footprint, edge="closed")
+        grid.mark_box(wire_box(p), edge="closed")
         for q in p.pin_xy:
             if (sym, q.pin) in nets:
                 _admit_port(grid, (q.x, q.y), sym, nets[sym, q.pin])
     for k in env.obstacles:
         grid.mark_box(k.box, edge="closed")
+        grid.price_rounding(k.box, grid_out(k.box, grid.step), env.options.bend_penalty)  # R7316: dear, not closed
         if k.port is not None and k.net is not None and k.kind is not KeepKind.MARKER:  # a passing wire stays out of the box
             _admit_port(grid, k.port, k.owner, k.net)
     for net, points in env.blocked_ends.items():  # the blocked foreign port ends no wire passes (R472)
@@ -130,6 +141,7 @@ def _grid(env: RouteEnv, fixed: Sequence[Wire], texts: Sequence[Keep] = ()) -> O
     _mark_fixed(env, grid)
     for w in fixed:
         grid.mark_wire(w.net, w.points)
+    grid.laid = tuple((w.net, w.points) for w in fixed if w.kind != "lead")
     for k in texts:  # a label's box, edges too: a wire along its edge is an OVERLAP (REF-AT-SPLIT)
         grid.mark_text(k.box)
     return grid
@@ -155,32 +167,8 @@ def _drawn_partner(ink: UnionFind[str], net: str, end: Attach, drawn: Sequence[A
     return next((x for x in drawn if x.net == net and x.pin.sym != end.pin.sym and ink.find(key(end.pin)) == ink.find(key(x.pin))), None)
 
 
-def _join(union: UnionFind[str], ends: Sequence[Attach]) -> None:
-    for a in ends[1:]:
-        union.union(key(ends[0].pin), key(a.pin))
-
-
-def _part_wires(links: Sequence[Sequence[Attach]], trunks: Sequence[Sequence[Attach]]) -> list[list[Attach]]:
-    """The ends each wire of one ink part joins: links that meet in a pin share a wire, and links a trunk joins stay apart (no loop)."""
-    wired, met = UnionFind[str](), UnionFind[str]()
-    for ends in trunks:
-        _join(met, ends)
-    for ends in links:
-        _join(wired, ends)
-        _join(met, ends)
-    first = links[0][0]
-    wires: dict[str, list[Attach]] = {}
-    for ends in links:
-        if met.find(key(ends[0].pin)) != met.find(key(first.pin)):
-            _join(wired, (first, ends[0]))
-            _join(met, (first, ends[0]))
-    for a in dict.fromkeys(a for ends in links for a in ends):
-        wires.setdefault(wired.find(key(a.pin)), []).append(a)
-    return list(wires.values())
-
-
 def _links_here(env: RouteEnv) -> list[CrossLink]:
-    """Each net's link ends here that the cut's ink and a cell's through pins join, one wire per group of links no trunk joins (layout-0634).
+    """Each net's link ends here that the cut's ink and a cell's through pins join, one wire per ink part (layout-0634).
 
     A tag pair joins its ends (layout-0440); a part already lost is withheld, its pins carry a reference (REFERENCE-PAIR).
     An end alone in its part, whose ink conductor reaches a pin a trunk draws, joins that pin: the trunk lacks the end.
@@ -191,16 +179,38 @@ def _links_here(env: RouteEnv) -> list[CrossLink]:
     trunked = {t.fan for t in env.trunks}
     drawn = [a for f in env.fans.values() if f.id in trunked for a in f.attached if a.pin.sym in env.placed]
     for net in dict.fromkeys(ln.net for ln in links):
-        parts: dict[str, dict[int, list[Attach]]] = {}
-        for k, a in ((k, a) for k, ln in enumerate(links) if ln.net == net for a in ln.ends if a.pin.sym in env.placed):
-            parts.setdefault(ink.find(key(a.pin)), {}).setdefault(k, []).append(a)
-        trunks = [[a for a in f.attached if a.net == net] for f in env.fans.values() if f.id in trunked]
-        for part in parts.values():
-            wires = _part_wires(list(part.values()), trunks)
-            if len(wires) == len(wires[0]) == 1 and (x := _drawn_partner(ink, net, wires[0][0], drawn)):
-                wires[0].append(x)
-            todo += [CrossLink(net, tuple(p)) for p in wires if len(p) > 1 and lost_key(net, tuple(a.pin for a in p)) not in env.lost]
-    return [replace(link, part=sum(o.net == link.net for o in todo[:k])) for k, link in enumerate(todo)]
+        parts: dict[str, list[Attach]] = {}
+        for a in dict.fromkeys(a for ln in links if ln.net == net for a in ln.ends if a.pin.sym in env.placed):
+            parts.setdefault(ink.find(key(a.pin)), []).append(a)
+        for ends in parts.values():
+            if len(ends) == 1 and ends[0].pin not in {d.pin for d in drawn} and (x := _drawn_partner(ink, net, ends[0], drawn)):
+                ends.append(x)
+            if len(ends) > 1 and not _given_up(env, net, ends):
+                todo.append(CrossLink(net, tuple(ends)))
+    return _numbered(env, todo, {(a.net, a.pin) for a in drawn})
+
+
+def _numbered(env: RouteEnv, todo: Sequence[CrossLink], held: AbstractSet[tuple[str, PinRef]]) -> list[CrossLink]:
+    """`todo` with each wire's part: 0 on a pin of `held`, the ink of the trunk that draws it. Two that tie one trunk's rows are one (no loop)."""
+    own = {ln for ln in todo if any((a.net, a.pin) in held for a in ln.ends)}
+    for net in dict.fromkeys(n for t in env.trunks if t.row for n in env.fans[t.fan].nets):
+        tied: list[CrossLink] = [ln for ln in todo if ln in own and ln.net == net]
+        if len(tied) > 1:
+            one = CrossLink(net, tuple(dict.fromkeys(a for ln in tied for a in ln.ends)))
+            rest: list[CrossLink] = [ln for ln in todo if ln not in tied]
+            todo = rest if _given_up(env, net, one.ends) else [one, *rest]
+            own = {one, *own.difference(tied)}
+    apart = [ln for ln in todo if ln not in own]
+    inked = {ln.net for ln in own}
+    numbers = {ln: (ln.net in inked) + sum(o.net == ln.net for o in apart[:k]) for k, ln in enumerate(apart)}
+    return [replace(ln, part=numbers.get(ln, 0)) for ln in todo]
+
+
+def _given_up(env: RouteEnv, net: str, ends: Sequence[Attach]) -> bool:
+    """Whether one lost wire or tagged link of `net` holds all of `ends`: its star names them, so no wire joins them again."""
+    pins = {a.pin for a in ends}
+    tagged = ((ln.net, {a.pin for a in ln.ends}) for ln in env.cross_links if ln.tagged)
+    return any(n == net and pins <= gone for n, gone in (*env.lost, *tagged))
 
 
 def _bare_routes(env: RouteEnv, todo: Sequence[CrossLink]) -> list[tuple[Wire, ...]]:
@@ -236,7 +246,7 @@ def _shorn(env: RouteEnv, wires: Sequence[Wire], rises: Sequence[Rise], risen: S
     aimed = {(r.net, r.target) for r in rises} - {(w.net, w.points[-1]) for w in risen}
     taps = [(o.net, x, y) for o in wires if o.kind != "trunk" for x, y in o.points]  # a reference end on a lane line is a tap at its x
     for tr in env.trunks:
-        line = Line(fan := env.fans[tr.fan], tr, fan.id if fan.bundled else fan.nets[0], env.options.wiring_grid)
+        line = Line(fan := env.fans[tr.fan], tr, fan.id if fan.bundled else fan.nets[0])
         taps += [(line.member(j), x, line.y_of(j)) for j, x in arrow_taps(env, line)]
     out = []
     for w in wires:
@@ -261,15 +271,14 @@ def _shorn(env: RouteEnv, wires: Sequence[Wire], rises: Sequence[Rise], risen: S
 def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
     """One page's routes, the nets it gave up on, and its findings; `fixed` is stage 6a's, laid before the markers."""
     drawn = guard(env, _grid(env, ()), _fixed_wires(env, fixed or fixed_page(env)))
-    labels, standing, unplaced, needs = page_labels(env, drawn.wires)
+    labelled = page_labels(env, drawn.wires)
     todo = _links_here(env)
     todo = sorted(todo, key=lambda ln: _span(env, ln))
-    grid = _grid(env, drawn.wires, standing)
-    for link in todo:
-        mark_anchors(env, grid, link)
-    nego = negotiate(env, grid, todo, drawn.rises)
+    nego = _negotiated(env, drawn, todo, labelled[1])
+    routed = drawn.wires + nego.risen + tuple(w for ws in nego.routed for w in ws)
+    env, (labels, _, unplaced, needs) = named_labels(env, routed, todo, labelled)  # a cable name gives way to a wire (R6912)
     lost = {lost_key(r.net, r.ends): r for r in (*drawn.lost, *_lost(env, drawn, nego))}
-    wires = _shorn(env, drawn.wires + nego.risen + tuple(w for ws in nego.routed for w in ws), drawn.rises, nego.risen)
+    wires = _shorn(env, routed, drawn.rises, nego.risen)
     bare = _bare_routes(env, todo)
     wanted = drawn.wires + nego.risen + tuple(w for ws in bare for w in ws)
     dots, pieces = page_junctions(env, wires)
@@ -278,6 +287,14 @@ def route_page(env: RouteEnv, fixed: Fixed | None = None) -> PageResult:
 
 
 PageResult = tuple[PageRoutes, tuple[Refused, ...], tuple[Finding, ...]]
+
+
+def _negotiated(env: RouteEnv, drawn: Drawn, todo: Sequence[CrossLink], texts: Sequence[Keep]) -> Negotiated:
+    """The links and rises routed round `texts`."""
+    grid = _grid(env, drawn.wires, texts)
+    for link in todo:
+        mark_anchors(env, grid, link)
+    return negotiate(env, grid, todo, drawn.rises)
 
 
 def _laid_on(env: RouteEnv, problem: PlacementProblem, laid: Laid, runs: Sequence[StripRun]) -> RouteEnv:
@@ -289,6 +306,7 @@ def _laid_on(env: RouteEnv, problem: PlacementProblem, laid: Laid, runs: Sequenc
     return replace(
         env,
         markers=tuple(m for m in laid.markers if m.page == env.page),
+        cores=tuple((c, c.sizes[problem.unit]) for c in problem.cores),
         annexes=(*alone_annexes([a for a in problem.annexes if a.owner in env.placed], runs), *tags),
         runs=frozendict(stood),
         anchor_leads=tuple(w for w in laid.leads if w.page == env.page),

@@ -13,9 +13,9 @@ from _model_build_cover import unit_document
 from fransys.colours import BU
 from fransys_author import AuthorError
 
-from fransys_model.derive import port_designation
+from fransys_model.derive import port_designation, position_at
 from fransys_model.derive.marker_text import marker_text
-from fransys_model.layout import LinkMarker, layout_of
+from fransys_model.layout import FrameCell, LinkMarker, Membership, Page, layout_of
 
 PINS, BOX = fr.ConnectorView.PINS, fr.ConnectorView.BOX
 _CONTACTS = ("contact", "contact-female", "contact-male")
@@ -76,8 +76,8 @@ def _files(result: fr.BuildResult, out: Path) -> dict[str, bytes]:
 
 
 def _codes(result: fr.BuildResult) -> list[str]:
-    """The codes, but ALIGN_DROPPED: it names a row of the drawing itself, which the two views lay out differently."""
-    return sorted(f.code for f in result.findings if f.code != "ALIGN_DROPPED")
+    """The codes, but ALIGN_DROPPED and WIRE_UNMARKED: they name a row and a room of the drawing, which the two views lay out differently."""
+    return sorted(f.code for f in result.findings if f.code not in ("ALIGN_DROPPED", "WIRE_UNMARKED"))
 
 
 def test_each_wired_pin_is_one_contact_and_an_unused_pin_is_not_drawn() -> None:
@@ -153,12 +153,20 @@ def _mated(view: fr.ConnectorView | None, plug_pins: str, header_pins: str) -> f
 @pytest.mark.parametrize(("plug", "header"), [("12", "34"), ("", "")], ids=["half wired", "unwired"])
 def test_a_mated_pin_shown_as_a_contact_prints_its_partner(plug: str, header: str) -> None:
     def partners(result: fr.BuildResult) -> list[tuple[str, str]]:
-        markers = layout_of(result.model, LinkMarker).values()
-        return sorted((port_designation(result.model, m.port), marker_text(result.model, m)) for m in markers)
+        model, pages, found = result.model, layout_of(result.model, Page), []
+        for m in layout_of(model, LinkMarker).values():
+            name, place = marker_text(model, None, m).rsplit(maxsplit=1)
+            rows = [r for r in layout_of(model, Membership).values() if r.port == m.pairs[0].far and r.page]
+            assert place in {
+                position_at(model, None, pages[m.page], pages[r.page], FrameCell(column=r.cell.column, row=r.cell.row)) for r in rows if r.page
+            }
+            found.append((port_designation(model, m.port), name))
+        return sorted(found)
 
     box, pins = _mated(None, plug, header), _mated(PINS, plug, header)
-    assert len(partners(box)) == 8
-    assert partners(pins) == partners(box)
+    assert len(partners(pins)) == 8
+    # the nested board's box touches its plug, so only the board's own page, which it has when wired, prints partners (MATE-TOUCHING)
+    assert partners(box) == [p for p in partners(pins) if header and p[0].startswith("-JB-U1")]
     assert _codes(pins) == _codes(box)
 
 

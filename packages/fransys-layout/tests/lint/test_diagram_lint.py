@@ -83,6 +83,12 @@ def test_two_cables_sharing_a_horizontal_track_segment_are_found() -> None:
     assert found == ["DIAGRAM_LINES_SHARE_TRACK"]
 
 
+def test_a_long_run_is_found_beside_each_run_it_covers() -> None:
+    long = _track([(0, 0), (0, 80)], CABLE)
+    short = [_track([(0, y), (0, y + 8)], hid("cable", n)) for n, y in ((8, 8), (7, 40))]
+    assert _codes(_scene(lines=[long, *short])).count("DIAGRAM_LINES_SHARE_TRACK") == 2
+
+
 def test_tracks_that_only_touch_or_cross_are_clean() -> None:
     one = _track([(0, 8), (0, 40)], CABLE)
     touching = _track([(0, 40), (0, 56)], hid("cable", 8))

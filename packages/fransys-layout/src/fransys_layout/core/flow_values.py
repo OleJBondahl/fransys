@@ -9,7 +9,7 @@ from itertools import pairwise
 from typing import Literal, NamedTuple
 lazy from collections.abc import Iterable, Iterator, Mapping
 
-lazy from .values import Finding, Net, Orientation, PageSpec, PinRef
+lazy from .values import Box, Finding, Net, Orientation, PageSpec, PinRef
 
 EndKind = Literal["biased", "boxpin", "boundary", "fan", "crosslink", "join", "open"]
 
@@ -179,6 +179,10 @@ def is_bundle(lanes: int) -> bool:
     return lanes > 1
 
 
+type Rooms = dict[tuple[str, str], tuple[tuple[str | None, Attach, Box], ...]]  # `end_rooms`
+type Lacks = tuple[tuple[str | None, int], ...]  # `room_lacks`
+
+
 @dataclass(frozen=True, slots=True)
 class Fan:
     """A trunk: drivers drop to it from above, legs hang from it; side says where it lies."""
@@ -236,6 +240,7 @@ class Stand:
     host: str | None = None
     over: bool = False  # the hung box stands above its host, its pins on S
     wires: tuple[tuple[str, str], ...] = ()  # (box pin, host pin), in the box's marking order
+    touch: bool = False  # the box meets its host's mating edge: no wire, no gap (MATE-TOUCHING)
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,6 +279,7 @@ class Block:
     fixed_order: bool = False
     rise: int = 0
     row: int = 0  # the measured row the rise was read in
+    run: str | None = None  # the run of touching pairs that shares its rows (MATE-TOUCHING)
 
     @property
     def holds_box(self) -> bool:
@@ -301,4 +307,5 @@ class CutResult:
     spec: PageSpec
     flow: FlowGraph
     blocks: BlockList
-    row_tags: frozenset[str] = frozenset()  # fan ids a row or page cut wraps: routing draws their wire, no trunk (layout-0529)
+    where: Mapping[str, int] = field(kw_only=True, default=frozendict())  # the page of each column and symbol
+    row_tags: frozenset[str] = frozenset()  # fan ids a row, page or height cut wraps: routing draws their wire, no trunk (layout-0529)

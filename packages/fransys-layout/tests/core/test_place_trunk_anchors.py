@@ -69,11 +69,12 @@ def test_a_trunk_that_ends_before_the_anchored_item_keeps_its_gap() -> None:
 
 
 @pytest.mark.rule("PAGE-CUT")
-def test_a_trunk_clears_a_lead_hanging_but_not_a_tag_hanging() -> None:
-    """The lead hanging spans a cut pin's lead and its tag (CND-D-FIX); the other kinds wait (KI-333)."""
+def test_a_trunk_clears_a_lead_hanging_and_a_tag_hanging_but_no_other() -> None:
+    """The lead hanging spans a cut pin's lead and its tag (CND-D-FIX); a tag at a trunk's own pin hangs alone (R7523)."""
     prob = _card_leg(anchored=False)
     assert _gap(prob, "lead") >= REACH
-    assert _gap(prob, "tag") < REACH
+    assert _gap(prob, "tag") >= REACH
+    assert _gap(prob, "copy") < REACH
 
 
 def test_a_column_driver_clears_a_step_out_cell_only_when_its_cell_has_no_pin_beside_it() -> None:
@@ -100,9 +101,9 @@ def test_a_frame_members_placed_footprint_is_its_bare_join_grown_by_the_frame_ro
         layout = solve(replace(base, hints=hints), _opts(outline=room))
         p = next(p for pg in layout.placement.pages for p in pg.placed if p.sym == "k1")
         got[tag] = Box(p.footprint.x - p.body.x, p.footprint.y - p.body.y, p.footprint.w, p.footprint.h)
-    b, top = got["bare"], room.label.y + room.label.h
-    grown = Box(b.x - room.margin, b.y - top, b.w + 2 * room.margin, b.h + top + room.margin)
-    assert got["framed"] == grid_out(grown, _opts(outline=room).wiring_grid)
+    b, top, step = got["bare"], room.label.y + room.label.h, _opts(outline=room).wiring_grid
+    grown = Box(b.x - room.margin, b.y - top - step, b.w + 2 * room.margin, b.h + top + room.margin + 2 * step)  # one line each way (R7350)
+    assert got["framed"] == grid_out(grown, step)
 
 
 @pytest.mark.parametrize("north", [0, 1])

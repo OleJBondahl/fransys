@@ -94,6 +94,24 @@ class Mate:
         _order_ends(self, "mate", "a mate joins two different functions")
 
 
+@record(kind="interlock")
+class Interlock:
+    """Two devices that a mechanical interlock keeps from closing together; never a conductor (R7325).
+
+    `a`/`b` are the devices' items, stored in id order; direction is not a fact.
+    """
+
+    id: Id[Interlock]
+    key: AuthoringKey
+    a: Id[Item]
+    b: Id[Item]
+    ext: frozendict[str, Value] = frozendict()
+
+    def __post_init__(self) -> None:
+        """Store the ends in id order; the same device at both ends is refused."""
+        _order_ends(self, "interlock", "an interlock joins two different devices")
+
+
 @record(kind="junction")
 class Junction:
     """A place where one wire meets another: one terminal, and the device terminal it joins.

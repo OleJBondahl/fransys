@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from fransys_model.kernel import natural_join
 from fransys_model.layout import Profile as ModelProfile
 from fransys_model.refdef import Aspect, Level
+from fransys_model.vocab import AspectNode, WireFacet
 from fransys_model.vocab import Item as ModelItem
 from fransys_model.vocab import Unit as ModelUnit
 
@@ -20,7 +21,7 @@ from .handles import Fn, Item, TerminalBlock
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
-    from fransys_model.kernel import AuthoringKey, Id, Origin, Record
+    from fransys_model.kernel import AuthoringKey, Id, MergeConflictError, Origin, Record
 
 
 def _required_and_defaults(cls: type[DataclassInstance], *, exclude: set[str]) -> tuple[tuple[str, ...], dict[str, Any]]:
@@ -91,12 +92,19 @@ def _strip_text(strip_key: AuthoringKey | None) -> str:
     return "none" if strip_key is None else "'" + "/".join(strip_key) + "'"
 
 
-def _name_clash_message(record: Record, first: Origin | None = None, again: Origin | None = None) -> str:
+def _name_clash_message(record: Record, first: Origin | None = None, again: Origin | None = None, clash: MergeConflictError | None = None) -> str:
     """A different record under the key, or with `first` and `again` the same Item key added twice."""
     label = "/".join(record.key)
     kind = vars(type(record)).get("__kind__", "record")
+    if clash is not None and isinstance(record, WireFacet):
+        first, again = clash.origin_a, clash.origin_b
     if first is not None and again is not None:
         where = f"first at {first.file}:{first.line}, again at {again.file}:{again.line}"
+        if isinstance(record, WireFacet):
+            return f"these two pins are wired twice with different colour or size ({where}): wire them once"
         return f"'{label}' was already added to this design ({where}); keep the handle from the first call"
+    if isinstance(record, AspectNode):
+        word = "group" if record.aspect is Aspect.FUNCTION else record.aspect.value
+        return f"{word} {record.label.text!r} has two texts: give the {word} one text"
     fix = "Call .scale once per channel" if kind == "facet.scaling" else "use a different name= or designation="
     return f"'{label}' already names a different {kind} record in this scope; {fix}"

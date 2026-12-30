@@ -1,6 +1,6 @@
 """Geometry layer: units, boxes, the facing sides and text metrics."""
 
-from .adapter import Direction, text_width_g
+from .adapter import Direction
 from .errors import LayoutError
 from .exits import FACING_STEP
 from .flow import flow
@@ -22,5 +22,4 @@ __all__ = (
     "flow",
     "legs",
     "meets",
-    "text_width_g",
 )

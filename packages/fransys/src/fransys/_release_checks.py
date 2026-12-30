@@ -13,6 +13,7 @@ from fransys_model.derive import (
     has_project,
     listing_interface,
     listing_revision_text,
+    manifest_rows,
     nested_units,
     pin_source_pins,
     previous_release_listing,
@@ -30,7 +31,7 @@ from ._baseline_findings import baseline_findings
 from ._codes import finding
 from ._history_gate import history_findings
 from ._release_files import folder_findings, manifest_broken
-from ._release_reader import has_manifest, read_stored, stored_listing
+from ._release_reader import has_manifest, read_manifest, read_stored, stored_listing
 
 if TYPE_CHECKING:
     from fransys_model.derive.baseline import Listing, ListingDiff, ReleaseIdentity
@@ -71,21 +72,31 @@ def _release_target(model: Model, unit: Id[ModelUnit] | None, into: Path) -> _Re
     return _ReleaseTarget(identity=identity, path=path)
 
 
+def _changed_entry(model: Model, unit: Id[ModelUnit] | None, path: Path) -> str:
+    """The keys of the revision entry stored at `path` that the model changed, comma-joined; `""` when it holds or none is stored."""
+    stored = read_manifest(path).history if has_manifest(path) and not manifest_broken(path) else None
+    now = dataclasses.asdict(entry) if (entry := manifest_rows(model, unit).entry) else {}
+    return "" if stored is None else ", ".join(key for key, was in dataclasses.asdict(stored).items() if now.get(key) != was)
+
+
 def _revision_already_released_finding(model: Model, unit: Id[ModelUnit] | None, release: _ReleaseTarget) -> Finding | None:
-    """`REVISION_ALREADY_RELEASED`: `release.path` already holds a differing listing.
+    """`REVISION_ALREADY_RELEASED`: `release.path` holds a differing listing or revision entry.
 
     Applies to a unit and the system (`unit=None`, `subjects=()`): a released folder never changes.
     """
     stored_text = stored_listing(release.path)
     new_listing = baseline.listing(model, unit)
-    if stored_text is None or baseline.matches(stored_text, new_listing):
+    if stored_text is None:
         return None
-    stored = baseline.loads(stored_text)
-    sections = ", ".join(baseline.differing_sections(stored, new_listing))
+    differing = [] if baseline.matches(stored_text, new_listing) else [*baseline.differing_sections(baseline.loads(stored_text), new_listing)]
+    changed = _changed_entry(model, unit, release.path)
+    differing += [f"revision entry {changed} (write the entry as released, or raise the revision)"] if changed else []
+    if not differing:
+        return None
     return finding(
         "REVISION_ALREADY_RELEASED",
         (unit,) if unit is not None else (),
-        f"{release.name} {revision_text(release.version, release.revision)} is already released and differs in: {sections}",
+        f"{release.name} {revision_text(release.version, release.revision)} is already released and differs in: {', '.join(differing)}",
     )
 
 
@@ -206,10 +217,10 @@ def _l4_findings(model: Model, unit: Id[ModelUnit] | None, into: Path) -> tuple[
     checks. Nested checks walk the whole subtree.
     """
     release = _release_target(model, unit, into)
-    findings: list[Finding] = []
     already_released = _revision_already_released_finding(model, unit, release)
-    if already_released is not None:
-        findings.append(already_released)
+    findings: list[Finding] = [] if already_released is None else [already_released]
+    if stored_listing(release.path) is not None and (not has_manifest(release.path) or manifest_broken(release.path)):
+        findings.extend(folder_findings(release.path))
     findings.extend(_nested_release_findings(model, unit, into))
     if unit is not None:
         findings.extend(_unit_l4_findings(model, unit, release, into))

@@ -8,12 +8,8 @@ from fransys_model import derive
 from fransys_model.kernel import Id
 from fransys_model.vocab import (
     AspectNode,
-    Conductor,
     Document,
-    Function,
     Item,
-    Node,
-    Terminal,
     Unit,
     UnitRelease,
 )
@@ -21,11 +17,7 @@ from fransys_model.vocab import (
 CASES = [
     ("UnitId", Unit),
     ("ItemId", Item),
-    ("FunctionId", Function),
-    ("PortId", Terminal),
     ("DocumentId", Document),
-    ("NetId", Node),
-    ("ConductorId", Conductor),
     ("AspectNodeId", AspectNode),
     ("UnitReleaseId", UnitRelease),
 ]

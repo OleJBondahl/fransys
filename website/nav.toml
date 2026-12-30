@@ -54,6 +54,7 @@ items = ["examples/index.md"]
 [[tab]]
 title = "Releases"
 items = [
+  "guide/moving-to-0.29.md",
   "guide/moving-to-0.28.md",
   "guide/moving-to-0.27.md",
   "guide/moving-to-0.26.md",

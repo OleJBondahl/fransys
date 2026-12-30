@@ -11,7 +11,6 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import Document
 lazy from fransys_model.vocab.page_forms import PageForm
 
-from .facts.system_document import is_keep_document
 from .rows_page import PagePreset
 
 __all__ = ["document_page_kinds", "has_form", "page_preset"]
@@ -27,8 +26,6 @@ def document_page_kinds(model: Model, document: Id[Document]) -> tuple[PageKind,
     resolved = tuple(kind for kind in PageKind if kind in record.pages)
     if record.notes is None:
         resolved = tuple(kind for kind in resolved if kind is not PageKind.NOTES)
-    if is_keep_document(model, document):
-        resolved = tuple(kind for kind in resolved if kind is not PageKind.SCHEMATIC)
     return resolved
 
 

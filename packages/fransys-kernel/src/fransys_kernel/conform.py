@@ -182,6 +182,14 @@ def _key_path(path: str, key: object) -> str:
     return f"{path}.{key}" if key.isidentifier() else f"{path}[{key!r}]"
 
 
+_HUGE_BITS = 200  # past a point an int refuses to be written
+_SHOWN = (str, int, float, bool, type(None))
+
+
 def _wrong(path: str, expected: object, value: object) -> _Mismatch:
     name = getattr(expected, "__name__", repr(expected))
-    return _Mismatch(path, f"expected {name}, got {type(value).__name__}")
+    got = type(value).__name__
+    if type(value) in _SHOWN:  # any other repr may differ from run to run
+        huge = isinstance(value, int) and value.bit_length() > _HUGE_BITS
+        got += f" {'a huge number' if huge else repr(value)[:60]}"
+    return _Mismatch(path, f"expected {name}, got {got}")

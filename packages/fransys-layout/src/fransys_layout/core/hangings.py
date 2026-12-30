@@ -13,12 +13,11 @@ if TYPE_CHECKING:
 
     from .values import PinRef, Side
 
-# The 8 fine hanging kinds and the "wire" of a foreign attachment column (R1022), and the coarse `Keep.kind` each is kept as (K6).
+# The 7 fine hanging kinds and the "wire" of a foreign attachment column (R1022), and the coarse `Keep.kind` each is kept as (K6).
 KEEP_KIND = MappingProxyType(
     {
         "tag": KeepKind.MARKER,
         "arrow": KeepKind.MARKER,
-        "copy": KeepKind.MARKER,
         "stub": KeepKind.MARKER,
         "mate": KeepKind.MARKER,
         "lead": KeepKind.LEAD,
@@ -45,5 +44,5 @@ def hanging_keep(h: Hanging, pin_at: tuple[int, int], owner: str, net: str | Non
 
 
 def hung_keeps(hung: Mapping[str, tuple[Box, ...]]) -> tuple[Keep, ...]:
-    """The marker keeps of a page's hangings, absolute, by owner symbol: what markers clear and routed wires avoid (layout-0547)."""
+    """The marker keeps of a page's hangings, absolute, by owner symbol: what routed wires and labels avoid (layout-0547)."""
     return tuple(Keep("", box, KeepKind.MARKER, sym) for sym, boxes in hung.items() for box in boxes)

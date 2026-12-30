@@ -5,7 +5,7 @@ over every conductor at any `near` port, in `order.stub_far_order` order.
 A harness wire's conductor is a pair like any other (R546).
 """
 
-lazy from collections.abc import Iterable, Sequence
+lazy from collections.abc import Iterable
 
 from fransys_model.derive.facts.closure import board_nets
 from fransys_model.derive.facts.conductor_facts import conductor_ends
@@ -13,13 +13,12 @@ from fransys_model.derive.facts.drawn_closure import drawn_groups
 from fransys_model.derive.facts.junctions import junction_at, junction_ports
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.order import stub_far_order
-from fransys_model.derive.placement_reads import function_ports, port_function
 from fransys_model.derive.power import drawn_conductors
 from fransys_model.derive.rows_drawn import ConductorEnd, MateEnd
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, digest_cached
-lazy from fransys_model.vocab.core import Function, Terminal
+lazy from fransys_model.vocab.core import Terminal
 
-__all__ = ["far_pins", "hangs_on"]
+__all__ = ["far_pins", "less_mate_ends"]
 
 
 def reach(model: Model, near: Iterable[Id[Terminal]]) -> list[ConductorEnd | MateEnd]:
@@ -57,14 +56,7 @@ def far_pins(model: Model, near: Iterable[Id[Terminal]]) -> tuple[tuple[Id[Termi
     return (*((end.port, end.far) for end in reach(model, near)), *((p, f) for p in near for f in traces.get(p, ())))
 
 
-def hangs_on(model: Model, ports: Sequence[Id[Terminal]]) -> Id[Function] | None:
-    """The function a box of `ports` hangs on: all its wired far ends are on it and it has strictly more ports.
-
-    The box's own count is that of its ports' functions, hidden pins included; equal counts never hang (BOX-BY-ITS-PINS).
-    """
-    hosts = {port_function(model, far) for _, far in far_pins(model, ports)}
-    host = next(iter(hosts)) if len(hosts) == 1 else None
-    if host is None:
-        return None
-    own = {p for f in {port_function(model, p) for p in ports} if f is not None for p in function_ports(model, f)}
-    return host if len(function_ports(model, host)) > len(own) else None
+def less_mate_ends(model: Model, pairs: Iterable[tuple[Id[Terminal], Id[Terminal]]]) -> list[tuple[Id[Terminal], Id[Terminal]]]:
+    """`far_pins` pairs less each far pin that mates its near pin: a mate end is no wire."""
+    mated = build_indexes(model).mates_by_port
+    return [(near, far) for near, far in pairs if all(f != far for _, f in mated.get(near, ()))]

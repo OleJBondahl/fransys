@@ -7,7 +7,7 @@ from typing import Any, NamedTuple
 
 import fransys as fr
 import pytest
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, lanes_as_trunk
 from _factory import folded
 from _model_build_cover import unit_document
 
@@ -35,6 +35,12 @@ def _cores(d: Any, k1: Any, k2: Any) -> None:
 @folded
 def _built(*, in_unit: bool) -> fr.BuildResult:
     """Built in the tests' bodies, so a build error is a test FAILURE, not a fixture error."""
+    with pytest.MonkeyPatch.context() as patch:
+        lanes_as_trunk(patch)
+        return _build(in_unit=in_unit)
+
+
+def _build(*, in_unit: bool) -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     extra = ()

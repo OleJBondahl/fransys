@@ -15,6 +15,7 @@ from fransys_reports import (
     cables_csv,
     cores_csv,
     designations_csv,
+    nets_csv,
     plc_csv,
     ring_out_xlsx,
     wires_csv,
@@ -26,15 +27,18 @@ from fransys_reports import (
     terminal_csv as terminal_csv_of,
 )
 from fransys_wago import modules_xml as modules_xml_of
+lazy from fransys_dxf import page_dxf
 
 from fransys_layout import DiagramLayout
 from fransys_layout.symbols import text_room_on
 from fransys_model.derive import (
+    baseline,
     document_stems,
     drawn_pages,
     errors_of,
     export_form_of,
     export_set,
+    has_project,
     pdf_texts,
     reference_fragment,
     refuses,
@@ -66,6 +70,8 @@ from .documents import engine_subject
 from .errors import FransysError
 from .pipeline import BuildFailedError, BuildResult, _Drawn, _overview, _raw_findings, _raw_ordered, _Read, _result_svgs, _sheets
 lazy from .settings import Settings
+
+_NO_PROJECT = "the system has no release identity: call d.project(...), or pass unit="
 
 if TYPE_CHECKING:
     from fransys_model.derive.baseline import ListingDiff
@@ -111,15 +117,16 @@ def _write_intermediates(drawn: _Drawn, svgs: dict[str, str], intermediates: Pat
 def _pdf_source(drawn: _Drawn, document_id: Id[Any], svgs: Mapping[str, str], pdf: Mapping[str, object]) -> str:
     """One document's Typst source, with the numbers of the `[pdf]` settings."""
     model, library = drawn.model, drawn.library
-    boxes = link_boxes(model, drawn.drawings, library)
     pages = [page.id for page in drawn_pages(model, document_id)]
+    own = {page: drawn.later.get((document_id, page), drawn.drawings[page]) for page in pages}
+    boxes = link_boxes(model, own, library)
     return fransys_pdf.source(
         model,
         document_id,
         svgs,
         _sheets(drawn),
         fransys_render.bridge_pieces(library),
-        links={page: (*reference_links(model, document_id, page, boxes), *where_links(drawn.drawings[page])) for page in pages},
+        links={page: (*reference_links(model, document_id, page, boxes), *where_links(own[page])) for page in pages},
         diagrams=diagram_sheets_of(drawn.diagrams),
         pdf=cast("Mapping[str, float]", pdf),
         **pdf_texts(model),
@@ -162,6 +169,12 @@ def _resolve_unit(model: Model, unit: object) -> tuple[Id[ModelUnit] | None, boo
     raise FransysError(msg)
 
 
+def _page_dxf(drawn: _Drawn, page: Id[Any]) -> bytes:
+    """The DXF of one page, read off its SVG."""
+    font = drawn.library.font
+    return page_dxf(drawn.page_svgs[str(page)], font.cap_height / font.units_per_em)
+
+
 def _produce(make: Callable[[Id[Any]], Callable[[], str | bytes]], subject: Id[Any]) -> str | bytes:
     return make(subject)()
 
@@ -179,6 +192,13 @@ class _Export:
     design: bool = False
 
 
+def _listing_json(model: Model, unit: Id[ModelUnit] | None) -> str:
+    """The listing `release` stores; a system with no project has no release identity."""
+    if unit is None and not has_project(model):
+        raise FransysError(_NO_PROJECT)
+    return baseline.dumps(baseline.listing(model, unit))
+
+
 def _producers(job: _Export) -> dict[str, Callable[[Id[Any]], Callable[[], str | bytes]]]:
     """The bytes' producer of each kind of `export_set`, by the row's subject."""
     model, unit = job.drawn.model, job.within
@@ -189,6 +209,8 @@ def _producers(job: _Export) -> dict[str, Callable[[Id[Any]], Callable[[], str |
         "designations": lambda _s: partial(designations_csv, model, unit=unit, design=job.design),
         "cables": lambda _s: partial(cables_csv, model, unit=unit),
         "cores": lambda _s: partial(cores_csv, model, unit=unit),
+        "listing": lambda _s: partial(_listing_json, model, unit),
+        "nets": lambda _s: partial(nets_csv, model, unit=unit),
         "overview": lambda _s: partial(
             overview_html,
             model,
@@ -205,6 +227,8 @@ def _producers(job: _Export) -> dict[str, Callable[[Id[Any]], Callable[[], str |
         "wago": lambda s: partial(modules_xml_of, model, s, unit=unit),
         "ring_out": lambda s: partial(ring_out_xlsx, model, s, *_ring_out_look(job.settings)),
         "pdf": lambda s: partial(_compile_pdf, job.drawn, s, job.settings),
+        "page_svg": lambda s: partial(job.drawn.page_svgs.__getitem__, str(s)),
+        "page_dxf": lambda s: partial(_page_dxf, job.drawn, s),
     }
 
 
@@ -224,7 +248,7 @@ def _ledger(job: _Export, *, names_only: bool = False) -> _ExportLedger:
             row.export_kind,
             row.name,
             row.subject,
-            partial(_produce, made[row.export_kind], cast("Id[Any]", row.subject)),
+            partial(_produce, made[row.export_kind], cast("Id[Any]", row.key or row.subject)),
         )
     return ledger
 
@@ -237,9 +261,10 @@ def _exports(job: _Export) -> dict[str, bytes]:
 def export_names(result: BuildResult, *, unit: object = None) -> dict[tuple[str, Id[Any] | None], str]:
     """Read: the path from out_dir that `write` gives each export of `result`, by `(kind, subject)`.
 
-    A kind is `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"overview"`, `"cables"` or `"cores"`
+    A kind is `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"overview"`, `"cables"`, `"cores"`, `"listing"` or `"nets"`
     (subject `None`), `"terminals"`, `"connectors"` or `"wago"` (the strip, board or rack id), or
-    `"pdf"` or `"ring_out"` (the document id). `unit=` is `write`'s. Without it the names also hold each unit set's files, kind
+    `"pdf"` or `"ring_out"` (the document id), or `"page_svg"` or `"page_dxf"` (the page id). `unit=` is `write`'s.
+    Without it the names also hold each unit set's files, kind
     `"units/<unit name>/<kind>"` and path `units/<unit name>/...`, as `write` puts them. Writes nothing and compiles no PDF; raises what
     `write` raises for a bad `unit` or a name two subjects share (`ExportNameClashError`).
 
@@ -266,7 +291,7 @@ def write(
     """Output: write a built model's exports into `out_dir` and return their paths, the system set sorted, then each unit's.
 
     Writes CSV reports, WAGO XML, overview HTML, one PDF per document and, if `[export] reports` names
-    `ring_out`, one `.xlsx` for each document with drawings;
+    `ring_out`, one `.xlsx` for each document with drawings, and each schematic page as SVG (`[export] page_svgs`) or DXF (`page_dxf`);
     `unit=` restricts them to that unit's own set (no `overview.html`); without it each unit's own set is also
     written into `units/<unit>/`. Intermediates (SVGs, netlists, `.typ`
     sources) go only to `intermediates`, if given. `releases` is a release root as `release`'s
@@ -288,11 +313,11 @@ def write(
     raw = _raw_findings(result, svgs)
     _raise_on_errors(_raw_ordered(raw, model), model, out_dir)
     timer = Timer(result.times.steps)
-    drawn = _Drawn(model, result.drawings, result.diagrams, result.library, svgs)
+    drawn = _Drawn(model, result.drawings, result.diagrams, result.library, svgs, later=result.later_drawings)
     sets = _sets(_Export(drawn, result.settings, resolved_unit, raw, _changes_since(model, releases, resolved_unit), timer, design), releases)
     if intermediates is not None:
         put(intermediates / TIMES_FILE, timer.times().as_json().encode("utf-8"))
-    return replace(out_dir, sets, export_form_of(model).data_dir)
+    return replace(out_dir, sets, (export_form_of(model).data_dir, export_form_of(model).svg_dir, export_form_of(model).dxf_dir))
 
 
 def _sets(job: _Export, releases: Path | None) -> list[dict[str, bytes]]:
@@ -312,7 +337,7 @@ def _write_result_intermediates(result: BuildResult, svgs: dict[str, str], inter
     if intermediates is None:
         return
     intermediates.mkdir(parents=True, exist_ok=True)
-    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs)
+    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs, later=result.later_drawings)
     _write_intermediates(
         drawn, {} if refuses(result.findings) else svgs, intermediates, result.settings.pdf
     )  # an errored build holds no drawn page (model-0077)

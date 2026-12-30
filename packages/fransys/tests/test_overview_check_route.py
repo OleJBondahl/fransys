@@ -12,7 +12,7 @@ from fransys import BuildFailedError, pipeline
 from fransys_author.design import Design
 
 from fransys_model.kernel import Finding, Severity
-from fransys_model.vocab import units
+from fransys_model.vocab.tables import units
 
 _PLANTED = "DIAGRAM_BOX_OVERLAP"
 

@@ -14,11 +14,11 @@ from fransys_layout.core.values import Box, MarkerBoxes, Orientation, PinRef, Re
 from .conftest import MARKER_BOX
 
 END = PinRef("K1", "A1")
-KEY = (END, "copy")
+KEY = (END, "stub")
 
 
 def make_marker(x: int, y: int, orient: Orientation = "R0") -> Marker:
-    return Marker("N1", RefKind.COPY, 0, x, y, END, orient, ref=0)
+    return Marker("N1", RefKind.STUB, 0, x, y, END, orient, ref=0)
 
 
 def test_marker_box_at_moves_the_symbols_box_to_its_origin(marker_options):
@@ -40,16 +40,16 @@ def test_marker_box_at_turns_the_box_about_the_origin(marker_options, orient, bo
 
 def test_marker_box_is_marker_box_at_its_origin_and_orient(marker_options):
     m = make_marker(-16, 24, "R90")
-    assert marker_box(m, marker_options) == marker_box_at(-16, 24, marker_options, "R90", (END, "copy"))
+    assert marker_box(m, marker_options) == marker_box_at(-16, 24, marker_options, "R90", (END, "stub"))
 
 
 def test_a_kind_with_no_box_is_refused_by_key():
-    with pytest.raises(CoreError, match=r"Options\.marker_boxes has no box for .*K1.*'copy'"):
-        marker_box_at(0, 0, core_options(), "R0", (END, "copy"))
+    with pytest.raises(CoreError, match=r"Options\.marker_boxes has no box for .*K1.*'stub'"):
+        marker_box_at(0, 0, core_options(), "R0", (END, "stub"))
 
 
 def test_the_fixture_is_the_keepout_box_in_grid_units(marker_options):
-    assert marker_options.marker_boxes[None, "copy"].footprint["R0"] == MARKER_BOX == Box(0, -8, 48, 16)
+    assert marker_options.marker_boxes[None, "stub"].footprint["R0"] == MARKER_BOX == Box(0, -8, 48, 16)
 
 
 def test_markers_one_box_apart_do_not_overlap_and_closer_ones_do(marker_options):

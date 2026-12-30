@@ -1,6 +1,7 @@
 """`diagram_sheet_key`: `diagram:<unit render id or empty>:<n>`, one key per (unit, number)."""
 
-from fransys_model.derive import DiagramSheet, diagram_sheet_key
+from fransys_model.derive import DiagramSheet
+from fransys_model.derive.rows_sheet import diagram_sheet_key
 from fransys_model.kernel import make_id, render_id
 from fransys_model.vocab import Unit
 

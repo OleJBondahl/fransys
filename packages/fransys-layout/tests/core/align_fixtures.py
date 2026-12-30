@@ -78,9 +78,9 @@ def band_against_trunk(group: str | None) -> PlacementProblem:
 
 
 def band_squeezes_driver() -> PlacementProblem:
-    """Driver x2 feeds legs y1 (band 1) and z1 from one fan; a band over x2 and y1 fails."""
-    syms = [elem("x1"), _band("x2", 1), _band("y1", 1), elem("z1")]
-    nets = [*chain(["x1", "x2"], "x"), net("f", "x2.s", "y1.n", "z1.n")]
+    """Drivers x2 and x3 feed legs y1 (band 1) and z1 from one fan; a band over x2 and y1 fails."""
+    syms = [elem("x1"), _band("x2", 1), elem("x3"), _band("y1", 1), elem("z1")]
+    nets = [*chain(["x1", "x2"], "x"), net("f", "x3.s", "x2.s", "z1.n", "y1.n")]
     return _problem(syms, nets)
 
 
@@ -93,14 +93,14 @@ def band_trunk_refuses() -> PlacementProblem:
 def all_three_contradict() -> PlacementProblem:
     """A row group and a band, each against the stacks or the fan trunk of one page.
 
-    The fan from x2 to y1 and z hangs a trunk under x2 and over y1. So x1 (above x2) with y2
+    The fan from x2 and w to y1 and z hangs a trunk under x2 and over y1. So x1 (above x2) with y2
     (below y1) is a cycle and the row group heads x1 and y1 disagree.
     """
     head = replace(_band("x1", 1), row_group="R1")
-    syms = [head, elem("x2"), replace(elem("y1"), row_group="R1")]
+    syms = [head, elem("x2"), elem("w"), replace(elem("y1"), row_group="R1")]
     syms += [_band("y2", 1), elem("z")]
     nets = chain(["x1", "x2"], "x") + chain(["y1", "y2"], "y")
-    nets = [*nets, net("f", "x2.s", "y1.n", "z.n")]
+    nets = [*nets, net("f", "w.s", "x2.s", "z.n", "y1.n")]
     return _problem(syms, nets)
 
 

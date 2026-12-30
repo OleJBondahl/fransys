@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from electrical_symbols import (
+    G_PER_MODULE,
     box_marking_widths,
     box_pitch,
     default_order,
@@ -11,6 +12,7 @@ from electrical_symbols import (
     is_connector_marking,
     is_generic_box,
     is_mating_port,
+    port_rooms,
     with_mating_ports,
 )
 from fransys_layout.core import BoxSpec, CoreError, Pin
@@ -71,12 +73,18 @@ def _spread(box: LibrarySymbol, sides: tuple[str, ...], stands: Mapping[str, tup
     return () if all(at[n] == xs[n] for n in at) else tuple(at.get(n, 0.0) for n in xs)
 
 
-def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] = ()) -> LibrarySymbol:
-    """The generic box over the pick's port names; `offsets` (M) put its pins there and the body then ends past the last (model-0129)."""
+def _marked(env: Env, pick: Pick) -> tuple[dict[str, int], frozenset[str]]:
+    """Each box port's marking width in G, in marking order, and the ports printed under a connector."""
     marks = box_marks(env.model, pick)
     names = default_order(marks, natural_key)
     widths = dict(zip(names, box_marking_widths(env.library, [marks[n] for n in names]), strict=True))
-    connectors = frozenset(n for n in names if is_connector_marking(marks[n]))
+    return widths, frozenset(n for n in names if is_connector_marking(marks[n]))
+
+
+def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] = ()) -> LibrarySymbol:
+    """The generic box over the pick's port names; `offsets` (M) put its pins there and the body then ends past the last (model-0129)."""
+    widths, connectors = _marked(env, pick)
+    names = tuple(widths)
     sides = box_sides(env.model, env.kit, pick, names)
     box = generic_box(widths, sides, offsets, turn=turn, connectors=connectors)
     if not offsets and not turn:  # the narrow drawing keeps the plain pitch
@@ -88,8 +96,9 @@ def _box_symbol(env: Env, pick: Pick, *, turn: bool, offsets: tuple[float, ...] 
 
 def symbol_of(env: Env, lead: PickKey, pick: Pick, *, turn: bool = False) -> LibrarySymbol:
     """The pick's library symbol in the view asked for; a generic box is built over the pick's port names, its markings turned when `turn`."""
-    if is_generic_box(pick.key):
-        return _box_symbol(env, pick, turn=turn)
+    if is_generic_box(pick.key):  # built at its own pin x, as the drawing builds it, so it has one width
+        x = {p.id: p.position.x for p in _box_symbol(env, pick, turn=turn).ports}
+        return _box_symbol(env, pick, turn=turn, offsets=tuple(x[n] for n in default_order(box_marks(env.model, pick), natural_key)))
     try:
         return library_symbol(env.library, pick.key, pick.poles)
     except CoreError as error:
@@ -172,7 +181,7 @@ def _face(pin: str, ports: set[str]) -> str:
 def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -> BoxSpec | None:
     """Fact 16: the movable pins of a generic box in printed-marking order, else `None`.
 
-    `lead` and `tail` are the body beyond its first and last pin, measured on the box symdef draws with its pins placed.
+    `lead` is the body before its first pin, measured on the box symdef draws; `tail` the room it keeps past each N and S pin.
     """
     if not is_generic_box(pick.key):
         return None
@@ -181,10 +190,8 @@ def box_of(env: Env, pick: Pick, pins: tuple[Pin, ...], *, turn: bool = False) -
         return None
     marks = box_marks(env.model, pick)
     order = default_order({p.id: marks[p.id] for p in edge}, natural_key)
-    x = {p.id: p.position.x for p in _box_symbol(env, pick, turn=turn).ports}
-    ends = dict(zip(map({p.id: p.side for p in edge}.get, order), order, strict=True)).values()  # each edge's last pin, measured at the far end
-    far = max(x[p.id] for p in edge)
-    offsets = tuple(far if n in ends else x[n] for n in default_order(marks, natural_key))
-    placed = symbol_shape(_box_symbol(env, pick, turn=turn, offsets=offsets), env.library)
-    dx = [p.dx for p in placed.pins.values()]
-    return BoxSpec(order, min(dx) - placed.body.x, placed.body.x + placed.body.w - max(dx))
+    shape = symbol_shape(_box_symbol(env, pick, turn=turn), env.library)
+    widths, connectors = _marked(env, pick)
+    _, rooms = port_rooms(widths, connectors, turn=turn)
+    past = frozendict({p.id: int(rooms[p.id] * G_PER_MODULE) for p in pins if p.side in {"N", "S"} and not is_mating_port(p.id)})
+    return BoxSpec(order, min(p.dx for p in shape.pins.values()) - shape.body.x, past)

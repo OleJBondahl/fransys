@@ -6,9 +6,11 @@ import fransys as fr
 import pytest
 from fransys_author import AuthorError
 
+from fransys_model import derive
+
 
 def _designation(d: fr.Design, tag: str) -> str:
-    rows = fr.derive.designation_list(fr.build(d).model)
+    rows = derive.designation_list(fr.build(d).model)
     (row,) = (r for r in rows if r.designation == f"-{tag}")
     return row.reference
 

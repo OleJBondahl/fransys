@@ -29,7 +29,7 @@ def _head_example() -> Model:
 
 def test_nothing_set_draws_the_head_example_as_it_was_before_one_actuator_per_device() -> None:
     """With nothing set, each contact block draws its own mushroom actuator, as before Part 1."""
-    drawn = Counter(one.key for d in drawn_pages(_head_example()).values() for one in d.symbols)
+    drawn = Counter(one.key for d in drawn_pages(_head_example()).values() for one in d.symbols if one.kind != "wire-marking")
     assert drawn == {"terminal": 4, "emergency-stop": 2}
 
 

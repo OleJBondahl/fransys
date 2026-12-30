@@ -27,10 +27,12 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 | [`date`](units.md#recording-revisions) | required | Date of the current revision, as written in its history entry. | `date="2026-01-01"` |
 | [`text`](units.md#recording-revisions) | required | What the current revision changed, as written in its history entry. | `text="added the fuse"` |
 | [`by`](units.md#recording-revisions) | required | Who made the current revision. It prints in the history as `created`. | `by="AB"` |
+| [`checked`](units.md#recording-revisions) | `''` | Who checked the current revision. | `checked="CD"` |
+| [`approved`](units.md#recording-revisions) | `''` | Who approved the current revision. | `approved="EF"` |
 | [`version`](units.md#recording-revisions) | `1` | The release version. Revisions count within a version, and `fr.release` names the folder `<version>.<revision>`. | `version=2` |
 | `title` | `''` | The unit's own title-block title. Empty gives a `TITLE_BLOCK_UNIT_IDENTITY_MISSING` warning on its document. | `title="Pump board"` |
 | `number` | `''` | The unit's own title-block number. Empty gives a `TITLE_BLOCK_UNIT_IDENTITY_MISSING` warning on its document. | `number="DWG-101"` |
-| [`history`](units.md#recording-revisions) | `()` | Earlier revisions of the unit. Each entry is a mapping of the `d.revision` keywords `revision`, `date`, `text` and `created`. | `history=[{"revision": 1, "date": "2025-12-01", "text": "first", "created": "AB"}]` |
+| [`history`](units.md#recording-revisions) | `()` | Earlier revisions of the unit. Each entry is a mapping of the `d.revision` keywords `revision`, `date`, `text` and `created`, with `checked` and `approved` optional. | `history=[{"revision": 1, "date": "2025-12-01", "text": "first", "created": "AB"}]` |
 
 ## `fr.document`
 
@@ -57,6 +59,15 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 |---|---|---|---|
 | [`result`](tweak-a-drawing.md#the-loop) | required | The `BuildResult` whose page SVGs the value was read from. | `fr.origin(result, value)` |
 | [`text`](tweak-a-drawing.md#from-the-svg-to-the-control) | required | A `data-item`, `data-function`, `data-group` or `data-port` value. The call returns a tuple of `Origin`: the record's line first, then for a port the lines that connected its drawn net. Any other text raises `FransysError`. | `fr.origin(result, element.get("data-port"))` |
+
+## `fr.tag`
+
+`fr.tag(result, thing)` gives the tag of a device, terminal or cable as the drawings of the whole design print it.
+
+| keyword | default | effect | example |
+|---|---|---|---|
+| [`result`](reading.md#the-tag-of-a-thing) | required | The `BuildResult` the thing was built into. | `fr.tag(result, k1)` |
+| [`thing`](reading.md#the-tag-of-a-thing) | required | A device, terminal or cable handle, or a `data-item` or `data-port` value of a page SVG. A unit's own documents print the tag without the unit's part. A thing that prints no tag, or any other text, raises `FransysError`. | `fr.tag(result, element.get("data-item"))` |
 
 ## `fr.settings`
 
@@ -132,7 +143,7 @@ The design calls are in `keywords-design.md`, the handle methods and layout hint
 
 | keyword | default | effect | example |
 |---|---|---|---|
-| `result` | required | The rebuilt model. Returns one `BASELINE_DIFFERS` ERROR per unit instance, or the system, whose listing drifted, and an INFO (`BASELINE_RULES_MOVED`, `BASELINE_ROWS_UNCHECKED`) for a release cut by an older fransys: `fr.rebaseline` clears it. | `fr.verify(result, Path("releases"))` |
+| `result` | required | The rebuilt model. Returns one `BASELINE_DIFFERS` ERROR per unit instance, or the system, whose listing or revision entry drifted, and an INFO (`BASELINE_RULES_MOVED`, `BASELINE_ROWS_UNCHECKED`) for a release cut by an older fransys: `fr.rebaseline` clears it. | `fr.verify(result, Path("releases"))` |
 | [`baselines`](release-baseline.md#checking-a-baseline-stays-true) | required | The release root with the stored baselines. A unit with no stored baseline is not reported. | `fr.verify(result, Path("releases"))` |
 
 ## `fr.rebaseline`

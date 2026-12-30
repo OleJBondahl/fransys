@@ -87,8 +87,12 @@ def _poles(port_names: tuple[str, ...], sides: tuple[str, ...], widths: Mapping[
     )
 
 
-def _rooms(port_names: tuple[str, ...], widths: tuple[int, ...], connectors: frozenset[str], *, turn: bool) -> tuple[float, dict[str, float]]:
-    """The box's pitch, from its pins printed under no connector, and each port's room: a connector pin (`-X1:1`) takes more for itself."""
+def port_rooms(marking_widths: Mapping[str, int], connectors: frozenset[str] = frozenset(), *, turn: bool = False) -> tuple[float, dict[str, float]]:
+    """The box's pitch in M, and the room a body with placed ports keeps past each port.
+
+    The pitch comes from the pins printed under no connector; a connector pin (`-X1:1`) takes more room for itself.
+    """
+    port_names, widths = tuple(marking_widths), tuple(marking_widths.values())
     under = [name in connectors for name in port_names]
     base = box_pitch(() if turn else tuple(w for w, one in zip(widths, under, strict=True) if not one))
     rooms = (max(base, box_pitch((w,))) if one and not turn else base for w, one in zip(widths, under, strict=True))
@@ -258,7 +262,7 @@ def generic_box(
     """
     port_names, widths = tuple(marking_widths), tuple(marking_widths.values())
     sides = _checked_sides(port_names, sides, offsets)
-    base, rooms = _rooms(port_names, widths, connectors, turn=turn)
+    base, rooms = port_rooms(marking_widths, connectors, turn=turn)
     flat = [one for one in sides if one not in _SIDE_SIDES]
     first, height = _side_start(sides, widths, turn=turn)
     columns = _columns(port_names, sides, rooms)

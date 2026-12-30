@@ -1,5 +1,6 @@
 """The bare-tag rule: a call gives the aspect's prefix, the author never writes it."""
 
+from fransys_author._values import instance
 from fransys_author.errors import AuthorError
 from fransys_model.derive import label_refusal
 from fransys_model.vocab import Aspect
@@ -18,6 +19,7 @@ _ASPECT = {
 
 def bare(tag: str, call: str) -> str:
     """`tag` unchanged; one that starts with `-`, `+` or `=`, holds a `-` or that refdef flags raises naming the fix."""
+    instance(tag, str, "tag=", "a str")
     if msg := label_refusal(tag, call, _ASPECT[call]):
         raise AuthorError(msg)
     return tag

@@ -84,6 +84,7 @@ Zero or more per file, one array entry per function the part has. Maps to the mo
 | `marking` | string | Optional. What a drawing prints on this pin, when it differs from `name`. Omit it to print `name`; write `""` to print nothing |
 | `side` | string | Optional: `"line"` or `"load"`; else the marking fills it (parts-0010). A two-port function that a series passes through needs it when its marking gives no side |
 | `conductor` | string | Optional: `"L1"`, `"L2"`, `"L3"`, `"N"`, `"L+"`, `"L-"`, `"M"`; not `"PE"` (use `role = "pe"`), filled likewise |
+| `clamping_units` | integer | Optional, on a terminal port: the clamping units on this side of one terminal (elecdef `TerminationPoint.clamping_units`). Omit for one; below 1 fails lint (`FIELD_TYPE`). A bridged run fills them |
 | `source_row` | string | Optional. The wiring row a wire on this pin takes, a `WiringRow` value. Omit it to let the build resolve the row from the pin's net (model-0260); a `wire=` row map overrides it |
 | `joins` | string | Optional. `"<function>.<port>"`: a connector header pin that joins a port of another function of the same part, with no conductor. See `part-file-connectors.md` (parts-0017) |
 

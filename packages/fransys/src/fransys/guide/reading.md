@@ -1,103 +1,67 @@
-# Reading a model
+# Reading the written files
 
 > Offline copy. Read the official docs for your version at https://fransys.bondahl.no/X.Y.Z/ (X.Y.Z is `fransys.__version__`), or https://fransys.bondahl.no/X.Y.Z/llms.txt. Use this copy only offline.
 
-`fransys.derive` is the read side of a model: every designation, table, row and rating a
-script might need already has a function here. This page is a short tour of it.
+A script reads what `fr.write` wrote: the outputs are the read side of a model. The one question
+a file cannot answer, the tag of a thing you hold, is `fr.tag`.
 
 Needs: a built model ([Building a design](build.md)).
 
-Layout, render and every output call the same functions, and each docstring is its full reference.
+## Which file holds which fact
 
-Two facts hold across the whole surface:
+Every name starts with the set's prefix ([Export file names](build.md#export-file-names)); the CSV files stand in `data/`,
+and each unit has its own set in `units/<unit name>/`. [Columns](reading-rows.md) tells how the columns are set. `nets.csv` and `listing.json` are written only with `"nets"` and `"listing"` in `[export] reports`.
 
-- Ids are opaque keys. A script looks a record up by its id (in a table, or by passing the id
-  to a `derive` function); it never builds, parses or prints an id itself.
-- An item's name is `item.key[-1]`. There is no separate `.name` field.
+| fact | file |
+|---|---|
+| the tag, reference designation and description of every item | `designations.csv` |
+| the parts list, with each line's count and designations | `bom.csv` |
+| every wire: both ends, colour, cross-section, label | `wires.csv` |
+| the terminals of every strip, with what lands on each side | `terminals.csv` |
+| the pins of every board connector | `connectors.csv` |
+| the cables and their ends | `cables.csv` |
+| the cores of every cable, both ends and pins | `cores.csv` |
+| every PLC channel pin, its signal and what it is wired to | `plc.csv` and the Wago rack XML |
+| a board's netlist | `netlist-<board>.net`, in `intermediates=` ([KiCad](kicad.md)) |
+| a release's version | the file names and the title block of each PDF |
+| the releases already made | `fr.releases(root)` ([Releasing](release-baseline.md)) |
+| each item's place in the location and function trees | `designations.csv`, column `reference` |
+| a PLC channel and its port | `plc.csv`, columns `channel_name` and `pin` |
+| which pins are joined; an unconnected pin is alone on its net | `nets.csv` |
+| the description of each location and group | `listing.json`, `facts`: subject `node <key>` |
+| the authoring name of each item | `listing.json`, `items`: `key` |
+| the unit releases, their instances and boundaries | `listing.json`: `unit`, `units` and `boundary` |
+| each function's kind, a part's operating figures | `listing.json`, `facts`: subjects `<item>:<function>` and `part <mpn>` |
+| links and rails | `listing.json`: `conductors` (`kind` is `bridge`, `busbar` or `mount`), `facts` (`rail group`) |
+| declared supplies: name, current and rails | `listing.json`, `facts`: subject `supply <name>`. `rails` reads, per rail, its potential and in brackets what was stated, the voltage, then the phase and the mark: `0V (0 V) 24V (24 V)`; `0 V` is the zero rail |
 
-## The tables
+With `"listing"` in `[export] reports`, `fr.write` also writes `data/<set>-listing.json`: the joints, mates, declared nets and boundary functions, with the bytes a release stores. Each set lists its own, the system's the system's records and `units/<name>/` the unit's, so a joint across a boundary stands in the set of its writer. Its nets are the declared ones, with the pins they were declared on; which pins are joined is in the nets list. `<set>-listing.json` is a supported file to read: a change of its sections or fields raises `listing_version` and is named in the release notes and on the moving-to page.
 
-`fransys.derive.units(model)` returns every `Unit` of `model` as a
-`frozendict[Id[Unit], Unit]`. The other tables follow the same shape: one function per record kind, keyed by id.
+With `"nets"` in `[export] reports`, `fr.write` writes `data/<set>-nets.csv`, one row a pin: the net's number, its declared names, the designation and the pin name. A unit's list joins and names only by what is authored in the unit. So two pins that only the parent's wiring joins are one net in the design's list and two in the unit's. A number counts within one list and moves with the design, so compare names and pins between two writes, never numbers.
 
-- `fransys.derive.supply_systems(model)`: every `SupplySystem` of `model`, by id. A
-  `SupplySystem` is a declared supply and its rails (a potential name, its maximum voltage and,
-  for AC, its phase).
+## The tag of a thing
 
-## One unit's release
+`fr.tag(result, thing)` returns the tag of a device, terminal or cable as the drawings of the whole design print it.
+`thing` is a device, terminal or cable handle, or a `data-item` or `data-port` value of a page SVG, as a row of `result.drawings` lists it.
+The tag is the one of the whole design, with the dash (`-U1-K1`); a unit's own documents print it without the unit's part.
+A function, a group or any other text raises `FransysError`.
 
-`fransys.derive.unit_release(model, unit)` reads the one `UnitRelease` record a `Unit`
-instance is of. It is the one reader of a unit's release facts.
+## Power symbols and rails
 
-## Rails, boundaries and function kinds
-
-`no_conductor_at(model, port)` is `True` when no conductor (wire, bridge, cable core
-or link) ends at `port`. Unlike `unconnected_ports`, a declared net does not count.
-
-`port_is_unused(model, port)` reads the whole connector pin of `port`. It is `True` when no
-conductor, declared net or mate is on any of its ports, and no join names `port`. `function_is_idle_terminal(model, function)` is `True` for a terminal no wire in its drawing reaches.
-`function_scopes(model, function)` returns the `(unit, place)` sets that draw `function`: its own, then each set holding a copy of a terminal.
-
-`port_power_kind(model, port)` returns a `PowerKind` for the wired net of a port: `SUPPLY`,
-`GROUND`, `PE` or `NONE`. A net of class `pe` is `PE`. A potential of a DC supply is `GROUND` at
-0 V, unless the supply states it L- (`rail=fr.L_MINUS`), and `SUPPLY` otherwise. An AC rail, a potential in no supply, no potential, or two
-potentials on one wired net is `NONE`. So is a wired net of exactly two ports. A point-to-point
-connection is a wire; only a net of three or more ports is a rail. A PE net stays `PE`. A DC supply declares its 0 V rail (`rails={"24V": ("24", None), "0V": ("0",
-None)}`). Without it, the 0 V net gets references, not a ground symbol. `port_power_text(model, port)` gives the text a power symbol prints at a port. A declared rail prints its own name. Else it is the supply's name, else its potential, with the declaring unit's tag where several supplies feed one potential. Outside a declared rail it is `None` for `PE` and `NONE`, and for `GROUND` where the design has one 0 V potential.
-`is_rail_terminal(model, terminal)` is true for a terminal in a group flagged with `rail=`. A declared rail's `PowerKind` follows its conductor, not a supply.
+The wired net of a port has a power kind: supply, ground, PE or none. A net of class `pe` is PE.
+A potential of a DC supply is ground at 0 V, unless the supply states it L- (`rail=fr.L_MINUS`),
+and supply otherwise. An AC rail, a potential in no supply, no potential, or two
+potentials on one wired net is none. So is a wired net of exactly two ports. A point-to-point
+connection is a wire; only a net of three or more ports is a rail. A PE net stays PE. A DC supply declares its 0 V rail (`rails={"24V": ("24", None), "0V": ("0",
+None)}`). Without it, the 0 V net gets references, not a ground symbol. A power symbol's text at a port comes from its rail. A declared rail prints its own name. Else it is the supply's name, else its potential, with the declaring unit's tag where several supplies feed one potential. Outside a declared rail there is no text for PE and none, and for ground where the design has one 0 V potential.
+A terminal in a group flagged with `rail=` is a rail terminal. A declared rail's power kind follows its conductor, not a supply.
 A flagged terminal draws as its power symbol, an unflagged one as a terminal. A pin wired to one, or to another pin on a power net, draws the rail's power symbol. No wire joins two such pins. The terminal table and connection table hold every landing and wire.
 A terminal is drawn at the pin it serves, once per page. So is a single-wire contact or a coil on a PLC output channel, with a reference back to its device. A rail symbol faces away from its box: up above a top pin, down below a bottom one.
 A terminal with no wire on a page is not drawn there. One wired to nothing is only in the terminal list.
 
-`fransys.derive.wire_rows(model, *, unit=None)` returns the connection table: one `WireRow` per
-wire, with `from_`, `to`, `colour`, `cross_section_mm2` and `ends`. The `ends` are the two end
-designations joined by one space in a fixed order, the text the connection table and sleeves print. A schematic page prints no wire label.
-`fr.write` writes these rows as `<set>-wires.csv`.
-
-`fransys.derive.boundary(model, unit)` returns a unit's interface functions
-as a tuple of function ids in id order. Any function kind can be a boundary.
-
-`fransys.derive.FunctionKind` is the enum of a `Function`'s `kind`: `COIL`,
-`CONTACT_MAKE`, `TERMINAL`, `CONNECTOR`, `SUPPLY`, and so on. `FunctionKind.carries_energy` is true for `SUPPLY` and `LOAD`, the kinds that may declare an energy direction.
-
-## Rows
-
-`fransys.derive.bom_lines(model, scope=None, *, without=())` returns the parts list, one `BomLine` per
-installed, non-external part (by mpn, revision and part), or one line per nested unit when
-`scope` is a unit. `scope` narrows what is counted. `None` is the whole model; an item id, that item's subtree; an aspect-node id, what is placed there. A unit id gives that unit's
-own items and its directly nested units. And `fransys.derive.TOP_LEVEL` for items with no
-unit plus one line per top-level unit. `without=` names items that an item, aspect-node or
-whole-model or `TOP_LEVEL` scope leaves out (`TOP_LEVEL` also units); a unit scope ignores it. A line's `designations` list a
-terminal strip once (`-X15`), and its `count` stays the number of terminals.
-
-`fransys.derive.cable_items(model)` returns every item whose part carries a `cable_product` facet
-(decision model-0108), as a `frozenset[Id[Item]]`. It does not read `item`'s `category` or
-its `cable` facet (only the as-installed length). Every cable-selecting function
-on this page (`top_level_cables`) reads
-through it, so none disagrees on what a cable is.
-
-The connector list and the overview list pins by marking in natural order (`1, 2, 10, A1`), and `fn.terminals` follows it. Read pins in the order a row gives them, so no script keeps a second order.
-
-`fransys.derive.harness_wires(model, harness)` returns the `WireRow`s of the wires on the harness's plugs.
-
-## Designations
-
-`fransys.derive.item_designation(model, item)` renders an item's own printed label, such as
-`K1`, or `U1-K1` for one nested inside a board.
-
-`fransys.derive.port_designation(model, port)` renders a port's label: the item's
-designation plus the port's name, dash-prefixed like every physical tag (`-K1:13`).
-
-`fransys.derive.printed_designation(model, item)` renders an item the way a list prints it:
-dash-prefixed, product part only, with no location segment.
-
-Each of these takes further keyword-only options; their docstrings cover the exact rules.
-
 ## A worked example
 
-The design is authored with `fr.design`; every read below runs on `result.model` after the build.
-A pin handle such as `housing[1]` has an `.id`; an item is found by its `tag` in
-`fr.derive.items(model)`.
+The design is authored with `fr.design`; the tags are read from the build.
 
 ```python title="design.py"
 from typing import NamedTuple
@@ -120,7 +84,8 @@ housing = d.device("X10", "DEMO-CONN-2P")
 cable = d.cable("W1", "DEMO-CBL-4G1.5", length_m=2)
 loose = d.device("X11", "DEMO-CONN-2P")
 cable.core(BN, housing.x1[1], loose.x1[1])
-cable.core(BK, loose.x1[2], d.add(power_tap, "U1").P1.x1[1])
+tap = d.add(power_tap, "U1")
+cable.core(BK, loose.x1[2], tap.P1.x1[1])
 
 supply = d.device("G1", "DEMO-PSU-24")
 dc = d.dc_supply("main", supply)
@@ -128,23 +93,12 @@ x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 1)
 fr.series(dc.plus, x1, wire=(BN, 0.75))
 
 result = fr.build(d)  # no document: no layout
-model = result.model
-ids = {item.tag.text: item.id for item in fr.derive.items(model).values() if item.tag}  # `tag` is a refdef `Level`; `.text` is the printed tag, `K1` without its sign
-
-(unit_id,) = fr.derive.units(model)
-release = fr.derive.unit_release(model, unit_id)
-assert release.name == "power-tap"
-
-(boundary_function,) = fr.derive.boundary(model, unit_id)
-assert fr.derive.functions(model)[boundary_function].kind is fr.derive.FunctionKind.CONNECTOR
-
-assert len(fr.derive.bom_lines(model)) == 4  # connector, cable, supply, terminal
-assert len(fr.derive.contents_rows(fr.derive.top_level_cables(model))) == 1
-assert fr.derive.printed_designation(model, ids["X11"]) == "-X11"
-
+assert fr.tag(result, loose) == "-X11"
+assert fr.tag(result, tap.P1) == "-U1-P1"
+assert fr.tag(result, loose.x1[2]) == "-X11:2"
 ```
 
 ## Related
 
-- [Rows, columns and printed texts](reading-rows.md): the column and row functions.
-- [Records, lookups and ratings](reading-records.md): the records and lookups.
+- [Columns](reading-rows.md): the columns of each list.
+- [Ratings and part records](reading-records.md): what a part file states.

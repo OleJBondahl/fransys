@@ -2,6 +2,7 @@
 
 import io
 import itertools
+import json
 import xml.etree.ElementTree as ET
 import zipfile
 from tempfile import TemporaryDirectory
@@ -12,10 +13,10 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _factory import folded
-from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
+from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES, unit_document
 from fransys.colours import BK
 
-from fransys_model.derive import cable_list_rows, cable_rows, document_rows, document_unit, terminal_rows, wire_rows
+from fransys_model.derive import cable_list_rows, cable_rows, document_rows, document_unit, net_list_rows, terminal_rows, wire_rows
 
 from ._settings_text_builds import consumer_file, skid_result
 
@@ -301,4 +302,71 @@ def test_a_wire_with_both_ends_in_the_units_own_strip_is_a_row_of_its_sheet(tmp_
     fr.write(_ring_cab_result(), tmp_path / "out")
     (path,) = (tmp_path / "out").glob("*.xlsx")
     wires = [r for r in _sheet_rows(path.read_bytes()) if r[0].isdigit() and r[1] == "Wire"]
-    assert wires == [["1", "Wire", "-X1:2", "-X1:3", "-X1:2 -X1:3", "BK", "2.5", "p2:5A", "", "", ""]]
+    assert wires == [["1", "Wire", "-X1:2", "-X1:3", "-X1:2 -X1:3", "BK", "2.5", "p2:6A", "", "", ""]]
+
+
+class _Pins(NamedTuple):
+    x: fr.Device
+
+
+@fr.unit("lr-board", revision=1, interface_version=1, date="2026-01-01", text="first", by="AB")
+def _board(u: fr.Design) -> _Pins:
+    return _Pins(u.device("J1", "DEMO-HSG-4M", interface=True))
+
+
+def test_the_listing_report_writes_each_set_and_needs_a_project(tmp_path: Path) -> None:
+    house = fr.settings(consumer_file(tmp_path, '[export]\nreports = ["listing"]\n'))
+    d = fr.design("demo_parts")
+    d.project(title="Listing", number="LR-1", customer="Example Co", revision=1, author="AB")
+    d.revision(1, date="2026-10-14", text="First issue", created="AB")
+    plug, strip = d.device("X1", "DEMO-HSG-4F"), d.terminal_strip("X2", "DEMO-TB-2.5", 4, bridged=(1, 2))
+    fr.mate(plug, (board := d.add(_board, "A1")).x)
+    fr.series(plug.x1[1], strip[1], wire=(BK, 0.5))
+    fr.series(strip[2], d.cable("W1", "DEMO-CBL-8G0.75"), d.device("M1", "DEMO-MOTOR-4KW").motor.U, wire=(BK, 0.75))
+    fr.series(plug.x1[2], strip[3], wire=fr.BUSBAR)
+    fr.earth(d.device("M2", "DEMO-MOTOR-4KW").motor.PE)
+    result = fr.build(d, unit_document(board), fr.document("system", None, pages=(fr.PageKind.SCHEMATIC,)), settings=house)
+    folder = fr.release(result, tmp_path / "rel", unit="lr-board")
+    assert (folder / "data" / "lr-board-v1.1-listing.json").read_bytes() == (folder / "baseline" / "listing.json").read_bytes()
+    fr.write(result, tmp_path / "out")
+    listing = json.loads((tmp_path / "out" / "data" / "LR-1-v1.1-listing.json").read_text(encoding="utf-8"))
+    assert {row["kind"] for row in listing["conductors"]} >= {"wire", "core", "bridge", "busbar"}
+    assert all(row["a"] and row["b"] for row in (*listing["conductors"], *listing["mates"]))
+    assert listing["mates"]
+    assert any(port.endswith("-M2:PE") for net in listing["nets"] for port in net["ports"])
+    with pytest.raises(fr.FransysError, match=r"d\.project"):
+        fr.write(fr.build(fr.design("demo_parts"), settings=house), tmp_path / "bare")
+
+
+@pytest.mark.rule("LIST-NETS")
+def test_the_nets_list_joins_a_unit_pins_by_what_stands_in_it(tmp_path: Path) -> None:
+    house = fr.settings(consumer_file(tmp_path, '[export]\nreports = ["nets"]\n'))
+    d = fr.design("demo_parts")
+    d.project(title="Nets", number="NE-1", customer="Example Co", revision=1, author="AB")
+    d.revision(1, date="2026-10-14", text="First issue", created="AB")
+    plug = d.device("X1", "DEMO-HSG-4F")
+    fr.mate(plug, (board := d.add(_board, "A1")).x)
+    fr.series(plug.x1[2], plug.x1[3], wire=(BK, 0.5))
+    fr.series(board.x.x1[1], board.x.x1[4], wire=(BK, 0.5))  # the parent's wire and name: no part of the unit
+    d.dc_supply("P3", plus=board.x.x1[1], minus=d.terminal_strip("X4", "DEMO-TB-2.5", 1)[1], voltage=24, names=("PAR", "0V-C"))
+    d.terminal_strip("X3", "DEMO-TB-FUSE-2.5", 1)
+    meter = d.device("B1", "DEMO-TX-3W-2V")
+    d.dc_supply("P1", plus=meter.power[1], minus=meter.power[3], voltage=24, names=("Z", "0V"))
+    d.dc_supply("P2", plus=meter.feed[2], minus=meter.power[4], voltage=24, names=("A", "0V-B"))
+    d.device("K1", "DEMO-RELAY-MOD-2")
+    result = fr.build(d, unit_document(board), fr.document("system", None, pages=(fr.PageKind.SCHEMATIC,)), settings=house)
+    fr.write(result, tmp_path / "out")
+    design, unit = (next(tmp_path.glob(f"out/{at}data/*-nets.csv")).read_text(encoding="utf-8-sig") for at in ("", "units/*/"))
+    rows = [line.split(",") for line in design.splitlines()[1:]]
+    net_of = {(designation, pin): (net, name) for net, name, designation, pin in rows}
+    assert net_of["-A1-J1:2", "2"][0] == net_of["-A1-J1:3", "3"][0] == net_of["-X1:2", "2"][0]
+    assert net_of["-B1:1", "1"] == net_of["-B1:2", "2"]
+    assert net_of["-A1-J1:1", "1"] == net_of["-A1-J1:4", "4"]
+    assert net_of["-A1-J1:1", "1"][1] == "PAR"
+    assert net_of["-B1:1", "1"][1] == "A; Z"
+    assert len({net for net, _, designation, _ in rows if designation == "-X3:1"}) == 2
+    held = [line.split(",") for line in unit.splitlines()[1:]]
+    assert [tuple(row[:3]) for row in held] == [(str(n), "", f"-J1:{n}") for n in range(1, 5)]
+    for model in (result.model, skid_result().model):
+        found = net_list_rows(model)
+        assert len({(row.designation, row.pin) for row in found}) == len(found) > 0

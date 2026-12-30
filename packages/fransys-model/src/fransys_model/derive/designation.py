@@ -19,7 +19,7 @@ from fransys_model.derive.designation_connector import (
 from fransys_model.derive.designation_label import own_label, terminal_of
 from fransys_model.derive.facts.junctions import junction_at
 from fransys_model.derive.facts.strips import strip_of
-from fransys_model.derive.facts.unit_index import item_unit
+from fransys_model.derive.facts.unit_index import item_unit, unit_index
 from fransys_model.derive.facts.units import (
     is_sole_unit_root,
     unit_own_roots,
@@ -69,6 +69,16 @@ def _plain_item_designations(model: Model) -> Mapping[Id[Item], str]:
         with contextlib.suppress(SchemaError):
             result[item] = designation_text(model, item, PrintContext())
     return result
+
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def items_of_names_at_two_places(model: Model) -> frozenset[Id[Item]]:
+    """The items whose printed name (`X2:1` for a strip terminal) an item at another place prints too."""
+    plain = _plain_item_designations(model)
+    names = {i: f"{plain[s]}:{own_label(model, i)}" if (s := strip_of(model, i)) is not None and s in plain else name for i, name in plain.items()}
+    places = {(name, effective_placement(model, i, Aspect.LOCATION)) for i, name in names.items()}
+    counts = Counter(name for name, _ in places)
+    return frozenset(i for i, name in names.items() if counts[name] > 1)
 
 
 def item_designation(
@@ -286,9 +296,9 @@ def function_designation(model: Model, function: Id[Function], *, unit: Id[Unit]
 
 
 def is_own_unit_root(model: Model, item: Id[Item], unit: Id[Unit] | None) -> bool:
-    """Whether `item` is the sole root of `unit`, the unit whose set is being listed.
+    """Whether the set of `unit`, the unit being listed, omits `item`'s tag.
 
-    True when `item.unit == unit` and `item` is its sole root: a unit's own list omits that tag.
+    True when `item` is `unit`'s sole root and no unit nests in `unit`: its own list omits that tag.
 
     Args:
         model: The frozen model to read.
@@ -296,12 +306,13 @@ def is_own_unit_root(model: Model, item: Id[Item], unit: Id[Unit] | None) -> boo
         unit: The unit whose set is being listed; `None` always answers `False`.
 
     Returns:
-        `True` if `item` is the sole root of `unit`.
+        `True` if `item` is the sole root of `unit` and no unit nests in `unit`.
 
     Raises:
         SchemaError: `unit` is set and `item` is not an item of `model`.
     """
-    return unit is not None and is_sole_unit_root(model, item) and item_unit(model, item) == unit
+    whole = unit is not None and is_sole_unit_root(model, item) and item_unit(model, item) == unit
+    return whole and not unit_index(model).child_units.get(unit)
 
 
 def reference_designation(model: Model, item: Id[Item], *, unit: Id[Unit] | None = None) -> str:

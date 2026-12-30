@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from kit import Kit, PartSpec, Ref, Slot, template_of
 
-from fransys_model.elecdef import LinkKind, Signal, TerminalRole
+from fransys_model.elecdef import LinkKind, Signal, TerminalRole, Unit
 from fransys_model.vocab import Aspect, ConductorKind, FunctionKind, NetClass, PartCategory, TerminalBoundary
 from fransys_model.vocab.facets.cable import CableProductFacet
 from fransys_model.vocab.facets.plc import PlcBindingFacet, PlcChannelFacet, PlcRequestFacet
@@ -278,7 +278,7 @@ def _field(kit: Kit, catalogue: Catalogue, things: Things) -> None:
         ScalingFacet,
         (*b1.function_keys["signal"], "scaling"),
         subject=b1.function("signal"),
-        unit="bar",
+        unit=Unit.BAR,
         raw_min=4,
         raw_max=20,
         eng_min=Decimal(0),

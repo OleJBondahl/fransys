@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from fransys_model.kernel import natural_key
 
 from .anchors import MARKED, Stood, anchor_pages, page_keeps
-from .clearance import WALLS, Keep, KeepKind, Own, own_end, room
+from .clearance import WALLS, Keep, KeepKind, Own, own_end, room, texts_meet
 from .errors import CoreError
 from .geometry import inset, inside, marker_box, overlaps, tag_lines_of
 from .hang_levels import staggered
@@ -44,7 +44,7 @@ def _order(env: MarkEnv, ref: Ref, end: RefEnd) -> tuple[object, ...]:
         what = "pin" if end.pin is None else "row"
         msg = f"marks: {who(ref)}: the end names no {what}; stage 4 fills RefEnd.row and pin"
         raise CoreError(msg)
-    row = () if end.row is None else (end.row,)  # a stub, copy or spilled tag stands in no row
+    row = () if end.row is None else (end.row,)  # a stub or spilled tag stands in no row
     column = env.columns[end.column] if end.column else ()
     return end.page, row, column, env.ranks[end.pin.sym], natural_key(end.pin.pin)
 
@@ -135,18 +135,22 @@ def _room(m: Marker, st: Stand, options: Options) -> Demand:
 
 
 def _lead_hit(m: Marker, st: Stand, options: Options, keeps: Sequence[Keep], mine: frozenset[str]) -> tuple[Keep, ...]:
-    """The bodies, anchors and foreign wires the lead passes, runs along or ends on (R2282, R4767, R4793).
+    """The bodies, anchors, markers and foreign wires each lead of `m` passes, runs along or ends on (R2282, R4767, R4793).
 
     Its own pin symbol's body is not one of them; its anchors are, as `route_guard` refuses them too.
     """
-    lead = Box(min(m.x, st.x), min(m.y, st.y), abs(m.x - st.x), abs(m.y - st.y))
     walls = [k for k in keeps if k.kind in WALLS]
-    wires = [k for k in keeps if k.kind == KeepKind.WIRE and lead.w + lead.h]  # no lead, no wire to refuse
-    bodies = room(lead, [k for k in walls if k.kind == KeepKind.BODY and k.owner != m.end.sym], own=Own(wire=(((st.x, st.y), (m.x, m.y)), {})))
-    anchors = room(lead, [k for k in walls if k.kind != KeepKind.BODY], edge="open") if lead.w + lead.h else ()
     at = marker_box(replace(m, x=st.x, y=st.y), options)  # the marker on it is the one stepped off (R6683)
-    struck = [k for k in keeps if k.kind == KeepKind.MARKER and overlaps(lead, k.box) and not overlaps(at, k.box)]
-    return (*bodies, *anchors, *struck, *(k for k in wires if not may_cross(lead, (m.x, m.y), (k,), mine, options.wiring_grid)))
+    hits: list[Keep] = []
+    for net, (x, y) in m.leads or ((m.net, (st.x, st.y)),):
+        end = (x + m.x - st.x, y + m.y - st.y)
+        lead = Box(min(x, end[0]), min(y, end[1]), abs(end[0] - x), abs(end[1] - y))
+        wires = [k for k in keeps if k.kind == KeepKind.WIRE and lead.w + lead.h]  # no lead, no wire to refuse
+        hits += room(lead, [k for k in walls if k.kind == KeepKind.BODY and k.owner != m.end.sym], own=Own(wire=(((x, y), end), {})))
+        hits += room(lead, [k for k in walls if k.kind != KeepKind.BODY], edge="open") if lead.w + lead.h else ()
+        hits += (k for k in keeps if k.kind == KeepKind.MARKER and overlaps(lead, k.box) and not overlaps(at, k.box))
+        hits += (k for k in wires if not may_cross(lead, end, (k,), mine | {net}, options.wiring_grid))
+    return tuple(hits)
 
 
 class Standing(NamedTuple):
@@ -165,7 +169,7 @@ def _owners(m: Marker, own: Mapping[str, frozenset[str]]) -> tuple[frozenset[str
 def _open(m: Marker, options: Options, hit: Sequence[Keep], seen: Sequence[Keep], mine: frozenset[str]) -> bool:
     """True when the slot holds the marker: it hits no keep, and its box lies on no foreign wire (R4767)."""
     drawn = marker_box(m, options, drawn=True)
-    return not hit and not any(k.kind == KeepKind.TEXT and overlaps(drawn, k.box) for k in seen) and not _on_wire(m, options, seen, mine)
+    return not hit and not any(k.kind == KeepKind.TEXT and texts_meet(drawn, k.box) for k in seen) and not _on_wire(m, options, seen, mine)
 
 
 def _on_wire(m: Marker, options: Options, seen: Sequence[Keep], mine: frozenset[str]) -> bool:
@@ -241,28 +245,28 @@ def _slot(
 ) -> Standing:
     """The first slot from `m` outward on the page and clear of other nets' pins and lead ends (R845); a stub steps out along its side (R920).
 
-    None clear: the first slot walked that lies only in clear margins stands, else `m` while its drawn box is inside the page (R2411, R6704.1);
-    room is sized from a cure that fits without room, past a foreign wire when that slot is clear; off symbols a roomed cure asks none (R4247, R7101).
+    None clear: the first in clear margins only stands,
+    else `m` while its box is inside the page (R2411, R6704.1); room: a cure that fits without it, past a foreign wire if clear (R4247, R7101).
     """
     options, area, keeps, (own, starts) = ctx
     here = keeps.get(m.page, ())
     seen = [k for k in here if k.kind not in (KeepKind.FOOTPRINT, KeepKind.BODY)]  # the stand itself is as the placement left it
     owner, mine = _owners(m, own)
-    fed, first, cure, spare = _fed(m, st, keeps), m, None, None  # the wire that feeds a marker belongs to its stand
+    fed, first, cure, spare = _fed(m, st, keeps), m, None, None
     if (unwalked := _unwalked(m, st, (options, area))) is not None:
         return unwalked
     while (hit := _hit(m, st, (options, area), (seen, owner))) is not None:
         # a fed stub steps out on a lead; a pin stand has its own (NEXT-SLOT)
         to = _led(m, first, st, (here, options, owner, starts)) if fed and _leads(m) and m != first else m
-        if _open(m, options, hit or _lead_hit(m, st, options, here, mine), seen, mine):
+        if _open(m, options, hit or _lead_hit(to, st, options, here, mine), seen, frozenset({m.end.sym})):
             return Standing(to, None)
         if fed and not _leads(m) and not (pin_led(m.kind, m.stand) and _marker_only(marker_box(m, options, drawn=True), hit)):  # it stands (R2210)
             return _floor(first, st, options, area)
         cure = _cure(cure, m, options, seen, owner)
         spare = spare or _spare(to, m, st, hit, (options, here, seen, mine))
         m, seen = _moved(m, st, 1, _stride(m, st, options, seen, step)), here
-    cure = _past_wires(_cure(cure, m, options, seen, owner), st, step, (options, area, seen, (owner, mine)))
-    return _none_clear((first, spare, cure), st, (options, area, seen, owner))
+    slots = (first, spare, _past_wires(_cure(cure, m, options, seen, owner), st, step, (options, area, seen, (owner, mine))))
+    return _none_clear(slots, st, (options, area, seen, owner))
 
 
 def _spare(
@@ -271,7 +275,7 @@ def _spare(
     """`to`, the marker of slot `m`, when that slot touches no drawn thing: only clear margins (R6704.1, R6914)."""
     options, here, seen, mine = ctx
     ink = [k for k in hit if k.kind not in (KeepKind.FOOTPRINT, KeepKind.KEEPOUT)]
-    return to if _open(m, options, ink, seen, mine) and not _lead_hit(m, st, options, here, mine) else None
+    return to if _open(m, options, ink, seen, mine) and not _lead_hit(to, st, options, here, mine) else None
 
 
 def _none_clear(slots: tuple[Marker, Marker | None, Marker | None], st: Stand, ctx: tuple[Options, Size, Sequence[Keep], frozenset[str]]) -> Standing:
@@ -340,7 +344,7 @@ def placed_marks(
     """The markers inside the page, REFERENCE_UNPLACED for each other and the room Demand of each (layout-0559).
 
     A slot on a fixed wire is refused as on another net's pin (R872).
-    A pair (not a stub or copy) keeps all its ends or none and raises one REFERENCE_UNPLACED: an arrow, a tag or a star (R1488, R1566).
+    A pair (not a stub) keeps all its ends or none and raises one REFERENCE_UNPLACED: an arrow, a tag or a star (R1488, R1566).
     """
     env = mark_env(cut, placement, problem, options)
     keeps = _all_keeps(env, placement, problem, options, fixed)
@@ -361,7 +365,7 @@ def placed_marks(
 
 
 def _missed(ref: Ref, ps: Sequence[tuple[Marker, Stand]], got: Sequence[Standing]) -> list[Finding]:
-    """REFERENCE_UNPLACED for each end of a stub or copy that found no slot, and one for an arrow or star (R1488)."""
+    """REFERENCE_UNPLACED for each end of a stub that found no slot, and one for an arrow or star (R1488)."""
     lone = [_unplaced(m, k.ask) for (m, _), k in zip(ps, got, strict=True) if k.marker is None and k.ask]
     return lone if kind_of(ref) in LONE_KINDS else lone[:1]
 

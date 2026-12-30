@@ -4,6 +4,7 @@ Rule 1: a top-level unit's boundary pin wired out of the unit (to the top level 
 top-level unit) gets a stub label (an OFF `LinkMarker`) on the unit's own page, whatever the
 """
 
+import re
 from typing import Any
 
 import fransys as fr
@@ -15,8 +16,9 @@ from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
-from fransys_model.derive import unit_release
+from fransys_model.derive import pdf_page, unit_release
 from fransys_model.kernel import Severity
+from fransys_model.layout import Page, layout_of
 
 _PROJECT: dict[str, Any] = {
     "title": "Boundary draw",
@@ -170,16 +172,17 @@ def _build_nested_wire():
 
 
 def test_a_nested_units_boundary_wire_is_drawn_in_the_parent_set_with_no_stub() -> None:
-    """Rule 5. The wire `f.1` to `h.1` is drawn in `p`'s set at the black box's replica pin
-    (a route or a marker covers both ports there); no OFF marker exists and there is no
-    error. Base: `CONNECTION_NOT_DRAWN` once (the pin of `f`, or of `h`, in `p`'s set)."""
+    """Rule 5. The wire `f.1` to `h.1` is drawn in `p`'s set at the black box's replica pin, with
+    no stub there and no error. `ua`'s own page keeps one reference naming `h`'s pin and `p`'s page."""
     # UNDO: stages/exempt.py `boundary_exempt`, the own-set branch: `nested` ->
     #   `False` (the nested pin is covered and reported in its own set again)
     result = _build_nested_wire()
     model = result.model
     f, h = "f", "h"
     assert _errors(result) == []
-    assert _stubs(model) == {}
+    assert _stubs(model) == {"ua": ["← +BOX-X2:1\np3:6A"]}
+    pages = layout_of(model, Page)
+    assert {pdf_page(model, None, pages[page]) for page in drawn_pages(model) if _set_name(model, page) == "p"} == {3}
     assert _covered_in(model, "p", f)
     assert _covered_in(model, "p", h)
 
@@ -231,7 +234,7 @@ def test_a_net_through_nested_units_boundary_pins_is_drawn_in_the_parent_set_onl
     named: dict[str | None, set[str]] = {}
     for page, drawing in drawn_pages(model).items():
         for marker in markers_in(drawing):
-            for line in ref_texts(marker)[0].split("\n"):
+            for line in re.findall(r"-\S+", ref_texts(marker)[0]):  # the names, not the places
                 named.setdefault(_set_name(model, page), set()).add(line.rsplit("-", 1)[1].split(":")[0])
     expected: dict[str | None, set[str]] = {}
     for i in range(units_count):  # the conductor c_i - c_i+1 (or k): each end names the other's pin

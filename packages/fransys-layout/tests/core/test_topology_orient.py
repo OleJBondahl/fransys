@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from fransys_layout.core.topology_chains import Node, chains, flipped, links_of
+from fransys_layout.core.topology_chains import Node, chains, links_of, reversed_pins
 from fransys_layout.core.topology_orient import orient_chain, orient_chains
 from fransys_layout.core.values import Pin
 
@@ -33,6 +33,11 @@ def _three(south: str = "") -> tuple[Facts, list[tuple[Node, ...]]]:
     return replace(r.facts, bundle_of={f"bp{i}": "bd" for i in "123"}), paths
 
 
+def test_a_turned_chain_keeps_a_through_node_as_it_stands() -> None:
+    ends, mid = Node("a", "n", "s"), Node("t", "n", "s", through=True)
+    assert orient_chain((ends, mid), _three()[0], turn=True) == (mid, Node("a", "s", "n"))
+
+
 def test_an_anchor_decides_the_head_against_the_box_pin_side() -> None:
     facts, paths = _three()
     path = paths[0]
@@ -42,6 +47,14 @@ def test_an_anchor_decides_the_head_against_the_box_pin_side() -> None:
     assert _order(orient_chain(path, head))[0] == "a1#0"
     assert _order(orient_chain(path, tail))[0] == "b1@n"
     assert facts.anchor_weight > 100
+
+
+@pytest.mark.rule("FLOW-DOWN")
+@pytest.mark.parametrize(("box_pins", "head"), [(("in.n", "out.s"), "a"), (("in.n", "in.s"), "b")])
+def test_a_box_with_all_its_pins_on_the_drive_side_decides_the_head(box_pins: tuple[str, str], head: str) -> None:
+    r = read([box("in"), box("out"), elem("a"), elem("b")], [net("x", "a.s", "b.n"), net("bp", "a.n", *box_pins)])
+    (path,) = chains(links_of(r.ends_by_net, r.elems, r.syms), r.elems, set())
+    assert _order(orient_chain(path, r.facts))[0].startswith(head)
 
 
 @pytest.mark.rule("FLOW-DOWN")
@@ -106,5 +119,5 @@ def test_a_symbol_in_a_bundle_gives_its_lone_chain_the_bundles_turn() -> None:
     facts, paths = _motor(pe_bias=2, bundled="uv")
     paths = [p for p in paths if p[0].elem != "m@w"]
     oriented = orient_chains(paths, facts, together=True)
-    flips = {flipped(n, facts.elems[n.elem]) for p in oriented for n in p}
+    flips = {reversed_pins(n, facts.elems[n.elem]) for p in oriented for n in p}
     assert flips == {False}

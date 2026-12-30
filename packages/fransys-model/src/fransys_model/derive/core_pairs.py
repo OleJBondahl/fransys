@@ -86,6 +86,13 @@ def screened_pairs(pairs: tuple[CorePair, ...]) -> bool:
     return bool(pairs) and all(pair.screen is not None for pair in pairs)
 
 
+def cable_form_words(pairs: tuple[CorePair, ...], cross_section: str, *, screened: bool) -> list[str]:
+    """The words the cable heading and the core list's Type share: pair form, "screened pairs", "screened"."""
+    words = [pair_form(pairs, cross_section)] if pairs else []
+    words += ["screened pairs"] if screened_pairs(pairs) else []
+    return [*words, "screened"] if screened else words
+
+
 def cores_text(core_count: int | None, pairs: int | None) -> str:
     """The cable list's Cores cell: `2x2` for a paired product, the count otherwise."""
     if core_count is None:

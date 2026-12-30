@@ -3,14 +3,10 @@
 from typing import TYPE_CHECKING, Any, Final
 
 from fransys_model.derive.export_set import export_set
-from fransys_model.derive.facts.children import parent_item, unit_parent
 from fransys_model.derive.facts.export_signs import export_name_unfit, file_name_unfit
-from fransys_model.derive.facts.item_predicates import is_cable
 from fransys_model.derive.facts.system_document import is_system_document
 from fransys_model.derive.facts.unit_names import unit_name_unresolved, units_named
-from fransys_model.derive.facts.units import is_harness, item_unit
 from fransys_model.vocab.codes import finding
-from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import documents, projects, unit_releases, units
 lazy from fransys_model.kernel import Finding, findings_sorted
 
@@ -20,14 +16,12 @@ if TYPE_CHECKING:
 DOCUMENT_UNIT_UNRESOLVED: Final[str] = "DOCUMENT_UNIT_UNRESOLVED"
 SYSTEM_DOCUMENT_NO_PROJECT: Final[str] = "SYSTEM_DOCUMENT_NO_PROJECT"
 EXPORT_NAME_CHARACTER: Final[str] = "EXPORT_NAME_CHARACTER"
-DOCUMENT_KEEP_NOT_TOP_LEVEL: Final[str] = "DOCUMENT_KEEP_NOT_TOP_LEVEL"
 
 
 def check_documents(model: Model) -> tuple[Finding, ...]:
     """Check every `Document.unit_name` resolves to one unit.
 
-    Zero or several `units_named` ids: `DOCUMENT_UNIT_UNRESOLVED`; no `Project`: `SYSTEM_DOCUMENT_NO_PROJECT`;
-    a kept member below the top level, or a cable or harness: `DOCUMENT_KEEP_NOT_TOP_LEVEL`. Sorted findings.
+    Zero or several `units_named` ids: `DOCUMENT_UNIT_UNRESOLVED`; no `Project`: `SYSTEM_DOCUMENT_NO_PROJECT`. Sorted findings.
     """
     found = []
     for document in documents(model).values():
@@ -38,7 +32,7 @@ def check_documents(model: Model) -> tuple[Finding, ...]:
             continue
         message = unit_name_unresolved(model, document.unit_name)
         found.append(finding(DOCUMENT_UNIT_UNRESOLVED, (document.id,), message))
-    return findings_sorted([*found, *_system_without_project(model), *_kept_below_top_level(model)])
+    return findings_sorted([*found, *_system_without_project(model)])
 
 
 def _system_without_project(model: Model) -> list[Finding]:
@@ -47,28 +41,6 @@ def _system_without_project(model: Model) -> list[Finding]:
         return []
     message = "A document of the whole system names the project title, and this design declares no Project."
     return [finding(SYSTEM_DOCUMENT_NO_PROJECT, (doc.id,), message) for doc in documents(model).values() if is_system_document(model, doc.id)]
-
-
-def _kept_below_top_level(model: Model) -> list[Finding]:
-    found = []
-    for document in documents(model).values():
-        kept: list[tuple[Id[Any], str | None]] = [(unit, _inside(unit_parent(model, unit))) for unit in document.keep_units]
-        kept += [(item, _item_not_top_level(model, item)) for item in document.keep_items]
-        for member, why in kept:
-            if why is not None:
-                message = f"A document keeps {ref(member)}, which {why}; keep names top-level units and items only."
-                found.append(finding(DOCUMENT_KEEP_NOT_TOP_LEVEL, (document.id, member), message))
-    return found
-
-
-def _item_not_top_level(model: Model, item: Id[Any]) -> str | None:
-    if is_cable(model, item) or is_harness(model, item):
-        return "is a cable or harness"
-    return _inside(item_unit(model, item) or parent_item(model, item))
-
-
-def _inside(holder: Id[Any] | None) -> str | None:
-    return None if holder is None else f"sits inside {ref(holder)}"
 
 
 def check_export_names(model: Model) -> tuple[Finding, ...]:

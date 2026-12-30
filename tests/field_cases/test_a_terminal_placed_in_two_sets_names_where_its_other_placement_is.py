@@ -12,6 +12,7 @@ import fransys_parts
 import pypdfium2
 from _factory import folded
 from _model_build_cover import cabinet_document, system_document, unit_document
+from _names_on_cores import off_their_cores
 from _worked_wiring import wire_field_to_motor, wire_field_to_switch
 from fransys_author.design import Design
 from pypdfium2 import raw
@@ -114,7 +115,7 @@ def _where(result: fr.BuildResult) -> list[Any]:
 
 
 def test_each_placement_of_a_terminal_names_the_other() -> None:
-    assert _named(_built()) == (4, 2)
+    assert _named(_built()) == (8, 2)  # X2 is fed by U1 alone, so U1's set draws it too
     assert not _where(_built())
 
 
@@ -129,7 +130,7 @@ def test_a_where_line_into_another_pdf_has_no_link_and_its_pdf_no_annotation(tmp
 
 
 def test_each_placement_of_a_terminal_in_three_sets_names_both_others() -> None:
-    assert _named(_built3()) == (6, 3)
+    assert _named(_built3()) == (14, 3)
     assert not _where(_built3())
 
 
@@ -144,10 +145,12 @@ def test_where_lines_into_the_same_pdf_stand_in_their_boxes_in_the_compiled_page
     result = _build(extra=1, one_pdf=True)
     assert _where(result)
     for page, svg in result.page_svgs.items():
-        texts = [t for t in result.drawings[Id[Page](kind="layout.page", value=page.split(":")[1])].texts if t.kind == "WHERE"]
+        drawing = result.drawings[Id[Page](kind="layout.page", value=page.split(":")[1])]
+        texts = [t for t in drawing.texts if t.kind == "WHERE"]
         if not texts:
             continue
-        scale = next(_origin(svg, t.text)[0][0] / t.box.x for t in texts if not t.turned and len(_origin(svg, t.text)) == 1)
+        width, margin = re.findall(r'(?:viewBox="0 0|<g transform="translate\() *([\d.]+)', svg)[:2]
+        scale = (float(width) - 2 * float(margin)) / drawing.area.w
         for t in texts:
             assert any(
                 t.box.x * scale - 0.01 <= x <= (t.box.x + t.box.w) * scale and t.box.y * scale <= y <= (t.box.y + t.box.h) * scale + 0.01
@@ -172,6 +175,12 @@ def test_a_terminal_in_four_sets_stands_under_its_tag_alone() -> None:
     result = _built4()
     assert len(list(_terminals(result))) == 8
     assert not _where(result)
+
+
+def test_each_cable_name_at_a_shared_terminal_stands_beside_its_own_core() -> None:
+    """R7508: no name stands on a stretch its cable's cores have left, or on a wire of no core of it."""
+    result = _built4()
+    assert not [*off_their_cores(result.model, result.drawings)]
 
 
 def test_a_terminal_in_four_sets_keeps_every_wire_end_on_a_port() -> None:

@@ -8,6 +8,7 @@ import fransys as fr
 from _drawn_facts import symbol_subjects
 from _model_build_cover import CABINET_PAGES
 
+from fransys_model import derive
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab.tables import functions, items, terminals
 
@@ -34,13 +35,13 @@ def test_an_unflagged_terminal_wired_to_a_rail_terminal_draws_as_a_terminal(tmp_
     """POWER: the unflagged -X2:1 draws as a terminal, a rail symbol at its wired pin only (R3788); the rail terminal draws nothing."""
     result = _build(tmp_path)
     model = result.model
-    (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-X2:1")
+    (item,) = (i for i in items(model) if derive.printed_designation(model, i) == "-X2:1")
     funcs = {f.id for f in functions(model).values() if f.item == item}
     mine = {p.id for p in terminals(model).values() if p.function in funcs}
     drawn = [s for s in layout_of(model, PowerSymbol).values() if s.port in mine]
     assert [s.symbol for s in drawn] == ["power-supply"]
     assert [p.symbol for p in symbol_subjects(model) if p.function in funcs] == ["terminal"]
-    rail = {i for i in items(model) if fr.derive.printed_designation(model, i).startswith("-X1:")}
+    rail = {i for i in items(model) if derive.printed_designation(model, i).startswith("-X1:")}
     rail_funcs = {f.id for f in functions(model).values() if f.item in rail}
     assert rail_funcs
     assert not [p for p in symbol_subjects(model) if p.function in rail_funcs]
@@ -76,7 +77,7 @@ def _motor_earth(tmp_path: Path, *, wired: bool) -> fr.BuildResult:
 
 def _motor_pe_symbols(result: fr.BuildResult) -> list[str]:
     model = result.model
-    (item,) = (i for i in items(model) if fr.derive.printed_designation(model, i) == "-M1")
+    (item,) = (i for i in items(model) if derive.printed_designation(model, i) == "-M1")
     funcs = {f.id for f in functions(model).values() if f.item == item}
     pe = {p.id for p in terminals(model).values() if p.function in funcs and p.key[-1] == "PE"}
     return [s.symbol for s in layout_of(model, PowerSymbol).values() if s.port in pe]

@@ -2,7 +2,7 @@
 
 from plant import Plant
 
-from fransys_model.derive import child_items
+from fransys_model.derive.facts.children import child_items
 from fransys_model.kernel import make_id
 from fransys_model.vocab.core import Item
 from fransys_model.vocab.tables import items

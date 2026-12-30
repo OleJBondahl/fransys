@@ -45,7 +45,6 @@ def _cabinet(u: Any) -> _Open:
     return _Open()
 
 
-@pytest.mark.rule("OVERVIEW-MEMBERSHIP")
 def test_every_drawing_set_keeps_its_membership_rows() -> None:
     d = fr.design("demo_parts")
     d.add(_cabinet, "C1", location=None)

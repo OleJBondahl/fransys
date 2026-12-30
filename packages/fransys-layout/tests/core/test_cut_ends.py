@@ -8,44 +8,19 @@ from dataclasses import replace
 import pytest
 
 from fransys_layout.core import Facts, PinRef
-from fransys_layout.core.cut import plan_unit
+from fransys_layout.core.cut import _carried, plan_unit
 from fransys_layout.core.cut_costs import positions
 from fransys_layout.core.cut_dp import RowState
-from fransys_layout.core.cut_ends import Lanes, end_at, link_over_empty_rows, ref_pins, rows_of
+from fransys_layout.core.cut_ends import Lanes, link_over_empty_rows, ref_pins, rows_of
 from fransys_layout.core.cut_refs import references
 from fransys_layout.core.errors import CoreError
-from fransys_layout.core.order import sym_ranks
+from fransys_layout.core.topology_elements import netted_pins
 from fransys_layout.core.values import PlacementProblem, Ref, RefEnd, RefKind
 
 from .cut_fixtures import cut_of, elem, free, net, refs_of, side
 from .pipeline_fixtures import flow_of, ordered_of
 from .solve_fixtures import ring_beside_a_tall_chain
 from .test_fallbacks import OPTIONS
-
-PAGE = {0: 1, 1: 1, 2: 1, 3: 2}
-ROW = {0: 0, 1: 0, 2: 1, 3: 0}
-MAPS = (PAGE, ROW, {"A": 0, "B": 1})
-
-
-PLACED = ((0, PinRef("A", "p")), (3, PinRef("B", "p")), (3, PinRef("B", "q")))
-
-
-def test_an_end_names_the_pin_of_its_page_nearest_its_position() -> None:
-    end = end_at(2, "c2", PLACED, MAPS)
-    assert end == RefEnd(1, "c2", PinRef("A", "p"), 1)
-
-
-def test_an_end_on_a_page_with_no_pin_of_the_reference_names_none() -> None:
-    placed = ((3, PinRef("B", "p")),)
-    assert end_at(1, "c1", placed, MAPS).pin is None
-
-
-def test_equal_distances_break_by_symbol_rank_then_by_pin_name() -> None:
-    placed = ((1, PinRef("A", "p10")), (1, PinRef("A", "p9")))
-    assert end_at(1, "c1", placed, MAPS).pin == PinRef("A", "p9")
-    ranked = ((0, PinRef("A", "p")), (2, PinRef("B", "p")))
-    assert end_at(1, "c1", ranked, (PAGE, ROW, {"A": 1, "B": 0})).pin == PinRef("B", "p")  # RANK-INVARIANCE: not id text
-    assert end_at(1, "c1", ranked, MAPS).pin == PinRef("A", "p")
 
 
 def test_a_two_pin_net_cut_by_a_page_gives_each_end_its_own_pin_and_row() -> None:
@@ -104,11 +79,11 @@ def _one_page_per_position(problem: PlacementProblem) -> tuple[dict[str, Lanes],
     n = len(cut.seq)
     plan = [(i, i, RowState(0, 0, 0, i, None)) for i in range(n)]
     pos = positions(cut.seq, cut.by_id)
-    pins = ref_pins(flow, pos)
+    pins = ref_pins(flow, pos, netted_pins(problem))
     truth = [pos[a.node] for ln in flow.cross_links if ln.net == "n3" for a in ln.ends]
     return (
         pins,
-        references(cut, plan, ({i: i + 1 for i in range(n)}, rows_of(plan), sym_ranks(problem)), frozenset(), (pins, problem.facts.far_ends)),
+        references(cut, plan, ({i: i + 1 for i in range(n)}, rows_of(plan)), pins, _carried(flow, netted_pins(problem), problem)),
         truth,
     )
 

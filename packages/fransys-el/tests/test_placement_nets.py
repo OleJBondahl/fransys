@@ -17,7 +17,7 @@ from electrical_symbols import LIBRARY
 from fransys_layout.core import Bundle, Net, PinRef, Sym
 from fransys_model.derive import physical_nets, port_is_unused
 from fransys_model.derive.order import port_designation_key
-from fransys_model.kernel import Severity, natural_key
+from fransys_model.kernel import Severity
 
 
 @pytest.fixture(scope="module")
@@ -87,11 +87,11 @@ def test_every_net_has_two_or_more_pins(demo: tuple[Env, tuple[Sym, ...]]) -> No
 
 
 def test_nets_are_ordered_by_the_designation_of_their_lead_port(planted: tuple[Env, tuple[Sym, ...]]) -> None:
-    """The nets come in the designation order of their lead port (R3651), unlike the old order of their first pin."""
+    """The nets come in the designation order of their lead port (R3651)."""
     env, syms = planted
     nets = nets_of(env, syms)[0]
     by_designation = sorted(nets, key=lambda n: port_designation_key(env.model, net_ports(env.model)[n.id]))
-    assert list(nets) == by_designation != sorted(nets, key=lambda n: (natural_key(n.pins[0].sym), natural_key(n.pins[0].pin)))
+    assert list(nets) == by_designation
 
 
 def test_a_two_end_net_with_an_undrawn_end_is_one_skipped_and_one_error(

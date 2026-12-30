@@ -6,28 +6,45 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from .cut_bundle import bundled
 from .cut_ledger import stand_class
 from .cut_pieces import fan_pins
-from .flow_values import block_id
 from .values import PinRef, Ref, RefEnd, RefKind, StandClass
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
     from collections.abc import Set as AbstractSet
 
-    from .flow_values import Attach, Fan
+    from .flow_values import Column, Fan
     from .outputs import Refused
-    from .values import PagePlan
 
-__all__ = ("arrowed", "restood", "whole", "withdrawn")
+__all__ = ("arrowed", "restood", "stated", "whole", "withdrawn")
 
 type Pair = tuple[PinRef, PinRef]
 type Fans = tuple[Iterable[Fan], Iterable[Sequence[PinRef]]]
 
 
 def _rides(u: PinRef, v: PinRef, fan_of: Mapping[PinRef, AbstractSet[PinRef]], ink: Collection[Pair]) -> bool:
-    """The conductor from fan pin `u` to `v` rides `u`'s leg: `v` is on its fan, or no wire draws it (it rides an arrow, copy or stub)."""
+    """The conductor from fan pin `u` to `v` rides `u`'s leg: `v` is on its fan, or no wire draws it (it rides an arrow or stub)."""
     return u in fan_of and (v in fan_of[u] or (u, v) not in ink)
+
+
+def stated(lost: Iterable[Refused], columns: Iterable[Column], far_ends: Collection[Pair]) -> tuple[Refused, ...]:
+    """Each loss by the conductors it drew: a box pin's wire meets one lane of a column, the pin may be wired to the cell of another.
+
+    A box pin wired to no cell of the column lost no conductor there: the cut names the ones that leave the piece.
+    """
+    own = {(b.pin, c.sym): {x.sym for ln in col.lanes for x in ln.cells} for col in columns for b in col.box_pins for c in col.lanes[b.lane].cells}
+    out: list[Refused] = []
+    for r in lost:
+        match r.ends:
+            case (u, v) if (u, v) not in far_ends and (met := [(a, own[a, b.sym]) for a, b in ((u, v), (v, u)) if (a, b.sym) in own]):
+                pin, cells = met[0]
+                if wired := [far for near, far in far_ends if near == pin and far.sym in cells]:
+                    out.append(replace(r, ends=(pin, *wired)))
+            case _:
+                out.append(r)
+    return tuple(out)
 
 
 def withdrawn(lost: Iterable[Refused], far_ends: Iterable[Pair], ink: Collection[Pair], fans: Fans) -> frozenset[Pair]:
@@ -43,17 +60,9 @@ def withdrawn(lost: Iterable[Refused], far_ends: Iterable[Pair], ink: Collection
     )
 
 
-def _reach(pairs: Iterable[Pair], ink: Collection[Pair], down: AbstractSet[PinRef]) -> list[PinRef]:
-    """The far pins a loss names at one pin: its withdrawn ink partners, and its arrow riders when no partner stays live (Q6 b)."""
-    partners = [far for near, far in pairs if (near, far) in ink]
-    riders = [far for near, far in pairs if (near, far) not in ink]
-    return partners + (riders if all(far in down for far in partners) else [])
-
-
-def _grown(r: Refused, held: Mapping[PinRef, list[Pair]], ink: Collection[Pair], down: AbstractSet[PinRef]) -> Refused:
-    """`r` with the far pins `held` names at each of its pins."""
-    pins = r.ends
-    return replace(r, ends=tuple(dict.fromkeys((*pins, *(far for p in pins for far in _reach(held.get(p, ()), ink, down))))))
+def _grown(r: Refused, held: Mapping[PinRef, Sequence[PinRef]]) -> Refused:
+    """`r` with the far pins `held` names at each of its pins: a loss names every one it takes away, wired or riding (R7425)."""
+    return replace(r, ends=tuple(dict.fromkeys((*r.ends, *(far for p in r.ends for far in held.get(p, ()))))))
 
 
 def _spent(
@@ -99,29 +108,27 @@ def whole(
     `gone[1]` are the symbols on a page. A lone pin that withdraws nothing gets no group (R3430 Q2).
     """
     pairs, placed = gone
-    held: dict[PinRef, list[Pair]] = {}
+    held: dict[PinRef, list[PinRef]] = {}
     for near, far in (pair for pair in far_ends if pair in pairs):
-        held.setdefault(near, []).extend([(near, far)] * (far.sym in placed))
+        held.setdefault(near, []).extend([far] * (far.sym in placed))
     lost = list(lost)
     named = [r for r in lost if len(r.ends) > 1 or any(p in held for p in r.ends)]
-    down = {p for r in named for p in r.ends}
     withheld = {p: r.net for r in lost for p in r.ends}
     fan_of = fan_pins(*fans)
     spent: dict[PinRef, str] = {}
-    while True:  # a spent pin is no live partner: its lost pin's riders are named too, which can spend more; the set only grows
-        groups = _joined((_grown(r, held, ink, down | spent.keys()), len(r.ends) > 1) for r in named)
+    while True:  # a spent pin keeps no arrow: its group names the pins its arrows carried too, which can spend more; the set only grows
+        ridden = {x: [b for a, b in far_ends if a == x and b.sym in placed and (a, b) not in ink] for x in spent}
+        groups = _joined((_grown(_grown(r, held), ridden), len(r.ends) > 1) for r in named)
         more = _spent(groups, withheld, (fan_of, ink), (far_ends, pairs))
         if more.keys() <= spent.keys():
             return groups, withheld | spent
         spent |= more
 
 
-def _end(
-    end: RefEnd, kept: Mapping[PinRef, int], down: AbstractSet[PinRef], gone: AbstractSet[Pair], named: AbstractSet[Pair] | None
-) -> list[RefEnd]:
+def _end(end: RefEnd, kept: Mapping[PinRef, int], down: AbstractSet[PinRef], gone: AbstractSet[Pair], named: AbstractSet[Pair]) -> list[RefEnd]:
     """`end` asked again where it stands, from the ink its pins keep: each withheld pin of a bundle end alone, the pins that stand together.
 
-    A pin-stood end holds no column or row. A stub end (`named` given) drops each far pin a group already names, and goes when that leaves
+    A pin-stood end holds no column or row. A stub end drops each far pin a group already names, and goes when that leaves
     it no conductor to name (R2766 D).
     """
     pins = (end.pin, *end.also)
@@ -137,81 +144,32 @@ def _end(
     for part in parts:
         stand = stand_class(kept[part.pin]) if part.pin is not None and part.pin in down and part.stand is not StandClass.PIN else None
         at = part if stand is None else replace(part, column=None, row=None, stand=stand) if stand is StandClass.PIN else replace(part, stand=stand)
-        far = at.far if named is None else tuple(f for f in at.far if not any((p, f) in named for p in (at.pin, *at.also)))
-        if far or not at.far or named is None:
+        far = tuple(f for f in at.far if not any((p, f) in named for p in (at.pin, *at.also)))
+        if far or not at.far:
             out.append(replace(at, far=far))
     return out
 
 
-def _poles(fan: Fan) -> dict[PinRef, int]:
-    """The lane each pin of `fan` stands in (one lane when the fan is not a bundle)."""
-    return {a.pin: a.pole if fan.bundled else 0 for a in fan.attached}
+def arrowed(plan: Iterable[Ref], conductors: Collection[Pair], down: AbstractSet[PinRef]) -> list[Ref]:
+    """`plan` with each arrow naming the conductors it still carries: none at a withheld pin, whose loss names them (R7425).
 
-
-def _dead(fan: Fan, arrows: Sequence[Ref], piece_of: Mapping[str, tuple[int, int]], down: AbstractSet[PinRef]) -> set[tuple[int, int]]:
-    """The (arrow, pole) pairs that die: a lane on one trunk with no standing pin and at most one arrow end there, to a fixed point.
-
-    A lane between two arrow ends relays and stays (the KI-1122 witness).
+    An arrow that carries none goes (R3551).
     """
-    pole = _poles(fan)
-    standing: Counter[tuple[tuple[int, int | None], int]] = Counter(
-        (piece_of[_key(a)], pole[a.pin]) for a in fan.attached if a.pin not in down and _key(a) in piece_of
-    )
-    ends = [(i, (e.page, e.row)) for i, r in enumerate(arrows) for e in r.ends[:2]]
-    alive = {(i, pole.get(p, 0)) for i, r in enumerate(arrows) for e in r.ends[:2] for p in (e.pin, *e.also)}
-    every, sites = set(alive), {(at, k) for i, at in ends for j, k in alive if j == i}
-    while True:
-        dead = set()
-        for at, k in sites:
-            touching = {i for i, there in ends if there == at and (i, k) in alive}
-            if not standing[at, k] and len(touching) <= 1:
-                dead |= {(i, k) for i in touching}
-        if not dead:
-            return every - alive
-        alive -= dead
-
-
-def _key(a: Attach) -> str:
-    """The key of the column or block an attach stands in."""
-    return a.column if a.column is not None else block_id("box", a.pin.sym)
-
-
-def arrowed(plan: Iterable[Ref], fans: Iterable[Fan], pages: Sequence[PagePlan], down: AbstractSet[PinRef]) -> list[Ref]:
-    """`plan` with each arrow end keeping the poles whose lane still stands on its trunk, a withheld pin's end standing at the live pin there.
-
-    An arrow with an end left empty goes (R3551); an arrow whose page has no pin left is a reference to nothing (R3430 Q3, amended).
-    """
-    piece_of = {k: (pl.page, r) for pl in pages for r, row in enumerate(pl.rows) for k in (*row.columns, *row.blocks)}
-    out = list(plan)
-    for f in fans:
-        idx = [i for i, r in enumerate(out) if r.kind is RefKind.ARROW and r.net == f.id]
-        if not idx or not any(a.pin in down for a in f.attached):
+    out: list[Ref] = []
+    for r in plan:
+        if r.kind is not RefKind.ARROW or len(r.ends) == 1 or down.isdisjoint(p for e in r.ends for p in (e.pin, *e.also)):
+            out.append(r)
             continue
-        pole = _poles(f)
-        dead = _dead(f, [out[i] for i in idx], piece_of, down)
-        live = {(piece_of[_key(a)], pole[a.pin]): a.pin for a in f.attached if a.pin not in down and _key(a) in piece_of}
-        for n, i in enumerate(idx):
-            ends = [
-                replace(e, pin=keep[0], also=tuple(keep[1:]))
-                for e in out[i].ends
-                if (
-                    keep := list(
-                        dict.fromkeys(
-                            live.get(((e.page, e.row), pole.get(p, 0)), p) if p in down else p
-                            for p in (e.pin, *e.also)
-                            if (n, pole.get(p, 0)) not in dead
-                        )
-                    )
-                )
-            ]
-            out[i] = replace(out[i], ends=tuple(ends) if len(ends) == len(out[i].ends) else ())
-    return [r for r in out if r.ends]
+        near, far = ([p for p in (e.pin, *e.also) if p and p not in down] for e in r.ends)
+        if held := [(a, b) for a in near for b in far if (a, b) in conductors or (b, a) in conductors]:
+            out.append(replace(r, ends=tuple(bundled(replace(e, pin=held[0][s]), dict.fromkeys(p[s] for p in held)) for s, e in enumerate(r.ends))))
+    return out
 
 
 def restood(
     plan: Iterable[Ref], down: AbstractSet[PinRef], groups: Iterable[Refused], gone: AbstractSet[Pair], ink: Collection[Pair]
 ) -> tuple[Ref, ...]:
-    """`plan` with each stub or copy end at a withheld pin asked again where it stands, from the ink less `gone` (CL2).
+    """`plan` with each stub end at a withheld pin asked again where it stands, from the ink less `gone` (CL2).
 
     A stub end drops each far pin a group in `groups` already names, so a conductor a loss carries is named once (R2766 D).
     """
@@ -219,8 +177,7 @@ def restood(
     named = {(a, b) for r in groups for a in r.ends for b in r.ends if a != b}
     out: list[Ref] = []
     for r in plan:
-        again = r.kind in (RefKind.STUB, RefKind.COPY)
-        ends = tuple(x for e in r.ends for x in _end(e, kept, down, gone, named if r.kind is RefKind.STUB else None)) if again else r.ends
+        ends = tuple(x for e in r.ends for x in _end(e, kept, down, gone, named)) if r.kind is RefKind.STUB else r.ends
         if ends:
             out.append(replace(r, ends=ends))
     return tuple(out)

@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, cast
 
+from fransys_model.elecdef import Unit
 from fransys_model.kernel import make_id
 from fransys_model.vocab import PlcRequestFacet, ScalingFacet
 
@@ -62,10 +63,10 @@ def refuse_plc(recorder: _Recorder, fn: Fn, facet: PlcRequestFacet) -> None:
         _refuse_device_plc(fn, facet)
 
 
-def refuse_scale(recorder: _Recorder, fn: Fn, unit: str | None) -> None:
-    """Raise `AuthorError` for a blank unit, or a scale on a channel left out with `configured=False`."""
-    if unit is not None and (not unit.strip() or "\n" in unit):
-        msg = 'a unit is text on one line: name it, e.g. "%" or "bar", or leave it out for no unit'
+def refuse_scale(recorder: _Recorder, fn: Fn, unit: object) -> None:
+    """Raise `AuthorError` for a unit that is no `Unit`, or a scale on a channel left out with `configured=False`."""
+    if unit is not None and not isinstance(unit, Unit):
+        msg = f"{unit!r} is no unit: write .scale(fr.elecdef.Unit.BAR, ...) with a member of fr.elecdef.Unit, or leave it out"
         raise AuthorError(msg)
 
     settings = recorder._draft.record_of(make_id(PlcRequestFacet, scoped(fn.key, "plc_request")))

@@ -17,7 +17,7 @@ from fransys import pipeline
 from fransys_layout.core.geometry import overlaps, shift
 from fransys_layout.core.values import Box
 from fransys_model.kernel import render_id
-from fransys_model.vocab import units
+from fransys_model.vocab.tables import units
 
 _UNIT: dict[str, Any] = {
     "revision": 1,
@@ -76,11 +76,13 @@ def _built(cab: Any, pins: Any) -> fr.BuildResult:
     return fr.build(d, cover)
 
 
-def test_a_supply_boundary_draws_no_frame() -> None:
-    """R1261: a nested unit's supply output has no kit symbol or replica (KI-480), so no frame stands on any page."""
-    drawings = list(drawn_pages(_built(_supply_cab, _supply_pins).model).values())
-    assert [one for drawing in drawings for one in drawing.outlines] == []
-    assert len([s for drawing in drawings for s in drawing.symbols if s.key == "lamp"]) == 1
+def test_a_supply_boundary_draws_one_frame_that_holds_the_box() -> None:
+    """R7409: the supply's output is its unit's boundary, so the parent page frames the box and wires the lamp to it."""
+    result = _built(_supply_cab, _supply_pins)
+    assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
+    (page,) = [d for d in drawn_pages(result.model).values() if d.outlines]
+    assert len(page.outlines) == 1
+    assert sorted(s.key for s in page.symbols) == ["generic-box", "lamp", "wire-marking", "wire-marking"]
 
 
 def test_no_parent_function_is_drawn_inside_the_unit_outline() -> None:

@@ -12,7 +12,9 @@ from plant import Plant
 from fransys_model.derive import rail_row
 from fransys_model.elecdef import ConductorMark, Current
 from fransys_model.kernel import dumps, from_data, loads, make_id, to_data
-from fransys_model.vocab import Rail, RowSpec, SupplySystem, Terminal, WireRowHint, WiringRow, facets_of, supply_rail_row
+from fransys_model.vocab import Rail, RowSpec, SupplySystem, Terminal, WireRowHint, WiringRow
+from fransys_model.vocab.supply_system import supply_rail_row
+from fransys_model.vocab.tables import facets_of
 from fransys_model.vocab.wiring_rows import control_of
 
 _M = ConductorMark
@@ -127,7 +129,7 @@ def test_every_row_name_is_its_value(row: WiringRow) -> None:
 def test_a_stored_text_holds_source_row_as_null_and_writes_back_byte_identical() -> None:
     """Fails if a `None` `source_row` is left out: canonical JSON writes every value (R2299)."""
     stored = (Path(__file__).resolve().parent.parent / "golden" / "cabinet.json").read_text(encoding="utf-8")
-    assert '"schema_version": 56' in stored
+    assert '"schema_version": 67' in stored
     assert '"source_row": null' in stored
     assert dumps(loads(stored)) == stored
 

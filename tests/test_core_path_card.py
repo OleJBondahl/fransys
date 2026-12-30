@@ -19,7 +19,8 @@ lazy import pytest
 
 from fransys_layout.symbols import symbol_views
 from fransys_model.derive import physical_nets
-from fransys_model.vocab import functions, items
+from fransys_model.vocab import functions
+from fransys_model.vocab.tables import items
 
 _CHANNELS = 16
 

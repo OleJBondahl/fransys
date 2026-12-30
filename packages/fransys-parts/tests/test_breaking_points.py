@@ -8,7 +8,8 @@ from part_roots import part_root
 
 from fransys_model.elecdef import CircuitBreaker, Current, Fuse, Quantity, Unit
 from fransys_model.kernel import Severity, freeze
-from fransys_model.vocab import BlockFacet, facets_of
+from fransys_model.vocab import BlockFacet
+from fransys_model.vocab.tables import facets_of
 
 _HEAD = """schema = 2
 

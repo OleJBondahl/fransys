@@ -17,6 +17,7 @@ from fransys_model.checks.structure import (
 )
 from fransys_model.checks.terminal_two_pins import TERMINAL_BLOCK_MORE_THAN_TWO_TERMINALS, check_terminal_two_pins
 from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Unit as ElecUnit
 from fransys_model.kernel import Draft, Finding, FreezeError, Id, Model, Origin, Severity, freeze, make_id
 from fransys_model.refdef import level_of
 from fransys_model.vocab import Aspect, FunctionKind, TerminalBoundary
@@ -160,7 +161,9 @@ def test_a_terminal_with_three_ports_is_refused_with_its_fix_and_two_ports_pass(
 # ---- SCALING_* (R1753, model-0425) --------------------------------------------------------
 
 
-def _scaled(signal: Signal | None, *, unit: str | None = "%", raw: tuple[int, int] = (4, 20), eng: tuple[str, str] = ("0", "100")) -> Model:
+def _scaled(
+    signal: Signal | None, *, unit: ElecUnit | None = ElecUnit.PCT, raw: tuple[int, int] = (4, 20), eng: tuple[str, str] = ("0", "100")
+) -> Model:
     item = _item("b1")
     function = Function(id=make_id(Function, ("b1", "f")), key=("b1", "f"), item=item.id, template=None, name="f", kind=FunctionKind.GENERIC)
     scale = ScalingFacet(

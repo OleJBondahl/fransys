@@ -11,7 +11,7 @@ from fransys.colours import BK
 
 from fransys_model import derive
 from fransys_model.derive import unit_connector_items
-from fransys_model.vocab import items
+from fransys_model.vocab.tables import items
 
 _REL: dict[str, Any] = {"revision": 1, "interface_version": 1, "date": "2026-01-01"}
 

@@ -16,7 +16,7 @@ from .checks import (
 )
 from .conform import _check_record
 from .errors import MergeConflictError, SchemaError, ValueTypeError
-from .hashes import model_digest, namespace_digests, record_hash
+from .hashes import model_digest, namespace_digests, record_hashes
 from .ids import Id
 from .origin import Origin, require_origin
 lazy from .model import Model
@@ -121,7 +121,7 @@ def _evolve(model: Model, put: tuple[Record, ...], removed: frozenset[Id[Any]], 
 
 def _apply(model: Model, changes: tuple[Record, ...], removed: frozenset[Id[Any]], touched: dict[str, tuple[Record, ...]], origin: Origin) -> Model:
     hashes = {target: found for target, found in model.hashes.items() if target not in removed}
-    hashes.update((record.id, record_hash(record)) for record in changes)
+    hashes.update(record_hashes(changes))
     origins = {target: where for target, where in model.origins.items() if target not in removed}
     origins.update((record.id, origin) for record in changes)
     digests = namespace_digests(hashes, model.schema_version)

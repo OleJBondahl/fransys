@@ -12,7 +12,7 @@ import pytest
 from library_records import shuffled_draft
 
 from fransys_model.derive import cdp_kind
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.kernel import Draft, Origin, freeze, make_id
 from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.core import Function, Item, Terminal
@@ -145,7 +145,7 @@ class Rack:
         channel: Id[Function],
         *,
         signal: Signal = Signal.DI,
-        scaling: tuple[str | None, int, int, Decimal, Decimal] | None = None,
+        scaling: tuple[Unit | None, int, int, Decimal, Decimal] | None = None,
         routing: str | None = None,
     ) -> None:
         """A field device bound to `channel`; without a `signal_name` it has no request."""
@@ -212,7 +212,7 @@ class Rack:
         name: str | None = None,
         routing: str | None = None,
         configured: bool = True,
-        scaling: tuple[str | None, int, int, Decimal, Decimal] | None = None,
+        scaling: tuple[Unit | None, int, int, Decimal, Decimal] | None = None,
     ) -> None:
         """Settings on a spare `channel` itself: its own name, routing, scaling, or `configured=False`."""
         self.records.append(
@@ -289,10 +289,10 @@ def build_demo() -> Rack:
     rack.device("B1", "B1", "Door", a1.channels[0])
     rack.device("B2", "B2", "Gate", a1.channels[1])
     rack.device("K1", "K1", "Fan", a2.channels[1], signal=Signal.DO)
-    scaling = ("percent", 4, 20, Decimal(0), Decimal(100))
+    scaling = (Unit.PCT, 4, 20, Decimal(0), Decimal(100))
     rack.device("T1", "T1", "Level", a3.channels[0], signal=Signal.AI_CURRENT, scaling=scaling, routing="Controller.Section.Level")
     rack.device("T2", "T2", "Flow", a3.channels[1], signal=Signal.AI_CURRENT, routing="")
-    rack.spare("a3ch3", a3.channels[2], name="unused", scaling=("percent", 0, 32767, Decimal(0), Decimal(100)))
+    rack.spare("a3ch3", a3.channels[2], name="unused", scaling=(Unit.PCT, 0, 32767, Decimal(0), Decimal(100)))
     return rack
 
 

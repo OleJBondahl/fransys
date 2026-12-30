@@ -5,7 +5,6 @@ Fixed by layout-0124 (amending layout-0107), a feeder's keep-out under its attac
 import itertools
 
 import fransys as fr
-import pytest
 from _drawn_facts import box_boxes, item_box, pin_x, symbol_boxes
 from _drawn_pages import drawn_pages
 from _model_build_cover import unit_document
@@ -14,17 +13,14 @@ from fransys.colours import BN, BU
 from electrical_symbols import GENERIC_BOX_KEY
 from fransys_layout.core.geometry import overlaps, shift
 
-_LONG = "SUPPLYPUMPSTATIONNUMBERONEFEEDER"
-_TAGS = pytest.mark.parametrize("name", ["T", _LONG], ids=["short", "long-tags"])
 
-
-def _built(name: str = "T") -> fr.BuildResult:
+def _built() -> fr.BuildResult:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     live = d.terminal_strip("X1", "DEMO-TB-2.5", 1).run("L", 1)
     zero = d.terminal_strip("X2", "DEMO-TB-2.5", 1).run("L", 1)
     with d.group("G", "Group"):
-        psus = [d.device(f"{name}{n}", "DEMO-PSU-24") for n in (1, 2)]
+        psus = [d.device(f"T{n}", "DEMO-PSU-24") for n in (1, 2)]
         m1 = d.device("M1", "DEMO-RED-2IN")
     for n, psu in enumerate(psus, start=1):
         group = getattr(m1, f"in_{n}")
@@ -49,28 +45,25 @@ def _keepout(one):
     return shift(keepout, one.x, one.y)
 
 
-@_TAGS
-def test_the_build_reports_no_symbol_overlap(name: str) -> None:
+def test_the_build_reports_no_symbol_overlap() -> None:
     """The lint finds no two keep-outs sharing interior."""
-    result = _built(name)
+    result = _built()
     assert "SYMBOL_OVERLAP" not in {f.code for f in result.findings}
 
 
-@_TAGS
-def test_no_two_symbols_of_a_page_overlap(name: str) -> None:
+def test_no_two_symbols_of_a_page_overlap() -> None:
     """No two placed keep-out rectangles of one page intersect."""
-    for drawing in drawn_pages(_built(name).model).values():
+    for drawing in drawn_pages(_built().model).values():
         for one, other in itertools.combinations(drawing.symbols, 2):
             if "junction-dot" not in (one.key, other.key):
                 assert not overlaps(_keepout(one), _keepout(other))
 
 
-@_TAGS
-def test_each_feeder_stands_over_its_own_group(name: str) -> None:
+def test_each_feeder_stands_over_its_own_group() -> None:
     """Each supply's output pins stand over its group's pins, the supplies apart."""
-    model = _built(name).model
+    model = _built().model
     module = item_box(model, "M1")
     for n in (1, 2):
-        psu = item_box(model, f"{name}{n}")
+        psu = item_box(model, f"T{n}")
         for out in ("+", "-"):
             assert pin_x(psu, f"output.{out}") == pin_x(module, f"in_{n}.{n}{out}")

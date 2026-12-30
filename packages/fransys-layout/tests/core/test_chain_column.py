@@ -140,6 +140,15 @@ def test_a_chain_names_its_first_box_by_natural_key_not_by_text() -> None:
     assert [c.sym for c in cells] == ["B2", "B9", "B10", "B11"]
 
 
+@pytest.mark.parametrize(("parts", "chain"), [(2, ["B1", "B2"]), (1, ["B1", "B2", "K"])], ids=["card", "tie"])
+def test_a_box_wired_to_more_parts_than_boxes_is_in_no_chain(parts: int, chain: list[str]) -> None:
+    boxes = [link_box("B1", 1, first=True), link_box("B2", 1), link_box("K", parts)]
+    nets = [net("a", "B1.o1", "B2.i1"), net("b", "B2.o1", "K.i1")]
+    nets += [net(f"c{k}", f"K.o{k}", f"E{k}.n") for k in range(1, parts + 1)]
+    flow = flow_of(problem([*boxes, *(elem(f"E{k}") for k in range(1, parts + 1))], nets))
+    assert [[c.sym for c in col.lanes[0].cells] for col in flow.columns if col.is_chain] == [chain]
+
+
 def _chain_beside_a_card() -> PlacementProblem:
     """B1..B3 chain, and a card K with one coil E on its pin."""
     chain_prob = facing_chain(3)

@@ -62,7 +62,7 @@ def _pump_cabinet(s):
     x2 = u.strip("X2", at=c)
     field = [x2.terminal("DEMO-TB-2.5", group=grp) for _ in range(2)]
     board_x1 = _io_board(u.scope("io", at=c))
-    u.unused(board_x1)
+    u.wiring(colour="BU", cross_section="0.5")(field[0].inner, board_x1[1])  # a wired black box is drawn (layout-0214)
     for t in field:
         u.boundary(t)
         u.unused(t)  # nothing crosses it: declared open on purpose
@@ -201,3 +201,4 @@ def test_the_cabinet_cover_lists_its_own_history_not_the_nested_boards():
     assert 'text("1.2"), text("2026-02-01"), text("Cabinet release")' in cover
     for board_entry in ("Version one release", "Version two release", "2025-06-01", '"2.1"'):
         assert board_entry not in cover
+    assert "First issue" not in cover  # the project's own history

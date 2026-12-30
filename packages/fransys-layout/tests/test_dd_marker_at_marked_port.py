@@ -1,10 +1,6 @@
-"""A link marker stands at the side of the port it marks, on the page it stands on.
+"""References at a terminal strip's PE net: none lacks room, none stands for a strap or in a second set."""
 
-A terminal's branch marker leaves by the symbol port that carries no drawn wire (`_free_side`).
-"Drawn" means drawn on THIS page. Before the fix `_linked` passed `routed`, the ports of every
-"""
-
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import fransys_parts
 import pytest
@@ -16,9 +12,6 @@ from fransys_author.design import Design
 
 from fransys_model.kernel import Severity
 from fransys_model.layout import DrawingSet, Page, layout_of
-
-if TYPE_CHECKING:
-    from fransys_layout.drawing import DrawnSymbol
 
 _PROJECT: dict[str, Any] = {
     "title": "Marker at port",
@@ -33,17 +26,16 @@ _PAIR = (("X1", 1), ("X3", 2), ("X3", 2))  # -X3:1 and -X3:2 are beside each oth
 
 
 @folded
-def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False, fresh: bool = False):
+def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False, relays: int = 3, fresh: bool = False, from_release: bool = False):
     """A cabinet unit `+C1` with one boundary terminal per `spec` entry, the first wired to each
-    other on the inner side (one PE net). Outer sides run to another location. Three relays stand
-    in each group, so a group's terminal is on a page of its own in the unit's set. With `pair` the
-    second and third terminals are also wired to each other. Returns the model and the terminals'
-    designations, in `spec` order."""
+    other on the inner side (one PE net). Outer sides run to another location. `relays` relays stand
+    in each group. Fourteen terminals on one strip pass a page's width, so the unit's set cuts them. With `pair` the
+    second and third terminals are also wired to each other. With `from_release` the unit's own release prints its set."""
     parts = fransys_parts.load("demo_parts")
     d = Design(parts)
     d.project(**_PROJECT)
     d.revision(1, date="2026-09-24", text="First issue", created="XX")
-    cab = d.scope("cab").unit("demo-pump-cabinet", revision=1, interface="1")
+    cab = d.scope("cab").unit("demo-pump-cabinet", revision=1, interface="1", from_release=from_release)
     cab.revision(1, date="2026-01-01", text="First release", created="XX")
     c1 = cab.location("C1", "Cabinet")
     groups = {n: cab.group(f"G{n}", f"Group {n}") for _, n in spec}
@@ -61,128 +53,51 @@ def _built(spec: tuple[tuple[str, int], ...], *, pair: bool = False, fresh: bool
         cable.core(1, terminal.outer, end.outer)
     for terminal in terminals:
         cab.boundary(terminal)
-    for tag, n in enumerate(3 * sorted({n for _, n in spec}), start=1):
+    for tag, n in enumerate(relays * sorted({n for _, n in spec}), start=1):
         relay = cab.item("DEMO-RLY-2CO-24", designation=f"K{tag}", at=c1, group=groups[n])
         blue(relay.fn("coil").A1, relay.fn("coil").A2)
         for contact, pins in (("co_1", ("11", "14")), ("co_2", ("21", "24"))):  # layout-0112
             blue(getattr(relay.fn(contact), pins[0]), getattr(relay.fn(contact), pins[1]))
     result = built(parts, d.draft(), layout_trigger_document("demo-pump-cabinet"), cabinet_document(outside), fresh=fresh)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
-    return result, [f"-{name}:{n}" for name, n in (("X1", 1), ("X3", 1), ("X3", 2))]
-
-
-def _build(spec: tuple[tuple[str, int], ...], *, pair: bool = False):
-    """`_built`'s model and designations."""
-    result, tags = _built(spec, pair=pair)
-    note(result)  # a worker that loaded the folded tuple ran no build, so the door could not note the result inside it
-    return result.model, tags
+    return result
 
 
 @pytest.mark.parametrize(("spec", "pair"), [pytest.param(_PUMPS, False, id="pumps"), pytest.param(_PAIR, True, id="pair")])
 def test_every_branch_marker_the_loop_makes_has_room(spec: tuple[tuple[str, int], ...], *, pair: bool) -> None:
     """The strap's tag pair is planned by the cut and reserved by the placement: no REFERENCE_UNPLACED (layout-0508)."""
-    codes = [f.code for f in _built(spec, pair=pair)[0].findings]
+    codes = [f.code for f in _built(spec, pair=pair).findings]
     assert "REFERENCE_UNPLACED" not in codes
     assert codes.count("CONNECTION_NOT_DRAWN") == 0
 
 
-def test_the_route_and_reference_loop_settles_on_a_cut_fan(monkeypatch: pytest.MonkeyPatch) -> None:
-    """R3829: each loop is bounded and its last round stands its labels where the round before did (no oscillation).
-
-    R6503: the witness is the pumps' PE fan; the switch recut's fan no longer loops past two rounds.
-    """
-    from fransys_layout.core import route_loop
-
-    loops: list[list[Any]] = []
-    stand = route_loop._stand
-
-    def spy(plan: Any, *args: Any) -> Any:
-        rnd = stand(plan, *args)
-        if not plan.lost:
-            loops.append([])
-        loops[-1].append((rnd.asks, rnd.markers, rnd.routes.labels))
-        return rnd
-
-    monkeypatch.setattr(route_loop, "_stand", spy)
-    vars(_built)["__wrapped__"](_PUMPS, fresh=True)  # run unmemoised under the spy
-    assert any(len(rounds) > 2 for rounds in loops), "a loop whose second round stands labels for a third is the one that can oscillate"
-    for rounds in loops:
-        assert len(rounds) <= 11
-        assert len(rounds) < 3 or rounds[-1][2] == rounds[-2][2], "the last round stands every label where the round before did"
+@pytest.mark.rule("REFERENCE-SIDE")
+@pytest.mark.parametrize(("spec", "pair"), [pytest.param(_PAIR, True, marks=pytest.mark.rule("STRAP-ROOM"), id="STRAP-ROOM")])
+def test_a_strap_is_drawn(spec: tuple[tuple[str, int], ...], *, pair: bool) -> None:
+    """A wire between two pins of one symbol has a free track beside it, so it is no reference (R7342)."""
+    assert "WIRE_AS_REFERENCE" not in [f.code for f in _built(spec, pair=pair).findings]
 
 
-def _point_under(drawing, tag: str):
-    """The text of the terminal printed `tag` (`-X3:1`): its full tag when alone, else its point `1` nearest the strip tag `-X3`."""
-    strip, _, point = tag.partition(":")
-    texts = [t for t in drawing.texts if t.kind == "TAG"]
-    ids = {s.id for s in drawing.symbols}
-    if alone := next((t for t in texts if t.owner in ids and t.text == tag), None):
-        return alone
-    runs = [t for t in texts if t.owner not in ids and t.text == strip]
-    points = [t for t in texts if t.owner in ids and t.text == point]
-    return min(points, key=lambda p: min(abs(p.box.x - r.box.x) + abs(p.box.y - r.box.y) for r in runs), default=None) if runs else None
+def _strip(terminals: int) -> tuple[tuple[str, int], ...]:
+    """One PE net: the hub -X1:1 and the rest on -X3."""
+    return (("X1", 1), *(("X3", 1),) * (terminals - 1))
 
 
-def _own_branches(model, tag: str) -> list[tuple[DrawnSymbol, DrawnSymbol]]:
-    """The markers in a unit's own set standing at the terminal printed `tag`, with that terminal.
-
-    A marker names no subject, so it belongs to the terminal whose x it stands on, in its row.
-    """
+@pytest.mark.rule("REFERENCE-SIDE")
+@pytest.mark.parametrize("terminals", [pytest.param(5, id="one-row"), pytest.param(20, id="several-rows")])
+def test_the_cable_set_refers_to_no_wire_the_unit_set_draws(terminals: int) -> None:
+    """The unit's own set draws the PE net, so no reference stands in the cable set (R7456)."""
+    result = _built(_strip(terminals), relays=0)
+    note(result)  # a worker that loaded the folded result ran no build, so the door could not note it
+    model = result.model
     pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
-    found: list[tuple[DrawnSymbol, DrawnSymbol]] = []
-    for page, drawing in drawn_pages(model).items():
-        if sets[pages[page].drawing_set].unit is None:
-            continue
-        text = _point_under(drawing, tag)
-        if text is None:  # the unit's set may span pages: only the terminal's own page counts
-            continue
-        terminal = min(
-            (s for s in drawing.symbols if s.key == "terminal"),
-            key=lambda s: abs(s.x - text.box.x) + abs(s.y - text.box.y),
-        )
-        found += [
-            (m, terminal) for m in markers_in(drawing) if m.x == terminal.x and abs(m.y - terminal.y) <= 16
-        ]  # a lower row's marker shares the x
-    return found
+    drawn = drawn_pages(model).items()
+    cable = [drawing for page, drawing in drawn if sets[pages[page].drawing_set].location is not None]  # towards the cables' location
+    assert cable
+    assert [m for drawing in cable for m in markers_in(drawing)] == []
 
 
-def _inward(model, tag: str) -> int:
-    """The marker's y less its terminal's y, signed so that above zero is the inner port's
-    side: the inner port faces N when the terminal is `R0`, S when it is `R180`."""
-    found = _own_branches(model, tag)
-    assert found, f"no branch marker stands at {tag}"
-    ((marker, terminal),) = found
-    assert terminal.orient in ("R0", "R180")
-    return (marker.y - terminal.y) * (-1 if terminal.orient == "R0" else 1)
-
-
-def test_a_marker_stands_at_its_ports_side_though_its_wire_is_drawn_in_another_set() -> None:
-    """-X3:1 is joined to the hub by a wire drawn in the top-level set only: on its own page the
-    inner port has no wire, so its branch marker stands at the inner port."""
-    model, (_hub, near, _far) = _build(_PUMPS)
-    assert _inward(model, near) > 0, "the inner port's marker leaves by the outer port's side"
-
-
-def test_control_a_port_with_no_other_wire_stands_at_its_own_side() -> None:
-    """-X3:2 has no kept wire anywhere: its branch marker stands at the inner port. Must pass on
-    the base and after the fix."""
-    model, (_hub, _near, far) = _build(_PUMPS)
-    assert _inward(model, far) > 0
-
-
-def test_two_pumps_markers_for_one_pe_net_stand_at_the_same_side() -> None:
-    """Pump 1's -X3:1 and pump 2's -X3:2 differ only in where the hub's wire is drawn: their
-    markers stand at the same side of their terminals, and at the same distance."""
-    model, (_hub, near, far) = _build(_PUMPS)
-    assert _inward(model, near) == _inward(model, far)
-
-
-def test_a_terminal_whose_inner_wire_is_drawn_on_the_page_leaves_by_the_outer_port() -> None:
-    """Kept: -X3:1 and -X3:2 stand beside each other with a wire drawn between them on the
-    page, and the star's one marker for that pair stands at whichever sorts first. That inner
-    port carries a wire drawn here, so the marker leaves by the free outer port."""
-    model, (_hub, near, far) = _build(_PAIR, pair=True)
-    found = _own_branches(model, near) + _own_branches(model, far)
-    assert len(found) == 1
-    port = near if _own_branches(model, near) else far
-    assert _inward(model, port) < 0
+def test_a_unit_its_release_prints_keeps_its_findings() -> None:
+    """The wire is drawn in the unit's release: no connection is lost and no set is unprinted (R7456)."""
+    codes = [f.code for f in _built(_strip(20), relays=0, from_release=True).findings]
+    assert (codes.count("CONNECTION_NOT_DRAWN"), codes.count("UNPRINTED_SET")) == (0, 0)

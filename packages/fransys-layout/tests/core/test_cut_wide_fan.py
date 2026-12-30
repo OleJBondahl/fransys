@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+import pytest
 from options_fixtures import core_options
 
 from fransys_layout.core.arrow_reserve import RowReserve, legs_x
@@ -44,6 +45,20 @@ def test_a_keep_whole_fan_wider_than_the_room_wraps_with_one_arrow_pair() -> Non
     assert len(page.rows) == 2
     arrows = [r for r in result.spec.reference_plan if r.kind == RefKind.ARROW]
     assert len(arrows) == 1
+
+
+@pytest.mark.rule("BOX-WRAP-PIECES")
+def test_a_keep_whole_column_that_is_no_fan_wraps_too() -> None:
+    """A series column with three 600 G parallel parts, wider than the page: it wraps onto a second row of the same page."""
+    legs = [f"a{i}" for i in range(3)]
+    syms = [elem("src"), elem("end")] + [elem(a, 600) for a in legs]
+    result = cut_of(syms, [net("in", "src.s", *(f"{a}.n" for a in legs)), net("out", "end.n", *(f"{a}.s" for a in legs))])
+    (block,) = result.blocks.blocks
+    assert (block.kind, block.keep_whole) == ("column", True)
+    (page,) = result.spec.pages
+    assert len(page.rows) == 2
+    assert sorted(r.net for r in result.spec.reference_plan) == ["in", "out"]  # each net the wrap cuts is referenced
+    assert result.spec.findings == ()
 
 
 def _cut_of_kind(kind: BlockKind) -> Cut:

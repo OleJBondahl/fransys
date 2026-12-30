@@ -2,7 +2,7 @@
 
 Each reference end the core placed is one record; the derive marker functions print its text.
 Two ends are a plain pair; more are a star: the first end the hub (`REF`), the rest its `BRANCH`es.
-A lone end (a stub or a copy) is an off stub, written by `write_stubs`.
+A lone end (a stub) is an off stub, written by `write_stubs`.
 """
 
 from collections import defaultdict
@@ -11,15 +11,16 @@ from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
 from fransys_layout.core import LONE_KINDS, stub_bundles, stub_views, tag_boxes
-from fransys_model.derive import stub_far, stub_texts
+from fransys_model.derive import stub_far
 from fransys_model.derive.order import functions_in_order
 from fransys_model.kernel import make_id
 from fransys_model.layout import LinkMarker, MarkerPair, MarkerSide, Side, StarKind
 
 from .placement_ids import pin_names, pin_ports, symbol_ids
 from .placement_kit import refuse
-from .placement_markers import marker_boxes_value, tag_boxes_value
-from .placement_views import marker_boxes
+from .placement_markers import crowded_pins, marker_boxes_value, sized_stub_texts, tag_boxes_value
+from .placement_views import MARKER_MIRRORS, marker_boxes
+from .placement_widest import widest_place
 from .write_pages import STAMP
 from .write_stubs import far_port
 
@@ -41,6 +42,7 @@ __all__ = ["link_markers", "marker_ids"]
 _PAIR = 2  # two ends are a plain pair
 _KEY = ("layout", "core", "link_marker")
 _FACES = {turn: Side[side] for side, turn in MARKER_FACING.items()}
+_FACES |= {mirror: _FACES[turn] for turn, mirror in MARKER_MIRRORS.items()}
 
 
 def _groups(markers: Sequence[Marker]) -> dict[tuple[str, int, str], list[int]]:
@@ -98,7 +100,8 @@ class _Ctx:
     number: int
     fit: tuple[Boxes, StubLines, StubTable]
     tags: Mapping[int, MarkerBoxes]
-    printed: tuple[Id[Unit] | None, Library]
+    printed: tuple[Id[Unit] | None, Library, str]  # the set's unit, the library and the widest far place
+    crowded: frozenset[PinRef]  # the pins whose stub prints on one line
 
 
 def _ends(ctx: _Ctx, marker: Marker) -> tuple[tuple[Id[Terminal], Id[Terminal], Id[Item] | None], ...]:
@@ -123,8 +126,8 @@ def _stub_views(fit: tuple[Boxes, StubLines, StubTable], marker: Marker) -> Mapp
 def _views(ctx: _Ctx, marker: Marker, kind: str, ends: Sequence[tuple[Id[Terminal], Id[Terminal], Id[Item] | None]]) -> Mapping[Orientation, Box]:
     """The boxes a record is written with: a lone stub's are the lines it prints for `ends`, measured."""
     if kind in LONE_KINDS:
-        unit, library = ctx.printed
-        return marker_boxes(library, "\n".join(stub_texts(ctx.model, unit, ends, north=False)))
+        unit, library, place = ctx.printed
+        return marker_boxes(library, "\n".join(sized_stub_texts(ctx.model, unit, ends, place, one_line=marker.end in ctx.crowded)))
     if marker.lines:  # a tag has its line count's box and a line for each far pin out of the set
         return tag_boxes(ctx.tags, marker.lines, (*ctx.fit[1:], ctx.printed[1].grid.wire_pitch), (marker.end, marker.also, marker.far)).drawn
     return _stub_views(ctx.fit, marker) or (ctx.fit[0].get((marker.end, kind)) or ctx.fit[0][None, kind]).drawn
@@ -157,10 +160,12 @@ def _record(
         y=marker.y,
         width=box.w,
         height=box.h + marker.span,
+        span=marker.span,
         produced_by=STAMP,
         star=StarKind.OFF if lone else _star(len(group), index),
         pairs=tuple(MarkerPair(port=a, far=b, carrier=c) for a, b, c in ends) if told else (),
         facing=facing,
+        mirrored=marker.orient in MARKER_MIRRORS.values(),
     )
 
 
@@ -174,15 +179,22 @@ def _refuse_unwritten(ctx: _Ctx, net: str, group: list[Marker]) -> None:
 def link_markers(w: Written) -> tuple[LinkMarker, ...]:
     """One `LinkMarker` per marker: a pair or star end, or a lone off stub; a bad pin is refused.
 
-    A stub or a copy has one end, so each is its own off stub whose far end is read from the
+    A stub has one end, so each is its own off stub whose far end is read from the
     conductor at its port (`write_stubs.far_port`).
     """
     model, kit, pages, library, unit = w.model, w.kit, w.pages, w.library, w.within
     markers = w.layout.annotations.markers
     pins = pin_ports(model, kit)
-    fit = marker_boxes_value(model, kit, (unit, library), {p for m in markers for p in (m.end, *m.also)}, stub_bundles(w.problem))
-    tags = tag_boxes_value(model, kit, (unit, library), max((m.lines for m in markers), default=0), max((len(m.far) for m in markers), default=0))[1]
-    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags, (unit, library))
+    crowded = crowded_pins(model, kit, (unit, library), w.problem)
+    fit = marker_boxes_value(model, kit, (unit, library, crowded), {p for m in markers for p in (m.end, *m.also)}, stub_bundles(w.problem))
+    tags = tag_boxes_value(
+        model,
+        kit,
+        (unit, library),
+        max((m.lines for m in markers), default=0),
+        max((len(m.far) for m in markers), default=0) * max(map(len, fit[1].values()), default=0),
+    )[1]
+    ctx = _Ctx(model, _ports(model, kit), pins, pages, w.owner.number, fit, tags, (unit, library, widest_place(model, library)), crowded)
     keys = marker_keys(markers, w.owner.number)
     found = []
     for (net, _, kind), positions in _groups(markers).items():

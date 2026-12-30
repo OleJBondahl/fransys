@@ -6,6 +6,7 @@ import fransys as fr
 from _field_designs import fc_design
 from _model_build_cover import cabinet_document
 
+from fransys_model import derive
 from fransys_model.derive.block_diagram import diagram_lines
 
 
@@ -28,7 +29,7 @@ def test_two_blocks_of_one_head_are_one_cable_end() -> None:
     _, _, _, built = _built()
     model = built.model
     assert "HARNESS_END_AMBIGUOUS" not in {f.code for f in built.findings}
-    (harness,) = fr.derive.top_level_cables(model)
+    (harness,) = derive.top_level_cables(model)
     assert sorted(len(end.pins) for end in harness.ends) == [4, 4]
     assert {end.designation for end in harness.ends} == {"+CAB-S1", "+CAB-X1"}
 
@@ -39,4 +40,4 @@ def test_the_block_diagram_joins_the_head_box_to_the_strip_box() -> None:
     (line,) = diagram_lines(built.model, None)
     assert head.id in {line.a, line.b}
     (other,) = {line.a, line.b} - {head.id}
-    assert fr.derive.item_designation(built.model, other).endswith("X1")
+    assert derive.item_designation(built.model, other).endswith("X1")

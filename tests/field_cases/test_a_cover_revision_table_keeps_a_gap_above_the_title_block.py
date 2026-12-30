@@ -104,5 +104,5 @@ def test_a_drawing_page_counts_every_cover_page_whatever_the_history_length(tmp_
     (document,) = documents(result.model)
     first = next(iter(drawn_pages(result.model, document)))
     cover_pages = len(list(takewhile(lambda page: "Cover" in "".join(page.get_textpage().get_text_range().split()), pypdfium2.PdfDocument(pdf))))
-    assert pdf_page(result.model, first) - 1 == cover_pages
+    assert pdf_page(result.model, None, first) - 1 == cover_pages
     assert (cover_pages > 1) == (rows > 17 and paper == "A3")

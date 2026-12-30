@@ -78,6 +78,10 @@ def test_the_fan_out_draws_every_connection_and_no_shorted_nets() -> None:
     assert [f for f in _findings() if f.code in {"DRAWING_SHORTS_NODES", "CONNECTION_NOT_DRAWN", "DANGLING_WIRE_END", "TEXT_HIDES_TEXT"}] == []
 
 
+def test_the_fan_out_draws_its_nets_as_wires_that_cross_no_reference() -> None:
+    assert [f.message for f in _findings() if f.code in {"WIRE_AS_REFERENCE", "WIRE_OVER_REFERENCE"}] == []  # R7350 add.3
+
+
 def test_the_fan_out_build_has_no_error() -> None:
     assert [f.code for f in _findings() if f.severity is fr.Severity.ERROR] == []
 

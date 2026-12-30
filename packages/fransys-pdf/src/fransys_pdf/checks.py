@@ -24,15 +24,15 @@ from fransys_model.derive import (
     mixed_sheet_groups,
     printed_designation,
     system_has_no_cable_or_harness,
-    undrawn_harnesses,
     unit_release,
+    unshown_cables,
 )
 lazy from fransys_model.kernel import Finding, findings_sorted
 
 from ._cable_checks import harness_block_messages
 from ._cable_runs import body_size_mm
 from ._diagrams import diagram_no_drawings_messages
-from ._drawings import replica_only_sets, schematic_missing_keys, schematic_pages
+from ._drawings import page_keys, replica_only_sets, schematic_pages
 from ._forms import list_pages
 from ._markdown import parse, unsupported
 from ._schematic_yield import list_rows, schematic_yields
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Model
     from fransys_model.vocab import PageKind
 
-    from ._cable_checks import CableSizes
+    from ._cable_checks import CableSizes, Measures, Wrap
 
     type _DocId = DocumentId
 
@@ -101,7 +101,7 @@ def _schematic_no_drawings_message(
             # below), not the genuine "no drawing set found" case this ERROR means otherwise.
             return None
         return "SCHEMATIC: no drawing set found"
-    missing = schematic_missing_keys(pages_found, svgs)
+    missing = [key for key in page_keys(model, record, pages_found) if key not in svgs]
     if missing:
         return f"SCHEMATIC: missing drawing for {', '.join(missing)}"
     return None
@@ -111,7 +111,7 @@ _LOCATION_DRAWS_NO_HARNESS = "HARNESS_DRAWING: a location document draws no harn
 
 
 def _harness_no_drawings_messages(
-    model: Model, record: DocumentRow, svgs: Mapping[str, str], laid: CableSizes, pdf: Mapping[str, float]
+    model: Model, record: DocumentRow, svgs: Mapping[str, str], measures: Measures, pdf: Mapping[str, float]
 ) -> list[str]:
     """The `HARNESS_DRAWING` messages: "no cable at all", else `harness_block_messages`'s."""
     pages = document_page_kinds(model, record.id)
@@ -127,7 +127,7 @@ def _harness_no_drawings_messages(
         return [_LOCATION_DRAWS_NO_HARNESS]
     sheet = document_sheet(model, record.id, pages)
     body_mm = body_size_mm((sheet.content_width_mm, sheet.content_height_mm), pdf)
-    return harness_block_messages(model, blocks, svgs, laid, body_mm)
+    return harness_block_messages(model, blocks, svgs, measures, body_mm)
 
 
 def _diagram_messages(
@@ -185,11 +185,16 @@ def _no_top_level_cables_findings(model: Model, subject: _DocId, record: Documen
     )
 
 
-def _undrawn_harness_findings(model: Model) -> tuple[Finding, ...]:
-    """One `HARNESS_NOT_DRAWN` WARNING per harness no document draws (R6553)."""
+def _unshown_cable_findings(model: Model) -> tuple[Finding, ...]:
+    """One `CABLE_NOT_SHOWN` WARNING per cable or harness no document draws or lists by core (R7451)."""
     return tuple(
-        finding("HARNESS_NOT_DRAWN", (harness,), f"no document draws the harness {printed_designation(model, harness)}: fix the system document")
-        for harness in undrawn_harnesses(model)
+        finding(
+            "CABLE_NOT_SHOWN",
+            (subject,),
+            f"no document draws {printed_designation(model, subject)} or lists its cores: add PageKind.CORE_LIST to the "
+            "document that covers it, or name it in covers= of a document with PageKind.HARNESS_DRAWING",
+        )
+        for subject in unshown_cables(model)
     )
 
 
@@ -201,13 +206,14 @@ def _empty_list_findings(model: Model, subject: _DocId, record: DocumentRow, pag
     )
 
 
-def check(
+def check(  # noqa: PLR0913 -- the public keyword API: `wrap` is the font measure only the build holds (R7468 addition 2)
     model: Model,
     svgs: Mapping[str, str],
     *,
     diagrams: tuple[DiagramSheet, ...],
     laid: CableSizes,
     pdf: Mapping[str, float],
+    wrap: Wrap,
 ) -> tuple[Finding, ...]:
     """Every problem `source` cannot draw, for every `Document` record of `model`.
 
@@ -218,12 +224,13 @@ def check(
         diagrams: Every block diagram sheet the diagram engine placed (`DiagramSheet`).
         laid: Each laid-out cable block's `(width, height, sheet format)` in G by block key; a
             block that `svgs` holds and `laid` lacks is not measured.
-        pdf: The `[pdf]` table, the same mapping `source` takes: the page margin and the cable-run header size the page body.
+        pdf: The `[pdf]` table, the same mapping `source` takes: the page margin and the part-line band size the page body.
+        wrap: The lines a part line wraps into, `wrap(text, width_mm=, font_mm=)`, in the build's bold text.
 
     Returns:
         Findings sorted by `(code, subjects, message)`. Pure, never raises.
     """
-    findings: list[Finding] = list(_undrawn_harness_findings(model))
+    findings: list[Finding] = list(_unshown_cable_findings(model))
     for record in document_rows(model):
         subject = record.id
         if record.cover is not None:
@@ -235,7 +242,7 @@ def check(
         findings.extend(_unit_identity_findings(model, subject, record))
         messages = [
             *_drawn_messages(model, record, svgs, diagrams),
-            *_harness_no_drawings_messages(model, record, svgs, laid, pdf),
+            *_harness_no_drawings_messages(model, record, svgs, (laid, wrap), pdf),
             *_diagram_messages(model, record, svgs, diagrams),
         ]
         findings.extend(_no_drawings_findings(record, messages))

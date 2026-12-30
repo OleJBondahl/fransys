@@ -33,4 +33,4 @@ def lay_out_diagrams(model: Model, library: SymbolLibrary) -> tuple[DiagramLayou
     found = (*(x for part in lint for x in part), *lost, *read_findings(model))
     ordered = findings_sorted(found, by_message=False)
     placed_diagrams = tuple(p for _, p in drawn)
-    return DiagramLayout(diagrams=placed_diagrams, keys=sheet_keys(placed_diagrams)), ordered
+    return DiagramLayout(diagrams=placed_diagrams, keys=sheet_keys(model, placed_diagrams)), ordered

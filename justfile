@@ -16,6 +16,7 @@ _check:
     uv run lint-imports
     # ty keyed by the cwd's real case, resolved in Python so no recipe needs sh
     uv run python scripts/ty_check.py
+    uv run python scripts/lean_check.py enforce
 
 # dead code sweep: unref over every package, tests as entry points (config in pyproject.toml [tool.unref], R5084)
 dead-code:
@@ -30,10 +31,10 @@ build-electrical-symbols:
 # fransys-author and the reports, kicad, wago, overview and pdf output packages and
 # the fransys facade are measured in the same run; each has a fixed 95% floor in coverage-floors.toml
 cov:
-    just slot -- uv run pytest -n {{pytest_workers}} --ignore-glob='tests/test_ratchet_*.py' --cov=electrical_symbols --cov=fransys_model --cov=fransys_kernel --cov=fransys_layout --cov=fransys_el --cov=fransys_parts --cov=fransys_author --cov=fransys_reports --cov=fransys_kicad --cov=fransys_wago --cov=fransys_overview --cov=fransys_generic --cov=fransys_pdf --cov=fransys_render --cov=fransys --cov-report=json:.fransys/coverage.json --durations=20
+    just slot -- uv run pytest -n {{pytest_workers}} --ignore-glob='tests/test_ratchet_*.py' --cov=electrical_symbols --cov=fransys_model --cov=fransys_kernel --cov=fransys_layout --cov=fransys_el --cov=fransys_parts --cov=fransys_author --cov=fransys_reports --cov=fransys_kicad --cov=fransys_wago --cov=fransys_dxf --cov=fransys_overview --cov=fransys_generic --cov=fransys_pdf --cov=fransys_render --cov=fransys --cov-report=json:.fransys/coverage.json --durations=20
 
 # the gates run side by side and print as blocks in this order: check, dead-code, cov, the coverage
-# floors, lean hard, enforce, report (AW14); the exit code is the first failing gate's
+# floors, lean hard, report (AW14); the exit code is the first failing gate's
 ci:
     uv run python internal/scripts/okr_record.py cpu ci -- just slot -- just _ci
 

@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .values import Box, Orientation, Size
+    from .values import Box, Orientation, PinRef, Size
 
-__all__ = ("Annex", "AnnexBox", "Spot")
+__all__ = ("Annex", "AnnexBox", "CableCore", "Spot")
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +46,8 @@ class Annex:
     turned: Size | None = None
     alone: Annex | None = None
     """The annex of a terminal that stands alone in its run: its full-form tag, sized for it (STRIP-TAG-ONCE); None for any other owner."""
+    lined: Annex | None = None
+    """The annex of a symbol drawn more than once, sized with one where-line under its tag (R6844); None where no symbol repeats."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,3 +59,15 @@ class AnnexBox:
     box: Box
     spot: str
     turned: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CableCore:
+    """A cable core between two drawn pins: the cable's id, each pin's device as a key, and the name's size per drawing set."""
+
+    cable: str
+    a: PinRef
+    b: PinRef
+    a_device: str
+    b_device: str
+    sizes: Mapping[str, Size]

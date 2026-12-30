@@ -19,7 +19,6 @@ from .leg_lines import leg_feet, leg_lines
 from .net_keys import net_of_key, port_key
 from .outputs import Marker, Refused, Wire
 from .route_astar import anchor
-from .sides import step_out
 from .values import Box, Finding, PinRef
 
 if TYPE_CHECKING:
@@ -27,10 +26,10 @@ if TYPE_CHECKING:
 
     from fransys_model.kernel import UnionFind
 
-    from .annex_values import Annex, AnnexBox
+    from .annex_values import Annex, AnnexBox, CableCore
     from .flow_values import Column, CrossLink, CutResult, Fan
     from .outputs import Gap, PagePlacement, Placed, Placements, Trunk
-    from .values import XY, Options, Orientation, PlacementProblem, Side, Size, WireKind
+    from .values import XY, Leg, Options, Orientation, PlacementProblem, Side, Size, WireKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +46,7 @@ class Jog:
     drawn_as: WireKind = "straight"
     source_top: bool = True
     ends: tuple[PinRef, ...] = ()
+    from_foot: bool = False  # nests on the rows next above the lower pin (a box pin's wire, SHORTS-ROUTE)
 
     @property
     def source_x(self) -> int:
@@ -135,12 +135,13 @@ class RouteEnv:
     ledger: tuple[Keep, ...] = ()
     # the cut's drawn conductors: a link's wire joins only ends they join (layout-0634)
     ink: frozenset[tuple[PinRef, PinRef]] = frozenset()
+    cores: tuple[tuple[CableCore, Size], ...] = ()
     # the (left, right) poles whose lane still ends at a cut end of each trunk, once the loss withdrew its arrows (R3982)
     standing: Mapping[tuple[int, str, int], tuple[frozenset[int], frozenset[int]]] = frozendict()
     # JOINTS: the pins every conductor of which a stub at the pin carries: the trunk taps none of them
     carried: frozenset[PinRef] = frozenset()
-    # the mixed pins with no free side off every fan, each true where its wire turns at the dot (REF-AT-SPLIT)
-    splits: Mapping[PinRef, bool] = frozendict()
+    # the mixed pins with no free side off every fan: each one's leg per orientation, `cut_splits` (REF-AT-SPLIT)
+    splits: Mapping[PinRef, Mapping[Orientation, Leg]] = frozendict()
 
 
 type LostKey = tuple[str, frozenset[PinRef]]
@@ -161,6 +162,11 @@ def ink_parts(env: RouteEnv) -> UnionFind[str]:
     """The pins one drawn conductor holds: the cut's ink pairs, a cell's through pins and a join wire's pins, transitively (layout-0634)."""
     cells = (p for col in env.columns for lane in col.lanes for p in through(lane.cells, env.net_of))
     return joined((*env.ink, *cells, *join_pairs(env.columns)))
+
+
+def wire_box(p: Placed) -> Box:
+    """The box a wire keeps out of: room granted to a label closes no way (ROUTING)."""
+    return p.bare or p.footprint
 
 
 def pin_point(env: RouteEnv, sym: str, pin: str) -> XY | None:
@@ -195,7 +201,7 @@ def is_tapped(env: RouteEnv, sym: str, at: XY) -> bool:
 
 def pin_exit(env: RouteEnv, sym: str, pin: str, at: XY) -> tuple[XY, ...]:
     """The one exit of a placed pin: its run out of the footprint to the grid point A* starts at, by its tap where it has one."""
-    return anchor(at, env.placed[sym].footprint, env.options.wiring_grid, pin_side(env, sym, pin), _tap_lead(env, sym, at))
+    return anchor(at, wire_box(env.placed[sym]), env.options.wiring_grid, pin_side(env, sym, pin), _tap_lead(env, sym, at))
 
 
 def body_keeps(placed: Iterable[Placed]) -> tuple[Keep, ...]:
@@ -241,19 +247,15 @@ def blocked_port_ends(
     problem: PlacementProblem,
     net_of: Mapping[PinRef, str],
     sides: Mapping[tuple[str, str, Orientation], Side],
-    step: int,
 ) -> frozendict[str, tuple[XY, ...]]:
-    """A box pin of no net still ends a stem (a reference arrow): its point and step-out cell."""
+    """A box pin of no net draws nothing: only its own point is closed to other nets' wires."""
     boxes = frozenset(s.id for s in problem.symbols if s.box is not None)
     out: dict[str, tuple[XY, ...]] = {}
     for placed in pg.placed:
         for q in placed.pin_xy:
             side = sides.get((placed.sym, q.pin, placed.orient))
             if placed.sym in boxes and PinRef(placed.sym, q.pin) not in net_of and side:
-                out[port_key(net_of, PinRef(placed.sym, q.pin))] = (
-                    (q.x, q.y),
-                    step_out(side, q.x, q.y, step),
-                )
+                out[port_key(net_of, PinRef(placed.sym, q.pin))] = ((q.x, q.y),)
     return frozendict(out)
 
 
@@ -283,7 +285,8 @@ def _page_env(
     fans = frozendict({f.id: f for f in cut.flow.fans})
     referenced = frozenset(r.net for r in cut.spec.reference_plan)
     sides = pin_sides(problem)
-    arrowed = frozendict(arrow_rows(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans))
+    here = [p for p in cut.spec.pages if p.page == pg.page]  # the router reads this page's trunks only
+    arrowed = frozendict(arrow_rows(cut.spec.reference_plan, here, cut.flow.fans))
     lines = frozendict(
         leg_lines(
             pg.trunks,
@@ -310,15 +313,14 @@ def _page_env(
         sides,
         problem.area,
         cut.spec.leads,
-        blocked_port_ends(pg, problem, net_of, sides, options.wiring_grid),
+        blocked_port_ends(pg, problem, net_of, sides),
         dealt_pairs(fans),
         frozendict({pin: row for _, row, pin in lines}),
         lines,
         cut.flow.joined,
         ink=cut.spec.drawn,
-        standing=frozendict(arrow_sides(cut.spec.reference_plan, cut.spec.pages, cut.flow.fans)),
+        standing=frozendict(arrow_sides(cut.spec.reference_plan, here, cut.flow.fans)),
         carried=cut.spec.carried,
-        splits=frozendict(cut_splits(cut_stands(problem, cut), cut)),
     )
 
 
@@ -330,10 +332,12 @@ def route_envs(
     obstacles: Sequence[Keep] = (),
 ) -> tuple[RouteEnv, ...]:
     """One env per placed page, in the placement's order; `obstacles` block cells on every page."""
+    splits = frozendict(cut_splits(cut_stands(problem, cut), cut, problem, options))  # the document's: one for all its pages
     return tuple(
         replace(
             _page_env(pg, cut, problem, options, obstacles),
             ledger=(*obstacles, *page_keeps(pg, Stood(outlines=placement.outlines), problem, options, HELD)),
+            splits=splits,
         )
         for pg in placement.pages
     )

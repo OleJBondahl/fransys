@@ -49,6 +49,10 @@ def _check_port(port: _toml.Table, symbol: object, names_seen: set[str], path: s
         if name in names_seen:
             findings.append(_toml.finding("TERMINAL_NAME_DUPLICATE", path, line, f"port name {name!r} repeats within this function"))
         names_seen.add(name)
+    units = port.get("clamping_units")
+    if type(units) is int and units < 1:
+        text = f"port {name!r}: clamping_units must be 1 or more; omit the key for one"
+        findings.append(_toml.finding("FIELD_TYPE", path, line, text))
     if "symbol_port" in port and type(symbol) is not str:
         findings.append(_toml.finding("SYMBOL_TERMINAL_WITHOUT_SYMBOL", path, line, f"port {name!r} has symbol_port with no function symbol"))
     return findings

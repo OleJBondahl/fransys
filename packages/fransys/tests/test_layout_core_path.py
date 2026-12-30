@@ -42,7 +42,7 @@ def test_a_problem_error_is_one_error_finding(monkeypatch: pytest.MonkeyPatch) -
     result = built(*_inputs(), fresh=True)
     expect_codes(result, "PLACEMENT_PROBLEM")
     model = result.model
-    laid, findings, _, _ = lay_out_on_core(model, LIBRARY)
+    laid, findings, *_ = lay_out_on_core(model, LIBRARY)
     assert laid is model
     assert [(f.code, f.severity) for f in findings] == [("PLACEMENT_PROBLEM", Severity.ERROR)]
     assert "function K1.coil: pick a symbol" in findings[0].message

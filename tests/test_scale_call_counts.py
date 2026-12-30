@@ -29,7 +29,7 @@ def test_a_key_only_in_the_small_run_is_ignored():
 
 
 def test_unequal_pass_counts_fail():
-    with pytest.raises(AssertionError, match="2 times at N but 3 times at 2N"):
+    with pytest.raises(AssertionError, match="solve ran 2 times at N but 3 times at 2N"):
         check_passes(BuildCounts(2, {}, {}, {}), BuildCounts(3, {}, {}, {}))
 
 
@@ -42,14 +42,14 @@ def builds() -> tuple[BuildCounts, BuildCounts]:
 def test_no_layout_code_object_grows_faster_than_2_5x_per_doubling(builds):
     # UNDO 1: tests/scale_counter.py, `_PASS_CODE = core_solve.__code__`
     #     -> `_PASS_CODE = (lambda: 0).__code__` (no pass is ever seen: the passes assert fails)
-    # UNDO 2: below, `"stages/place.py:place:"` -> `"stages/place.py:nowhere:"`
+    # UNDO 2: below, `"core/solve.py:solve:"` -> `"core/solve.py:nowhere:"`
     #     (the layout assert fails)
     small, big = builds
     check_passes(small, big)
-    assert small.passes > 0, "_place_each never ran, the counter saw nothing"
+    assert small.passes > 0, "solve never ran, the counter saw nothing"
     for size, run in (("N", small), ("2N", big)):
-        assert any(key.startswith("stages/place.py:place:") for key in run.calls), (
-            f"no call of stages/place.py:place counted at {size}: the counter saw no layout code"
+        assert any(key.startswith("core/solve.py:solve:") for key in run.calls), (
+            f"no call of core/solve.py:solve counted at {size}: the counter saw no layout code"
         )
     grown = [f"{key} {metric} {ratio:.2f}" for metric in _METRICS for key, ratio in flagged(getattr(small, metric), getattr(big, metric)).items()]
     assert not grown, "grows more than 2.5x per doubling (file:qualname:line metric ratio):\n" + ("\n".join(sorted(grown)))

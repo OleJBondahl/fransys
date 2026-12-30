@@ -2,7 +2,7 @@
 
 import pytest
 
-from fransys_model.derive import designation, order
+from fransys_model.derive import designation
 from fransys_model.derive.facts import roles
 from fransys_model.derive.memo import Memo
 from fransys_model.kernel import Model
@@ -47,9 +47,7 @@ def test_a_raise_inside_build_stores_nothing() -> None:
     assert seen == [1, 1]
 
 
-def test_the_three_digest_caches_are_memos_not_filled_dicts() -> None:
-    """`link_role`, `port_designation` and a function's order key read through a `Memo`; no `_link_roles`-style dict builder remains."""
-    assert all(isinstance(site, Memo) for site in (roles._link_role, designation._port_designation, order._function_key))
-    assert not [
-        name for module, name in ((roles, "_link_roles"), (designation, "_port_designations"), (order, "_function_keys")) if hasattr(module, name)
-    ]
+def test_the_two_digest_caches_are_memos_not_filled_dicts() -> None:
+    """`link_role` and `port_designation` read through a `Memo`; no `_link_roles`-style dict builder remains."""
+    assert all(isinstance(site, Memo) for site in (roles._link_role, designation._port_designation))
+    assert not [name for module, name in ((roles, "_link_roles"), (designation, "_port_designations")) if hasattr(module, name)]

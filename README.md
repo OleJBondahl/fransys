@@ -76,7 +76,7 @@ fr.earth(m1.motor.PE, s.pe[1])
 cover = Path("cover.md")
 cover.write_text("# Motor starter\n", encoding="utf-8")
 K = fr.PageKind
-pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.CORE_LIST, K.PARTS_LIST)
 targets = {"motor-starter": "motor-starter", "field": field}
 docs = [fr.document(name, t, pages=pages, cover=cover) for name, t in targets.items()]
 result = fr.build(d, *docs)
@@ -139,6 +139,7 @@ import fransys as fr
 | `fransys-reports` | Output: lists to CSV |
 | `fransys-kicad` | Output: KiCad netlist. Dev tool: KiCad symbol to part-file skeleton |
 | `fransys-wago` | Output: WAGO module XML |
+| `fransys-dxf` | Output: a page as DXF with blocks |
 | `fransys-overview` | Output: interactive system overview HTML |
 | `electrical-symbols` | IEC 60617 symbol data |
 

@@ -1,4 +1,4 @@
-"""The `layout.link_marker` of a core layout's lone marker, a stub or a copy (CORE-TEXTS C).
+"""The `layout.link_marker` of a core layout's lone marker, a stub (CORE-TEXTS C).
 
 A lone marker has no partner on another page. It is an off stub: its own partner, its `far` and
 `carrier` from `derive.stub_far`, its text the off-stub text of `derive.marker_text`.

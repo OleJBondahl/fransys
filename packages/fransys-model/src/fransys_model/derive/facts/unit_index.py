@@ -65,7 +65,7 @@ class UnitIndex:
     # table does not hold is no key: read `.get(unit, frozenset())` (an item whose `unit` is
     # `None` or unknown is in no unit's subtree).
     containing: frozendict[Id[Unit], frozenset[Id[Unit]]]
-    # Each unit -> the functions of its `Boundary` records, once each in `Id` order; `()` if none.
+    # Each unit -> the functions of its `Boundary` records, once each; `()` if none.
     boundary_of: frozendict[Id[Unit], tuple[Id[Function], ...]]
     # Each unit, or `None` for the top level -> the items whose `unit` is exactly it, in `Id`
     # order; no entry when it has none (`items_of` is the whole subtree).
@@ -181,8 +181,8 @@ def item_unit(model: HasTables, item: Id[Item]) -> Id[Unit] | None:
     return require(items(model).get(item), "item", item).unit
 
 
-def declared_unit(declaration: Item | SupplySystem | Conductor | GroupSheet) -> Id[Unit] | None:
-    """The unit a record declares itself in (`Item`, `SupplySystem`, `Conductor`, a sheet); `None` for none."""
+def declared_unit(declaration: Item | SupplySystem | Conductor | GroupSheet | Boundary) -> Id[Unit] | None:
+    """The unit a record declares itself in (`Item`, `SupplySystem`, `Conductor`, a sheet, a boundary); `None` for none."""
     return declaration.unit
 
 

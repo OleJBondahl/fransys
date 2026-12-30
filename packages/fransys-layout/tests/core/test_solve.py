@@ -27,7 +27,7 @@ PLANTS = {
     "ring": ring_problem,
     "ring_beside_a_tall_chain": ring_beside_a_tall_chain,
     "tag_chain": text_fixtures.tag_chain,
-    "copied_hub": text_fixtures.copied_hub,
+    "paged_hub": text_fixtures.paged_hub,
     "unit_boundary_stubs": text_fixtures.unit_boundary_stubs,
 }
 
@@ -137,7 +137,7 @@ def test_a_pin_is_wired_only_where_a_wire_or_a_marker_reaches_it(planted: Placem
         if (pg.page, nets.get(PinRef(p.sym, q.pin)), (q.x, q.y)) in ends
     }
     anchored = {a.pin for a in planted.anchors}
-    assert {p for p, _ in layout.wired} <= reached | anchored
+    assert {p for (_, p), _ in layout.wired} <= reached | anchored
 
 
 @pytest.mark.rule("ROOM-BEFORE-OVERLAP")

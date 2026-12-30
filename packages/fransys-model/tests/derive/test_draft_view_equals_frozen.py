@@ -83,7 +83,7 @@ def test_the_unit_reach_facts_agree_on_view_and_model_and_name_the_crossing() ->
     inside, outside = wired_inside_outside(view)
     assert (inside, outside) == wired_inside_outside(model)
     _, (p1, p2, p3) = _plant()
-    assert (inside, outside) == (frozenset({p1, p2}), frozenset({p2, p3}))
+    assert (set(inside), set(outside)) == ({p1, p2}, {p2, p3})
     assert unused_functions(view) == unused_functions(model) == frozenset()
     cabinet = next(u for u in units(model) if unit_parent(model, u) is None)
     assert nested_boundary_functions(view, cabinet) == nested_boundary_functions(model, cabinet)

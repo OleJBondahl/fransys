@@ -54,75 +54,65 @@ def _sub(table: Table, key: str) -> Table:
     return cast("Table", table.get(key, {}))
 
 
-def _merged_value(table: str, key: str, ours: object, value: object, where: str) -> object:
-    """The value for `key`: the consumer's, a nested table merged, or a refusal of its type."""
-    if isinstance(ours, Mapping) and isinstance(value, Mapping):
-        return _merged_flat(f"{table}.{key}", cast("Table", ours), value, where)
-    if not fits(ours, value):
-        msg = f'{where} [{table}] "{key}" must be {type_word(ours)}, got {value!r}'
-        raise SettingsError(msg)
-    return value
-
-
-def _merged_flat(table: str, ours: Table, given: Table, where: str) -> dict[str, object]:
-    """`ours` with the consumer's keys on top; refuses an unknown key or a value of another type."""
+def _merged_flat(table: str, ours: Table, given: Table, where: str, faults: list[str]) -> dict[str, object]:
+    """`ours` with the consumer's keys on top; an unknown key or a value of another type is a fault."""
     merged = dict(ours)
     for key, value in given.items():
-        if key in ours:
-            merged[key] = _merged_value(table, key, ours[key], value, where)
+        if key not in ours:
+            faults.append(f'{where} [{table}] "{key}" is not a setting; known: {known(ours)}')
+        elif isinstance(ours[key], Mapping) and isinstance(value, Mapping):
+            merged[key] = _merged_flat(f"{table}.{key}", cast("Table", ours[key]), value, where, faults)
+        elif fits(ours[key], value):
+            merged[key] = value
         else:
-            msg = f'{where} [{table}] "{key}" is not a setting; known: {known(ours)}'
-            raise SettingsError(msg)
+            faults.append(f'{where} [{table}] "{key}" must be {type_word(ours[key])}, got {value!r}')
     return merged
 
 
-def _merged_paper(ours: Table, given: Table, where: str) -> dict[str, object]:
+def _merged_paper(ours: Table, given: Table, where: str, faults: list[str]) -> dict[str, object]:
     """The `[paper]` table: `default` and the known formats' keys; no per-kind key."""
     for key in given:
         if key not in _PAPER_KEYS:
             hint = " (the paper per drawing type is set in Python: `fr.settings(paper=...)`)"
-            msg = f'{where} [paper] "{key}" is not a setting; known: {known(_PAPER_KEYS)}{hint}'
-            raise SettingsError(msg)
+            faults.append(f'{where} [paper] "{key}" is not a setting; known: {known(_PAPER_KEYS)}{hint}')
     if _sub(given, "formats"):
-        msg = f"{where} [paper.formats] is closed: the formats are {known(_sub(ours, 'formats'))}, all landscape; choose one with [paper] default"
-        raise SettingsError(msg)
+        faults.append(
+            f"{where} [paper.formats] is closed: the formats are {known(_sub(ours, 'formats'))}, all landscape; choose one with [paper] default"
+        )
     formats = _sub(ours, "formats")
     default = given.get("default", ours["default"])
-    _check_format(default, formats, f"{where} [paper] default")
+    _check_format(default, formats, f"{where} [paper] default", faults)
     return {"default": default, "formats": formats}
 
 
-def _check_format(name: object, formats: Table, where: str, kind: str = "") -> None:
+def _check_format(name: object, formats: Table, where: str, faults: list[str], kind: str = "") -> None:
     if name not in formats:
         label = f"{where} {kind}" if kind else where
-        msg = f'{label} "{name}" is not a paper format; known: {known(formats)}'
-        raise SettingsError(msg)
+        faults.append(f'{label} "{name}" is not a paper format; known: {known(formats)}')
 
 
-def merged_tables(ours: Table, consumer: Table, where: str) -> dict[str, dict[str, object]]:
-    """Every table of ours with the consumer's file on top, key by key; raises `SettingsError`.
+def merged_tables(ours: Table, consumer: Table, where: str, faults: list[str]) -> dict[str, dict[str, object]]:
+    """Every table of ours with the consumer's file on top, key by key; each refusal goes to `faults`.
 
     A table our TOML files hold merges with no code naming it; `[paper]` has its own rules.
     """
-    names = (*ours, *_LIBRARY_TABLES)
+    names = tuple(name for name in (*ours, *_LIBRARY_TABLES) if name not in INTERNAL_TABLES)
     for table in consumer:
         if table in INTERNAL_TABLES:
-            msg = f"{where} [{table}] is fixed in 0.22; remove it from your settings (a project sets only words, lists and export)"
-            raise SettingsError(msg)
-        if table not in names:
+            faults.append(f"{where} [{table}] is fixed in 0.22; remove it from your settings (a project sets only words, lists and export)")
+        elif table not in names:
             fix = _REMOVED_TABLES.get(table, f"known: {known(names)}")
-            msg = f"{where} table [{table}] is not a settings table; {fix}"
-            raise SettingsError(msg)
-    tables = {name: _merged_flat(name, _sub(ours, name), _sub(consumer, name), where) for name in ours if name != "paper"}
-    tables["paper"] = _merged_paper(_sub(ours, "paper"), _sub(consumer, "paper"), where)
+            faults.append(f"{where} table [{table}] is not a settings table; {fix}")
+    tables = {name: _merged_flat(name, _sub(ours, name), _sub(consumer, name), where, faults) for name in ours if name != "paper"}
+    tables["paper"] = _merged_paper(_sub(ours, "paper"), _sub(consumer, "paper"), where, faults)
     return tables
 
 
-def paper_by_kind(paper: Table, wanted: Mapping[PageKind, str]) -> dict[PageKind, str]:
+def paper_by_kind(paper: Table, wanted: Mapping[PageKind, str], faults: list[str]) -> dict[PageKind, str]:
     """`wanted` checked against the formats, as the build's paper per drawing type."""
     for kind, name in wanted.items():
         if not isinstance(kind, PageKind):
-            msg = f"fr.settings(paper=) key {kind!r} is not a fr.PageKind, e.g. BLOCK_DIAGRAM"
-            raise SettingsError(msg)
-        _check_format(name, _sub(paper, "formats"), "fr.settings(paper=) for", kind.name)
+            faults.append(f"fr.settings(paper=) key {kind!r} is not a fr.PageKind, e.g. BLOCK_DIAGRAM")
+        else:
+            _check_format(name, _sub(paper, "formats"), "fr.settings(paper=) for", faults, kind.name)
     return dict(wanted)

@@ -1,12 +1,14 @@
 """What a physical net is on the drawing: supply, ground, protective earth or none (model-0117)."""
 
-from fransys_model.derive.facts.closure import PhysicalNet, joined_nets, net_of, required_groups
+from functools import partial
+
+from fransys_model.derive.facts.closure import PhysicalNet, joined_nets, net_of, terminal_groups
 from fransys_model.derive.facts.conductor_facts import conductor_ends, is_bridge
 from fransys_model.derive.facts.house_settings import export_form_of
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.item_predicates import terminal_items
 from fransys_model.derive.facts.net_facts import declared_nets_of, is_earth_net, net_potential
-from fransys_model.derive.facts.potentials import on_pe_net, pe_firsts, physical_potentials
+from fransys_model.derive.facts.potentials import on_pe_net, physical_potentials
 from fransys_model.derive.facts.roles import is_pe_port
 from fransys_model.derive.facts.same_pin import same_pin
 from fransys_model.derive.facts.supply_sources import supplies_by_potential
@@ -33,13 +35,19 @@ def _potential_kind(model: Model, potential: str) -> PowerKind:
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
-def wire_pieces(model: Model) -> tuple[PhysicalNet, ...]:
-    """The physical nets split where a bridge joined them: the ports one wire, link or mate joins (POWER, R3641).
+def power_nets(model: Model) -> frozendict[Id[Terminal], PhysicalNet]:
+    """Each port's power net: joined through no part's link but on protective earth; the rail and the potential are read on it."""
+    nets = joined_nets(model, terminal_groups(model, partial(on_pe_net, model)))
+    return frozendict({port: net for net in nets for port in net.ports})
 
-    The one reader of "joined by wires" for power: the kind, the text and the stands count these, never a bridge,
-    except one between two flagged rail terminals: a rail is declared, so its terminals are one rail.
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def wire_pieces(model: Model) -> tuple[PhysicalNet, ...]:
+    """The ports one wire, terminal link or mate joins, never a bridge but one between two flagged rail terminals (POWER, R3641).
+
+    The one reader of "joined by wires" for power: a rail is declared, so its terminals are one rail.
     """
-    groups, wires = required_groups(model), conductors(model)
+    groups, wires = terminal_groups(model, partial(on_pe_net, model)), conductors(model)
     kept = [g for g, c in zip(groups, wires, strict=False) if not is_bridge(model, c) or is_rail_bond(model, c)]
     return joined_nets(model, [*kept, *groups[len(wires) :]])
 
@@ -86,11 +94,11 @@ def _port_rails(model: Model) -> frozendict[Id[Terminal], RailGroup]:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _untied_rails(model: Model) -> frozendict[Id[Terminal], RailGroup]:
-    """Each physical net holding a rail terminal, by its first port: the rail of a pin no wire ties to a terminal, first by ladder order."""
+    """Each power net holding a rail terminal, by its first port: the rail of a pin no wire ties to a terminal, first by ladder order."""
     found: dict[Id[Terminal], RailGroup] = {}
     for port, group in _port_rails(model).items():
-        if (physical := net_of(model, port)) is not None:
-            found.setdefault(physical.ports[0], group)
+        if (net := power_nets(model).get(port)) is not None:
+            found.setdefault(net.ports[0], group)
     return frozendict(found)
 
 
@@ -104,11 +112,11 @@ def one_zero_volt(model: Model) -> bool:
 
 
 def rail_of(model: Model, port: Id[Terminal]) -> RailGroup | None:
-    """The declared rail `port` stands on: its terminal's or its tied terminal's, else its physical net's, else `None`."""
+    """The declared rail `port` stands on: its terminal's or its tied terminal's, else its power net's, else `None`."""
     if (rail := _port_rails(model).get(port)) is not None:
         return rail
-    physical = net_of(model, port)
-    return None if physical is None else _untied_rails(model).get(physical.ports[0])
+    net = power_nets(model).get(port)
+    return None if net is None else _untied_rails(model).get(net.ports[0])
 
 
 def _agreed(kinds: set[PowerKind]) -> PowerKind:
@@ -117,14 +125,14 @@ def _agreed(kinds: set[PowerKind]) -> PowerKind:
 
 
 def _piece_kind(model: Model, piece: PhysicalNet, whole: PhysicalNet) -> PowerKind:
-    """The kind of wire `piece` of `whole`: `NONE` for a wire, else `PE`, else the rail's mark or the one potential's, read on the whole net.
+    """The kind of wire `piece` of `whole`: `NONE` for a wire, else `PE`, else the rail's mark or the one potential's, read on the power net `whole`.
 
     A wire is a piece of two ports or a lone pin a bridge cut off `whole`.
     """
     cut_off = len(piece.ports) < _WIRE_PORTS and len(piece.ports) < len(whole.ports)
-    if (len(piece.ports) == _WIRE_PORTS and not _earth_lead(model, piece.ports)) or cut_off:
+    if (len(piece.ports) == _WIRE_PORTS and not earth_lead(model, piece.ports)) or cut_off:
         return PowerKind.NONE
-    if whole.ports[0] in pe_firsts(model):
+    if on_pe_net(model, piece.ports[0]):
         return PowerKind.PE
     if (rail := _untied_rails(model).get(whole.ports[0])) is not None:
         return _MARK_KINDS[rail.mark]
@@ -135,7 +143,7 @@ def _piece_kind(model: Model, piece: PhysicalNet, whole: PhysicalNet) -> PowerKi
 @digest_cached(DIGEST_CACHE_SIZE)
 def _kinds(model: Model) -> frozendict[Id[Terminal], PowerKind]:
     """Each wire piece's `_piece_kind` by first port."""
-    pieces = ((piece, net_of(model, piece.ports[0])) for piece in wire_pieces(model))
+    pieces = ((piece, power_nets(model).get(piece.ports[0])) for piece in wire_pieces(model))
     return frozendict({piece.ports[0]: _piece_kind(model, piece, whole) for piece, whole in pieces if whole is not None})
 
 
@@ -144,7 +152,7 @@ def earth_listed(model: Model, port: Id[Terminal]) -> bool:
     return any(is_earth_net(model, net) for net in declared_nets_of(model, port))
 
 
-def _earth_lead(model: Model, ports: tuple[Id[Terminal], ...]) -> bool:
+def earth_lead(model: Model, ports: tuple[Id[Terminal], ...]) -> bool:
     """Whether `d.earth` lists a pin of `ports` and no drawn conductor reaches any of them: a lead alone, no wire (R5044)."""
     return any(earth_listed(model, p) for p in ports) and not any(has_drawn_end(model, p) for p in ports)
 
@@ -162,7 +170,7 @@ def _unflagged_pe_terminal_port(model: Model, port: Id[Terminal]) -> bool:
     """
     item = item_of_port(model, port)
     on_terminal = item in terminal_items(model) and not is_rail_terminal(model, item) and on_pe_net(model, port)
-    return on_terminal and not _earth_lead(model, _piece_ports(model).get(port, (port,)))
+    return on_terminal and not earth_lead(model, _piece_ports(model).get(port, (port,)))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -200,8 +208,8 @@ def power_kind(model: Model, net: Id[Node]) -> PowerKind:
     looked up in the supplies: a DC rail above or below 0 V is `SUPPLY`, a DC rail at 0 V is
     `GROUND`. An AC rail, a potential in no supply, no potential, or two potentials on one
     physical net are `NONE`, as is a net whose ports fall in physical nets of different kinds.
-    A wire piece of two ports, links counted and bridges never, is `NONE` whatever its
-    potential: a wire, not a rail; it keeps the potential.
+    A wire piece of two ports, terminal links counted and part links and bridges never, is `NONE`
+    whatever its potential: a wire, not a rail; it keeps the potential.
     A DC supply that declares no 0 V rail leaves its 0 V net `NONE`: declare it.
 
     Raises:
@@ -212,8 +220,9 @@ def power_kind(model: Model, net: Id[Node]) -> PowerKind:
 
 
 def net_whole_kind(model: Model, declared: Node) -> PowerKind:
-    """The one kind of the whole physical nets of declared `declared`, else `NONE`: what its text is read on, wire pieces and bridges aside."""
-    return _agreed({_piece_kind(model, whole, whole) for port in declared.ports if (whole := net_of(model, port)) is not None})
+    """The one kind of the power nets of declared `declared`, else `NONE`: what its text is read on, bridges and a wire a part cut off aside."""
+    found = ((power_nets(model).get(port), net_of(model, port)) for port in declared.ports)
+    return _agreed({_piece_kind(model, w, w) for w, phys in found if w and phys and not len(w.ports) <= _WIRE_PORTS < len(phys.ports)})
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

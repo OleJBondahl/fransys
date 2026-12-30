@@ -32,7 +32,6 @@ def test_a_model_with_no_record_raises() -> None:
 def test_the_record_gives_the_division_and_the_length_of_one() -> None:
     assert divisions(EIGHT) == 8
     assert mm_per_division(EIGHT, SHEET) == Decimal("0.3125")
-    assert library_grid(EIGHT).wire_pitch == 8
 
 
 def test_sixteen_divisions_halve_the_length_and_double_the_counts() -> None:
@@ -53,11 +52,10 @@ def test_the_record_round_trips_through_the_kernel_text_form() -> None:
     assert library_grid(loads(dumps(SIXTEEN))) == drawing_library(16)
 
 
-def test_the_pitches_font_and_descender_are_read_from_the_record() -> None:
-    from fransys_model.derive.library_grid import descent_ratio, font_family
+def test_the_font_is_read_from_the_record() -> None:
+    from fransys_model.derive.library_grid import font_family
 
     assert font_family(EIGHT) == "DejaVu Sans"
-    assert descent_ratio(EIGHT) == Decimal(426) / Decimal(2048)
 
 
 def test_the_record_kind_is_outside_the_derived_kinds() -> None:

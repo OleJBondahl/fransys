@@ -112,8 +112,10 @@ class LinkMarker:
     a `BRANCH` at the reference. The reader's text is rendered from the partner, and the
     severed net is the physical net of `port`; neither is stored. `width`/`height` are the
     reserved box's size in G, never re-measured. `star` is the star point drawn, or `None`.
+    `span` is the part of `height` that reaches over lanes past the first.
     `pairs` (each conductor, a `MarkerPair` with its own carrier, its own first) are set on an off stub and on a tag that names
     far ports; `far` is the first pair's. `facing`, the side the box sits out from the port, is set on every marker and never re-derived.
+    `mirrored` puts a turned flag's body on the other side of its tip.
     """
 
     id: Id[LinkMarker]
@@ -130,6 +132,8 @@ class LinkMarker:
     star: StarKind | None = None
     pairs: tuple[MarkerPair, ...] = ()
     facing: Side | None = None
+    span: int = 0
+    mirrored: bool = False
     ext: frozendict[str, Value] = frozendict()
 
     def __post_init__(self) -> None:

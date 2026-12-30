@@ -60,14 +60,18 @@ def test_an_added_and_a_changed_item_are_marked_on_their_boxes() -> None:
 
 
 def test_an_added_conductor_marks_the_line_that_joins_its_ends() -> None:
-    """Breaks if a conductor row marks a box, or a line that does not join its two ends."""
+    """Breaks if a conductor row marks a box, or a line that does not join its two ends.
+
+    The new conductor is a core of the old cable -WM1, so that line is changed; a line with no cable is added.
+    """
     data = _marks()
     lines = [(v, at, k) for v, rows in enumerate(data["changes"]["views"]) for at, k in rows[1]]
     assert lines
-    assert {k for _v, _at, k in lines} == {"added"}
-    for v, at, _k in lines:
+    assert {k for _v, _at, k in lines} == {"added", "changed"}
+    for v, at, kind in lines:
         line = data["views"][v]["lines"][at]
         assert line["a"] != line["b"]
+        assert kind == ("changed" if line["text"] == "-WM1" else "added")
 
 
 def test_a_removed_row_is_listed_not_marked() -> None:
@@ -168,6 +172,9 @@ def _marked_kinds(mode: str) -> dict[str, str]:
 
 
 def test_a_place_box_and_a_field_box_take_the_mark_of_the_items_they_hold() -> None:
-    """Breaks if `diff_marks` cannot name a `place:` or `fields:` box (overview-0011)."""
-    assert _marked_kinds("location") == {"+FLD": "added"}
-    assert _marked_kinds("fields")["Field devices (2)"] == "added"
+    """Breaks if `diff_marks` cannot name a `place:` or `fields:` box (overview-0011).
+
+    Neither box is a new thing itself, so a new item in it changes it (R7495).
+    """
+    assert _marked_kinds("location") == {"+FLD": "changed"}
+    assert _marked_kinds("fields")["Field devices (2)"] == "changed"

@@ -3,8 +3,9 @@
 from typing import TYPE_CHECKING
 lazy from collections.abc import Iterable, Mapping
 
+from fransys_model.kernel import natural_key
 lazy from fransys_model.derive.order import functions_in_order
-lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.kernel import Id, Model, NaturalKey
 lazy from fransys_model.vocab.core import Function
 
 if TYPE_CHECKING:
@@ -12,9 +13,15 @@ if TYPE_CHECKING:
 
 
 __all__ = [
+    "fact_key",
     "pin_items_in_order",
     "source_end",
 ]
+
+
+def fact_key(row: tuple[str, str, str]) -> tuple[NaturalKey, str, str, str]:
+    """A listing fact's `(subject, field, value)`: its subject in natural order."""
+    return natural_key(row[0]), *row
 
 
 def pin_items_in_order[K: SupportsRichComparison, V](pins: Mapping[K, V]) -> list[tuple[K, V]]:

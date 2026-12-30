@@ -38,6 +38,7 @@ class Placed:
     pin_xy: tuple[PinXY, ...]
     keepout: Box | None = None  # the view's slot ink, absolute: what a label keeps off, its own symbol's included (TP4)
     texts: tuple[Box, ...] = ()  # the view's pin strings' ink, absolute: what a marker keeps off
+    bare: Box | None = None  # `footprint` without the room granted to labels
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +77,8 @@ class Trunk:
     """The G the solve held above and below the trunk line (`place_trunk.held_room`): the spans read it, never recompute it."""
     reach: tuple[Reach, ...] = ()
     """Per tap and side, the lane end it sets as the outermost live tap (`place_lanes.lane_reaches`, R3982); the router takes it."""
+    step: int = field(kw_only=True)
+    """The y between two lanes (`lane_step`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +91,10 @@ class StripRun:
     strip: str
     members: tuple[str, ...]
     key: str
+
+    @property
+    def owes_strip_tag(self) -> bool:
+        return len(self.members) > 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +152,8 @@ class Demand:
     owner: str = ""
     box: Box | None = field(default=None, kw_only=True)
     side: str = field(default="N", kw_only=True)
+    # how far past its pin on `side` a name's room reaches: a trunk drop there is at least this long
+    drop: int = field(default=0, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,6 +280,7 @@ class Outline:
     box: Box
     run: int
     label: Box  # the title box in G, as wide as the title draws (R4174)
+    mating: int | None = None  # the side a plug stands on (0 top, 1 bottom): that line never moves (R7313)
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,7 +324,7 @@ class RowMeasure:
 class CoreLayout:
     """The placer core's full result: area, pages, placement, routes, text, score, findings.
 
-    wired: each pin a wire or an anchored lead reaches, with its net (the empty net for an anchored lead), as `solve` computed them.
+    wired: each (page, pin) a wire, a marker at its pin or an anchored lead (the empty net) reaches, with its net, as `solve` computed them.
     narrow: the symbols laid in their narrow view (`Sym.narrow`).
     """
 
@@ -324,7 +334,7 @@ class CoreLayout:
     routes: Routes
     annotations: Annotations
     references: tuple[Ref, ...]
-    wired: frozenset[tuple[PinRef, str]]
+    wired: frozenset[tuple[tuple[int, PinRef], str]]
     score: Score | None = None
     findings: tuple[Finding, ...] = ()
     rows: tuple[RowMeasure, ...] = ()
@@ -332,7 +342,6 @@ class CoreLayout:
     narrow: frozenset[str] = frozenset()
     carriers: tuple[tuple[PinRef, PinRef, Carrier], ...] = ()
     """How each conductor end is carried at its near pin, as `end_carriers` read it from the finished layout."""
-    rise: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,7 +458,6 @@ def scene(layout: CoreLayout, problem: PlacementProblem, flow: FlowGraph) -> Sce
     wires = tuple(SceneWire(w.net, w.page, w.points, w.kind) for pg in layout.routes.pages for w in pg.wires)
     orient = {b.sym: b.orient for b in boxes}
     markers = tuple(_scene_marker(m, facts, orient) for m in layout.annotations.markers)
-    labels = tuple(SceneLabel(a.owner, a.page, a.box, a.spot) for a in layout.annotations.annexes)
     return Scene(
         layout.area,
         len(layout.pages),
@@ -458,6 +466,6 @@ def scene(layout: CoreLayout, problem: PlacementProblem, flow: FlowGraph) -> Sce
         markers,
         frozenset(),
         page_fill(layout),
-        labels,
+        tuple(SceneLabel(a.owner, a.page, a.box, a.spot) for a in layout.annotations.annexes),
         tuple((pg.page, pg.bands) for pg in layout.placement.pages),
     )

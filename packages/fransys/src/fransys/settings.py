@@ -110,12 +110,12 @@ def _merge(path: str | Path | None, paper: Mapping[PageKind, str] | None) -> Set
     file = None if path is None else Path(path)
     consumer = {} if file is None else _read(file)
     where = "our defaults" if file is None else str(file)
-    tables = merged_tables(ours, consumer, where)
-    _check_data_dir(tables["export"], where)
-    font = _font_table(consumer, file, where)
-    symbols = symbol_texts(tables["symbols"], where, None if file is None else file.parents[0])
-    build_library(font, _build_tables(tables), where, symbols)
-    kinds = paper_by_kind(tables["paper"], {**_HOUSE_BY_KIND, **dict(paper or {})})
+    faults: list[str] = []
+    tables = merged_tables(ours, consumer, where, faults)
+    font, symbols = _checked(tables, consumer, file, where, faults)
+    kinds = paper_by_kind(tables["paper"], {**_HOUSE_BY_KIND, **dict(paper or {})}, faults)
+    if faults:
+        raise SettingsError("\n".join(faults))
     built = Settings(
         paper=_frozen_table(tables["paper"]),
         paper_by_kind=frozendict(kinds),
@@ -130,11 +130,31 @@ def _merge(path: str | Path | None, paper: Mapping[PageKind, str] | None) -> Set
     return built
 
 
+def _checked(
+    tables: Mapping[str, Table], consumer: Table, file: Path | None, where: str, faults: list[str]
+) -> tuple[dict[str, object], dict[str, str]]:
+    """The font and symbols of the merged `tables`, each other check's refusal added to `faults`."""
+    font: dict[str, object] = {}
+    symbols: dict[str, str] = {}
+    for check in (
+        lambda: _check_data_dir(tables["export"], where),
+        lambda: font.update(_font_table(consumer, file, where)),
+        lambda: symbols.update(symbol_texts(tables["symbols"], where, None if file is None else file.parents[0])),
+        lambda: build_library(font, _build_tables(tables), where, symbols),
+    ):
+        try:
+            check()
+        except SettingsError as error:
+            faults.append(str(error))
+    return font, symbols
+
+
 def _check_data_dir(export: Table, where: str) -> None:
-    """Refuse a `data_dir` that leaves the output folder."""
-    if not inside(cast("str", export["data_dir"])):
-        msg = f'{where}: [export] "data_dir" must be a folder inside the output folder'
-        raise SettingsError(msg)
+    """Refuse a `data_dir`, `svg_dir` or `dxf_dir` that leaves the output folder."""
+    for key in ("data_dir", "svg_dir", "dxf_dir"):
+        if not inside(cast("str", export[key])):
+            msg = f'{where}: [export] "{key}" must be a folder inside the output folder'
+            raise SettingsError(msg)
 
 
 def _font_table(consumer: Table, path: Path | None, where: str) -> dict[str, object]:

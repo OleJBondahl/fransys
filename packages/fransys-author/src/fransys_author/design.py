@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, cast, override
 
 from fransys_model.derive import same_but_block, spliced
 from fransys_model.kernel import AuthoringKey, Draft, Id, MergeConflictError, Origin, Record, make_id
-from fransys_model.layout import ConnectorView, ConnectorViewHint, GroupSheet, OrderHint
+from fransys_model.layout import ConnectorView, ConnectorViewHint, GroupSheet, ItemOrder, OrderHint
 from fransys_model.vocab import (
     Aspect,
     AspectNode,
@@ -54,7 +54,7 @@ def _group_handles(verb: str, example: str, groups: tuple[object, ...]) -> None:
     for group in groups:
         if not isinstance(group, Group):
             msg = (
-                f"fr.layout.{verb} takes group handles, got {group!r} ({type(group).__name__}): "
+                f"fr.layout.{verb} takes group handles, got {repr(group) if isinstance(group, str) else 'a ' + type(group).__name__}: "
                 f"pass the handle of `with d.group(...) as pumps`, e.g. fr.layout.{verb}({example})"
             )
             raise AuthorError(msg)
@@ -168,6 +168,16 @@ class Scope(UnitScope, BuildScope, LinkScope, SupplyScope):
             key = scoped(self._prefix, "order", spliced(before.key), spliced(after.key))
             record = OrderHint(id=make_id(OrderHint, key), key=key, before=before.id, after=after.id)
             self._design._add(record, origin)
+
+    def order_items(self, sides: list[tuple[Id[ModelFunction], ...]]) -> None:
+        """One `item_order` hint for each neighbour pair of the function sets `sides`."""
+        if len(sides) < _MINIMUM_ORDER_GROUPS:
+            msg = f"fr.layout.order needs at least {_MINIMUM_ORDER_GROUPS} devices or functions, got {len(sides)}"
+            raise AuthorError(msg)
+        keys = [[spliced(cast("Any", self._design._draft.record_of(f)).key) for f in side] for side in sides]
+        for (before, first), (after, then) in itertools.pairwise(zip(sides, keys, strict=True)):
+            key = scoped(self._prefix, "item_order", *first, "before", *then)
+            self._design._add(ItemOrder(id=make_id(ItemOrder, key), key=key, before=before, after=after), caller_origin())
 
     def connector_view(self, view: ConnectorView, functions: Iterable[Id[ModelFunction]]) -> None:
         """One `connector_view` hint per function; a second, different view is an AuthorError."""
@@ -364,7 +374,7 @@ class Design(Scope):
         try:
             self._draft.add(record, origin=origin)
         except MergeConflictError as exc:
-            raise AuthorError(_name_clash_message(record)) from exc
+            raise AuthorError(_name_clash_message(record, clash=exc)) from exc
         if first is not None:
             raise AuthorError(_name_clash_message(record, first, origin))
 

@@ -244,8 +244,9 @@ def test_the_search_stays_on_the_map() -> None:
 def test_a_soft_round_turns_on_another_nets_wire_and_a_hard_one_does_not() -> None:
     def run(share_cost: int) -> tuple[tuple[int, int], ...] | None:
         grid = Occupancy(3, 2, STEP)
-        grid.hard[1, 1] = frozenset()
-        grid.used[2, 0] = [("x", "v")]
+        grid.mark_box(Box(STEP, STEP, STEP, STEP))
+        grid.mark_wire("x", ((16, -8), (16, 0)))  # a wire in cell (2, 0)
+        grid.unmark_wire("x", ((16, 0),))  # with no end there
         grid.share_cost = share_cost
         return astar(grid, Leg("n", (0, 0), (2, 1)), OPTIONS)
 
@@ -282,3 +283,13 @@ def test_a_pin_with_no_side_in_the_table_is_refused() -> None:
     assert end_anchors(env, env.cross_links[0])
     with pytest.raises(CoreError, match="has no side"):
         end_anchors(replace(env, sides={}), env.cross_links[0])
+
+
+def test_a_search_from_and_to_cells_off_the_grid_wraps_no_index() -> None:
+    """x*rows+y never aliases: an off-grid start is expanded by its coordinates, an off-grid goal only steers (R391)."""
+    grid = Occupancy(4, 4, STEP)
+    assert astar(grid, Leg("n", (1, -1), (1, 2)), OPTIONS) == ((1, -1), (1, 0), (1, 1), (1, 2))
+    assert astar(grid, Leg("n", (0, 0), (2, 5)), OPTIONS) is None
+    assert astar(grid, Leg("n", (1, 6), (1, 6)), OPTIONS) == ((1, 6),)
+    path = astar(grid, Leg("n", (3, 0), (3, 4), targets=frozenset({(0, 0)})), OPTIONS)
+    assert path == ((3, 0), (2, 0), (1, 0), (0, 0))

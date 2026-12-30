@@ -110,9 +110,9 @@ class WireRow:
 
 @value
 class DesignationRow:
-    """One line of the tag/designation list (`designation_list`)."""
+    """One line of the designation list; `item` is `None` on a system document's row for a unit it leaves out."""
 
-    item: Id[Item]
+    item: Id[Item] | None
     designation: str
     reference: str
     description: str
@@ -362,12 +362,9 @@ class OverviewNode:
 
 @value
 class OverviewLink:
-    """The connections between two items of one kind and one carrier, aggregated.
+    """The `count` conductors between items `a` < `b` of one `kind` and one carrier.
 
-    `a` and `b` are the two items, the smaller id first. `via` is the cable item of a `CABLE`
-    link, `None` otherwise; `via_designation` is that cable's `printed_designation` (`"-W1"`),
-    `None` when there is no `via` or the cable has no designation yet. `count` is the number of
-    conductors; `conductors` are those conductors in id order.
+    `via` is the cable item of a `CABLE` link and `via_designation` its printed designation, else `None`.
     """
 
     a: Id[Item]

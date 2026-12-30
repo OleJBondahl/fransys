@@ -17,7 +17,8 @@ from placement_fixtures import leads
 from electrical_symbols import LIBRARY
 from fransys_layout.core import solve
 from fransys_model.kernel import natural_key, render_id
-from fransys_model.vocab import functions, items
+from fransys_model.vocab import functions
+from fransys_model.vocab.tables import items
 
 _PAIRS = 12
 

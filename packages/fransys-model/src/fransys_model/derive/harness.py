@@ -6,7 +6,7 @@ Decision 0027; all built on the same per-cable facts and end discovery.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from fransys_model.derive.facade_reads import mpn_text
 from fransys_model.derive.facts.item_of_port import item_of_port
@@ -24,7 +24,6 @@ from fransys_model.vocab.tables import (
 )
 from fransys_model.vocab.tables import units as units_table
 lazy from fransys_model.vocab.core import Item, Unit
-lazy from fransys_model.vocab.document import Document
 
 from .cable_cores import cable_rows
 from .cable_end_rank import cable_end_owner, cable_end_rank
@@ -37,10 +36,8 @@ from .designation import (
 )
 from .designation_connector import prints_connector_label
 from .designation_label import own_label
-from .document_reading import reading_unit
 from .facts.cores import conductor_count
 from .facts.house_settings import word
-from .left_out import left_out
 from .lookups import connector_facets, require, terminal_strip
 from .memo import Memo
 from .open_cores import open_core_rows
@@ -245,33 +242,15 @@ def _sorted_cables(model: Model, cables: set[Id[Item]], unit: Id[Unit] | None = 
 
 
 def cable_title(cable: HarnessCable) -> str:
-    """The cable's printed title: its designation, then its MPN when it has one.
-
-    Args:
-        cable: The cable's own row to render.
-
-    Returns:
-        The designation, a space, and the MPN when `cable.mpn` is set; the designation alone
-        otherwise.
-    """
+    """The cable's printed title: its designation, then a space and its MPN when it has one."""
     return f"{cable.designation} {mpn_text(cable.mpn)}".strip()
 
 
 def harness_cables(model: Model, harness: Id[Item]) -> tuple[HarnessCable, ...]:
-    """One `HarnessCable` per child of `harness` that is a cable (`is_cable`).
+    """One `HarnessCable` per cable child of `harness` (`is_cable`), by `(designation, authoring key)`.
 
-    Cores are `cable_rows`' own. Ends are one per item a core lands on, in `cable_end_rank` order
-    (a unit member first); a terminal's end is its strip. A non-cable child is left out.
-
-    Args:
-        model: The frozen model to read.
-        harness: The item whose cable children to list.
-
-    Returns:
-        The cable children's `HarnessCable`s, sorted by `(designation, authoring key)`.
-
-    Raises:
-        SchemaError: `harness` is not an item, or a cable or core end has no designation.
+    Ends are one per item a core lands on, in `cable_end_rank` order; a terminal's end is its strip.
+    Raises `SchemaError` for a non-item, or a cable or core end with no designation.
     """
     require(items(model).get(harness), "item", harness)
     facts = _facts_of(model)
@@ -299,35 +278,21 @@ def top_level_cables(model: Model) -> tuple[HarnessCable, ...]:
 
 
 def unit_cables(model: Model, unit: Id[Unit]) -> tuple[HarnessCable, ...]:
-    """Every cable item that belongs to `unit` itself, as `HarnessCable`.
+    """Every cable of `unit` itself, not of a nested unit, by `(designation, authoring key)`.
 
-    Cables whose own `Item.unit` is `unit`, not a nested unit's, read unit-relative:
-    an end outside a NESTED `unit` has `designation == ""`.
-
-    Args:
-        model: The frozen model to read.
-        unit: The unit whose own cables to list.
-
-    Returns:
-        Every cable whose `Item.unit` is `unit`, sorted by `(designation, authoring key)`.
-
-    Raises:
-        SchemaError: `unit` is not a unit, or a cable or core end has no designation.
+    Read unit-relative: an end outside a nested unit has `designation == ""`. Raises `SchemaError`
+    for a non-unit, or a cable or core end with no designation.
     """
     require(units_table(model).get(unit), "unit", unit)
     return _sorted_cables(model, _cable_ids_of_unit(model, unit), unit)
 
 
-def reading_cables(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[HarnessCable, ...]:
-    """The cables one reading draws: a unit's own, else the top-level ones less what a keep document leaves out.
+def reading_cables(model: Model, reading: Id[Unit] | None) -> tuple[HarnessCable, ...]:
+    """The cables one reading draws: a unit's own, else the top-level ones.
 
     The one home of that choice, so no output or layout step repeats it.
     """
-    unit = reading_unit(model, reading)
-    if unit is not None:
-        return unit_cables(model, unit)
-    dropped = frozenset() if reading is None else left_out(model, cast("Id[Document]", reading)).cables
-    return tuple(cable for cable in top_level_cables(model) if cable.cable not in dropped)
+    return top_level_cables(model) if reading is None else unit_cables(model, reading)
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -419,17 +384,10 @@ def cable_list_rows(model: Model, *, unit: Id[Unit] | None = None) -> tuple[Cabl
     return _by_designation(model, (_list_row(model, cable, facts) for cable in _cable_ids_of_unit(model, unit)))
 
 
-def cable_list_rows_of(model: Model, cables: set[Id[Item]]) -> tuple[CableListRow, ...]:
-    """The `CableListRow`s of exactly `cables`, each read in its own unit, in list order."""
-    units = _cable_units(model)
-    facts_by_unit: dict[Id[Unit] | None, _Facts] = {}
-    rows = []
-    for cable in cables:
-        unit = units[cable]
-        if unit not in facts_by_unit:
-            facts_by_unit[unit] = _facts_of(model, unit)
-        rows.append(_list_row(model, cable, facts_by_unit[unit]))
-    return _by_designation(model, rows)
+def cable_list_rows_of(model: Model, cables: set[Id[Item]], *, unit: Id[Unit] | None) -> tuple[CableListRow, ...]:
+    """The `CableListRow`s of exactly `cables`, all read in `unit`'s reading, in list order."""
+    facts = _facts_of(model, unit)
+    return _by_designation(model, (_list_row(model, cable, facts) for cable in cables))
 
 
 def contents_rows(cables: tuple[HarnessCable, ...]) -> tuple[ContentsRow, ...]:

@@ -7,7 +7,7 @@ Origins are never part of a hash: a moved line is not a change to the plant.
 
 import hashlib
 from typing import Any
-lazy from collections.abc import Mapping
+lazy from collections.abc import Iterable, Mapping
 
 from .encode import _record_data, write_json
 from .errors import SchemaError
@@ -18,18 +18,13 @@ lazy from .record_protocol import Record
 lazy from .schema import FieldInfo
 
 
-def record_hash(record: Record) -> str:
-    """Return the SHA-256 of `record`'s compact canonical JSON, as hex.
+def record_hashes(records: Iterable[Record]) -> frozendict[Id[Record], str]:
+    """Return the SHA-256 of each record's compact canonical JSON, as hex, by its id.
 
-    Resolves `record`'s own class fresh; a caller hashing many records should call `_record_hash`
-    with one memo shared across the batch, as nested `@value` types repeat.
+    One `{class: FieldInfo}` memo serves the whole call (model-0102): a class is resolved once.
     """
-    return _record_hash(record, {})
-
-
-def _record_hash(record: Record, specs: dict[type, FieldInfo]) -> str:
-    """`record_hash`, given a `{class: FieldInfo}` memo shared with other records."""
-    return _sha256(write_json(_record_data(record, specs), compact=True))
+    specs: dict[type, FieldInfo] = {}
+    return frozendict({record.id: _sha256(write_json(_record_data(record, specs), compact=True)) for record in records})
 
 
 def namespace_digests(hashes: Mapping[Id[Any], str], schema_version: int) -> frozendict[str, str]:

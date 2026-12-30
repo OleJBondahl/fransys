@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 _RELAYS = 12
 _TERMINALS = 4
 _MEETING = 3
-_DOTS = 16  # R1693: keep-outs whole cells, 18 before (R339: tables out of the footprint, pitch 96 moves two taps; was 16 before Ruling 89)
+_DOTS = 18  # R7509: an arrowed lane end stands a step off its column-wired tap, so both ends gain a dot; R1693: keep-outs whole cells, 16
 
 type _Point = tuple[int, int]
 type _Segment = tuple[_Point, _Point]
@@ -98,7 +98,7 @@ def test_a_strip_feeding_a_relay_bank_builds_on_the_core_path_with_no_failed_rou
     assert len(drawn_pages(result.model)) == 1
     # the strip's terminals and the relays
     symbols = [(page, s) for page, drawing in drawn_pages(result.model).items() for s in drawing.symbols]
-    assert sum(1 for _, s in symbols if s.key not in ("junction-dot", "reference-marker")) == _TERMINALS + _RELAYS
+    assert sum(1 for _, s in symbols if s.key not in ("junction-dot", "reference-marker", "wire-marking")) == _TERMINALS + _RELAYS
     dots = {(page, (s.x, s.y)) for page, s in symbols if s.key == "junction-dot"}
     assert len(dots) == _DOTS
     assert dots == meeting_points(result)

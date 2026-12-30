@@ -14,7 +14,7 @@ from test_series_channels import WIRE, _module
 
 from fransys_model.derive.passes.plc_allocation import allocate_plc
 from fransys_model.kernel import freeze, make_id, merge
-from fransys_model.vocab import PlcBindingFacet
+from fransys_model.vocab.facets import PlcBindingFacet
 from fransys_model.vocab.tables import facets_of
 
 IO, MIX = "TEST-PLC-IO", "TEST-PLC-MIX"

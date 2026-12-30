@@ -13,7 +13,7 @@ from fransys_author.design import Design
 from fransys_author.handles import Fn, Item, Location, Strip, Terminal, TerminalBlock
 
 from fransys_model.checks.revisions import REVISION_CURRENT_MISSING, check_revisions
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.kernel import Draft, Record, Severity, freeze, merge
 from fransys_model.layout import (
     OrderHint,
@@ -602,7 +602,7 @@ def test_plc_and_scale_return_the_function_for_chaining(parts):
     d = Design(parts)
     k1 = d.item("TEST-RLY-2CO", designation="K1")
     coil = k1.fn("coil")
-    result = coil.plc("do", "PUMP1_RUN").scale("m", raw=(0, 100), eng=("0", "10"))
+    result = coil.plc("do", "PUMP1_RUN").scale(Unit.M, raw=(0, 100), eng=("0", "10"))
     assert isinstance(result, Fn)
     plc = _one(d.draft(), PlcRequestFacet)
     scaling = _one(d.draft(), ScalingFacet)

@@ -8,30 +8,18 @@ from typing import TYPE_CHECKING, Any
 
 from _dd_core import designation_of
 from _drawn_facts import symbol_subjects
-from _drawn_pages import designation_line, drawn_pages, markers_in, ref_texts
+from _drawn_pages import designation_line, drawn_pages, markers_in
 
 if TYPE_CHECKING:
     from fransys_layout.drawing import DrawnSymbol, DrawnText
     from fransys_model.kernel import Id, Model
 
-__all__ = ["is_stub", "marker_strings", "markers", "tags_of"]
-
-_ARROWS = ("\N{LEFTWARDS ARROW}", "\N{RIGHTWARDS ARROW}")
+__all__ = ["markers", "tags_of"]
 
 
 def markers(model: Model) -> list[tuple[Id[Any], DrawnSymbol]]:
     """Every (page, marker) of every page, in drawn order."""
     return [(page, m) for page, drawing in drawn_pages(model).items() for m in markers_in(drawing)]
-
-
-def marker_strings(marker: DrawnSymbol) -> list[str]:
-    """The texts of `marker`, in slot order."""
-    return ref_texts(marker)
-
-
-def is_stub(marker: DrawnSymbol) -> bool:
-    """Whether the marker prints an off stub's arrow text (`-W3 <- +EXT-K1`)."""
-    return any(arrow in text for text in marker_strings(marker) for arrow in _ARROWS)
 
 
 def tags_of(model: Model, name: str) -> list[tuple[Id[Any], DrawnText]]:

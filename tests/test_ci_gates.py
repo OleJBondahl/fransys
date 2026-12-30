@@ -80,11 +80,17 @@ def test_every_tier_session_reports_its_xpass_ids() -> None:
 
 
 def test_each_lean_check_is_its_own_group_and_the_ratchets_use_four_workers() -> None:
-    """CI-PHASE1 (R3168): hard, enforce and report run side by side; the ratchets run on -n 4."""
+    """CI-PHASE1 (R3168): hard and report run side by side; the ratchets run on -n 4."""
     lean = [g for g in ci_gates._GROUPS if any("lean_check.py" in a for a in g[0])]
-    assert [g[0][-1] for g in lean] == ["hard", "enforce", "report"]
+    assert [g[0][-1] for g in lean] == ["hard", "report"]
     assert all(len(g) == 1 for g in lean)
     assert ci_gates.RATCHETS[ci_gates.RATCHETS.index("-n") + 1] == "4"
+
+
+def test_the_quick_check_runs_the_file_ceilings() -> None:
+    """R7292: the train runs `just check` on each squash, so a file over its ceiling is red there and names the row."""
+    recipe = (ci_gates.ROOT / "justfile").read_text(encoding="utf-8").partition("\n_check:\n")[2].partition("\n\n")[0]
+    assert "scripts/lean_check.py enforce" in recipe
 
 
 def test_each_tier_session_is_measured_by_its_own_child_and_the_marker_names_both(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -120,7 +126,7 @@ def test_every_gate_step_has_its_own_name() -> None:
     steps = [argv for group in ci_gates.tiered(ci_gates._GROUPS) for argv in group]
     assert [ci_gates.step_name(a) for a in steps] == [
         "check", "dead-code", "pytest", "cov-T0,T1,T2", "cov-T3,T4", "cov_floors-check",
-        "lean_check-hard", "lean_check-enforce", "lean_check-report",
+        "lean_check-hard", "lean_check-report",
     ]  # fmt: skip
 
 

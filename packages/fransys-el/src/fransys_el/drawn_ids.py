@@ -31,9 +31,9 @@ def wire_id(number: int, net: str, index: int) -> str:
     return lead_id(*_KEY, "drawn_wire", str(number), net, str(index))
 
 
-def outline_id(unit: str, page: int, run: int) -> str:
-    """The render id of frame number `run` of `unit` on core page `page`."""
-    return _id("layout.drawn_outline", (*_KEY, "drawn_outline", unit, str(page), str(run)))
+def outline_id(number: int, unit: str, page: int, run: int) -> str:
+    """The render id of frame number `run` of `unit` on core page `page` of drawing set `number`."""
+    return _id("layout.drawn_outline", (*_KEY, "drawn_outline", str(number), unit, str(page), str(run)))
 
 
 def lead_id(*key: str) -> str:

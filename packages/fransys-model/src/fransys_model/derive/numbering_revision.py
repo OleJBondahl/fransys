@@ -6,8 +6,8 @@ Model-0281. `path` is the release folder the pins were read from, a value for th
 lazy from pathlib import Path
 
 from fransys_model.derive.facts.unit_index import item_unit, unit_index
-from fransys_model.vocab import ref
 from fransys_model.vocab.codes import finding
+from fransys_model.vocab.finding_ref import ref
 from fransys_model.vocab.tables import items
 lazy from fransys_model.kernel import AuthoringKey, Finding, Id, Model
 lazy from fransys_model.vocab.core import Item, Unit

@@ -1,11 +1,13 @@
 """A port's or an item's designation with its `+<label>` location prefix (decision model-0032)."""
 
 from fransys_model.derive.designation import (
+    items_of_names_at_two_places,
     own_location_node,
     port_designation_parts,
     printed_designation,
 )
 from fransys_model.derive.facts.item_of_port import item_of_port
+from fransys_model.derive.facts.unit_index import item_unit
 from fransys_model.derive.lookups import effective_placement
 from fransys_model.derive.texts.context import PrintContext
 from fransys_model.derive.texts.designation_render import node_text
@@ -55,6 +57,16 @@ def _located(model: Model, node: Id[AspectNode] | None, context: Id[AspectNode] 
     return node_text(model, node, PrintContext(location=context)) + text
 
 
+def shared_name_place(model: Model, item: Id[Item], unit: Id[Unit] | None) -> str:
+    """The `+<label>` path a drawing prints before `item`'s name on a page of no unit (`unit=None`), else "".
+
+    Only for an item in a unit whose name items at another place share: there no page states which it is.
+    """
+    if unit is not None or item_unit(model, item) is None or item not in items_of_names_at_two_places(model):
+        return ""
+    return _located(model, effective_placement(model, item, Aspect.LOCATION), None, "")
+
+
 def far_end(
     model: Model,
     port: Id[Terminal],
@@ -80,4 +92,7 @@ def stub_far_end(model: Model, port: Id[Terminal], near: Id[Terminal] | None = N
     A near end in a unit stands on the unit's page, which states no place: whole path, as for None.
     `unit` is the page's unit: the end names its items unit-locally (model-0181).
     """
-    return far_end(model, port, None if near is None else stub_place(model, near, unit), unit=unit)
+    head, tail = far_end(model, port, None if near is None else stub_place(model, near, unit), unit=unit)
+    if not head.startswith("+"):
+        head = shared_name_place(model, item_of_port(model, port), unit) + head
+    return head, tail

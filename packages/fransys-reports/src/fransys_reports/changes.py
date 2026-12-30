@@ -74,8 +74,8 @@ def changes_markdown(diff: ListingDiff) -> str:
     """Write a listing diff as a Markdown change note.
 
     A `#` heading, an `Interface X to Y.` line when the interface changed, then one `##`
-    section per non-`unit` section with a `Change` row, one bullet per subject; no such
-    section gives `No changes.` (reports-0004). Pure.
+    section per non-`unit` section with a `Change` row, one bullet per subject; the facts
+    stand under `Parts` and `Other details`. No such row gives `No changes.` (reports-0004). Pure.
 
     Args:
         diff: A `ListingDiff` from `fransys_model.derive.baseline.diff`.
@@ -93,7 +93,7 @@ def changes_markdown(diff: ListingDiff) -> str:
         lines.extend(["", "No changes."])
         return "\n".join(lines)
     for part in sections:
-        lines.extend(["", f"## {part.section.title()}", ""])
+        lines.extend(["", f"## {part.section.capitalize()}", ""])
         for rows in part.groups:
             lines.extend(_bullets(part.section, rows))
     return "\n".join(lines)

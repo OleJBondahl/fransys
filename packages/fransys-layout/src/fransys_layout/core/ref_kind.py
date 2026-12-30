@@ -6,7 +6,7 @@ from .values import Ref, RefKind, StandClass
 
 #: The reference kinds whose ends stand and fail alone; any other kind keeps all its ends or none (R1566, R4042).
 #: In declaration order, so a consumer that iterates it gets one fixed order.
-LONE_KINDS: tuple[RefKind, ...] = (RefKind.STUB, RefKind.COPY)
+LONE_KINDS: tuple[RefKind, ...] = (RefKind.STUB,)
 
 
 def kind_of(ref: Ref) -> RefKind:

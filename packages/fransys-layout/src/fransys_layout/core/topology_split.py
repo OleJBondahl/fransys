@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import replace
+from itertools import combinations, permutations
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import UnionFind, natural_key
+from fransys_model.kernel import UnionFind
 
 from .errors import CoreError
 from .flow_values import Attach, CrossLink, Fan
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 type NetOf = Mapping[PinRef, str]
 type Nodes = dict[tuple[str, int, int], str]
 type Boxes = dict[str, str]
+type Joined = tuple[AbstractSet[tuple[PinRef, PinRef]], AbstractSet[tuple[PinRef, PinRef]]]  # the conductors, the lane wires
 
 
 def _box_end(col: Column) -> tuple[str, str] | None:
@@ -110,25 +112,28 @@ def check_acyclic(columns: Sequence[Column], fans: Sequence[Fan]) -> None:
     """Raise when a y cycle is left after the split: the finder missed a ring."""
     rings = y_cycles(columns, fans)
     if rings:
-        where = sorted({n.split(":")[0] for ring in rings for n in ring}, key=natural_key)
+        where = dict.fromkeys(col for (col, _, _), n in _nodes(columns)[0].items() if any(n in ring for ring in rings))
         text = f"stage 1 left a y cycle through columns {', '.join(where)}: the cycle finder missed a ring, report it"
         raise CoreError(text)
 
 
-def cut_nets(columns: Sequence[Column], fans: Sequence[Fan], net_of: Mapping[PinRef, str]) -> frozenset[str]:
-    """The nets to take out of their fans: the fewest drivers lost, ties by natural key; a bundle's all together."""
+def cut_nets(columns: Sequence[Column], fans: Sequence[Fan], net_of: NetOf, ranks: tuple[Mapping[str, int], Mapping[str, int]]) -> frozenset[str]:
+    """The nets to take out of their fans: the fewest drivers lost, then the driver symbol that ranks last; a bundle's all together."""
+    syms, nets = ranks
     edges = y_edges(columns, fans, net_of)
     cost: dict[str, int] = defaultdict(int)
-    for fan in fans:
-        for a in fan.drivers:
-            cost[_owner(fan, a)] += 1
-    keys = {n: natural_key(n) for a, b, owners in edges for n in (a, b, *owners)}
+    keys = {n: (i, 0) for i, n in enumerate(_nodes(columns)[0].values())} | {n: (1, r) for n, r in nets.items()}
+    for owner, a in ((_owner(fan, a), a) for fan in fans for a in fan.drivers):
+        cost[owner] += 1
+        keys[owner] = min(keys.get(owner, (1, 0)), (-syms[a.pin.sym], nets[a.net]))
     bundles = {fan.id: fan.nets for fan in fans if fan.bundled}
     return frozenset(n for o in y_cycle_cuts(edges, cost, keys) for n in bundles.get(o, (o,)))
 
 
 def _ends_of(fan: Fan, net: str) -> tuple[Attach, ...]:
-    return tuple(dict.fromkeys(a for a in fan.attached if a.net == net))
+    """The ends a cut net takes: of two cells a lane wire joins (a hub over its leg), the hub's end only."""
+    under = {(a.column, a.lane, a.cell + 1) for a in fan.drivers if a.net == net and a.column is not None}
+    return tuple(dict.fromkeys(a for a in fan.attached if a.net == net and (a in fan.drivers or (a.column, a.lane, a.cell) not in under)))
 
 
 def _split_fan(fan: Fan, cuts: AbstractSet[str]) -> tuple[Fan | None, dict[str, tuple[Attach, ...]]]:
@@ -149,6 +154,7 @@ def split_fans(
     fans: Sequence[Fan],
     cross: Sequence[CrossLink],
     cuts: AbstractSet[str],
+    nets: Mapping[str, int],
 ) -> tuple[tuple[Fan, ...], tuple[CrossLink, ...]]:
     """Fans without the cut nets, and the cross links with one more per cut net."""
     kept: list[Fan] = []
@@ -158,26 +164,49 @@ def split_fans(
         if one is not None:
             kept.append(one)
         links.extend(CrossLink(net, ends) for net, ends in moved.items())
-    return tuple(kept), tuple(sorted(links, key=lambda c: natural_key(c.net)))
+    return tuple(kept), tuple(sorted(links, key=lambda c: nets[c.net]))
 
 
-def split_conflict_ends(columns: Sequence[Column], fans: Sequence[Fan], cross: Sequence[CrossLink]) -> tuple[tuple[Fan, ...], tuple[CrossLink, ...]]:
-    """A fan's legs on a node its drivers stand on leave it as one cross link to a driver (R418).
+def _leaving(fan: Fan, nodes: tuple[Nodes, Boxes], joined: Joined) -> tuple[list[tuple[Attach, Attach]], set[PinRef], set[PinRef]]:
+    """The conductors of a fan's legs on its drivers' nodes, the pins that leave (no conductor or lane wire to one that stays), those legs' pins."""
+    conductors, lanes = joined
+    above = {_end_node(a, nodes) for a in fan.drivers}
+    out = {a.pin for a in fan.legs if _end_node(a, nodes) in above}
+    pairs = [(a, b) for a, b in combinations(fan.attached, 2) if (a.pin, b.pin) in conductors or (b.pin, a.pin) in conductors]
+    led = [(a, b) for a, b in pairs if not out.isdisjoint((a.pin, b.pin))]
+    gone = {a.pin for pair in led for a in pair} - {a.pin for pair in pairs if pair not in led for a in pair}
+    while back := {a.pin for a, b in permutations(fan.attached, 2) if a.pin in gone and (a.pin, b.pin) in lanes and b.pin not in gone}:
+        gone -= back
+    return led, gone, out & gone
 
-    Only those ends conflict; the rest keeps the fan and its trunk. A fan left with no leg, or
-    a bundle, stays whole for the net cut.
+
+def split_conflict_ends(
+    columns: Sequence[Column], fans: Sequence[Fan], cross: Sequence[CrossLink], joined: Joined
+) -> tuple[tuple[Fan, ...], tuple[CrossLink, ...], tuple[Fan, ...]]:
+    """A fan's legs on a node its drivers stand on leave it, one cross link per piece their conductors join (R418, R7523).
+
+    A fan left with no driver or no leg, or a bundle, stays whole for the net cut. That cut
+    reads the third value, each fan with only those legs gone: a pin that leaves with a leg still orders the heights.
     """
-    nodes = _nodes(columns)
+    nodes, links = _nodes(columns), list(cross)
     kept: list[Fan] = []
-    links = list(cross)
+    weighed: list[Fan] = []
     for fan in fans:
-        above = {_end_node(a, nodes) for a in fan.drivers}
-        out = [a for a in fan.legs if _end_node(a, nodes) in above]
-        legs = tuple(a for a in fan.legs if a not in out)
-        free = [a for a in fan.drivers if _end_node(a, nodes) not in {_end_node(o, nodes) for o in out}]
-        if not out or not legs or fan.bundled or not free:
-            kept.append(fan)
-            continue
-        kept.append(replace(fan, legs=legs))
-        links.append(CrossLink(fan.nets[0], (out[0], free[0], *out[1:])))
-    return tuple(kept), tuple(links)
+        led, gone, out = _leaving(fan, nodes, joined)
+        drivers, legs = (tuple(a for a in side if a.pin not in gone) for side in (fan.drivers, fan.legs))
+        split = led and drivers and legs and not fan.bundled
+        kept.append(replace(fan, drivers=drivers, legs=legs) if split else fan)
+        weighed.append(replace(fan, legs=tuple(a for a in fan.legs if a.pin not in out)) if split else fan)
+        links += [CrossLink(fan.nets[0], ends) for ends in pieces(led)] if split else []
+    return tuple(kept), tuple(links), tuple(weighed)
+
+
+def pieces(pairs: Sequence[tuple[Attach, Attach]]) -> list[tuple[Attach, ...]]:
+    """The ends of `pairs`, those a chain of pairs joins together."""
+    uf: UnionFind[PinRef] = UnionFind()
+    for a, b in pairs:
+        uf.union(a.pin, b.pin)
+    out: dict[PinRef, list[Attach]] = {}
+    for a in dict.fromkeys(a for pair in pairs for a in pair):
+        out.setdefault(uf.find(a.pin), []).append(a)
+    return [tuple(ends) for ends in out.values()]

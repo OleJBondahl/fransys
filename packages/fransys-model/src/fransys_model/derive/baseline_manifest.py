@@ -5,7 +5,7 @@ from typing import cast
 
 from fransys_model.kernel import ModelError
 
-from .rows_baseline import ManifestFacts, ManifestFile, ManifestNested, ManifestVersion, ManifestWarning
+from .rows_baseline import ManifestFacts, ManifestFile, ManifestHistory, ManifestNested, ManifestVersion, ManifestWarning
 
 __all__ = ["manifest_facts", "rules_version"]
 
@@ -64,6 +64,13 @@ def _recut_by(data: dict[str, object]) -> str | None:
     return None
 
 
+def _history(data: dict[str, object]) -> ManifestHistory | None:
+    if data.get("history") is None:
+        return None
+    row, keys = _field(data, "history", dict, "the manifest"), ("date", "text", "created", "checked", "approved")
+    return ManifestHistory(**{key: _field(row, key, str, "`history`") for key in keys})
+
+
 def rules_version(facts: ManifestFacts) -> str | None:
     """The `fransys` whose rules the stored listing holds: its last re-cut, else the `fransys` pin; `None` with neither."""
     return facts.recut_by or next((pin.version for pin in facts.packages if pin.name == "fransys"), None)
@@ -74,7 +81,7 @@ def manifest_facts(text: str) -> ManifestFacts:
 
     Raises `ValueError` naming the missing or mistyped key; the caller adds the path and the fix.
     `warnings` was added to the manifest on 2026-10-05, after the first releases: a manifest without
-    it reads it empty. Every other missing key is an error.
+    it reads it empty, and a missing or null `history` reads `None`. Every other missing key is an error.
     """
     try:
         data = json.loads(text)
@@ -90,4 +97,5 @@ def manifest_facts(text: str) -> ManifestFacts:
         nested=tuple(_nested(row) for row in _rows(data, "nested")),
         files=tuple(_file(row) for row in _rows(data, "files")),
         recut_by=_recut_by(data),
+        history=_history(data),
     )

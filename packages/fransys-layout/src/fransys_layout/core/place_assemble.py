@@ -6,8 +6,6 @@ from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
-
 from .arrow_reserve import arrow_rows, leg_fit, leg_rows
 from .clearance import footprint_keeps
 from .flow_values import Lane
@@ -22,6 +20,7 @@ from .geometry import (
 )
 from .leg_lines import leg_feet, leg_lines
 from .node_names import HIGH, LOW, box_node, box_y_node, col_node
+from .order import sym_ranks
 from .outputs import Gap, PagePlacement, PinXY, Placed, Trunk
 from .pack import cell_node
 from .pack_row import row_width
@@ -64,6 +63,7 @@ def _placed_cell(env: PageEnv, cell: Cell, ox: int, oy: int) -> Placed:
         pins,
         shift(ink_box(view), ox, oy),
         tuple(shift(t, ox, oy) for t in view.texts),
+        shift(cell_footprint(sym, cell, bare=True), ox, oy),
     )
 
 
@@ -98,7 +98,9 @@ def _placed_box(env: PageEnv, box: str, edges: Mapping[str, str], x: Mapping[str
     pins = _box_pins(env, box, edges, x, oy)
     ink = ink_box(sym.r0)
     keepout = Box(left + ink.x - sym.body.x, oy + ink.y, right - left + ink.w - sym.body.w, ink.h)
-    return Placed(box, env.plan.page, left - sym.body.x, oy, "R0", body, grown, pins, keepout, _box_texts(sym, pins, left - sym.body.x, oy))
+    bare = (sym.r0.bare or sym.r0).footprint
+    texts = _box_texts(sym, pins, left - sym.body.x, oy)
+    return Placed(box, env.plan.page, left - sym.body.x, oy, "R0", body, grown, pins, keepout, texts, replace(grown, y=oy + bare.y, h=bare.h))
 
 
 def _box_texts(sym: Sym, pins: tuple[PinXY, ...], ox: int, oy: int) -> tuple[Box, ...]:
@@ -123,15 +125,15 @@ def _extent(env: PageEnv, pc: PlacedColumn) -> tuple[int, int]:
     return column_extent(env.syms, lanes)
 
 
-def _row_bounds(env: PageEnv, y: Mapping[str, int], r: int) -> tuple[int, int]:
-    return y[f"row:{r}"], y[f"row:{r + 1}"] - env.options.row_gap
+def _row_bounds(y: Mapping[str, int], r: int) -> tuple[int, int]:
+    return y[f"row:{r}"], y[f"foot:{r}"]
 
 
 def _gaps(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int]) -> tuple[Gap, ...]:
     """One gap per pair of neighbouring columns of a row, between their facing footprints."""
     out = []
     for r, row in enumerate(env.plan.rows):
-        top, bottom = _row_bounds(env, y, r)
+        top, bottom = _row_bounds(y, r)
         ordered = sorted(row.columns, key=lambda c: x[col_node(c)])
         for k, (a, b) in enumerate(pairwise(ordered)):
             x0 = x[col_node(a)] + _extent(env, env.pcs[a])[1]
@@ -158,7 +160,8 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
         return None
     others = [(f.id, t, c) for f, _, t, c in tapped if f is not fan]
     seen = (*feet, *(k for i, ks in arrows.items() if i != at for k in ks))
-    lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(env, y, r)), seen, placed, others)._replace(drop=drop))
+    pitch = env.pitches[fan.id]
+    lanes = drawn_lane_ends(env, x, fan, r, stand_of(env, (ty, _row_bounds(y, r), pitch), seen, placed, others)._replace(drop=drop))
     arrows[at] = lanes.arrows
     x0, x1 = lanes.ends[0] if not fan.bundled and lanes.ends[0] else span
     return Trunk(
@@ -173,6 +176,7 @@ def _trunk(env: PageEnv, ctx: _Ctx, at: int, drop: int) -> Trunk | None:
         lanes.stood,
         room=held_room(fan, env, r),
         reach=lanes.reach,
+        step=pitch,
     )
 
 
@@ -218,7 +222,7 @@ def _rows(env: PageEnv, placed: Mapping[str, Placed], y: Mapping[str, int]) -> t
     for r, spec in enumerate(row_specs(env)):
         syms = {c.sym for pc in env.pcs.values() if pc.row == r for ln in pc.lanes for c in ln}
         syms |= {env.blocks[b].anchor or "" for b in env.plan.rows[r].blocks if env.blocks[b].holds_box}
-        top, bottom = _row_bounds(env, y, r)
+        top, bottom = _row_bounds(y, r)
         out.append((bottom - top, row_width(spec) if any(s in placed for s in syms) else 0))
     return tuple(out)
 
@@ -229,12 +233,13 @@ def assemble(
     y: Mapping[str, int],
     dropped: AbstractSet[str | None] = frozenset(),
 ) -> PagePlacement:
-    """The page's Placed symbols (by natural id order), gaps with no tracks yet, trunks, rows, strip runs (`dropped`: subjects of lost Aligns)."""
+    """The page's Placed symbols (by rank), gaps with no tracks yet, trunks, rows, strip runs (`dropped`: subjects of lost Aligns)."""
     placed = {**_cells(env, x, y), **_boxes(env, x, y)}
     shown = replace(env, syms=env.bare) if env.bare else env
     seen = {**_cells(shown, x, y), **_boxes(shown, x, y)}
-    ordered = tuple(seen[k] for k in sorted(seen, key=natural_key))
-    bands = tuple(_row_bounds(env, y, r) for r in range(len(env.plan.rows)))
+    ranks = sym_ranks(env.problem)
+    ordered = tuple(seen[k] for k in sorted(seen, key=lambda k: ranks[k]))
+    bands = tuple(_row_bounds(y, r) for r in range(len(env.plan.rows)))
     marks = tuple(_marker_keeps(env, placed))
     trunks = _trunks(env, placed, (x, y), seen, marks)
     spans = solved_spans(env, placed, trunks, [t for t, _ in bands])

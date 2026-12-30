@@ -38,6 +38,14 @@ def shift(box: Box, x: int, y: int) -> Box:
     return Box(box.x + x, box.y + y, box.w, box.h)
 
 
+def _far_widths(lines: Mapping[tuple[PinRef, PinRef], tuple[int, ...]], pin: PinRef, also: Sequence[PinRef], far: Sequence[PinRef]) -> list[int]:
+    """The width of each line the far pins print, each read at the first of `pin` and `also` that has lines for it."""
+    widths: list[int] = []
+    for f in far:
+        widths += next((ws for near in (pin, *also) if (ws := lines.get((near, f)))), ())
+    return widths
+
+
 def stub_views(
     lines: Mapping[tuple[PinRef, PinRef], tuple[int, ...]],
     table: Mapping[tuple[int, int], Mapping[Orientation, Box]],
@@ -50,10 +58,7 @@ def stub_views(
     Each far pin is read at the first of `pin` and its `also` pins that has lines for it; the stub's boxes are
     the `table` entry at the widest of those lines and their count. Layout and the writer both size a stub through here.
     """
-    widths: list[int] = []
-    for f in far:
-        widths += next((ws for near in (pin, *also) if (ws := lines.get((near, f)))), ())
-    if not widths:
+    if not (widths := _far_widths(lines, pin, also, far)):
         return None
     if (max(widths), len(widths)) not in table:
         msg = (
@@ -115,15 +120,16 @@ def tag_boxes(
     stub: tuple[Mapping[tuple[PinRef, PinRef], tuple[int, ...]], Mapping[tuple[int, int], Mapping[Orientation, Box]], int],
     at: tuple[PinRef | None, Sequence[PinRef], Sequence[PinRef]],
 ) -> MarkerBoxes:
-    """The one box of a tag: a line for each of its `lines` targets and each far pin out of the set, joined to those far lines' stub box.
+    """The one box of a tag: a line for each of its `lines` targets and each line of its far pins out of the set, joined to those far lines' stub box.
 
     `stub` is the lines, table and grid step of `stub_views`; `at` is the tag end's pin, the pins it also stands for and its far pins.
     """
     pin, also, far = at
-    if lines + len(far) not in table:
-        msg = f"Options.tag_table has no box for {lines + len(far)} lines; pass one for every line count of `tag_lines` and far pins"
+    total = lines + (len(_far_widths(stub[0], pin, also, far)) if pin is not None else 0)
+    if total not in table:
+        msg = f"Options.tag_table has no box for {total} lines; pass one for every line count of `tag_lines` and far lines"
         raise CoreError(msg)
-    boxes = table[lines + len(far)]
+    boxes = table[total]
     views = stub_views(stub[0], stub[1], pin, also, far) if pin is not None and far else None
     return marker_reach({o: union(b, views[o]) for o, b in boxes.drawn.items()}, stub[2]) if views else boxes
 
@@ -202,9 +208,9 @@ def pin_turn(sym: Sym, orient: Orientation, pin_id: str) -> PinTurn:
     raise CoreError(msg)
 
 
-def cell_footprint(sym: Sym, cell: Cell) -> Box:
+def cell_footprint(sym: Sym, cell: Cell, *, bare: bool = False) -> Box:
     """The footprint at the cell's orient; the row variant when the cell stands in a row group."""
-    view = view_of(sym, cell.orient)
+    view = (bare and view_of(sym, cell.orient).bare) or view_of(sym, cell.orient)
     return view.row_footprint if sym.in_row and view.row_footprint is not None else view.footprint
 
 

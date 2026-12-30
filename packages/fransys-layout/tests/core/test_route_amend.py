@@ -111,7 +111,7 @@ def test_demand_is_read_from_the_footprint_only_routes() -> None:
 def _rise_env():
     env = link_env({"p": (40, 16, "S"), "f": (40, 40, "N")}, {})
     fan = Fan("f1", ("n",), (Attach(None, 0, 0, PinRef("p", "p"), net="n"),), (), None, 1, "S")
-    trunk = Trunk("f1", 1, 72, 24, 80, 1, 0, ((24, 80),))
+    trunk = Trunk("f1", 1, 72, 24, 80, 1, 0, ((24, 80),), step=STEP)
     return replace(env, fans=frozendict({"f1": fan}), trunks=(trunk,), bands=((0, 96),)), trunk
 
 
@@ -166,7 +166,7 @@ def test_a_sealed_rise_ends_only_on_the_wire_of_its_net_joined_to_its_trunk(widt
 def test_a_row_wrapped_fan_with_a_trunk_is_not_also_a_routed_link() -> None:
     env = replace(row_wrap_env(), ink=frozenset({(PinRef("a", "p"), PinRef("z", "p"))}))
     assert any(w.kind == "routed" for w in route_page(env)[0].wires)
-    trunked = replace(env, trunks=(Trunk("f:x", 1, 72, 40, 104, 1, 0, ((40, 104),)),))
+    trunked = replace(env, trunks=(Trunk("f:x", 1, 72, 40, 104, 1, 0, ((40, 104),), step=STEP),))
     assert not any(w.kind == "routed" for w in route_page(trunked)[0].wires)
 
 
@@ -228,7 +228,7 @@ def test_a_link_whose_anchor_run_meets_a_label_is_lost_and_one_that_does_not_is_
     env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
     link = env.cross_links[0]
     assert tree(env, _grid(env, ()), link) is not None
-    assert tree(env, _label_on(env, end_anchors(env, link)[0][-1]), link) is None
+    assert tree(env, _label_on(env, end_anchors(env, link)[0][1][-1]), link) is None
 
 
 def test_a_rise_whose_anchor_run_meets_a_label_is_lost_and_one_that_does_not_is_laid() -> None:
@@ -243,7 +243,7 @@ def test_an_end_that_already_stands_on_the_tree_is_no_wire() -> None:
     """ROUTE-ONE-POINT: a tap on a held cell (its anchor run one repeated point) joins by the junction; every wire has two points."""
     env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
     on_tree = ((96, 40), (96, 40))
-    wires = tree(env, _grid(env, ()), env.cross_links[0], [*end_anchors(env, env.cross_links[0]), on_tree])
+    wires = tree(env, _grid(env, ()), env.cross_links[0], [*(a for _, a in end_anchors(env, env.cross_links[0])), on_tree])
     assert wires is not None
     assert len(wires) == 1
     assert all(len(w.points) >= 2 for w in wires)
@@ -291,7 +291,7 @@ def _one_tree(wires: tuple[Wire, ...], ends: list[tuple[int, int]]) -> bool:
 def test_an_inner_tap_whose_run_lies_along_the_tree_is_no_wire_and_the_tree_stays_connected() -> None:
     """R4767: the guard's inner tap (1050, 208)-(1056, 208) of fallback case (2, 6) lay along the trunk; its run ended on the trunk, no tree point."""
     env = link_env({"a1": (24, 40, "E"), "a2": (200, 40, "W")}, {"A": ("a1", "a2")})
-    anchors = [*end_anchors(env, env.cross_links[0]), ((90, 40), (96, 40))]
+    anchors = [*(a for _, a in end_anchors(env, env.cross_links[0])), ((90, 40), (96, 40))]
     wires = tree(env, _grid(env, ()), env.cross_links[0], anchors)
     assert wires is not None
     assert len(wires) == 1
@@ -319,7 +319,7 @@ def test_every_tree_over_random_anchors_and_obstacles_is_one_connected_set_or_no
         for _ in range(rng.randint(1, 3)):
             x, y = rng.randint(5, 22) * STEP, rng.choice((40, 40, rng.randint(0, 12) * STEP))
             taps.append(((x - 6, y), (x, y)) if rng.random() < 0.5 else ((x, y - 6), (x, y)))
-        anchors = [*end_anchors(env, env.cross_links[0]), *taps]
+        anchors = [*(a for _, a in end_anchors(env, env.cross_links[0])), *taps]
         wires = tree(env, _grid(env, ()), env.cross_links[0], anchors)
         if wires is not None:
             made += 1
@@ -366,3 +366,50 @@ def test_a_further_end_is_not_dropped_at_its_own_unjoined_drop() -> None:
     assert wires is not None
     assert [w.points for w in wires[1:]] == [((168, 120), (168, 136))], [w.points for w in wires]
     assert any(on_segment((168, 136), *seg) for seg in pairwise(wires[0].points))
+
+
+def _cycle_free(wires: list[Wire]) -> bool:
+    group: dict[tuple[int, int], tuple[int, int]] = {}
+
+    def top(c: tuple[int, int]) -> tuple[int, int]:
+        return c if group.setdefault(c, c) == c else top(group[c])
+
+    for w in wires:
+        for a, b in pairwise(w.points):
+            for u, v in pairwise(sorted(cells_between(a, b, STEP))):
+                if top(u) == top(v):
+                    return False
+                group[top(u)] = top(v)
+    return True
+
+
+_STEPPED = ((200, 104), (232, 104), (232, 96), (296, 96), (296, 104), (360, 104))
+
+
+@pytest.mark.rule("JOINTS")
+@pytest.mark.parametrize(
+    ("pieces", "ends"),
+    [((_STEPPED,), (176, 368, 200)), ((((40, 104), (104, 104)), _STEPPED), (40, 360))],
+    ids=["one-end-on-a-stepped-bus", "ends-on-two-pieces"],
+)
+def test_a_tree_grows_from_the_fixed_wires_its_ends_stand_on(pieces: tuple[tuple[tuple[int, int], ...], ...], ends: tuple[int, ...]) -> None:
+    """BUS-DRAWN-TWICE: a leg that does not know the net's fixed wires rides past their step and closes a loop."""
+    env = link_env({}, {})
+    fixed = tuple(Wire("n", 1, points, "join") for points in pieces)
+    anchors = [((x, 104),) for x in ends]
+    wires = tree(env, _grid(env, fixed), CrossLink("n", ()), anchors)
+    assert wires is not None
+    assert _cycle_free([*fixed, *wires]), [w.points for w in wires]
+    assert _one_tree((*fixed, *wires), [a[0] for a in anchors]), [w.points for w in wires]
+
+
+@pytest.mark.rule("JOINTS")
+def test_a_tree_with_two_ends_on_one_straight_fixed_wire_draws_it_once() -> None:
+    """R7423: a straight piece two ends stand on is a bus; a leg between them runs along it."""
+    env = link_env({}, {})
+    fixed = (Wire("n", 1, ((40, 104), (360, 104)), "join"),)
+    anchors = [((104, 104),), ((296, 104),), ((200, 40),)]
+    wires = tree(env, _grid(env, fixed), CrossLink("n", ()), anchors)
+    assert wires is not None
+    assert _cycle_free([*fixed, *wires]), [w.points for w in wires]
+    assert _one_tree((*fixed, *wires), [a[0] for a in anchors]), [w.points for w in wires]

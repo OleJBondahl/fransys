@@ -55,16 +55,16 @@ def _background(
             svg=page_svg(frames[key]),
             counter_box=None,
             logo_box=None,
-            index_titles=index_titles(page.index, listing.title_text.ellipsis, sizes, None),
+            index_titles=index_titles(page.index, listing.title_text.ellipsis, sizes, None, font=library.font),
         )
     block, logo = title_symbol(frame, notice=bool(page.fields.notice)), logo_symbol(frame)
     rooms = title_rooms(block)
-    strings = title_block_strings(page.fields, rooms, sizes, text=listing.title_text, notice=notice_room(block, sizes))
+    strings = title_block_strings(page.fields, rooms, sizes, text=listing.title_text, notice=notice_room(block, sizes), font=library.font)
     return SheetBackground(
         svg=page_svg(frames[key] + title_fragment(library, block, logo, strings, listing)),
         counter_box=slot_box_mm(block.lines, "page"),
         logo_box=slot_box_mm(logo, "logo"),
-        index_titles=index_titles(page.index, listing.title_text.ellipsis, sizes, rooms["page_title"]),
+        index_titles=index_titles(page.index, listing.title_text.ellipsis, sizes, rooms["page_title"], font=library.font),
     )
 
 

@@ -88,16 +88,12 @@ def asked_of(demands: Iterable[Demand], given: Mapping[tuple[str, str], Demand])
         if d.owner and (d.room or d.box):
             old = want.get((d.owner, d.side), Demand("", 0, owner=d.owner, side=d.side))
             box = d.box if old.box is None or d.box is None else union(old.box, d.box)
-            want[d.owner, d.side] = Demand("", 0, max(old.room, d.room), d.owner, box=box or old.box, side=d.side)
+            want[d.owner, d.side] = Demand("", 0, max(old.room, d.room), d.owner, box=box or old.box, side=d.side, drop=max(old.drop, d.drop))
     asked = []
     for k, w in want.items():
         g = given.get(k, Demand("", 0, owner=k[0], side=k[1]))
-        if w.room > g.room or (w.box is not None and w.box != g.box):
-            asked.append(Demand("", 0, w.room - g.room if w.room > g.room else 0, k[0], box=w.box if w.box != g.box else None, side=k[1]))
+        if w.room > g.room or (w.box is not None and w.box != g.box) or w.drop > g.drop:
+            asked.append(
+                Demand("", 0, w.room - g.room if w.room > g.room else 0, k[0], box=w.box if w.box != g.box else None, side=k[1], drop=w.drop)
+            )
     return asked, {**given, **want}
-
-
-def digits_of(placement: Placements, problem: PlacementProblem, risen: int) -> tuple[PlacementProblem, int, bool]:
-    """`problem` with the annexes for the digits of the page count, once they pass the `risen` reserved; digits only rise (R1883)."""
-    rise = len(problem.wider[: len(str(len(placement.pages))) - 1])  # capped at the sets `wider` holds
-    return (replace(problem, annexes=problem.wider[rise - 1]), rise, True) if rise > risen else (problem, risen, False)

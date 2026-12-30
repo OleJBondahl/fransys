@@ -216,38 +216,17 @@ def _excluded(model: Model, item_id: Id[Item], function: Id[Function]) -> bool:
 def subtree(model: Model, node: Id[AspectNode]) -> tuple[Id[AspectNode], ...]:
     """Every descendant of `node` by `AspectNode.parent`, `node` excluded, sorted by id.
 
-    Follows `parent` whatever the aspect (`ASPECT_CROSS_PARENT` is the validator's) and is
-    cycle-safe.
-
-    Args:
-        model: The model to read.
-        node: The aspect node whose descendants are listed.
-
-    Returns:
-        Every descendant's id, sorted.
-
-    Raises:
-        SchemaError: `node` is not an aspect node of `model`.
+    Follows `parent` whatever the aspect and is cycle-safe. Raises `SchemaError` for a non-node.
     """
     require(aspect_nodes(model).get(node), "aspect_node", node)
     return tuple(descendants(build_indexes(model).nodes_by_parent, node))
 
 
 def items_at(model: Model, node: Id[AspectNode]) -> tuple[Id[Item], ...]:
-    """Every item at `node` or at a node in `subtree(model, node)`, once each, sorted by id.
+    """Every item at `node` or in its subtree, once each, sorted by id.
 
-    An item counts by its own `Placement`, else by its nearest placed ancestor's
-    (`effective_placement`): a board's own component is listed at the board's location or group.
-
-    Args:
-        model: The model to read.
-        node: The aspect node (and its subtree) to list items at.
-
-    Returns:
-        Every item's id found at `node` or its subtree, once each, sorted.
-
-    Raises:
-        SchemaError: `node` is not an aspect node of `model`.
+    An item counts by its own `Placement`, else its nearest placed ancestor's (`effective_placement`).
+    Raises `SchemaError` when `node` is not an aspect node of `model`.
     """
     target = require(aspect_nodes(model).get(node), "aspect_node", node)
     below = {node, *subtree(model, node)}

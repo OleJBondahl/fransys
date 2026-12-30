@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any
 from caller_line import here
 from fransys_author.design import Design
 
+from fransys_model.elecdef import Unit
+
 if TYPE_CHECKING:
     from fransys_model.kernel import Draft, Id, Origin
 
@@ -181,7 +183,7 @@ def test_plc_and_scale_facet_origins_are_their_own_calling_lines(parts):
     assert _origin_of(d.draft(), plc.id).line == plc_line
 
     scale_line = here() + 1
-    k1.fn("coil").scale("m", raw=(0, 10), eng=("0", "1"))
+    k1.fn("coil").scale(Unit.M, raw=(0, 10), eng=("0", "1"))
     scaling = next(r for r in d.draft().records() if isinstance(r, ScalingFacet))
     assert _origin_of(d.draft(), scaling.id).line == scale_line
 

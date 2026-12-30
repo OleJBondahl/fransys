@@ -7,6 +7,7 @@ from fransys_layout.engines.overview.sheet_values import (
     DiagramLine,
     DiagramTab,
     PlacedDiagram,
+    PlacedFrame,
     PlacedMarker,
     PlacedSheet,
 )
@@ -17,6 +18,7 @@ __all__ = (
     "DiagramLine",
     "DiagramTab",
     "PlacedDiagram",
+    "PlacedFrame",
     "PlacedMarker",
     "PlacedSheet",
     "lay_out_diagrams",

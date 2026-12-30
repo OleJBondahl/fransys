@@ -131,7 +131,7 @@ def synthetic(  # noqa: PLR0913 - a fixture builder; each knob is keyword-only
         n,
         "below",
     )
-    trunk = Trunk("f:b", 1, ty, min(xs), max(xs), n, 0, ((min(xs), max(xs)),) * n)
+    trunk = Trunk("f:b", 1, ty, min(xs), max(xs), n, 0, ((min(xs), max(xs)),) * n, step=grid)
     band = (ty - 2 * grid * n - grid, ty + 2 * grid * n + grid)
     env = RouteEnv(
         1,
@@ -271,7 +271,7 @@ def test_a_rise_from_a_pin_off_the_wiring_grid_reaches_its_lane_line(lanes: int)
     env = link_env({"p": (42, 16, "S"), "f": (42, 40, "N")}, {})
     nets = ("a", "b", "c")[:lanes]
     fan = Fan("f1", nets, (Attach(None, 0, 0, PinRef("p", "p"), pole=lanes - 1, net="n"),), (), None, lanes, "S")
-    trunk = Trunk("f1", 1, 72, 24, 80, lanes, 0, ((24, 80),) * lanes)
+    trunk = Trunk("f1", 1, 72, 24, 80, lanes, 0, ((24, 80),) * lanes, step=STEP)
     env = replace(env, fans=frozendict({"f1": fan}), trunks=(trunk,), bands=((0, 120),))
     page, _, _ = route_page(env)
     y = 72 + (lanes - 1) * STEP
@@ -296,7 +296,7 @@ def test_a_trunk_ends_at_its_outermost_tap_when_a_rise_meets_it_short_of_its_tar
     assert _shorn(env, [trunk, drop, reached], [rise], [reached])[0] is trunk  # control: a rise that reaches its target leaves the trunk
     fans = {name: Fan(name, ("n",), (), (), None, 1, "S") for name in ("f1", "f2")}
     none, lane = frozenset[int](), frozenset({0})
-    first, second = Trunk("f1", 1, 72, 42, 64, 1, 0, ((42, 64),)), Trunk("f2", 1, 120, 42, 64, 1, 1, ((42, 64),))
+    first, second = Trunk("f1", 1, 72, 42, 64, 1, 0, ((42, 64),), step=STEP), Trunk("f2", 1, 120, 42, 64, 1, 1, ((42, 64),), step=STEP)
     aside = replace(env, fans=frozendict(fans), trunks=(first, second), standing=frozendict({(1, "f2", 1): (none, lane)}))
     assert _shorn(aside, [trunk, risen], [rise], [risen]) == (risen,)  # a reference on another trunk of the net changes nothing
     held = replace(env, fans=frozendict(fans), trunks=(first, second), standing=frozendict({(1, "f1", 0): (none, lane)}))
@@ -319,7 +319,7 @@ def test_a_drop_of_a_bundle_through_a_foreign_body_is_a_rise_for_the_router() ->
 def test_a_one_sided_pins_leg_stands_clear_of_every_body_because_leg_lines_places_it_around_them() -> None:
     """R1632, KI-626: leg_lines places each leg once around the page footprints, so _leg_wires needs no body test of its own."""
     env, trunk = reversing_env(lower=3 * STEP)
-    fan, wall = env.fans[trunk.fan], Box(820, 70, 30, 10)
+    fan, wall = env.fans[trunk.fan], Box(732, 70, 30, 10)
     pin = fan.drivers[0].pin
     placed = {
         **env.placed,
@@ -329,7 +329,7 @@ def test_a_one_sided_pins_leg_stands_clear_of_every_body_because_leg_lines_place
     def hits(feet: list[Box]) -> list[bool]:
         lines = leg_lines([trunk], {fan.id: fan}, {pin: trunk.row}, env.options, (feet, {}, None))
         e = replace(env, placed=frozendict(placed), legs=frozendict({pin: trunk.row}), leg_lines=frozendict(lines))
-        return [body_hit(e, w.net, w.points) is not None for w in _leg_wires(e, Line(fan, trunk, fan.id, STEP), set())]
+        return [body_hit(e, w.net, w.points) is not None for w in _leg_wires(e, Line(fan, trunk, fan.id), set())]
 
     assert hits([p.footprint for p in env.placed.values()]) == [True], "control: a leg placed blind to the wall runs through it"
     assert hits([p.footprint for p in placed.values()]) == [False]
@@ -364,9 +364,12 @@ def test_a_lone_tap_that_stands_a_leg_keeps_its_drop() -> None:
 
 
 def _fanned_env() -> RouteEnv:
-    """One net over five elements: risers e2.s (x 216) and e4.s (x 1080), drops e0.n (432), e1.n (648) and e3.n (864) on one trunk."""
-    syms = [elem(f"e{k}") for k in range(5)]
-    nets = [net("n", "e0.n", "e1.n", "e2.s", "e3.n", "e4.s")]
+    """One net over five elements: risers e2.s (x 208) and e4.s (x 1088), drops e0.n (416), e1.n (672) and e3.n (880) on one trunk.
+
+    g and h stand in parallel under e0, so e0's column has two lanes and no leg stands under a riser.
+    """
+    syms = [elem(f"e{k}") for k in range(5)] + [elem("g"), elem("h")]
+    nets = [net("n", "e0.n", "e1.n", "e2.s", "e3.n", "e4.s"), net("s", "e0.s", "g.n", "h.n"), net("t", "g.s", "h.s")]
     (env,) = envs_of(PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=conductors(nets))))
     return env
 
@@ -374,12 +377,12 @@ def _fanned_env() -> RouteEnv:
 @pytest.mark.parametrize(
     ("lost", "span"),
     [
-        ((), (216, 1080)),
-        (("e2.s",), (432, 1080)),
-        (("e0.n",), (216, 1080)),
-        (("e4.s",), (216, 864)),
-        (("e2.s", "e0.n"), (648, 1080)),
-        (("e4.s", "e3.n", "e1.n"), (216, 432)),
+        ((), (584, 728)),
+        (("e2.s",), (608, 728)),
+        (("e0.n",), (584, 728)),
+        (("e4.s",), (584, 704)),
+        (("e2.s", "e0.n"), (680, 728)),
+        (("e4.s", "e3.n", "e1.n"), (584, 608)),
         (("e2.s", "e0.n", "e1.n", "e3.n", "e4.s"), None),
     ],
     ids=["none", "first-riser", "inner", "last-riser", "two-first", "three-last", "all"],

@@ -72,7 +72,7 @@ def test_no_stub_on_a_units_own_set_names_an_item_of_that_unit() -> None:
     stubs = _own_set_stubs(model)
     assert stubs
     assert all(_far_unit(model, m) is None for m in stubs)
-    texts = " ".join(marker_text(model, m) for m in stubs)
+    texts = " ".join(marker_text(model, None, m) for m in stubs)
     assert "U2-X1" not in texts
     assert "U2-U1" not in texts
     assert "P1" in texts

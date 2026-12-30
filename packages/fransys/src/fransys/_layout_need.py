@@ -10,7 +10,7 @@ from fransys_model.derive import (
 )
 from fransys_model.vocab import PageKind
 
-from ._layout_core import NO_DRAWINGS, Laid, lay_out_on_core
+from ._layout_core import NO_DRAWINGS, NO_LATER, Laid, lay_out_on_core
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -36,7 +36,7 @@ def needs_diagram_layout(model: Model) -> bool:
 
 def _schematic_if_needed(model: Model, library: Library, layout: Mapping[str, object] | None) -> Laid:
     if not needs_schematic_layout(model):
-        return model, (), NO_DRAWINGS, {}
+        return model, (), NO_DRAWINGS, {}, NO_LATER
     return lay_out_on_core(model, library, layout)
 
 
@@ -56,8 +56,8 @@ def lay_out_if_needed(
     page SVGs (empty when it did not run), then the `DiagramLayout`.
     """
     diagrams, diagram_findings = placed
-    model, findings, drawn, svgs = _schematic_if_needed(model, library, layout)
-    return (model, (*findings, *diagram_findings), drawn, svgs), diagrams
+    model, findings, drawn, svgs, later = _schematic_if_needed(model, library, layout)
+    return (model, (*findings, *diagram_findings), drawn, svgs, later), diagrams
 
 
 def diagram_sheets_of(diagrams: DiagramLayout) -> tuple[DiagramSheet, ...]:

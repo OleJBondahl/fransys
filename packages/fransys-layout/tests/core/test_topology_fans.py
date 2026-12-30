@@ -18,7 +18,7 @@ from fransys_layout.core.topology_fans import (
     classify,
     deal,
     resolve,
-    turn_foot_hub,
+    turn_hubs,
 )
 from fransys_layout.core.topology_nets import FanEnv, fans_of
 from fransys_layout.core.values import PinRef
@@ -118,15 +118,17 @@ def test_a_through_stands_over_a_leg_it_has_conductors_to_and_the_rest_take_lane
     assert fan.hub is None
 
 
-def test_a_through_with_one_conductor_to_a_leg_head_stands_over_the_trunk_of_a_hanging_fan_only() -> None:
+def test_a_through_with_one_conductor_to_a_leg_head_stands_over_the_trunk_of_any_fan() -> None:
     l1, l2 = _lane("L1", "y"), _lane("L2", "z")
     fan = FanDraft("f", ["t"], [], [Att(l1, "head"), Att(l2, "head")])
     new = deal(fan, [_thr("g#0", "z.n"), _thr("h#0", "y.n")], {"g#0": _hub("g"), "h#0": _hub("h")}, "c:")
     assert [c.sym for c in l1.cells] == ["h", "y"]
     assert not new
     assert Att(l1, "hub-head") in fan.drivers  # the fan hangs from it, as from a hub at a head
-    driven = FanDraft("f", ["t"], [Att(_lane("D", "x"), "foot")], [Att(_lane("L3", "y"), "head"), Att(_lane("L4", "z"), "head")])
-    assert [c.sym for lane in deal(driven, [_thr("h#0", "y.n")], {"h#0": _hub("h")}, "c:") for c in lane.cells] == ["h"]  # a driven fan: a leaf (w08)
+    l3 = _lane("L3", "y")
+    driven = FanDraft("f", ["t"], [Att(_lane("D", "x"), "foot")], [Att(l3, "head"), Att(_lane("L4", "z"), "head")])
+    assert not deal(driven, [_thr("h#0", "y.n")], {"h#0": _hub("h")}, "c:")
+    assert [c.sym for c in l3.cells] == ["h", "y"]  # a driven fan too (w08)
 
 
 def test_resolve_gives_final_indexes_and_pins_after_a_hub_is_dealt() -> None:
@@ -156,17 +158,18 @@ def test_a_hub_at_a_lanes_foot_turns_to_stand_with_its_net_pin_toward_the_lane()
     d = _lane("D", "x")
     fan = FanDraft("f", ["t"], [Att(d, "foot")], [])
     deal(fan, [_thr("h#0")], {"h#0": _hub("h")}, "c:")
-    turn_foot_hub(fan, {"h": "s"}, "R180")
+    turn_hubs(fan, {"h": "s"}, "R180")
     hub = d.cells[1]
     assert (hub.sym, hub.orient, hub.top_pin) == ("h", "R180", "s")
 
 
-def test_a_leg_head_turns_to_have_its_facing_pin_on_top() -> None:
-    """R924: the cell dealt to a leg head has the facing pin on top."""
+@pytest.mark.parametrize(("drivers", "far", "pin"), [("y", ("x.n", "y.s"), "s"), ("", ("x.n",), "n")], ids=["leg head", "head hub"])
+def test_a_hub_over_a_leg_turns_to_meet_the_fan_with_its_facing_pin(drivers: str, far: tuple[str, ...], pin: str) -> None:
+    """R924, R7397: a leg's head has the facing pin on top, a head hub at its foot."""
     leg = _lane("L", "x")
-    fan = FanDraft("f", ["t"], [Att(_lane("D", "y"), "foot")], [Att(leg, "head")])
-    deal(fan, [_thr("h#0", "x.n", "y.s")], {"h#0": _hub("h")}, "c:")
-    turn_foot_hub(fan, {"h": "s"}, "R180")
+    fan = FanDraft("f", ["t"], [Att(_lane("D", sym), "foot") for sym in drivers], [Att(leg, "head")])
+    deal(fan, [_thr("h#0", *far)], {"h#0": _hub("h")}, "c:")
+    turn_hubs(fan, {"h": pin}, "R180", {PinRef("h", "n" if pin == "s" else "s")})
     assert (leg.cells[0].orient, leg.cells[0].top_pin) == ("R180", "s")
 
 
@@ -192,6 +195,23 @@ def test_an_element_wired_to_a_cross_net_by_one_pin_and_a_fan_by_the_other_is_de
     assert (len(links), len(fans), standing.count("h")) == (1, 1, 1)
 
 
+def test_a_turned_hub_stands_once_for_its_net_on_the_other_pin() -> None:
+    r = read([elem("l1"), elem("l2"), free("h")], [net("t", "l1.n", "h.s"), net("u", "l2.n", "h.n")])
+    slot = {("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
+    env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180", drive="S", wired={PinRef("h", "n"), PinRef("h", "s")})
+    fans_of(r.ends_by_net, {}, env)
+    lanes = {id(lane): lane for lane in (*env.lanes, *(v[0] for v in slot.values()))}
+    assert [c.orient for lane in lanes.values() for c in lane.cells if c.sym == "h"] == ["R180"]
+
+
+def test_a_head_hub_with_no_conductor_on_its_other_pin_does_not_turn() -> None:
+    leg = _lane("L", "x")
+    fan = FanDraft("f", ["t"], [], [Att(leg, "head")])
+    deal(fan, [_thr("h#0", "x.n")], {"h#0": _hub("h")}, "c:")
+    turn_hubs(fan, {"h": "n"}, "R180")
+    assert leg.cells[0].orient == "R0"
+
+
 def test_a_standing_through_element_hangs_as_a_leg_from_a_net_that_uses_its_top_pin() -> None:
     """SPLICE-LEG-ONE-ID: net x stands h by its bottom pin; net y meets h at the top pin of that lane, so y's fan hangs h below its trunk."""
     syms = [elem("a"), elem("b"), free("h"), elem("src"), elem("l1"), elem("l2")]
@@ -199,7 +219,7 @@ def test_a_standing_through_element_hangs_as_a_leg_from_a_net_that_uses_its_top_
     slot = {("src@s", "s"): (_lane("S", "src"), "foot"), ("l1@n", "n"): (_lane("L1", "l1"), "head"), ("l2@n", "n"): (_lane("L2", "l2"), "head")}
     env = FanEnv(slot, [], r.elems, r.syms, {}, flip_turn="R180", drive="S")
     (fan,), _, _, _ = fans_of(r.ends_by_net, {}, env)
-    assert [a.column for a in fan.legs] == ["L1", "L2", "c:h"]
+    assert [a.column for a in fan.legs] == ["S", "L2", "c:h"]  # the first leg stands under the driver
     assert [a.column for a in fan.drivers] == ["S"]
 
 

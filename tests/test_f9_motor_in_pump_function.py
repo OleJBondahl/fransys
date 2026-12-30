@@ -11,7 +11,7 @@ from _factory import built as built_once
 from _model_build_cover import cabinet_document, layout_trigger_document, unit_document
 from fransys_author.design import Design
 
-from fransys_model.derive import designation_list, page_title, unit_release
+from fransys_model.derive import designation_list, page_document, page_title, unit_release
 from fransys_model.derive.stub_text import off_stub_text
 from fransys_model.derive.unit_nodes import own_nodes
 from fransys_model.kernel import Severity
@@ -110,7 +110,7 @@ def test_an_off_stub_names_the_far_end_by_its_product_designation() -> None:
         line
         for m in layout_of(model, LinkMarker).values()
         if m.star is StarKind.OFF and sets[pages[m.page].drawing_set].unit is not None
-        for line in off_stub_text(model, m)
+        for line, _ in off_stub_text(model, page_document(model, pages[m.page]), m)
     ]
     assert texts
     for text in texts:

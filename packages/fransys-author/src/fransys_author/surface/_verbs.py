@@ -1,17 +1,18 @@
-"""The connection verbs of `fr`: `series`, `parallel`, `mate`, `earth`, `pair` and the `layout` hints (AD2, R4634).
+"""The connection verbs of `fr`: `series`, `parallel`, `mate`, `interlock`, `earth`, `pair` and the `layout` hints (AD2, R4634).
 
 Each reads its home from its handles (`_home`), then works on that design's ledger.
 """
 
-from typing import Final
+from typing import Final, cast
 
 from fransys_author.errors import AuthorError
 from fransys_author.surface._ends import Parallel
-from fransys_author.surface._home import connector_functions, handles_of, home_of
+from fransys_author.surface._home import connector_functions, handles_of, home_of, listed_functions
 from fransys_author.surface._links import engine_handle
 from fransys_author.surface._pair import join_pair
 from fransys_author.surface._series import wire_series
 from fransys_author.surface._wire import WireArg, _port
+from fransys_model.vocab import LIMITS
 lazy from fransys_author.handles import Group, Terminal, TerminalBlock
 lazy from fransys_author.surface._cable import Cable
 lazy from fransys_author.surface._device import Device
@@ -44,6 +45,9 @@ def parallel(*members: object) -> Parallel:
     if len(members) < _MINIMUM:
         msg = f"fr.parallel groups at least {_MINIMUM} members, got {len(members)}"
         raise AuthorError(msg)
+    if len(members) > LIMITS.parallel_members:
+        msg = f"fr.parallel got {len(members)} members, the limit is {LIMITS.parallel_members}; wire them as two groups"
+        raise AuthorError(msg)
     return Parallel(members)
 
 
@@ -53,6 +57,21 @@ def mate(a: Device | Fn, b: Device | Fn) -> None:
     Does not take pins, strings or terminals; a device needs exactly one function. A mate inside one unit is refused (`MATES_DISABLED`).
     """
     home_of("fr.mate", handles_of((a, b)))._engine.mate(engine_handle(a, "fr.mate"), engine_handle(b, "fr.mate"))
+
+
+def interlock(a: Device, b: Device) -> None:
+    """Core: State that a mechanical interlock keeps the devices `a` and `b` from closing together.
+
+    Does not connect anything; a device has one coil, and both are devices of one unit. Each coil's tag names the other.
+    """
+    for device in (a, b):
+        if not isinstance(device, Device):
+            msg = f"fr.interlock takes two devices, got {type(device).__name__}: pass the device, not one of its functions"
+            raise AuthorError(msg)
+    if a._scope is not None and b._scope is not None and a._scope._unit != b._scope._unit:
+        msg = "an interlock joins two devices of one unit: write fr.interlock in a unit that has both"
+        raise AuthorError(msg)
+    home_of("fr.interlock", handles_of((a, b)))._engine.interlock(a._item, b._item)
 
 
 def earth(*pins: Terminal | TerminalBlock) -> None:
@@ -87,12 +106,16 @@ class _LayoutVerbs:
         home._engine.connector_view(view, [f for c in connectors for f in connector_functions(c)])
 
     @staticmethod
-    def order(*groups: Group) -> None:
-        """Advise that each neighbour pair of function groups is drawn in this order.
+    def order(*things: object) -> None:
+        """Advise that each neighbour pair of function groups, or of devices and functions, is drawn in this order.
 
-        Does not draw or place anything: it only advises the layout engine.
+        A device means all its circuits. Does not draw or place anything, and does not mix groups with devices.
         """
-        home_of("fr.layout.order", handles_of(groups))._engine.order(*groups)
+        engine = home_of("fr.layout.order", handles_of(things))._engine
+        if any(isinstance(thing, Group) for thing in things):
+            engine.order(*cast("tuple[Group, ...]", things))
+        else:
+            engine.order_items([listed_functions(thing) for thing in things])
 
     @staticmethod
     def sheet(*groups: Group, title: str | None = None) -> None:
@@ -100,7 +123,7 @@ class _LayoutVerbs:
 
         Does not name a page number. A run no page holds whole gives the WARNING SHEET_OVERFLOWS.
         """
-        home_of("fr.layout.sheet", handles_of(groups))._engine.sheet(*groups, title=title)
+        home_of("fr.layout.sheet", handles_of(groups), kind="group")._engine.sheet(*groups, title=title)
 
 
 layout: Final = _LayoutVerbs()

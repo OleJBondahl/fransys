@@ -21,7 +21,6 @@ from fransys_model.derive import (
     part_function_pins,
     part_records,
     record_key_text,
-    release_names,
     subject_kind,
     subject_part_mpn,
     unit_chain_below,
@@ -195,11 +194,6 @@ def test_an_empty_model_has_no_documents_and_no_project() -> None:
     empty = Plant().model()
     assert not has_documents(empty)
     assert not has_project(empty)
-
-
-def test_release_names_are_one_per_planted_unit(model: Model) -> None:
-    """One release name per planted unit; the table's order is not the insertion order."""
-    assert sorted(release_names(model)) == ["cabinet", "other", "panel", "rail"]
 
 
 @pytest.mark.parametrize(("subject", "want"), [(PUMP_ITEM, "EXAMPLE-P"), (PUMP_FN, "EXAMPLE-P"), (BARE_FN, None)])

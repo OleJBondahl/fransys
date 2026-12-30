@@ -1,6 +1,6 @@
 {
   "aliases": [],
-  "schema_version": 56,
+  "schema_version": 67,
   "tables": {
     "aspect_node": [
       {
@@ -2070,8 +2070,6 @@
     ],
     "layout.drawing_library": [
       {
-        "ascent_ratio": "0.759765625",
-        "descent_ratio": "0.2080078125",
         "divisions": 8,
         "ems": {
           "1": "1.371734762223710649698593436",
@@ -2104,9 +2102,7 @@
           "rule": "0.18",
           "thick": "0.5"
         },
-        "module_mm": "2.5",
-        "wire_pitch": 8,
-        "wire_pitch_fine": 4
+        "module_mm": "2.5"
       }
     ],
     "layout.drawing_set": [
@@ -2163,6 +2159,7 @@
           "port",
           "14"
         ],
+        "mirrored": false,
         "page": "layout.page:ccc8957bfa8f54c4a43a32d328336255",
         "pairs": [
           {
@@ -2175,6 +2172,7 @@
         "port": "port:19feed79d0b75cc7bee6999e0523f84f",
         "produced_by": "fransys-layout/schematic 0.0.0",
         "side": "owner",
+        "span": 0,
         "star": "off",
         "width": 12,
         "x": 416,
@@ -2204,6 +2202,7 @@
           "port",
           "11"
         ],
+        "mirrored": false,
         "page": "layout.page:2c44b2c0c4075cc6a7e4c62981d5e93e",
         "pairs": [
           {
@@ -2216,6 +2215,7 @@
         "port": "port:86cb8649f1015667a1574ad660c2be8d",
         "produced_by": "fransys-layout/schematic 0.0.0",
         "side": "owner",
+        "span": 0,
         "star": "off",
         "width": 12,
         "x": 720,
@@ -2244,6 +2244,7 @@
           "port",
           "13"
         ],
+        "mirrored": false,
         "page": "layout.page:2c44b2c0c4075cc6a7e4c62981d5e93e",
         "pairs": [
           {
@@ -2256,6 +2257,7 @@
         "port": "port:45afd9b9fc6251f3841ffea81284d852",
         "produced_by": "fransys-layout/schematic 0.0.0",
         "side": "owner",
+        "span": 0,
         "star": "off",
         "width": 12,
         "x": 136,
@@ -2285,6 +2287,7 @@
           "port",
           "external"
         ],
+        "mirrored": false,
         "page": "layout.page:ccc8957bfa8f54c4a43a32d328336255",
         "pairs": [
           {
@@ -2297,6 +2300,7 @@
         "port": "port:246677f05f75581eab1f344c23df66b9",
         "produced_by": "fransys-layout/schematic 0.0.0",
         "side": "owner",
+        "span": 0,
         "star": "off",
         "width": 12,
         "x": 56,
@@ -4440,6 +4444,7 @@
     "port_template": [
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4460,6 +4465,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4480,6 +4486,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4500,6 +4507,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4520,6 +4528,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4540,6 +4549,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4560,6 +4570,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4580,6 +4591,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4600,6 +4612,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4620,6 +4633,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4640,6 +4654,7 @@
       },
       {
         "boundary": "external",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4660,6 +4675,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4680,6 +4696,7 @@
       },
       {
         "boundary": "internal",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4700,6 +4717,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4720,6 +4738,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4740,6 +4759,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4760,6 +4780,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4780,6 +4801,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4800,6 +4822,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4820,6 +4843,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4840,6 +4864,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4860,6 +4885,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4880,6 +4906,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4900,6 +4927,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4920,6 +4948,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4940,6 +4969,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4960,6 +4990,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -4980,6 +5011,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -5000,6 +5032,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -5020,6 +5053,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,
@@ -5040,6 +5074,7 @@
       },
       {
         "boundary": "generic",
+        "clamping_units": null,
         "conductor_mark": null,
         "connector": null,
         "connector_pin": null,

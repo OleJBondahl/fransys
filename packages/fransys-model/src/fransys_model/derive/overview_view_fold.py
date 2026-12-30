@@ -39,6 +39,7 @@ def _line(line: FoldLine) -> ViewLine:
         via=one,
         strip=line.strip,
         text=overview_fold_line_text(line),
+        wires=line.count,
     )
 
 
@@ -67,6 +68,7 @@ def location_rows(model: Model, fold: LocationFold) -> Rows:
             via=line.cables[0] if len(line.cables) == 1 else None,
             strip=None,
             text=overview_location_line_text(model, line),
+            wires=line.wires,
         )
         for line in fold.lines
     )
@@ -93,6 +95,7 @@ def _joins(model: Model, fold: FieldFold, host: BoxKey) -> tuple[ViewLine, ...]:
             via=join.cables[0] if len(join.cables) == 1 else None,
             strip=None,
             text=overview_field_join_text(model, join),
+            wires=join.wires,
         )
         for join in fold.joins
     )

@@ -31,7 +31,7 @@ WEIGHTS = frozendict(
         "f": 1.0,  # per unit of squared empty fill
     }
 )
-R_CLASS = frozendict({"tag": "tag_pair", "arrow": "arrow_pair", "stub": "stub", "copy": "copy"})
+R_CLASS = frozendict({"tag": "tag_pair", "arrow": "arrow_pair", "stub": "stub"})
 
 
 def placement_flags(scene: Scene) -> dict[str, list[str]]:

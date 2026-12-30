@@ -27,6 +27,9 @@ _DEFINES = {
     ("Unit", "id"): "unit",
     ("Sym", "group"): "group",
     ("Sym", "item"): "item",
+    ("CableCore", "cable"): "cable",
+    ("CableCore", "a_device"): "item",
+    ("CableCore", "b_device"): "item",
     ("Sym", "row_group"): "child",
     ("Pin", "input_of"): "input",
 }

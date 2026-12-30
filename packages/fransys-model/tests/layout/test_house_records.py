@@ -140,7 +140,7 @@ def test_the_accessors_read_what_the_builders_wrote() -> None:
     form = export_form_of(model)
     assert form.reports == ("bom", "plc", "wires", "designations", "cables", "cores")
     assert (form.name_join, form.version_sign, form.ref_sign) == ("-", "-v", "-")
-    assert (form.data_dir, form.data_suffixes) == ("data", (".csv", ".xml"))
+    assert (form.data_dir, form.data_suffixes) == ("data", (".csv", ".json", ".xml"))
     assert (form.csv_delimiter, form.csv_encoding) == (",", "utf-8")
     assert (form.csv_quoting, form.csv_newline) == ("minimal", "\n")
 

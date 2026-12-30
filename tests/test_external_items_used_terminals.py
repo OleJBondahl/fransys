@@ -4,7 +4,8 @@ import fransys as fr
 import pytest
 from _drawn_pages import drawn_pages
 from _factory import folded
-from _model_build_cover import cabinet_document
+from _model_build_cover import cabinet_document, unit_document
+from board_cab import Open
 from fransys.colours import BK
 
 from electrical_symbols import LIBRARY
@@ -29,11 +30,33 @@ def _box_markings(result: fr.BuildResult) -> set[str]:
     return {text for s in symbols if s.key == "generic-box" for _, text in s.slots}
 
 
+@pytest.mark.rule("HIDE-UNUSED-PINS-UNIT")
 @pytest.mark.parametrize(("external", "cells"), [(True, 1), (False, 4)])
 def test_a_connector_end_by_others_shows_only_its_cabled_pin(*, external: bool, cells: int) -> None:
     layout = lay_out_cables(_built("DEMO-CONN-4P", ("1",), external=external).model, LIBRARY)[0]
     (block,) = layout.blocks.values()
     assert sorted(len(end.cells) for end in block.ends) == sorted((1, cells))
+
+
+@pytest.mark.rule("HIDE-UNUSED-PINS-UNIT")
+@pytest.mark.parametrize("hide", [False, True])
+def test_a_units_cable_drawing_hides_the_idle_pins_of_an_item_by_others(*, hide: bool) -> None:
+    """In a unit, the end by others shows its cabled pin alone whatever the unit's profile; the unit's own end keeps all four."""
+
+    @fr.unit("demo-lead", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+    def lead(u: fr.Design) -> Open:
+        if hide:
+            u.layout.profile(hide_unused_pins=True)
+        theirs, ours = u.device("X1", "DEMO-CONN-4P", external=True), u.device("X2", "DEMO-CONN-4P")
+        u.cable("W1", "DEMO-CBL-4G1.5", length_m=2).core(1, theirs.x1[1], ours.x1[1])
+        return Open()
+
+    d = fr.design("demo_parts", location="C1")
+    d.location("C1", "Cabinet")
+    d.add(lead, "U1")
+    blocks = lay_out_cables(fr.build(d, unit_document("demo-lead")).model, LIBRARY)[0].blocks.values()
+    assert blocks
+    assert all(sorted(len(end.cells) for end in block.ends) == [1, 4] for block in blocks)
 
 
 def test_a_box_by_others_leaves_its_idle_terminals_off_the_circuit_page() -> None:

@@ -73,6 +73,17 @@ def connector_functions(handle: object) -> frozenset[Any]:
     raise AuthorError(msg)
 
 
+def listed_functions(handle: object) -> tuple[Any, ...]:
+    """The ids of the functions `handle` names, as it holds them, a device all of its own; a handle with none is an AuthorError."""
+    if scope := cast("Scope | None", getattr(handle, "_scope", None)):
+        if isinstance(handle, Terminal):
+            return tuple(_functions(handle, scope))
+        if found := tuple(function.id for function in _field_functions(handle, "fr.layout.order")):
+            return found
+    msg = f"fr.layout.order takes group handles, or device and function handles, got {_label(handle)} with no function"
+    raise AuthorError(msg)
+
+
 def _ledger_of(call: str, handle: object) -> Ledger:
     """The ledger `handle` counts for: the container of each unit whose interface holds its function, else its own."""
     scope = _scope_of(handle)
@@ -86,7 +97,7 @@ def _ledger_of(call: str, handle: object) -> Ledger:
     return ledger
 
 
-def home_of(call: str, handles: Iterable[object]) -> Ledger:
+def home_of(call: str, handles: Iterable[object], *, kind: str = "handle") -> Ledger:
     """The ledger of the one design `handles` belong to; only a direct child unit's interface counts as its container's (R4679).
 
     Raises when no handle names a design, or when handles of two designs are mixed.
@@ -96,7 +107,7 @@ def home_of(call: str, handles: Iterable[object]) -> Ledger:
         ledger = _ledger_of(call, handle)
         seen.setdefault(id(ledger), (ledger, handle))
     if not seen:
-        msg = f"{call} takes handles of a design (a device, a function, a pin, a strip), none given"
+        msg = f"{call} takes at least one {kind}, none given"
         raise AuthorError(msg)
     if len(seen) == 1:
         return next(iter(seen.values()))[0]

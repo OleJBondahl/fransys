@@ -3,7 +3,8 @@
 import fransys as fr
 
 from fransys_model.derive import location_node_designation
-from fransys_model.vocab import Aspect, aspect_nodes
+from fransys_model.vocab import Aspect
+from fransys_model.vocab.tables import aspect_nodes
 
 
 def test_the_sign_comes_from_the_nodes_own_aspect() -> None:

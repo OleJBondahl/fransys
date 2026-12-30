@@ -5,6 +5,7 @@ PLC and lays out through `fr.build(...)`: the facade's acceptance, the
 proof that `build` is the real pipeline. Root tests may import every workspace package.
 """
 
+import gc
 import importlib
 import os
 import sys
@@ -16,6 +17,9 @@ import fransys_parts
 import pytest
 from fransys_author.design import Design
 from hypothesis import settings
+
+# Fewer young-generation collections: less test CPU for more peak memory (GATE-GC-THRESHOLD, R7344).
+gc.set_threshold(50_000)
 
 # Decision 0020: the one hypothesis profile for every test dir: derandomized, no deadline, bounded examples (R2609 J1).
 settings.register_profile("fransys", deadline=None, derandomize=True, max_examples=25)

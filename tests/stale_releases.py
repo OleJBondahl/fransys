@@ -17,7 +17,7 @@ from listing_golden_cases import _cabinet
 from fransys_model.derive import baseline, unit_release
 from fransys_model.vocab.tables import units
 
-OLD_HOLDER = baseline.ListingRules(holder_designation=False)
+OLD_HOLDER = baseline.ListingRules(holder_designation=False, own_root_designation=False)
 NAMES = ("lg-board", "lg-cabinet", "lg-plant")
 
 
@@ -54,10 +54,14 @@ def old_listing(result: fr.BuildResult, name: str) -> Any:
     return baseline.listing(result.model, unit_id(result, name), OLD_HOLDER)
 
 
+def dumps_21(listing: Any) -> str:
+    return baseline.dumps(listing).replace('"listing_version":28', '"listing_version":21')
+
+
 def cut_old(folder: Path, result: fr.BuildResult, name: str, version: str | None, listing: Any = None) -> str:
     """Rewrite `folder`'s listing (default `old_listing`) and say `version`; the new digest."""
-    text = baseline.dumps(listing or old_listing(result, name))
-    if all(f'"listing_version":{v}' not in text for v in range(17, 22)):  # a version 16 or older file stores the conductor key as `gauge_mm2` (R4815)
+    text = dumps_21(listing or old_listing(result, name))  # an old release never wrote today's
+    if all(f'"listing_version":{v}' not in text for v in range(17, 23)):  # a version 16 or older file stores the conductor key as `gauge_mm2` (R4815)
         text = text.replace('"cross_section_mm2"', '"gauge_mm2"')
     (folder / "baseline" / "listing.json").write_text(text, encoding="utf-8")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()

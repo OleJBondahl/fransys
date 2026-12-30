@@ -45,5 +45,5 @@ def test_the_four_symbols_page_in_two_pages_of_two_whatever_they_are_named() -> 
 
 
 def test_swapping_two_symbol_ids_leaves_the_cut_as_it_was() -> None:
-    """The start order of `_search` is the id text: A 1 and A 2 swapped moves the split."""
+    """`_search` starts from symbol rank, not id text: A 1 and A 2 swapped leave the split (R6163)."""
     assert _pages({i: i for i in IDS}) == _pages(SWAP)

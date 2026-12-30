@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from fransys_model.kernel import Id, Model
     from fransys_model.vocab import Function, Terminal
 
-__all__ = ["PickKey", "box_ports", "function_of", "held_ports", "hidden_box_ports", "hides_unused_pins", "is_known"]
+__all__ = ["PickKey", "box_ports", "function_of", "held_ports", "hidden_box_ports", "hides_unused_pins", "is_known", "pick_functions"]
 
 
 def _function(model: Model, key: PickKey) -> Id[Function] | None:
@@ -53,6 +53,12 @@ def function_of(model: Model, key: PickKey) -> Id[Function]:
     if found is None:
         refuse(f"the model has no function or port {key}", "pick only keys the model has", str(key))
     return found
+
+
+def pick_functions(model: Model, key: PickKey, pick: Pick) -> tuple[Id[Function], ...]:
+    """Every function the symbol of `pick`, keyed `key`, draws a pin of: a box or a pole group several, a split part also its ports'."""
+    ports = pick.ports if pick.part_of else ()
+    return tuple(dict.fromkeys((function_of(model, key), *pick.members, *(function_of(model, p) for p in ports))))
 
 
 def held_ports(model: Model, key: PickKey) -> tuple[Id[Terminal], ...]:
@@ -75,10 +81,10 @@ def _yields_to(model: Model) -> tuple[frozenset[Id[Terminal]], frozenset[Id[Term
     return drawn & connected_ports(model), drawn & {*connected_ports(model), *unconnected_ports(model)}
 
 
-def box_ports(model: Model, key: PickKey, *mates: PickKey) -> tuple[Id[Terminal], ...]:
+def box_ports(model: Model, key: PickKey) -> tuple[Id[Terminal], ...]:
     """The ports a generic box draws for a function key: all, but the unused ones where they are hidden (`hides_unused_pins`).
 
-    `mates` are the box's other keys: a boundary box whose every port is spare keeps them (layout-0139).
+    A boundary function with every port spare keeps them (layout-0139, per function).
     With `[export] hide_pe` a pin on the PE net is left off too, as a plain symbol leaves its PE pin off (POWER, el-0119).
     """
     function = function_of(model, key)
@@ -90,8 +96,7 @@ def box_ports(model: Model, key: PickKey, *mates: PickKey) -> tuple[Id[Terminal]
     to, free = _yields_to(model)
     joined = {function for _, function in port_joins(model)}  # its own name shows beside its wired header pin's (R6661)
     ports = tuple(p for p in ports if p in wired or p in joined or not same_pin_in(model, (p,), free if header and port_is_unused(model, p) else to))
-    box = {function_of(model, k) for k in (key, *mates)}
-    idle_edge = all(function_is_unused(model, f) for f in box) and box & live_boundary_functions(model)
+    idle_edge = function_is_unused(model, function) and function in live_boundary_functions(model)
     return tuple(p for p in ports if idle_edge or not (port_is_unused(model, p) and hides_unused_pins(model, function)))
 
 
@@ -102,7 +107,7 @@ def hidden_box_ports(model: Model, kit: Mapping[PickKey, Pick]) -> frozenset[Id[
         for key, pick in kit.items()
         if is_generic_box(pick.key)
         for f in (key, *pick.members)
-        for p in set(held_ports(model, f)) - set(box_ports(model, f, key, *pick.members))
+        for p in set(held_ports(model, f)) - set(box_ports(model, f))
     )
 
 

@@ -6,12 +6,12 @@ neighbours (head-edge pins toward the previous box, foot-edge toward the next) a
 a column. Its order is the run of a `Series` that holds its boxes (SERIES-PARALLEL SP3), else
 from the end whose natural key sorts first; a path that faces only the other way round starts at
 its other end. In any other shape, two-net boxes in series still stand as runs (`_series_runs`), and
-the remaining nets are ordinary nets.
+the remaining nets are ordinary nets. A box wired to more parts than boxes is in no chain (layout-0695).
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -49,7 +49,7 @@ def box_chains(
     `facts.series` orders: a whole tree of boxes stands as its tree (SP4), the rest in `_series_runs`; a `facts.hangs` box in none.
     """
     loose = _unhopped(ends, facts.connectors)
-    hops = _hops(loose, cut, frozenset(box for box, _ in facts.hangs))
+    hops, loose = _without_cards(_hops(loose, cut, frozenset(box for box, _ in facts.hangs)), loose)
     lanes: list[LaneDraft] = []
     boxes: set[str] = set()
     gone: set[str] = set()
@@ -69,6 +69,15 @@ def box_chains(
 def _unhopped(ends: Ends, connectors: AbstractSet[str]) -> Ends:
     """The ends with each connector box's as a through end: a net to it is no hop but an attachment (R5572)."""
     return {n: tuple(NetEnd(e.net, e.elem, e.pin, "through") if e.pin.sym in connectors else e for e in es) for n, es in ends.items()}
+
+
+def _without_cards(hops: Hops, ends: Ends) -> tuple[Hops, Ends]:
+    """The hops and ends without the cards: a box with more pins wired to parts than to neighbour boxes (R7209)."""
+    own = {n for nets in hops.values() for n in nets}
+    wired = Counter((e.pin.sym, net in own) for net, es in ends.items() for e in es)
+    kept = {pair: nets for pair, nets in hops.items() if all(wired[b, False] <= wired[b, True] for b in pair)}
+    passed = own - {n for nets in kept.values() for n in nets}
+    return kept, {n: es for n, es in ends.items() if n not in passed}
 
 
 def _two_net_boxes(boxes: AbstractSet[str], ends: Ends, drawn: Mapping[str, Sym], edges: Edges) -> set[str]:
@@ -117,6 +126,24 @@ def _column(comp: Sequence[str], hops: Hops, given: Given, series: Sequence[Seri
         return None
     chain = _chain(_facing_path(comp, hops, runs, faces), hops, ends, drawn)
     return [box_lane(chain, ends)], {n for hop in chain.hops for n in hop}
+
+
+def chain_before(peers: Mapping[str, AbstractSet[str]], exits: Mapping[Pair, int], asked: AbstractSet[str | None]) -> tuple[dict[str, str], set[str]]:
+    """Each box of a chain of four or more to the box before it, walked as a column's path is.
+
+    It starts at the end whose hop pin is further right in its box. A chain with an `asked` box is not walked: the second set is its boxes.
+    """
+    hops: Hops = {_pair(a, b): [] for a, near in peers.items() for b in near}
+    chains = [c for c in _components(hops) if len(c) > PAIR + 1 and _is_path(_neighbours(c, hops))]
+    kept = {b for c in chains if not asked.isdisjoint(c) for b in c}
+    walks = [(c, _path(c, hops, [])) for c in chains if c[0] not in kept]
+    turned = [_path(c, hops, [], p[-1]) if exits[p[0], p[1]] < exits[p[-1], p[-2]] else p for c, p in walks]
+    return {b: a for p in turned for a, b in pairwise(p)}, kept
+
+
+def _is_path(near: Mapping[str, Sequence[str]]) -> bool:
+    """True when no box has three neighbours and the boxes make no ring."""
+    return all(len(v) <= MAX_NEIGHBOURS for v in near.values()) and any(len(v) < MAX_NEIGHBOURS for v in near.values())
 
 
 def _pair(a: str, b: str) -> Pair:
@@ -207,8 +234,7 @@ def _path(comp: Sequence[str], hops: Hops, runs: Runs, start: str | None = None)
 def _refused(comp: Sequence[str], hops: Hops, given: tuple[Ends, Runs], faces: AbstractSet[tuple[str, str]]) -> bool:
     """True when the component is no chain of boxes: three or more neighbours, a ring, a stray net or pins that do not face."""
     ends, runs = given
-    near = _neighbours(comp, hops)
-    if any(len(v) > MAX_NEIGHBOURS for v in near.values()) or all(len(v) == MAX_NEIGHBOURS for v in near.values()):
+    if not _is_path(_neighbours(comp, hops)):
         return True
     return _other_reason(comp, hops, ends) or not _all_face(_facing_path(comp, hops, runs, faces), faces)
 

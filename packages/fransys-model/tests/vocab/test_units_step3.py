@@ -1,4 +1,4 @@
-"""Tests for `vocab/validators/units.py`, the unit checks.
+"""Tests for `checks/units.py`, the unit checks.
 
 `docs/decisions/model-0038-units.md`.
 """
@@ -15,9 +15,6 @@ from fransys_model.vocab.enums import FunctionKind
 # ---- UNIT_BOUNDARY_BYPASSED ---------------------------------------------------------------------
 
 
-# ---- MATE_TERMINAL_MISMATCH ---------------------------------------------------------------------
-
-
 # ---- MATE_NOT_CONNECTOR -----------------------------------------------------------------------
 
 
@@ -32,7 +29,9 @@ def test_a_relay_coil_marked_boundary_reports_no_kind_finding() -> None:
     function = plant.function(item, "coil", kind=FunctionKind.COIL)
     plant.port(function, "A1")
     plant.boundary(unit, function)
+    bare = plant.unit("bare")
     model = plant.model()
     # examined: the coil really is declared this unit's boundary
     assert unit_boundary(model, unit) == (function,)
+    assert unit_boundary(model, bare) == ()
     assert [f for f in check_units(model) if f.severity == Severity.ERROR] == []

@@ -1,7 +1,7 @@
 """CONNECTION_NOT_DRAWN over the drawn netlist: every conductor end of a drawn port is drawn (R1573, R1617, CP-S2c-1).
 
 The expected side is `derive.far_pins`: each conductor end of a port drawn at its home. An end is drawn when ink joins its two
-ports into one piece, a reference pair or stub names the far port, its line is stubbed, or its where-text is printed.
+ports into one piece through no other port, a reference pair or stub names the far port, its line is stubbed, or its where-text is printed.
 """
 
 from dataclasses import replace
@@ -32,17 +32,16 @@ if TYPE_CHECKING:
 
 __all__ = ["not_drawn_findings"]
 
-type _Node = tuple[Id[Page], tuple[int, int]]
 
-
-def _roots(net: Netlist, port: str) -> set[_Node]:
-    """The live components the port joins by its home point; its copies join where a stub or each placement's where-text ends it (R798, R1396).
+def _roots(net: Netlist, port: str) -> set[object]:
+    """The live pieces the port joins by its home point; its copies join where a stub or each placement's where-text ends it (R798, R1396).
 
     A port of a set that was not drawn has no home to read: its copies on the pages that did draw are all there is (KI-812).
+    A piece never runs through a port (`Netlist.opened`, R6480).
     """
     ended = port in net.texted or port in net.skipped
     points = net.placed.get(port, ()) if ended else net.at_home(port)
-    return {net.union.find(place) for place in points} & net.live
+    return {root for place in points for root in net.opened.get(place, {net.union.find(place)} & net.live)}
 
 
 def _stubbed(net: Netlist) -> set[tuple[str, str]]:
@@ -59,7 +58,7 @@ def _carried(net: Netlist, end: tuple[str, str], stubbed: Collection[tuple[str, 
     near, far = end
     if end in net.named or end in stubbed:
         return True
-    return bool({net.union.find(r) for r in _roots(net, near)} & {net.union.find(r) for r in _roots(net, far)})
+    return bool(_roots(net, near) & _roots(net, far))
 
 
 def _leaving(model: Model, ends: Iterable[tuple[Id[Terminal], Id[Terminal]]]) -> Iterator[tuple[str, str]]:

@@ -6,8 +6,9 @@ See derive-queries.md.
 from .rows_baseline import Change, ChangeSection, ListingDiff
 
 # The printed order of the sections. `unit` is not here: it never becomes a section, because the
-# heading and the interface line of a note are read from `ListingDiff.a` and `.b`.
-_SECTION_ORDER = ("items", "units", "boundary", "conductors", "mates", "nets")
+# heading and the interface line of a note are read from `ListingDiff.a` and `.b`. A `facts` row
+# prints under `parts` when its subject is a part, else under `other details` (R7514).
+_SECTION_ORDER = ("items", "units", "boundary", "conductors", "mates", "nets", "parts", "other details")
 
 
 def _subject_groups(rows: list[Change]) -> tuple[tuple[Change, ...], ...]:
@@ -30,5 +31,6 @@ def change_sections(diff: ListingDiff) -> tuple[ChangeSection, ...]:
     by_section: dict[str, list[Change]] = {}
     for change in diff.changes:
         if change.section != "unit":
-            by_section.setdefault(change.section, []).append(change)
+            facts = "parts" if change.subject.startswith("part ") else "other details"
+            by_section.setdefault(facts if change.section == "facts" else change.section, []).append(change)
     return tuple(ChangeSection(section=section, groups=_subject_groups(by_section[section])) for section in _SECTION_ORDER if section in by_section)

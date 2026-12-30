@@ -43,6 +43,8 @@ def test_same_side_lines_draw_with_no_crossing(edges: Edges) -> None:
     result = _built(edges)
     assert len(diagram_lines(result)) == len(edges)
     assert crossings(result) == 0
+    # the ring has one of its own; a cable name adds none (R6912)
+    assert sum(f.code == "WIRE_AS_REFERENCE" for f in result.findings) <= (edges == _RING)
 
 
 def test_no_wire_of_the_column_loops_under_the_row_of_boxes() -> None:

@@ -32,7 +32,7 @@ def test_a_solve_failure_is_one_error_naming_the_set_and_the_class(error: Except
     monkeypatch.setattr("fransys_el.lay_out_core.solve", fail)
     built = cabinet_build()
     model = built.model
-    laid, findings, _, _ = lay_out_on_core(model, LIBRARY)
+    laid, findings, *_ = lay_out_on_core(model, LIBRARY)
     assert laid is model
     (found,) = (
         f for f in findings if f.severity is Severity.ERROR and f.code == "PLACEMENT_PROBLEM"

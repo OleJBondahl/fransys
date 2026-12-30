@@ -8,7 +8,12 @@ from fransys_model.derive.print_sizes import rule_mm
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
-__all__ = ["Sizes", "font_mm", "rule_of", "sizes_of"]
+__all__ = ["Sizes", "font_mm", "rule_of", "sizes_of", "thick_of"]
+
+
+def thick_of(model: Model) -> str:
+    """The heavy rule above a list group, the build's `[lines] thick`."""
+    return f"{rule_mm(model, 'thick')}mm"
 
 
 def rule_of(model: Model) -> str:

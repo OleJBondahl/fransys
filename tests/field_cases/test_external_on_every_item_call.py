@@ -40,7 +40,7 @@ def test_every_item_call_flags_its_item() -> None:
 def test_external_items_leave_the_bom() -> None:
     """With the flag no flagged item has a BOM line; without it the strip's terminals do."""
     on, off = _built(external=True), _built(external=False)
-    parts_on = {line.mpn for line in fr.derive.bom_lines(on)}
-    parts_off = {line.mpn for line in fr.derive.bom_lines(off)}
+    parts_on = {line.mpn for line in model_derive.bom_lines(on)}
+    parts_off = {line.mpn for line in model_derive.bom_lines(off)}
     assert _TERMINAL not in parts_on
     assert _TERMINAL in parts_off

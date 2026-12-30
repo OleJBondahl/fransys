@@ -12,7 +12,7 @@ from fransys.colours import BK
 
 from fransys_model.derive import port_designation
 from fransys_model.derive.page_reference_text import pdf_page
-from fransys_model.layout import Membership, Page, layout_of
+from fransys_model.layout import Membership, Page, Shown, layout_of
 
 
 class _Board(NamedTuple):
@@ -52,8 +52,8 @@ def test_the_printed_place_of_a_box_is_the_cell_of_its_first_pin_and_the_pdf_wri
     pages = layout_of(model, Page)
     boxes: dict[int, list[Membership]] = {}
     for row in layout_of(model, Membership).values():
-        if row.port is not None and row.page is not None and "-A1-J" in port_designation(model, row.port):
-            boxes.setdefault(pdf_page(model, pages[row.page]), []).append(row)
+        if row.shown is Shown.DRAWN and row.port is not None and row.page is not None and "-A1-J" in port_designation(model, row.port):
+            boxes.setdefault(pdf_page(model, None, pages[row.page]), []).append(row)
     firsts = {min(rows, key=lambda r: r.rank).cell for rows in boxes.values()}
     assert len({r.cell for rows in boxes.values() for r in rows}) > len(firsts)  # a box stands over a column line
     named = {t.text for page in drawn_pages(model).values() for t in page.texts if t.kind == "WHERE"}

@@ -10,8 +10,8 @@
 # [literal_homes]: "module::literal" = a string constant holding a HOMES literal outside its home.
 # [word_literals]: "module::word" = a string constant equal to a `[words]` value of settings.toml
 # (the words' one home, R503 W4). Zero: `_not_printed_ids` skips the positions that name, select or fill a developer message.
-# [selection_branches]: "module::PageKind" = compares and dispatch keys on `DocumentPreset` or
-# `PageKind` members outside `fransys_model.derive` (root-0212).
+# [selection_branches]: "module::PageKind" = compares and dispatch keys on `PageKind`
+# members outside `fransys_model.derive` (root-0212).
 # [render_derive_imports]: "module::name" = a `fransys_model.derive` function imported by render
 # (a row type or a constant is free; the title-block-text names are exempt). Ends at none.
 # [render_svg_literals]: "module::<tag" = a string constant that opens an SVG element (render,
@@ -166,7 +166,6 @@
 "fransys_model.derive.passes.wire_rows::unit" = 1
 "fransys_model.derive.plc_rack::unit" = 1
 "fransys_model.derive.pole_lists::kind" = 1
-"fransys_model.derive.report_scope::kind" = 1
 "fransys_model.derive.rows_baseline::unit" = 1
 "fransys_model.derive.rows_document::unit" = 1
 "fransys_model.derive.rows_sheet::kind" = 1
@@ -192,7 +191,6 @@
 "fransys_parts._ratings::unit" = 1
 "fransys_pdf._lists::unit" = 1
 "fransys_pdf._markdown_typst::kind" = 2
-"fransys_render.diagram::unit" = 1
 "fransys_wago.modules::kind" = 2
 "fransys_wago.modules::unit" = 1
 
@@ -228,7 +226,6 @@
 "fransys_model.derive.overview_stubs::ItemKind" = 1
 "fransys_model.derive.overview_tree::ItemKind" = 1
 "fransys_model.derive.overview_view_plain::kind==str" = 2
-"fransys_model.derive.report_scope::ConductorKind" = 1
 "fransys_model.derive.wire_list::ConductorKind" = 1
 "fransys_model.vocab.templates::FunctionKind" = 1
 "fransys_model.vocab.templates::LinkKind" = 1
@@ -246,7 +243,6 @@
 "fransys.settings::PageKind" = 1
 
 [render_derive_imports]
-"fransys_render._diagram_lines::diagram_marker_text" = 1
 
 [render_svg_literals]
 
@@ -336,12 +332,13 @@
 "fransys_layout.engines.overview.lanes.plan::_sources" = 1
 "fransys_layout.engines.overview.lanes.plan_channel::_jog_column" = 1
 "fransys_layout.engines.overview.lanes.plan_channel::_one_track" = 1
+"fransys_layout.engines.overview.lanes.plan_channel::_spanned" = 2
 "fransys_layout.engines.overview.lanes.plan_channel::_split" = 1
 "fransys_layout.engines.overview.lanes.plan_channel::plan_channel" = 1
 "fransys_layout.engines.overview.lanes.route::_middle" = 1
 "fransys_layout.engines.overview.lanes.route::sheet" = 3
-"fransys_layout.engines.overview.order::_sorted_by" = 1
 "fransys_layout.engines.overview.order::order_columns" = 2
+"fransys_layout.engines.overview.order::sorted_by" = 1
 "fransys_layout.engines.overview.pack::pack_rows" = 1
 "fransys_layout.engines.overview.pieces::_merged" = 1
 "fransys_layout.engines.overview.read.lane_rule::lane_rule" = 1
@@ -351,6 +348,7 @@
 "fransys_layout.engines.overview.wrap::_leaves_east" = 1
 "fransys_layout.engines.overview.wrap::_oriented" = 1
 "fransys_layout.engines.overview.wrap::_tracks" = 1
+"fransys_layout.lint.diagram::check_collinear_overlap" = 1
 "fransys_layout.routing.cell_index::_cells" = 2
 "fransys_layout.routing.cell_index::meeting" = 1
 "fransys_layout.routing.grid_path::_walk" = 1
@@ -384,19 +382,17 @@
 "fransys_model.derive.cable_drawing::_orders" = 1
 "fransys_model.derive.cable_drawing::_pins_of" = 1
 "fransys_model.derive.cable_drawing::drawn_pins" = 1
-"fransys_model.derive.cable_runs::cable_runs" = 1
 "fransys_model.derive.connectors::_pins" = 1
 "fransys_model.derive.connectors::connector_rows_of" = 1
 "fransys_model.derive.contacts::_contacts_by_device" = 1
 "fransys_model.derive.core_list::_cable_core_rows" = 1
 "fransys_model.derive.designation::unit_location" = 1
-"fransys_model.derive.designation_list::designation_list" = 1
+"fransys_model.derive.designation_list::listed_rows" = 1
 "fransys_model.derive.document_pages::drawn_pages" = 1
 "fransys_model.derive.document_pages::ordered_pages" = 1
 "fransys_model.derive.facade_reads::part_function_pins" = 1
 "fransys_model.derive.facts.boundary_pins::unit_boundary_pins" = 1
 "fransys_model.derive.facts.closure::_nets_from" = 2
-"fransys_model.derive.facts.closure::_rail_states" = 1
 "fransys_model.derive.facts.components::components" = 2
 "fransys_model.derive.facts.contacts::_poles" = 3
 "fransys_model.derive.facts.harness_wires::wire_harnesses" = 1
@@ -509,9 +505,12 @@
 "fransys_layout.core.blocks_members::block_group" = 1
 "fransys_layout.core.blocks_members::column_group" = 1
 "fransys_layout.core.blocks_members::members" = 1
+"fransys_layout.core.cable_names::_devices" = 3
+"fransys_layout.core.cable_names::_pins" = 1
+"fransys_layout.core.cable_names::cable_names" = 2
 "fransys_layout.core.cut::_rows_of" = 1
 "fransys_layout.core.cut_dp::_unwind" = 1
-"fransys_layout.core.cut_ends::end_at" = 1
+"fransys_layout.core.cut_ends::over_cut" = 1
 "fransys_layout.core.cut_ends::row_starts" = 1
 "fransys_layout.core.cut_ledger::_page_pin" = 1
 "fransys_layout.core.cut_ledger::copies" = 1
@@ -522,7 +521,7 @@
 "fransys_layout.core.jsonform::_plain" = 1
 "fransys_layout.core.order::_median2" = 1
 "fransys_layout.core.order::_median_pass" = 3
-"fransys_layout.core.order::_search" = 1
+"fransys_layout.core.order::order_columns" = 1
 "fransys_layout.core.order_bare::_host" = 1
 "fransys_layout.core.order_bare::seat_bare_cards" = 1
 "fransys_layout.core.order_search::fresh" = 1
@@ -534,7 +533,6 @@
 "fransys_layout.core.place_align::row_group_aligns" = 1
 "fransys_layout.core.place_assemble::_gaps" = 1
 "fransys_layout.core.place_assemble::assemble" = 1
-"fransys_layout.core.place_levels::_greedy_order" = 1
 "fransys_layout.core.place_levels::_fewer_levels" = 1
 "fransys_layout.core.place_levels::_groups" = 1
 "fransys_layout.core.place_room::step_rooms" = 1
@@ -577,31 +575,19 @@
 "fransys_layout.core.topology_lanes::lanes_of" = 1
 "fransys_layout.core.topology_nets::_merged" = 1
 "fransys_layout.core.topology_orient::orient_chain" = 1
-"fransys_layout.core.topology_split::check_acyclic" = 1
 "fransys_layout.core.topology_split::split_fans" = 1
 "fransys_layout.core.topology_split::y_edges" = 2
 
 [core_text_keys]
 "fransys_layout.core.blocks::_unit_list" = 1
-"fransys_layout.core.blocks::assign_blocks" = 1
-"fransys_layout.core.blocks_card::pin_order" = 2
+"fransys_layout.core.blocks_card::pin_order" = 1
 "fransys_layout.core.blocks_check::box_findings" = 1
-"fransys_layout.core.blocks_members::_member" = 4
-"fransys_layout.core.blocks_members::block_group" = 1
-"fransys_layout.core.blocks_members::members" = 1
-"fransys_layout.core.order::_search" = 1
-"fransys_layout.core.order_bare::_host" = 1
-"fransys_layout.core.order_bare::seat_bare_cards" = 1
 "fransys_layout.core.place_align::_topmost" = 1
-"fransys_layout.core.place_assemble::assemble" = 1
-"fransys_layout.core.place_levels::_greedy_order" = 1
-"fransys_layout.core.place_room::step_rooms" = 1
 "fransys_layout.core.place_y::_cycle_text" = 1
 "fransys_layout.core.place_y::_loosened" = 1
 "fransys_layout.core.route_tree::end_anchors" = 2
 "fransys_layout.core.route_wires::_stair" = 1
-"fransys_layout.core.topology::_columns" = 2
-"fransys_layout.core.topology::build_flow" = 1
+"fransys_layout.core.topology::_columns" = 1
 "fransys_layout.core.topology_boxchain::_chain" = 1
 "fransys_layout.core.topology_boxchain::_components" = 2
 "fransys_layout.core.topology_boxchain::_neighbours" = 2
@@ -613,9 +599,7 @@
 "fransys_layout.core.topology_chains::member_lanes" = 1
 "fransys_layout.core.topology_check::cell_findings" = 1
 "fransys_layout.core.topology_elements::_poles_and_singles" = 1
-"fransys_layout.core.topology_elements::net_ends" = 2
-"fransys_layout.core.topology_split::check_acyclic" = 1
-"fransys_layout.core.topology_split::split_fans" = 1
+"fransys_layout.core.topology_elements::net_ends" = 1
 
 [order_id_reads]
 "fransys_model.derive.cable_cores::cable_rows" = 1
@@ -706,7 +690,7 @@
 "fransys._release_files::_finding" = 1
 "fransys._times::__str__" = 1
 "fransys.documents::_texts" = 1
-"fransys_author._design_support::_name_clash_message" = 1
+"fransys_author._design_support::_name_clash_message" = 2
 "fransys_author._scope_build::_check_bridge" = 1
 "fransys_author.handles::_handles" = 1
 "fransys_author.surface._carrier::_device_error" = 1
@@ -736,8 +720,6 @@
 "fransys_pdf._background::page_background" = 1
 "fransys_pdf._bridge::_bridge_mark_typst" = 3
 "fransys_pdf._bridge::_image" = 1
-"fransys_pdf._cable_checks::_too_big_messages" = 1
-"fransys_pdf._drawings::_cable_runs" = 1
 "fransys_pdf._geometry::preamble" = 7
 "fransys_pdf._links::page_links" = 2
 "fransys_pdf._lists::_connector_section" = 2
@@ -791,7 +773,7 @@
 "name:fransys_pdf._markdown::parse" = 1
 "name:fransys_pdf.checks::check" = 1
 "name:fransys_render._drawn_text::text_tag" = 1
-"packages/fransys-author/src/fransys_author/surface/_tags.py" = 26
+"packages/fransys-author/src/fransys_author/surface/_tags.py" = 28
 "packages/fransys-author/src/fransys_author/surface/_unit_tags.py" = 6
 "packages/fransys-model/src/fransys_model/derive/contacts.py" = 41
 "packages/fransys-model/src/fransys_model/derive/facts/part_poles.py" = 92

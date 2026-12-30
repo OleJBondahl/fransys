@@ -14,10 +14,8 @@ from fransys_model.derive import (
     boundary_rail_wires,
     conductor_ends,
     connected_ports,
-    drawn_stands,
     function_scopes,
     is_bridge,
-    is_pe_conductor,
     is_pe_pin,
     is_rail_terminal,
     port_rails,
@@ -32,9 +30,9 @@ from fransys_model.derive import (
 )
 from fransys_model.derive.designation import port_designation
 from fransys_model.derive.facts.item_of_port import item_of_port
-from fransys_model.derive.power import drawn_conductors, earth_listed, has_drawn_end, one_zero_volt, port_power_kind
+from fransys_model.derive.power import drawn_conductors, earth_listed, has_drawn_end, is_pe_conductor, one_zero_volt, port_power_kind
 from fransys_model.derive.printed_power import port_power_text
-from fransys_model.derive.stands import hidden_pins, stands
+from fransys_model.derive.stands import drawn_stands, hidden_pins, stands
 from fransys_model.layout import PowerSymbol, layout_of
 from fransys_model.vocab import PowerKind
 from fransys_model.vocab.tables import conductors, functions, items, terminals

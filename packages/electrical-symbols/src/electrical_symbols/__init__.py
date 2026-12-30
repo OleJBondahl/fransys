@@ -24,7 +24,7 @@ from electrical_symbols.em_heights import em_heights
 from electrical_symbols.errors import SymbolsError
 from electrical_symbols.extend import extend, own_set
 from electrical_symbols.font_files import font_dir
-from electrical_symbols.generic_box import box_pitch, generic_box, with_mating_ports
+from electrical_symbols.generic_box import box_pitch, generic_box, port_rooms, with_mating_ports
 from electrical_symbols.marker_keys import (
     MARKER_FACING,
     MARKER_SLOT,
@@ -94,6 +94,7 @@ __all__ = [
     "marking_slot",
     "natural",
     "notice_table",
+    "port_rooms",
     "power_symbol_key",
     "slot_box_mm",
     "slot_room",

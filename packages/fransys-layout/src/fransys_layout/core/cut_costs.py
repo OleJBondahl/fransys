@@ -6,12 +6,13 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .blocks_hints import sheet_of
+from .topology_stand import chain_feet
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from .cut_pack import Pack
-    from .flow_values import Block, BlockList, Column, Fan, FlowGraph, Seat
+    from .flow_values import Block, BlockList, Column, Fan, FlowGraph, Lacks, Seat
     from .values import Options
 
     Sets = Sequence[tuple[str, frozenset[str]]]
@@ -42,7 +43,9 @@ class Item:
     together_key: str | None = None  # the together set that holds one of its symbols (`column_items`)
     sheet: tuple[str, ...] | None = None  # the sheet that names its block's group (`column_items`)
     host: str | None = None  # the host of a hung box's card, and of the host's own items (BOX-BY-ITS-PINS)
+    rooms: Lacks = ()  # `Pack.rooms`
     tier: int = 0  # -1 a box hung over its host, 1 under it, 0 everything else
+    run: str | None = None  # `Block.run`: only items of one run share its rows
 
     @property
     def together(self) -> str | None:
@@ -82,12 +85,12 @@ def column_items(
     """The unit's items over a given pack; `sets`: the symbol sets kept in a row, then the sheets, each kept on a page."""
     together, sheets = sets
     columns = {c.id: c for c in flow.columns}
-    stands = _stand_tiers(flow)
+    stands = chain_feet(flow.stands)
     out: list[Item] = []
     for b in unit.blocks:
         if b.seat != "none" and not b.columns:
             host, tier = stands.get(b.anchor, (None, 0))
-            out.append(replace(_bare_item(b, packed, _group({b.anchor}, together), sheet_of(b, sheets)), host=host, tier=tier))
+            out.append(replace(_bare_item(b, packed, _group({b.anchor}, together), sheet_of(b, sheets)), host=host, tier=tier, run=b.run))
         for i, col in enumerate(b.columns):
             height = item_height(columns[col], options)
             syms = {c.sym for lane in columns[col].lanes for c in lane.cells}
@@ -98,20 +101,15 @@ def column_items(
                     height,
                     b.keep_whole,
                     b.forced_break_before and i == 0,
-                    *packed[col],
                     seat="none",
+                    **packed[col]._asdict(),
                     together_key=_group(syms, together),
                     sheet=sheet_of(b, sheets),
                     host=stands.get(b.anchor, (None, 0))[0],
+                    run=b.run,
                 )
             )
     return tuple(out)
-
-
-def _stand_tiers(flow: FlowGraph) -> dict[str | None, tuple[str | None, int]]:
-    """Per hung box and per host, its (host, tier)."""
-    on = [s for s in flow.stands if s.kind == "on-pins"]
-    return {s.host: (s.host, 0) for s in on} | {s.box: (s.host, -1 if s.over else 1) for s in on}
 
 
 def _group(syms: Iterable[str | None], together: Sequence[tuple[str, frozenset[str]]]) -> str | None:

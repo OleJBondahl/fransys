@@ -116,5 +116,5 @@ def test_the_panel_list_reads_as_the_drawing_wrapped_row_then_x_then_y(block_vie
     """Breaks if the strip drawn under -G2 is listed after -G10 instead of after -G2."""
     names = [block_view["boxes"][i]["lines"][0] for i in block_view["order"]]
     assert names == [
-        "-G1", "-G2", "-X1", "-G3", "-G4", "-G5", "-G6", "-G7", "-G8", "-G9", "-G10", "-G11", "-G12", "=B2",
+        "-G1", "-G2", "-X1", "-G3", "=B2", "-G4", "-G5", "-G6", "-G7", "-G8", "-G9", "-G10", "-G11", "-G12", "=B2",
     ]  # fmt: skip

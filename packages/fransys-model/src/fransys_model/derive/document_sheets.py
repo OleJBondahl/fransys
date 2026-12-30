@@ -13,7 +13,7 @@ lazy from fransys_model.vocab import Document
 
 from .document_pages import drawn_pages
 from .document_sizes import sizes_of
-from .document_subject import scope_path, subject_label
+from .document_subject import scope_path
 from .facts.house_settings import frame_form_of
 from .harness_blocks import harness_runs
 from .page_headings import diagram_title, harness_drawing_title, page_headings, schematic_title
@@ -88,25 +88,12 @@ def _schematic_pages(model: Model, record: Document, sheet: SheetFormat) -> list
 
 def _harness_pages(model: Model, record: Document, pages: tuple[PageKind, ...], sheet: SheetFormat) -> list[SheetPage]:
     kind = PageKind.HARNESS_DRAWING
-    runs = harness_runs(model, record.id, pages)
-    if runs is None:
+    blocks = harness_runs(model, record.id, pages)
+    if blocks is None:
         return []
-    if not runs:
-        key = SheetKey(record.id, kind, None)
-        fallback = _fields(model, record, (harness_drawing_title(model),))
-        return [SheetPage(key=key, kind=kind, sheet=sheet, fields=fallback, where=kind.name, group=kind.name)]
-    scope = subject_label(model, record.id)
-    return [
-        SheetPage(
-            key=SheetKey(record.id, kind, i),
-            kind=kind,
-            sheet=sheet,
-            fields=_fields(model, record, (run.heading,), scope=scope),
-            where=run.heading,
-            group=kind.name,
-        )
-        for i, run in enumerate(runs)
-    ]
+    fields = _fields(model, record, (harness_drawing_title(model),))
+    key = SheetKey(record.id, kind, 0 if blocks else None)
+    return [SheetPage(key=key, kind=kind, sheet=sheet, fields=fields, where=kind.name, group=kind.name)]
 
 
 def _diagram_pages(model: Model, record: Document, diagrams: tuple[DiagramSheet, ...]) -> list[SheetPage]:

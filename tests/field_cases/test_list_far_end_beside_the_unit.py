@@ -8,6 +8,8 @@ import fransys as fr
 from _factory import folded
 from _far_end import item_named, stub_text
 
+from fransys_model import derive
+
 
 class _Cab(NamedTuple):
     X1: Any
@@ -28,12 +30,12 @@ def _build() -> tuple[fr.Model, Any]:
     w1.core(1, x0[1].outer, cab.X1[1].outer)
     w1.core(2, x0[2].outer, cab.X1[2].outer)
     model = fr.build(d).model
-    unit = next(u for u in fr.derive.units(model) if fr.derive.unit_release(model, u).name == "demo-cab")
+    unit = next(u for u in derive.units(model) if derive.unit_release(model, u).name == "demo-cab")
     return model, unit
 
 
 def test_the_terminal_list_prints_the_whole_path_of_an_end_beside_the_unit() -> None:
     model, unit = _build()
-    rows = fr.derive.terminal_rows(model, item_named(model, "X1"), unit=unit)
+    rows = derive.terminal_rows(model, item_named(model, "X1"), unit=unit)
     assert rows[0].external_ends == ("+EXT-X2:1",)
     assert stub_text(model, "X2", "external").startswith("+EXT-X2:")  # the stub names the strip alike

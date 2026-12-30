@@ -1,5 +1,5 @@
 # kit's project facts for this repo (kit 0.3.1, KP5: the pin is exact; the ci setup installs this version).
-kit = "0.7.2"
+kit = "0.7.3"
 state_dir = ".fransys"
 gate = "env FRANSYS_BUCKET=train just ci-sweep {log}"  # a landing gate takes the train's slot priority (R6305)
 
@@ -29,7 +29,7 @@ proof = "uv run python internal/scripts/wt_superseded.py {branch}"
 [hook.verbs]
 "aws " = "use `just cloud-run -- CMD`"
 "git reset --soft" = "use `just wt sync` (rebase onto main) or `just batch-squash`"
-"rm -rf examples/staged" = "use `just rel-unstage`"
+"rm -rf examples/staged" = "use `just rel unstage`"
 
 [dash]
 # read-only panels for `kit dash` (every command only reads)
@@ -82,7 +82,7 @@ every = 300
 
 [[dash.panels]]
 title = "Cloud runs"
-run = "just cloud-reap --list"
+run = "just cloud reap --list"
 every = 300
 
 [[dash.panels]]

@@ -1,6 +1,6 @@
 """Field case: a strip terminal wired to relays that stand on two pages of one bank.
-The bug (KI-647, WIRE-29): the terminal is drawn once and the far page carries stubs; no producer plans a terminal copy per page.
-Fix decision: TERMINAL-PAGE-COPY, a producer in cut_ledger.copies plans the per-page terminal symbol."""
+The bug (KI-647, WIRE-29): the terminal was drawn once and the far page carried stubs.
+`core/where_wired` gives the terminal once to each page its conductors reach."""
 
 import itertools
 from typing import NamedTuple
@@ -41,9 +41,9 @@ def test_a_terminal_wired_to_relays_on_two_pages_is_drawn_on_each() -> None:
     assert on_pages[0] & on_pages[1], "no terminal symbol stands on both pages"
 
 
-def test_the_far_page_of_x1_1_is_counted() -> None:
-    """KI-647: X1:1.outer feeds K36 on page 2 where no terminal point stands, so TERMINAL_BLOCK_OFF_PAGE counts it."""
+def test_no_far_page_of_a_terminal_is_without_its_point() -> None:
+    """KI-647: X1:1.outer feeds K36 on page 2, where the terminal stands again; its where line has room beside it (R6844)."""
     d = fr.design("demo_parts")
     d.add(_bank, "U1")
-    found = [f for f in fr.build(d, unit_document("demo-two-pages")).findings if f.code == "TERMINAL_BLOCK_OFF_PAGE"]
-    assert found
+    found = [f.code for f in fr.build(d, unit_document("demo-two-pages")).findings]
+    assert "OVERLAP" not in found

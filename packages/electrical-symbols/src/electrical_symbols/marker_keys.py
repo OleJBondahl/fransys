@@ -25,7 +25,6 @@ _SYMBOL = frozendict(
         "tag": "reference-marker",
         "arrow": "reference-marker",
         "stub": "reference-marker",
-        "copy": "reference-marker",
     }
 )
 

@@ -10,8 +10,10 @@ from fransys_layout.core import Box, PinRef
 from fransys_layout.core.errors import CoreError
 from fransys_layout.core.flow_values import Attach, Column, End, Fan
 from fransys_layout.core.outputs import Marker, PinXY, Refused
+from fransys_layout.core.route import _grid
 from fransys_layout.core.route_counts import collinear, counts
-from fransys_layout.core.route_env import Jog, RouteEnv, dealt_pairs, z_wire
+from fransys_layout.core.route_env import Drawn, Jog, RouteEnv, body_hit, dealt_pairs, hard_keeps, z_wire
+from fransys_layout.core.route_guard import guard
 from fransys_layout.core.route_leads import lead_wires
 from fransys_layout.core.route_wires import _rows, join_wires, lane_wires, nest_jogs
 from fransys_layout.core.text_ends import abut
@@ -229,7 +231,7 @@ def far_box_env(*, foot: bool = False, box_y: int = 40) -> RouteEnv:
     env = card_env()
     box = env.placed["A1"]
     pins = tuple(replace(q, x=100, y=box_y) if q.pin == "p1" else q for q in box.pin_xy)
-    moved = replace(box, pin_xy=pins, body=Box(92, 32, 16, 8), footprint=Box(92, 32, 16, 8))  # the box stands where its pin does (R1290 ii)
+    moved = replace(box, pin_xy=pins, body=(at := Box(92, 32, 16, 8)), footprint=at, bare=None)  # the box stands where its pin does (R1290 ii)
     env = replace(env, placed={**env.placed, "A1": moved})
     if not foot:
         return env
@@ -252,6 +254,17 @@ def box_wire(env: RouteEnv) -> tuple[tuple[int, int], ...]:
 def test_a_box_wire_to_a_head_pin_runs_long_on_the_box_column_and_turns_above_the_cell() -> None:
     """SHORTS-ROUTE: the long vertical on the lane's pin column ran through the lane's cells."""
     assert box_wire(far_box_env()) == ((100, 40), (100, 144), (552, 144), (552, 152))
+
+
+@pytest.mark.rule("JOG-NEST")
+def test_two_box_wires_keeping_their_pin_columns_nest_from_the_foot() -> None:
+    """R7396: the rows next above the lower pins, the left wire lowest; with no free row, the row next above its pin."""
+    env = free_env()
+    jogs = [Jog(n, (x, 40), (x + 452, 152), from_foot=True) for n, x in (("a", 100), ("b", 140))]
+    assert turns(env, jogs) == {"a": 144, "b": 136}
+    assert counts(nest_jogs(env, jogs).wires).crossings == 0
+    (wire,) = nest_jogs(env, jogs[:1], [(y, 0, 1000) for y in range(48, 152, env.options.wiring_grid)]).wires
+    assert wire.points[1][1] == 144
 
 
 def test_a_box_wire_never_runs_its_long_vertical_on_a_body_outline() -> None:
@@ -297,9 +310,8 @@ def test_a_bend_row_never_runs_through_another_jogs_pin() -> None:
     far = Jog("p", (714, 88), (614, 112), ends=ends)
     near = Jog("q", (632, 96), (582, 112), ends=ends)
     drawn = nest_jogs(env, [far, near])
-    (wire,) = (w for w in drawn.wires if w.net == "p")
-    assert wire.points[1][1] != 96, "the row through q's pin is not taken"
-    assert [r.net for r in drawn.lost] == ["q"], "q's one row is p's now: a reference pair, not a short"
+    assert all(w.points[1][1] != 96 for w in drawn.wires), "the row through q's pin is not taken"
+    assert [r.net for r in drawn.lost] == ["p"], "one stair (R7401): q takes its one row, p is a reference pair, not a short"
 
 
 def test_a_stair_with_no_turn_row_draws_nothing_and_loses_the_jog(env: RouteEnv) -> None:
@@ -324,7 +336,7 @@ def test_a_tag_standing_at_its_pin_gets_no_lead() -> None:
     assert lead_wires(_marker_env(RefKind.TAG, 0)).wires == ()
 
 
-@pytest.mark.parametrize("kind", [RefKind.TAG, RefKind.COPY, RefKind.STUB])
+@pytest.mark.parametrize("kind", [RefKind.TAG, RefKind.STUB])
 def test_a_marker_standing_off_its_pin_gets_a_straight_lead_to_its_box(kind: RefKind) -> None:
     (wire,) = lead_wires(_marker_env(kind, 24)).wires
     assert wire.points == ((32, 64), (56, 64))
@@ -344,7 +356,7 @@ def test_a_fed_stub_that_stepped_out_gets_a_straight_lead_from_its_stand_to_its_
     stepped = replace(mark, leads=((mark.net, (mark.x - 24, mark.y)),))
     (wire,) = lead_wires(replace(env, markers=(stepped,))).wires
     assert wire.points == ((mark.x - 24, mark.y), (mark.x, mark.y))
-    assert wire.kind == "straight"
+    assert wire.kind == "lead"
 
 
 @pytest.mark.rule("MARKER-FREE-SIDE")
@@ -445,16 +457,31 @@ def test_a_jog_end_pin_missing_from_the_facings_raises_naming_it() -> None:
         nest_jogs(env, [jog])
 
 
-def test_a_box_wire_whose_run_passes_a_body_is_lost_to_the_loop_with_both_pins() -> None:
-    """R1290 (ii), KI-394: a body on the turn run (y 144) of the box wire is a Refused naming the box pin and the cell pin, not a wire through it."""
+def _guarded_past(body: Box, box: Box | None = None) -> tuple[RouteEnv, Drawn]:
+    """A wall on the box wire's way, drawn in the route's order; `box` moves the box's own body onto it too."""
     env = far_box_env()
-    assert [w.net for w in lane_wires(env, env.columns[0]).wires if len(w.points) > 2] == ["c1"], "control"
-    wall = replace(env.placed["A1"], sym="Z", body=Box(150, 140, 20, 10), footprint=Box(150, 140, 20, 10), pin_xy=())
-    drawn = lane_wires(replace(env, placed={**env.placed, "Z": wall}), env.columns[0])
-    assert not [w for w in drawn.wires if w.net == "c1"]
+    own = env.placed["A1"]
+    wall = replace(own, sym="Z", body=body, footprint=body, pin_xy=())
+    env = replace(env, placed={"Z": wall, **env.placed, "A1": replace(own, body=box or own.body)})
+    lane = lane_wires(env, env.columns[0])
+    nested = nest_jogs(env, lane.jogs, (), hard_keeps(env))
+    drawn = replace(lane, jogs=(), wires=lane.wires + nested.wires, lost=lane.lost + nested.lost)
+    return env, guard(env, _grid(env, ()), drawn)
+
+
+@pytest.mark.parametrize("box", [None, Box(200, 140, 20, 10)], ids=["a foreign body", "its own box too"])
+def test_a_box_wire_whose_run_meets_a_body_is_one_wire_clear_of_every_body(box: Box | None) -> None:
+    """R7501, KI-394: a body on the turn run (y 144), the box's own too, is gone round, never a wire through it."""
+    env, drawn = _guarded_past(Box(150, 140, 20, 10), box)
+    (wire,) = (w for w in drawn.wires if w.net == "c1")
+    assert (body_hit(env, "c1", wire.points), [r for r in drawn.lost if r.net == "c1"]) == (None, [])
+
+
+def test_a_box_wire_with_no_path_is_lost_to_the_loop_with_both_pins() -> None:
+    """R7339: a body closing in the cell pin leaves no way: a Refused naming the box pin and the cell pin."""
+    _, drawn = _guarded_past(Box(528, 120, 48, 32))
     (lost,) = (r for r in drawn.lost if r.net == "c1")
-    assert lost.ends is not None
-    assert len(lost.ends) == 2
+    assert ([w for w in drawn.wires if w.net == "c1"], len(lost.ends or ())) == ([], 2)
 
 
 def test_a_stairs_last_row_beyond_the_pins_keeps_one_step_inside_the_content_box(env: RouteEnv) -> None:
@@ -463,3 +490,24 @@ def test_a_stairs_last_row_beyond_the_pins_keeps_one_step_inside_the_content_box
     top, low = 8 * grid, area.h - 8 * grid
     assert _rows(env, (top, top, False, -1), 1)[-1] == grid
     assert _rows(env, (low, low, False, 1), 1)[-1] == area.h - grid
+
+
+def test_joins_of_a_net_share_a_row_and_only_a_blocked_one_steps() -> None:
+    env, jogs = free_env(), [Jog("j", (x, 100), (x - 40, 200), "join") for x in (100, 140)]
+    (first, second) = (w.points[1][1] for w in nest_jogs(env, jogs).wires)
+    assert first == second
+    blocked = nest_jogs(env, jogs, taken=[(first, 130, 135)])
+    assert sorted(w.points[1][1] == first for w in blocked.wires) == [False, True]
+
+
+_TOP = (Jog("higher", (140, 100), (400, 232)), Jog("lower", (100, 100), (300, 200)))
+_BOTTOM = (Jog("higher", (300, 140), (100, 200)), Jog("lower", (400, 60), (140, 200)))
+_FOOT = (Jog("higher", (100, 100), (40, 140), from_foot=True), Jog("lower", (200, 100), (150, 232), from_foot=True))
+_FULL = [(y, 0, 400) for y in range(96, 240, 8)]  # no free row: a from_foot jog takes its stair's first
+
+
+@pytest.mark.rule("JOG-NEST")
+@pytest.mark.parametrize(("jogs", "taken"), [(_TOP, []), (_BOTTOM, []), (_FOOT, _FULL)], ids=["shared-top", "shared-bottom", "from-foot"])
+def test_wires_that_share_a_pin_level_nest_each_between_its_own_pins(jogs: tuple[Jog, Jog], taken: list[tuple[int, int, int]]) -> None:
+    rows = {w.net: w.points[1][1] for w in nest_jogs(free_env(), jogs, taken).wires}
+    assert (rows["higher"] < rows["lower"], [j.top[1] < rows[j.net] < j.bottom[1] for j in jogs]) == (True, [True, True])

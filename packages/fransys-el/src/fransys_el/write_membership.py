@@ -15,7 +15,7 @@ from fransys_model.derive.order import reading_ranks
 from fransys_model.kernel import make_id, render_id
 from fransys_model.layout import FrameCell, Membership, Shown, layout_of, sheet_format_of
 
-from .kit_keys import function_of
+from .kit_keys import function_of, pick_functions
 from .placement_ids import pin_names, symbol_ids
 from .write_markers import marker_ids
 from .write_pages import STAMP
@@ -72,6 +72,8 @@ class _Ctx:
     leads: Mapping[str, list[PickKey]]
     pins: Mapping[str, list[tuple[Id[Terminal], str]]]
     ends: Mapping[Id[Terminal], tuple[Id[Conductor], ...]]
+    on: Mapping[Id[Terminal], set[int]]  # the pages a wire, marker or lead reaches the port's symbol on (its pins are one point)
+    shared: Mapping[Id[Conductor], set[int]]  # the pages where one drawn piece joins every drawn end (R7202); else where each is reached
     layout: CoreLayout
     number: int
 
@@ -83,17 +85,27 @@ def _context(w: Written) -> _Ctx:
     for lead in kit:
         leads[ids[lead]].append(lead)
     pins: dict[str, list[tuple[Id[Terminal], str]]] = defaultdict(list)
+    reached: dict[str, set[int]] = defaultdict(set)
+    for (page, ref), _ in w.layout.wired:
+        reached[ref.sym].add(page)
+    held: dict[str, set[tuple[int, int]]] = defaultdict(set)  # the (page, piece) a drawn piece holds each symbol in
+    for ref, piece in ((ref, (p.page, n)) for p in w.layout.routes.pages for n, refs in enumerate(p.pieces) for ref in refs):
+        held[ref.sym].add(piece)
+    ends, on, reach, joined = build_indexes(model).conductors_by_port, {}, {}, {}
     for port, ref in pin_names(model, kit, ids).items():
         pins[ref.sym].append((port, ref.pin))
-    ends = build_indexes(model).conductors_by_port
-    syms = {s.id: s for s in w.problem.symbols}
-    return _Ctx(model, kit, syms, leads, pins, ends, w.layout, w.owner.number)
+        on[port] = reached[ref.sym]
+        for conductor in ends.get(port, ()):
+            reach[conductor] = reach.get(conductor, on[port]) & on[port]
+            joined[conductor] = joined.get(conductor, held[ref.sym]) & held[ref.sym]
+    shared = {c: pages & {page for page, _ in joined[c]} or pages for c, pages in reach.items()}
+    return _Ctx(model, kit, {s.id: s for s in w.problem.symbols}, leads, pins, ends, on, shared, w.layout, w.owner.number)
 
 
 def _functions(ctx: _Ctx, p: Placed) -> Iterable[_Spot]:
-    """The function rows of a placed symbol: each lead and its pole-group members."""
+    """The function rows of a placed symbol: each function it draws."""
     for lead in ctx.leads[p.sym]:
-        for function in (function_of(ctx.model, lead), *ctx.kit[lead].members):
+        for function in pick_functions(ctx.model, lead, ctx.kit[lead]):
             yield _spot(ctx, "function", function, (p.page, (p.x, p.y)))
 
 
@@ -110,16 +122,19 @@ def _pins(ctx: _Ctx, p: Placed) -> Iterable[_Spot]:
     """The port rows of a placed symbol, and the conductor-end row of each conductor at a port.
 
     A conductor end is a reference when a marker names its pin and no wire reaches it.
+    A conductor has no row on a page that neither draws nor marks it; a pin wired nowhere keeps its port row.
     """
     at = {q.pin: (q.x, q.y) for q in p.pin_xy}
-    wired = {ref for ref, _ in ctx.layout.wired}
+    wired = {ref for (page, ref), _ in ctx.layout.wired if page == p.page}
     marked = {m.end for m in ctx.layout.annotations.markers}
     for port, pin in ctx.pins[p.sym]:
         ref = PinRef(p.sym, pin)
         yield _spot(ctx, "port", port, (p.page, at[pin]), Shown.DRAWN)
         shown = Shown.REFERENCE if ref in marked and ref not in wired else Shown.DRAWN
         for conductor in ctx.ends.get(port, ()):
-            yield _spot(ctx, "conductor", conductor, (p.page, at[pin]), shown, render_id(port))
+            mine = ctx.on[port]
+            if not mine or p.page in (ctx.shared[conductor] or mine):  # drawn or marked here (R7136)
+                yield _spot(ctx, "conductor", conductor, (p.page, at[pin]), shown, render_id(port))
 
 
 def _markers(ctx: _Ctx) -> Iterable[_Spot]:

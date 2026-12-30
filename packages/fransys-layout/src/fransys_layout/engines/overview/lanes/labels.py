@@ -76,14 +76,21 @@ def label_lines(
     text_height: int,
     *,
     lead: int,
+    keeps: Sequence[Box] = (),
 ) -> tuple[DiagramLine, ...]:
     """The lines of one sheet, each label `lead` off its run, clear of every line run, box and label."""
     runs = TrackIndex((run_of(a, b), None) for _, pts in here for a, b in pairwise(pts))
     taken = CellIndex((box, box) for box in (Box(x=b.x, y=b.y, w=b.width, h=b.height) for b in boxes))
+    for keep in keeps:
+        taken.add(keep, keep)
     lines = []
     for ln, pts in here:
         x, y = label_clear(pts, text_height, ln.label_width, (runs, taken), lead=lead)
+        if not pts[2:] and any(overlaps(label_box(x, y, ln.label_width, text_height), k) for k in keeps):  # a stub a frame line crosses (R7419)
+            xs = (pts[0].x, pts[1].x, *(k.x + 1 for k in keeps if 0 <= pts[0].y - k.y <= k.h and (k.x + 1 - pts[0].x) * (k.x + 1 - pts[1].x) < 0))
+            room, left = max((min(q for q in xs if q > p) - p, p) for p in xs if p != max(xs))  # the longest stretch no frame line crosses
+            x = left + room // 2 if ln.label_width <= room else x
         made = label_box(x, y, ln.label_width, text_height)
         taken.add(made, made)
-        lines.append(DiagramLine(cable=ln.cable, a=ln.a, b=ln.b, label=ln.label, points=pts, text_x=x, text_y=y))
+        lines.append(DiagramLine(cable=ln.cable, a=ln.a, b=ln.b, label=ln.label, points=pts, text_x=x, text_y=y, cores=ln.cores))
     return tuple(lines)

@@ -50,10 +50,7 @@ class PlcRequestFacet:
 class PlcBindingFacet:
     """The channel a `plc_request` was allocated to; written only by the allocation pass.
 
-    Example: the design/examples.md 11 transmitter's request binds to a DI module's
-    channel-3 `Function`. Guarded by `validators.plc` (`PLC_BINDING_SIGNAL_MISMATCH`: the bound
-    channel's signal must match the request's; `PLC_BINDING_WIRING_MISMATCH`: what is wired
-    to the request and the channel must agree with the binding).
+    `validators.plc` guards it: the channel's signal and the wiring must agree with the request.
     """
 
     id: Id[PlcBindingFacet]

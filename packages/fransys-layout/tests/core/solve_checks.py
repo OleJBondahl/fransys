@@ -112,7 +112,7 @@ def check_findings(layout: CoreLayout, prob: PlacementProblem, options: Options)
     flow = build_flow(prob, options)
     known = {s.id for s in prob.symbols} | {n.id for n in prob.nets}
     known |= {c.id for c in flow.columns} | {f.id for f in flow.fans}
-    known |= {b.id for b in _blocks(prob, options).blocks}
+    known |= {b.id for b in _blocks(prob, options).blocks} | {s.row_group for s in prob.symbols if s.row_group}  # a run's label: its strip
     msgs = []
     for f in layout.findings:
         if f.code not in codes:

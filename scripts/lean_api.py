@@ -145,7 +145,7 @@ def _entry_text(
     """One name's printed block: its header line, then an indented docstring if it has one.
 
     `entry` is the matching `lean_surface.SurfaceName` when `resolve_surface_names` placed this
-    name at a real `def`/`class`; `None` for a submodule reference (`fransys.derive`, also
+    name at a real `def`/`class`; `None` for a submodule reference (`fransys.colours`, also
     listed in `fransys.__all__`) or a plain data value (`fransys_pdf.PRESET_PAGES`) -- both
     real surface names with no signature or docstring of their own, printed by name and kind
     only, so every name in `__all__` is still accounted for (acceptance 8).
@@ -221,13 +221,11 @@ def _md_group(node: ast.AST | None) -> str:
     return "Functions" if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) else "Constants"
 
 
-def _owner(module_path: str, name: str, pages: list[tuple[str, list[str]]]) -> str | None:
+def _owner(name: str, pages: list[tuple[str, list[str]]]) -> str | None:
     """The guide page that covers `name`: `help`'s rule, a heading first, then a mention."""
-    keys = (f"fr.{name}",) if module_path == "fransys" else (f"fr.derive.{name}",)
     for find in (_help_names._heading_page, _help_names._mention_page):  # noqa: SLF001 -- DS10, as the import
-        for key in keys:
-            if found := find(key, pages):
-                return found[0]
+        if found := find(f"fr.{name}", pages):
+            return found[0]
     return None
 
 
@@ -236,7 +234,7 @@ def owners(module_path: str) -> list[tuple[str | None, tuple[str, ...]]]:
     pages = _help_names._guide_pages()  # noqa: SLF001 -- DS10, as the import
     found: dict[str | None, list[str]] = {}
     for name in lean_surface.surface_names((module_path,))[module_path]:
-        found.setdefault(_owner(module_path, name, pages), []).append(name)
+        found.setdefault(_owner(name, pages), []).append(name)
     order = [*(page for page, _ in pages), None]
     return [(page, tuple(found[page])) for page in order if page in found]
 

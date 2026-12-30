@@ -2,7 +2,7 @@
 
 from collections import Counter
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, NamedTuple
 lazy from collections.abc import Callable
 lazy from pathlib import Path
 
@@ -14,7 +14,7 @@ from _model_build_cover import cabinet_document
 from fransys.colours import BU
 
 from fransys_model.derive import page_title
-from fransys_model.layout import Page, layout_of
+from fransys_model.layout import Membership, Page, layout_of
 
 W = (BU, 0.5)
 # The finished-drawing codes that judge a page: none may rise with the sheets.
@@ -37,7 +37,8 @@ def _strings(sizes: tuple[int, ...]) -> tuple[Any, Any, list[Any]]:
             for _ in range(count):
                 n += 1
                 k, h, g = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"G{n}", "DEMO-PSU-24")
-                fr.series(getattr(g.output, "+"), k.co_1[11], h.lamp[1], wire=W)
+                fr.series(getattr(g.output, "+"), k.co_1[11], wire=W)
+                fr.series(k.co_1[14], h.lamp[1], wire=W)
                 fr.series(h.lamp[2], getattr(g.output, "-"), wire=W)
         groups.append(group)
     if len(groups) > 1:
@@ -70,7 +71,7 @@ def _supply_case() -> tuple[Any, Any, list[Any]]:
 def _page_groups(result: fr.BuildResult) -> list[set[str]]:
     """The group designations each drawn page holds, for the pages that hold any."""
     model = result.model
-    found = [{g.group.value for g in page.groups} for page in layout_of(model, Page).values()]
+    found = [{g.group.value for g in page.groups} for page in sorted(layout_of(model, Page).values(), key=lambda p: p.number)]
     return [groups for groups in found if groups]
 
 
@@ -148,7 +149,7 @@ def test_no_list_changes_with_the_sheets(tmp_path: Path) -> None:
 
 @pytest.mark.rule("SHEET-HINT")
 def test_a_run_no_page_holds_is_one_warning_naming_the_fix() -> None:
-    result = _with_sheets(lambda: _strings((12, 14)), (0, 1))
+    result = _with_sheets(lambda: _strings((20, 22)), (0, 1))
     (found,) = [f for f in result.findings if f.code == "SHEET_OVERFLOWS"]
     assert found.severity is fr.Severity.WARNING
     assert "=P1 and =P2 do not fit one page (pages " in found.message
@@ -190,3 +191,144 @@ def test_groups_that_share_rails_build_with_sheets(calls: tuple[tuple[int, ...],
     result = _with_sheets(_supply_case, *calls)
     _assert_no_rise(_with_sheets(_supply_case), result)
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []
+
+
+def _fed(shape: str, first: list[Any] | None = None) -> tuple[Any, Any, list[Any]]:
+    """P1-P3 on one wired supply: `bus` lamps straight across it, `driven` the supply drawn in P1; `cross` feeds a P2 lamp by a P1 contact."""
+    d, document = _design()
+    psu = None if shape == "driven" else d.device("G1", "DEMO-PSU-24")
+    cross: Any = None
+    groups, first = [], [] if first is None else first
+    for n in (1, 2, 3):
+        with d.group(f"P{n}", f"Pump {n}") as group:
+            psu = psu or d.device("G1", "DEMO-PSU-24")
+            plus, minus = getattr(psu.output, "+"), getattr(psu.output, "-")
+            h = d.device(f"H{n}", "DEMO-LAMP-24")
+            if shape == "bus":
+                fr.series(plus, h.lamp, minus, wire=W)
+            else:
+                k, s = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"S{n}", "DEMO-PB-NO")
+                fr.series(plus, s.sw, k.coil, minus, wire=W)
+                fr.series(plus, k.co_1[11], wire=W)
+                fr.series(k.co_1[14], h.lamp, minus, wire=W)
+                first += [k.co_2, k.coil, k.co_1, s.sw, h.lamp] if n == 1 else []
+            cross = d.device("H9", "DEMO-LAMP-24") if shape == "cross" and n == 2 else cross
+        groups.append(group)
+    if shape == "cross":  # wired outside every group, so the P1 contact stays P1's
+        fr.series(plus, first[0][21], wire=W)
+        fr.series(first[0][24], cross.lamp, minus, wire=W)
+    fr.layout.order(*groups)
+    return d, document, groups
+
+
+@pytest.mark.rule("SHEET-HINT")
+@pytest.mark.parametrize(("shape", "calls"), [("series", (0, 1, 2)), ("bus", (0, 1, 2)), ("driven", (0, 1, 2)), ("bus", (1,))])
+def test_a_wired_supply_puts_no_group_on_another_calls_page(shape: str, calls: tuple[int, ...]) -> None:
+    """UNDO: drop `env.sheet` from `_fan_node`, the sheet call from the fold key of `_parallel_groups`, or from `_host`."""
+    result = _with_sheets(lambda: _fed(shape), *((i,) for i in calls))
+    wanted = set().union(*_ids(lambda: _fed(shape), calls))
+    assert all(len(page) == 1 for page in _page_groups(result) if page & wanted)
+    assert "CONNECTION_NOT_DRAWN" not in _judged(result)
+    grouped = [bool(p.groups) for p in sorted(layout_of(result.model, Page).values(), key=lambda p: p.number)]
+    assert grouped == sorted(grouped, reverse=True)  # loose parts stand after the sheets
+
+
+@pytest.mark.rule("SHEET-HINT")
+def test_a_crossing_circuit_is_the_only_foreign_thing_on_its_page() -> None:
+    first: list[Any] = []
+    model = _with_sheets(lambda: _fed("cross", first), (0,), (1,), (2,)).model
+    (mixed,) = [p for p in layout_of(model, Page).values() if len(p.groups) > 1]
+    assert {g.group.value for g in mixed.groups} == _ids(lambda: _fed("cross"), (0, 1))[0]
+    drawn = {m.function for m in layout_of(model, Membership).values() if m.page == mixed.id}
+    assert drawn & {f.id for f in first} == {first[0].id}
+
+
+@pytest.mark.rule("SHEET-HINT")
+def test_a_parallel_branch_inside_a_series_column_stays_whole() -> None:
+    d, document = _design()
+    g = d.device("G1", "DEMO-PSU-24")
+    with d.group("P1", "Pump 1") as p1:
+        stop, s, k = d.device("S0", "DEMO-PB-NC"), d.device("S1", "DEMO-PB-NO"), d.device("K1", "DEMO-RLY-2CO-24")
+    with d.group("P2", "Pump 2") as p2:
+        s2, h = d.device("S2", "DEMO-PB-NO"), d.device("H2", "DEMO-LAMP-24")
+    fr.series(getattr(g.output, "+"), stop.sw, fr.parallel(s.sw, s2.sw), k.coil, getattr(g.output, "-"), wire=W)
+    fr.series(getattr(g.output, "+"), h.lamp, getattr(g.output, "-"), wire=W)
+    fr.layout.sheet(p1)
+    fr.layout.sheet(p2)
+    result = built(d, document)
+    assert [len(page) for page in _page_groups(result)] == [2, 1]
+    assert "CONNECTION_NOT_DRAWN" not in _judged(result)
+
+
+class _Jacks(NamedTuple):
+    J1: fr.Device
+    J2: fr.Device
+
+
+@fr.unit("demo-plugged-board", revision=1, interface_version=1, date="2026-12-30", text="First", by="XX")
+def _plugged_board(u: fr.Design) -> _Jacks:
+    return _Jacks(*(u.device(f"J{n}", "DEMO-CONN-4P", interface=True) for n in (1, 2)))
+
+
+@pytest.mark.rule("SHEET-HINT")
+@pytest.mark.parametrize("calls", [((0,),), ((0, 1),), ((0,), (1,))], ids=["one", "first", "each"])
+def test_a_sheet_holds_the_inner_connector_that_touches_its_plug(calls: tuple[tuple[int, ...], ...]) -> None:
+    """R7517: the connector of a nested unit is in no group, so it stands on the sheet of the plug mated to it."""
+    d, document = _design()
+    board = d.add(_plugged_board, "U1")
+    groups = []
+    for n, jack in enumerate(board, 1):
+        with d.group(f"P{n}", f"Pump {n}") as group:
+            h, plug, g = d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"P{n}", "DEMO-HSG-4F"), d.device(f"G{n}", "DEMO-PSU-24")
+            fr.series(getattr(g.output, "+"), plug.x1[1], wire=W)
+            fr.series(h.lamp[1], plug.x1[1], wire=W)
+            fr.series(h.lamp[2], plug.x1[2], wire=W)
+            fr.series(plug.x1[2], getattr(g.output, "-"), wire=W)
+        fr.mate(jack, plug)
+        groups.append(group)
+    for call in calls:
+        fr.layout.sheet(*(groups[i] for i in call))
+    result = fr.build(d, document, fr.document("board", "demo-plugged-board", pages=(fr.PageKind.SCHEMATIC,)))
+    assert [f.message for f in result.findings if f.severity is fr.Severity.ERROR] == []
+
+
+@pytest.mark.rule("SHEET-HINT")
+def test_a_sheet_its_recut_holds_on_one_page_still_builds() -> None:
+    """R7517: a terminal copied for a two-page cut leaves no page plan once the sheet fits one page, so the first layout stands."""
+    d, document = _design()
+    board = d.add(_plugged_board, "U1")
+    g1, g2 = d.device("G1", "DEMO-PSU-24"), d.device("G2", "DEMO-PSU-24")  # in no group, wired to both
+    bus, control = ((getattr(g.output, "+"), getattr(g.output, "-")) for g in (g1, g2))
+    strip = d.terminal_strip("X0", "DEMO-TB-2.5", 4)
+    groups = []
+    for n, jack in enumerate(board, 1):
+        with d.group(f"P{n}", f"String {n}") as group:
+            fuses = [d.device(f"F{n}{i}", "DEMO-FUSE-DC-160") for i in (1, 2)]
+            relays = [d.device(f"K{n}{i}", "DEMO-RLY-2CO-24") for i in (1, 2)]
+            a, plug = d.device(f"A{n}", "DEMO-CTRL-20P"), d.device(f"P{n}", "DEMO-HSG-4F")
+            detectors = [d.device(f"B{n}{i}", "DEMO-GAS-DETECTOR") for i in (1, 2)]
+            s = [getattr(getattr(a, f"s{i}"), f"SIGNAL_CHANNEL_{i:02d}") for i in range(1, 11)]
+            for rail, fuse, relay in zip(bus, fuses, relays, strict=True):
+                fr.series(rail, fuse.element[1], wire=W)
+                fr.series(fuse.element[2], relay.co_1[11], wire=W)
+            tp, tm = strip[2 * n - 1], strip[2 * n]
+            fr.series(control[0], tp, wire=W)
+            fr.series(tm, control[1], wire=W)
+            fr.series(tp, getattr(a.supply, "+"), wire=W)
+            fr.series(getattr(a.supply, "-"), tm, wire=W)
+            for channel, relay in zip(s[:2], relays, strict=True):
+                fr.series(channel, relay.coil.A1, wire=W)
+                fr.series(relay.coil.A2, tm, wire=W)
+            for i, detector in zip((2, 4), detectors, strict=True):
+                fr.series(tp, detector.supply[1], wire=W)
+                fr.series(detector.supply[2], tm, wire=W)
+                fr.series(detector.signal[3], s[i], wire=W)
+                fr.series(detector.signal[4], s[i + 1], wire=W)
+            for i in range(1, 5):
+                fr.series(s[5 + i], plug.x1[i], wire=(BU, 0.25))
+        fr.mate(jack, plug)
+        groups.append(group)
+    for group in groups:
+        fr.layout.sheet(group)
+    result = fr.build(d, document, fr.document("board", "demo-plugged-board", pages=(fr.PageKind.SCHEMATIC,)))
+    assert [f.message for f in result.findings if f.severity is fr.Severity.ERROR] == []

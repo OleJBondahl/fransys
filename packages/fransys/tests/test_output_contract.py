@@ -84,6 +84,11 @@ def written(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFac
 type Written = tuple[str | None, tuple[Path, ...]]
 
 
+def _core_end(row: dict[str, str], side: str) -> str:
+    """A cores.csv end as the other lists print a pin: `device:pin`."""
+    return ":".join(filter(None, (row[f"end_{side}"], row[f"pin_{side}"])))
+
+
 def _parts(cells: list[str]) -> set[str]:
     return {part for cell in cells for part in cell.split(CELL_SEPARATOR) if part}
 
@@ -132,7 +137,7 @@ def test_every_output_prints_a_pin_in_the_text_the_other_outputs_print(written: 
         return frozenset((a, b))
 
     wires = {pair(r["from"], r["to"]) for r in _rows(paths, unit, "wires.csv")}
-    cores = {pair(r["end_a"], r["end_b"]) for r in _rows(paths, unit, "cores.csv")}
+    cores = {pair(_core_end(r, "a"), _core_end(r, "b")) for r in _rows(paths, unit, "cores.csv")}
     plc = {r["pin"]: r["wired_to"] for r in _rows(paths, unit, "plc.csv")}
     terminals = _rows(paths, unit, "terminals.csv")
     known = {reference[d] if unit is None else d for d in reference}
@@ -156,4 +161,4 @@ def test_a_channel_name_is_the_same_text_in_the_plc_list_and_the_wago_xml(writte
 
 def test_a_far_end_core_cell_is_exactly_the_located_pin(written: Written) -> None:
     unit, paths = written
-    assert [r["end_a"] for r in _rows(paths, unit, "cores.csv")] == (["+EXT-H1:1", "+EXT-H1:2"] if unit is None else ["-K1:A1", "-K1:A2"])
+    assert [_core_end(r, "a") for r in _rows(paths, unit, "cores.csv")] == (["+EXT-H1:1", "+EXT-H1:2"] if unit is None else ["-K1:A1", "-K1:A2"])

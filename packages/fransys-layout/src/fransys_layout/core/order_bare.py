@@ -1,10 +1,10 @@
 """Stage 3, seating: a block with no host of its own stands beside its circuit (layout-0288).
 
 A box wired by trunks alone is a card block with `columns=()` (layout-0283). It takes the place
-right after the fan block that most trunk ends at the box reach, the smaller natural key of the
-block id breaking a tie. With no such block and no peer card it stands at the unit's end, as does
-a box of a chain that stage 1 refused (0289, R348): a refusal degrades to a drawing. Stage 4 cuts
-only seated cards.
+right after the fan block that most trunk ends at the box reach, the lower block rank breaking a
+tie (R6163). With no such block and no peer card it stands at the unit's end, as does
+a box of a chain that stage 1 refused (0289, R348) and that is too short to walk (R7465). Stage 4
+cuts only seated cards.
 
 A column block of row-group members alone (strip terminals), on no box pin and in no fan, stands
 after the one card or fan block that shares a host key with it (R5143, R5176). The caller names the
@@ -16,9 +16,13 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import replace
-from typing import TYPE_CHECKING, Literal
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from fransys_model.kernel import NaturalKey, natural_key
+
+from .blocks_hints import block_names
+from .topology_boxchain import chain_before
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -36,7 +40,14 @@ def is_bare(block: Block) -> bool:
     return block.holds_box and not block.columns
 
 
-def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
+class Seating(NamedTuple):
+    ranks: Mapping[str, int]
+    held: frozenset[str] = frozenset()
+    exits: Mapping[tuple[str, str], int] = MappingProxyType({})
+    sheet: Mapping[str | None, int] = MappingProxyType({})  # a group's sheet call
+
+
+def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey], seating: Seating) -> BlockList:
     """The unit with each column-less card and lone column block moved to its place.
 
     A card stands beside its fan block, after its peer, or at the end; tag order holds only for cards with no peer.
@@ -46,11 +57,15 @@ def seat_bare_cards(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], ho
     if not bare and not lone:
         return unit
     rest = [b for b in unit.blocks if not is_bare(b) and b.id not in lone]
-    fan, peer = _hosts(bare, rest, unit, flow)
+    fan, peer, kept = _hosts(bare, rest, unit, flow, seating._replace(exits=_exits(flow, symbols)))
     pin = {c.id: _pin_key(c, peer[c.id], flow) for c in bare if c.id in peer}
-    ordered = sorted(bare, key=lambda b: (pin.get(b.id, _NO_PIN), natural_key(b.id)))
+    ordered = sorted(bare, key=lambda b: (pin.get(b.id, _NO_PIN), seating.ranks[b.id]))
     columns = [(b, lone[b.id]) for b in unit.blocks if b.id in lone]
-    return replace(unit, blocks=_stand(rest, ordered, columns, {**fan, **peer}))
+    moved = [*(replace(c, seat="beside") for c in ordered), *(b for b, _ in columns)]
+    near, cols = {**fan, **peer, **{b.id: h for b, h in columns}}, {c.id: c for c in flow.columns}
+    held = frozenset(b.id for b in moved if block_names(b, cols) & seating.held or b.anchor in kept)
+    hosts = {b.id: near[b.id] for b in moved if b.id in near and (b.id not in held or near[b.id].group == b.group)}
+    return replace(unit, blocks=_stand(unit.blocks, moved, hosts, held))
 
 
 def _lone_hosts(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> dict[str, Block]:
@@ -92,28 +107,33 @@ def _nets(block: Block, columns: Mapping[str, Column]) -> set[str]:
     return {e.net for c in block.columns for e in (*columns[c].heads, *columns[c].feet) if e.net}
 
 
-def _hosts(bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: FlowGraph) -> tuple[dict[str, Block], dict[str, Block]]:
-    """Each card's fan block, else the card block of its peer; a card in neither map goes to the end."""
+def _hosts(
+    bare: Sequence[Block], rest: Sequence[Block], unit: BlockList, flow: FlowGraph, seating: Seating
+) -> tuple[dict[str, Block], dict[str, Block], set[str]]:
+    """Each card's fan block, else the card block of its peer; the set is the boxes of the chains an asked order keeps in place."""
     peers, by_anchor = _peers(flow), {b.anchor: b for b in unit.blocks if b.holds_box}
-    fan = {c.id: h for c in bare if (h := _host(c, rest, flow)) is not None}
-    peer = {c.id: h for c in bare if c.id not in fan and (h := _peer_host(c, peers, by_anchor)) is not None}
-    return fan, peer
+    fan = {c.id: h for c in bare if (h := _host(c, rest, flow, seating)) is not None}
+    loose = {c.anchor for c in bare if c.id not in fan}
+    links = {a: near & loose for a, near in peers.items() if a in loose}
+    asked = {c.anchor for c in bare if block_names(c, {}) & seating.held}
+    walked, kept = chain_before(links, seating.exits, asked)
+    before = {a: by_anchor[b] for a, b in walked.items()}
+    peer = {c.id: h for c in bare if c.id not in fan and (h := _peer_host(c, peers, by_anchor) or before.get(c.anchor or "")) is not None}
+    return fan, peer, kept
 
 
-def _stand(rest: Sequence[Block], ordered: Sequence[Block], columns: Sequence[tuple[Block, Block]], hosts: Mapping[str, Block]) -> tuple[Block, ...]:
-    """Each block of `rest`, the cards of its fan and its peer leaves after it, then its lone columns; other cards at the end."""
+def _stand(blocks: Sequence[Block], moved: Sequence[Block], hosts: Mapping[str, Block], held: frozenset[str]) -> tuple[Block, ...]:
+    """Each moved block after its host, else at the end; a held one with no host keeps its place."""
     after: dict[str, list[Block]] = {}
     end: list[Block] = []
-    for card in ordered:
-        seated = replace(card, seat="beside")
-        if card.id in hosts:
-            after.setdefault(hosts[card.id].id, []).append(seated)
-        else:
-            end.append(seated)
-    for column, host in columns:
-        after.setdefault(host.id, []).append(column)
+    for b in moved:
+        if b.id in hosts:
+            after.setdefault(hosts[b.id].id, []).append(b)
+        elif b.id not in held:
+            end.append(b)
+    seated, gone = {b.id: b for b in moved}, hosts.keys() | {b.id for b in end}
     out: list[Block] = []
-    for b in (*rest, *end):
+    for b in (*(seated.get(x.id, x) for x in blocks if x.id not in gone), *end):
         out += _with_cards(b, after)
     return tuple(out)
 
@@ -131,6 +151,17 @@ def _peers(flow: FlowGraph) -> dict[str, frozenset[str]]:
         for box in boxes:
             out.setdefault(box, set()).update(boxes - {box})
     return {box: frozenset(near) for box, near in out.items()}
+
+
+def _exits(flow: FlowGraph, symbols: Sequence[Sym]) -> dict[tuple[str, str], int]:
+    """Each box and peer to where along the box its leftmost pin to that peer stands."""
+    dx = {(s.id, p.id): p.dx for s in symbols for p in s.pins}
+    out: dict[tuple[str, str], int] = {}
+    for fan in flow.fans:
+        pins = [a.pin for a in fan.attached if a.column is None]
+        for a, b in ((a, b) for a in pins for b in pins if a.sym != b.sym):
+            out[a.sym, b.sym] = min(dx[a.sym, a.pin], out.get((a.sym, b.sym), dx[a.sym, a.pin]))
+    return out
 
 
 def _peer_host(card: Block, peers: Mapping[str, frozenset[str]], by_anchor: Mapping[str | None, Block]) -> Block | None:
@@ -155,8 +186,8 @@ def _pin_key(card: Block, host: Block, flow: FlowGraph) -> NaturalKey:
     return min(keys, default=_NO_PIN)
 
 
-def _host(card: Block, blocks: Sequence[Block], flow: FlowGraph) -> Block | None:
-    """The fan block most trunk ends at the card's box reach; None when no fan block has one."""
+def _host(card: Block, blocks: Sequence[Block], flow: FlowGraph, seating: Seating) -> Block | None:
+    """The fan block most trunk ends at the card's box reach; None when none has one, or they stand on two sheet calls (SHEET-HINT)."""
     ends: Counter[str] = Counter()
     for fan in flow.fans:
         attached = fan.attached
@@ -165,7 +196,7 @@ def _host(card: Block, blocks: Sequence[Block], flow: FlowGraph) -> Block | None
         for b in blocks:
             if n and b.fan is not None and cols & set(b.columns):
                 ends[b.id] += n
-    if not ends:
+    if not ends or len({seating.sheet.get(b.group) for b in blocks if b.id in ends}) > 1:
         return None
-    best = min(ends, key=lambda i: (-ends[i], natural_key(i)))
+    best = min(ends, key=lambda i: (-ends[i], seating.ranks[i]))
     return next(b for b in blocks if b.id == best)

@@ -7,7 +7,7 @@ on its point. Net identity is the model's: the first port's value of `net_of`, n
 
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from electrical_symbols import is_mating_port
 from fransys_layout.core import PageGraph, page_graph
@@ -47,9 +47,10 @@ if TYPE_CHECKING:
 
     from .placement_kit import PickKey, SymbolKit
 
-__all__ = ["Netlist", "PagePart", "drawn_netlist", "pin_owner"]
+__all__ = ["Netlist", "PagePart", "drawn_netlist", "page_part", "pin_owner", "port_classes"]
 
 XY = tuple[int, int]
+type _Key = tuple[Any, ...]  # a page and its point, plus the other end of an edge at a port point
 DOT = "junction-dot"
 
 
@@ -93,7 +94,9 @@ class Netlist:
     keys: frozendict[str, PickKey] = field(default_factory=frozendict)  # drawn symbol id -> its kit key, for the tag reader
     alone: frozenset[tuple[Id[Page], str]] = frozenset()  # (page, drawn symbol) alone in its run: it prints its full tag
     titles: frozendict[str, str] = field(default_factory=frozendict)  # frame id -> its title
+    strips: tuple[tuple[Id[Page], str, str], ...] = ()  # one per run that owes a strip tag: page, strip, a drawn terminal of it
     unreadable: tuple[tuple[Id[Page], Id[LinkMarker], str], ...] = ()
+    opened: frozendict[tuple[Id[Page], XY], frozenset[_Key]] = field(default_factory=frozendict)  # `_opened`; empty for a hand-built netlist
 
     def reached(self, port: str) -> bool:
         """True when a wire end, a dot or a marker stands on a point of the port."""
@@ -146,26 +149,57 @@ def _port_map(
     return found, frozenset(anchors), powers, mating
 
 
-def _part(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library) -> PagePart:
+def page_part(drawing: Drawing, by: Mapping[str, Mapping[str, Id[Terminal]]], library: Library) -> PagePart:
+    """The port points and the wire graph of one page's `drawing`."""
     ports, anchors, powers, mating = _port_map(drawing, by, library)
     dots = {(s.x, s.y) for s in drawing.symbols if s.key == DOT}
     graph = page_graph([w.points for w in drawing.wires], dots, list(ports.values()))
     marks = {(s.x, s.y) for s in drawing.symbols if is_marker(s)}
-    nodes = {p for edge in graph.edges for p in edge} | graph.joints | (marks & {*ports.values(), *mating.values()})
+    held = set(ports.values())
+    met = {p for port, at in mating.items() if at in held for p in (at, ports[port])}  # two connectors that touch (MATE-TOUCHING)
+    nodes = {p for edge in graph.edges for p in edge} | graph.joints | (marks & {*ports.values(), *mating.values()}) | met
     return PagePart(drawing, frozendict(ports), graph, frozenset(nodes), anchors | dots, frozendict(powers), frozendict(mating))
 
 
-def _join(pages: Mapping[Id[Page], PagePart]) -> UnionFind[tuple[Id[Page], XY]]:
-    """One union of every page's wire edges."""
-    union: UnionFind[tuple[Id[Page], XY]] = UnionFind()
+def join_pages(pages: Mapping[Id[Page], PagePart], ends: dict[_Key, list[_Key]] | None = None) -> UnionFind[Any]:
+    """One union of every page's wire edges; with `ends`, each edge keeps an end of its own at a port point, listed there (R6480)."""
+    union: UnionFind[Any] = UnionFind()
     for page, part in pages.items():
+        ports = set() if ends is None else set(part.ports.values())
         for edge in part.graph.edges:
             a, b = tuple(edge)
-            union.union((page, a), (page, b))
+            keys = [(page, at, other) if at in ports else (page, at) for at, other in ((a, b), (b, a))]
+            union.union(*keys)
+            if ends is not None:
+                for key in keys:
+                    ends[key[:2]].append(key)
         for port, at in part.mating.items():
             if port in part.ports:
                 union.union((page, at), (page, part.ports[port]))
     return union
+
+
+def port_classes(pairs: Iterable[tuple[Id[Terminal], Id[Terminal]]]) -> UnionFind[str]:
+    """The port values each pair makes one, as `Netlist.joins` does the ports of one symbol node."""
+    groups: UnionFind[str] = UnionFind()
+    for a, b in pairs:
+        groups.union(a.value, b.value)
+    return groups
+
+
+def _opened(net: Netlist, made: Iterable[tuple[_Key, _Key]]) -> frozendict[tuple[Id[Page], XY], frozenset[_Key]]:
+    """Each port point's pieces where no wire joins another through a port; the ports of one `Netlist.joins` group are one end (R6480)."""
+    ends: dict[_Key, list[_Key]] = defaultdict(list)
+    through = join_pages(net.pages, ends)
+    for first, second in made:
+        through.union(first, second)
+    live = {through.find(key) for page, part in net.pages.items() for at in part.nodes for key in ((page, at), *ends.get((page, at), ()))}
+    joined = port_classes(net.joins)
+    held: dict[tuple[str, Id[Page]], set[_Key]] = defaultdict(set)
+    for port, places in net.placed.items():
+        for place in places:
+            held[joined.find(port), place[0]].update(through.find(k) for k in (place, *ends.get(place, ())))
+    return frozendict({place: frozenset(held[joined.find(port), place[0]] & live) for port, places in net.placed.items() for place in places})
 
 
 def _bridges(model: Model) -> tuple[tuple[Id[Terminal], Id[Terminal]], ...]:
@@ -174,13 +208,15 @@ def _bridges(model: Model) -> tuple[tuple[Id[Terminal], Id[Terminal]], ...]:
     return tuple(dict.fromkeys(conductor_ends(model, c) for c in held))
 
 
-def _link(net: Netlist) -> None:
+def _link(net: Netlist) -> list[tuple[_Key, _Key]]:
     """Join, page by page, the two points of each joined pair: the symbol holds its pins at one node (R685, CP-S2c-1)."""
+    pairs: list[tuple[_Key, _Key]] = []
     for a, b in net.joins:
         there = dict(net.placed.get(b.value, ()))
-        for page, at in net.placed.get(a.value, ()):
-            if page in there:
-                net.union.union((page, at), (page, there[page]))
+        pairs.extend(((page, at), (page, there[page])) for page, at in net.placed.get(a.value, ()) if page in there)
+    for first, second in pairs:
+        net.union.union(first, second)
+    return pairs
 
 
 def _placed(pages: Mapping[Id[Page], PagePart]) -> frozendict[str, tuple[tuple[Id[Page], XY], ...]]:
@@ -217,8 +253,8 @@ def drawn_netlist(
     by = pin_owner(model, kit)
     keyed = symbol_keys(model, kit)
     ids = frozendict({p.value: p for pins in by.values() for p in pins.values()})
-    pages = frozendict({page: _part(inked(drawing, library), by, library) for page, drawing in drawings.items()})
-    union = _join(pages)
+    pages = frozendict({page: page_part(inked(drawing, library), by, library) for page, drawing in drawings.items()})
+    union = join_pages(pages)
     records = frozendict({m.id.value: m for m in links})
     read = join_references(
         model, pages, library, union, frozenset(p for _, a, b in mate_pairs(model) for p in ((a.value, b.value), (b.value, a.value)))
@@ -243,6 +279,6 @@ def drawn_netlist(
         unreadable=read.faults,
         joins=(*node_joins(kit, library), *_bridges(model)),
     )
-    _link(found)
-    join_power(found, model)
-    return replace(found, live=frozenset(union.find((page, at)) for page, part in pages.items() for at in part.nodes))
+    made = (*read.pairs, *lanes.pairs, *_link(found), *join_power(found, model))  # every join after the wires
+    live = frozenset(union.find((page, at)) for page, part in pages.items() for at in part.nodes)
+    return replace(found, live=live, opened=_opened(found, made))

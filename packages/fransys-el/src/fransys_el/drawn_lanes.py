@@ -33,6 +33,7 @@ class Lanes:
 
     joined: set[_Node] = field(default_factory=set)
     bare: set[_Node] = field(default_factory=set)
+    pairs: list[tuple[_Node, _Node]] = field(default_factory=list)  # the joins made
 
 
 def on_flag_edge(box: Box, at: XY, point: XY, piece: Callable[[XY], object]) -> bool:
@@ -193,4 +194,4 @@ def join_lanes(union: UnionFind[_Node], pages: Mapping[Id[Page], PagePart], refs
     bare = {(page, end) for side in (*read, *alone) for page, found in side for end, ports in found if not ports} - passing.keys()
     for a, b in pairs:  # after every read: a join moves the roots the readings are keyed by
         union.union(a, b)
-    return Lanes({node for pair in pairs for node in pair} | listed | passing.keys(), bare)
+    return Lanes({node for pair in pairs for node in pair} | listed | passing.keys(), bare, pairs)

@@ -32,18 +32,18 @@ CONTROL = (BU, 0.5)
 Handle = Any  # fransys exports no name for the run and device handles `d.*` returns
 
 
-def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle]:
+def supply(d: fr.Design, terminals: int) -> tuple[Handle, Handle, Handle]:
     """Group G6: a 24 V supply on two bridged strips, sized to the terminals the skid wires."""
-    with d.group("G6", "Supply 24 V"):
-        live = d.terminal_strip("X10", "DEMO-TB-2.5", terminals).run("P", terminals, bridged=True, rail=fr.L_PLUS)
-        rail = d.terminal_strip("X11", "DEMO-TB-2.5", terminals).run("M", terminals, bridged=True, rail=fr.M)
+    with d.group("G6", "Supply 24 V") as g6:
+        live = d.terminal_strip("X10", "DEMO-TB-2.5", terminals).run("24V", terminals, bridged=True, rail=fr.L_PLUS)
+        rail = d.terminal_strip("X11", "DEMO-TB-2.5", terminals).run("0V", terminals, bridged=True, rail=fr.M)
         d.dc_supply("S", plus=live[1], minus=rail[1], voltage=24)
-    return live, rail
+    return live, rail, g6
 
 
-def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Handle]]:
+def starters(d: fr.Design, live: Handle, rail: Handle) -> tuple[list[tuple[Handle, Handle]], Handle, Handle]:
     """Groups G1 and G2: the mains breaker, its strip, and one fan starter per strip row."""
-    with d.group("G1", "Mains"):
+    with d.group("G1", "Mains") as g1:
         x1 = d.terminal_strip("X1", "DEMO-TB-2.5", 3)
         d.ac_supply("400V", 230, x1[1], x1[2], x1[3])
         q0 = d.device("Q1", "DEMO-MCB-3P")
@@ -53,7 +53,7 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
     made = []
     breakers = [n for n in range(3, 4 + STARTERS) if n != VALVE_BREAKER][:STARTERS]
     first_overload = max(13, breakers[-1] + 1)  # the overloads follow the breakers at any size
-    with d.group("G2", "Fan starters"):
+    with d.group("G2", "Fan starters") as g2:
         for s in range(STARTERS):
             f = d.device(f"F{breakers[s]}", "DEMO-MCB-3P")
             q = d.device(f"Q{3 + s}", "DEMO-CTR-3P-NC")
@@ -72,23 +72,23 @@ def starters(d: fr.Design, live: Handle, rail: Handle) -> list[tuple[Handle, Han
             fr.series(live, q.aux, h.lamp, rail, wire=CONTROL)
             fr.series(q.coil, rail, wire=CONTROL)
             made.append((q, ol))
-    return made
+    return made, g1, g2
 
 
-def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> list[Handle]:
+def valves(d: fr.Design, live: Handle, rail: Handle, chans: list[Handle]) -> tuple[list[Handle], Handle, Handle]:
     """Groups G4 and G5: valve relays behind one breaker, their contacts in a Valves group."""
-    with d.group("G4", "Valve relays"):
+    with d.group("G4", "Valve relays") as g4:
         f8 = d.device("F8", "DEMO-MCB-C6")
         fr.series(live, f8.element, wire=CONTROL)
         feed = d.terminal_strip("X12", "DEMO-TB-2.5", VALVES + 1).run("V", VALVES + 1, bridged=True, rail=fr.L_PLUS)
         fr.series(f8.element, feed, wire=CONTROL)
         relays = [d.device(f"K{i + 4}", "DEMO-RLY-2CO-24") for i in range(VALVES)]
-    with d.group("G5", "Valves"):
+    with d.group("G5", "Valves") as g5:
         solenoids = [d.device(f"Y{i + 4}", "DEMO-VALVE-24") for i in range(VALVES)]
     for i, (k, y) in enumerate(zip(relays, solenoids, strict=True)):
         fr.series(chans[STARTERS + i], k.coil, rail, wire=CONTROL)
         fr.series(feed, k.co_1.make, y.coil, rail, wire=CONTROL)
-    return relays
+    return relays, g4, g5
 
 
 class Skid(NamedTuple):
@@ -107,16 +107,17 @@ class Skid(NamedTuple):
 )
 def skid(d: fr.Design) -> Skid:
     """The skid cabinet as one unit: its parts, groups and wires."""
-    live, rail = supply(d, 4 + 2 * STARTERS + 2 * VALVES)
-    fans = starters(d, live, rail)
+    live, rail, g6 = supply(d, 4 + 2 * STARTERS + 2 * VALVES)
+    fans, g1, g2 = starters(d, live, rail)
     channels = STARTERS + VALVES
-    with d.group("G3", "PLC"):
+    with d.group("G3", "PLC") as g3:
         di = d.device("KE1", "DEMO-PLC-DI-16")
         d.device("KE2", "DEMO-PLC-AI-4", unused=True)  # no wire reaches the analogue cards: spare
         d.device("KE3", "DEMO-PLC-AI-4", unused=True)
         dos = [d.device(f"DO{i + 1}", "DEMO-PLC-DO-2") for i in range(math.ceil(channels / 2))]
     chans = [getattr(dos[c // 2], f"do_{c % 2 + 1}") for c in range(channels)]
-    relays = valves(d, live, rail, chans)
+    relays, g4, g5 = valves(d, live, rail, chans)
+    fr.layout.order(g6, g1, g2, g3, g4, g5)  # the supply group is drawn first
     for (q, _), chan in zip(fans, chans, strict=False):
         fr.series(chan, q.coil, wire=CONTROL)
     reads = [c for q, ol in fans for c in (q.aux_nc, ol.aux)] + [k.co_2.make for k in relays]

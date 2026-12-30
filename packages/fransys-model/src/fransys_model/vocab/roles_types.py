@@ -79,6 +79,7 @@ class ItemRole:
     board: bool = False
     cable: bool = False
     harness: bool = False
+    connector: bool = False
     rack: bool = False
     external: bool = False
     unit_root: bool = False
@@ -95,6 +96,7 @@ class ConductorRole:
     carries: bool = False
     joins_net: bool = False
     bridge: bool = False
+    core: bool = False
 
 
 @value

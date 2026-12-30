@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from fransys_layout.core import clearance
+from fransys_layout.core.annex import free_spot, split_ink
 from fransys_layout.core.clearance import Keep, KeepKind, Own, fan_own, own_end, reach, room, through
 from fransys_layout.core.flow_values import Attach, Fan
 from fransys_layout.core.values import Box, PinRef
@@ -170,3 +171,13 @@ def test_the_quick_no_equals_the_exact_answer(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(clearance, "_apart", lambda *_: False)
     assert quick == [f(*c) for f in tests for c in cases]
     assert set(quick) == {True, False}
+
+
+@pytest.mark.rule("TEXT")
+def test_two_texts_on_one_reading_line_keep_a_gap_and_stacked_lines_may_touch() -> None:
+    """Fails if an end-to-end touch is a free spot, level or turned, or a stacked or corner one is not."""
+    for tall, (w, h), along, across in ((False, (30, 8), (30, 0), (0, 8)), (True, (8, 30), (0, 30), (8, 0))):
+        ink = split_ink([Keep("", Box(0, 0, w, h), KeepKind.TEXT, "")])
+        assert not free_spot(Box(*along, w, h), ink, None), tall
+        assert free_spot(Box(*across, w, h), ink, None), tall
+        assert free_spot(Box(w, h, w, h), ink, None), tall

@@ -3,7 +3,6 @@
 The old names are frozen here from the diff against the v0.25.0 tag: a cloud run has no history to read.
 """
 
-import dataclasses
 import importlib.util
 import re
 from importlib.resources import files
@@ -15,8 +14,6 @@ from fransys import _codes
 from fransys_author.errors import AuthorError
 
 import electrical_symbols
-from fransys_model.derive.library_grid import library_grid
-from fransys_model.layout import DrawingLibrary
 
 _CODES = {
     "MARKER_UNPLACED": "REFERENCE_UNPLACED",
@@ -53,7 +50,7 @@ def test_the_page_names_every_old_and_new_name():
     renamed = {**_CODES, **_RECORDS, **_SYMBOLS}
     removed = [name for names in _REMOVED.values() for name in names.split()]
     names = [*renamed, *(new for new in renamed.values() if new), *removed, *_REMOVED, *_GONE_MODULES, *_FIELDS]
-    names += ["PlacementProblem.unit", "power_symbol_key", "library_grid", "wire_pitch_fine"]
+    names += ["PlacementProblem.unit", "power_symbol_key", "wire_pitch_fine"]
     assert _missing(_page(), names) == []
 
 
@@ -82,9 +79,8 @@ def test_the_old_names_are_gone_and_the_new_ones_exist():
 
 def test_the_new_spellings_of_the_removed_names_resolve():
     assert electrical_symbols.power_symbol_key("pe") in electrical_symbols.LIBRARY.symbols
-    fields = {f.name for f in dataclasses.fields(DrawingLibrary)}
-    assert {"wire_pitch", "wire_pitch_fine"} <= fields
-    assert callable(library_grid)
+    grid = electrical_symbols.LIBRARY.grid
+    assert (grid.wire_pitch, grid.wire_pitch_fine) == (8, 4)
 
 
 @pytest.mark.parametrize(

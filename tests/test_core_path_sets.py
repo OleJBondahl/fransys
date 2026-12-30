@@ -13,7 +13,7 @@ from fransys.colours import BU
 
 from fransys_model.derive.order import locations_in_order
 from fransys_model.layout import DrawingSet, Page, layout_of
-from fransys_model.vocab import aspect_nodes
+from fransys_model.vocab.tables import aspect_nodes
 
 
 def _build(tmp_path: Path) -> fr.BuildResult:

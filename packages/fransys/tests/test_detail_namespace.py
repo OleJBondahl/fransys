@@ -140,7 +140,22 @@ from fransys.colours import BK
 # CONNECTOR-VIEW-CHOICE (R6751): SCHEMA_VERSION 53 -> 54, measured on the merge.
 # VIEWS-SIGNATURE (R7054): `ring_out_skip` leaves the `[export]` record, SCHEMA_VERSION 54 -> 55, measured on the merge.
 # PARALLEL-ORDER-RECORD (R4297): SCHEMA_VERSION 55 -> 56 (777f22d1d42b... before), measured on the merge.
-_DIGEST_BEFORE_THE_MOVE = "a2c4b6f9cee29a8f3ba5c740e1f19800d73ab0d166453820024c13978ee2e581"
+# DOC-KEEP-DELETE (R7332): SCHEMA_VERSION 56 -> 57, the two `Document` keep fields go (a2c4b6f9cee2... before).
+# SVG-EXPORT (R7328): SCHEMA_VERSION 57 -> 58 and three `[export]` keys move it (0b58d29033cb... before).
+# SCALING-UNIT-TYPED (R7324): SCHEMA_VERSION 58 -> 59, measured on the merge.
+# MATE-TOUCHING (R7301): `[words]` `drawn_in_full_in` (fd48f398ee34... before).
+# CORE-LIST-FORM (R7341): the `type` and `pin` columns and words move it (fd48f398ee34... before), measured on the merge.
+# CONTACTOR-INTERLOCK-SYMBOL (R7325): SCHEMA_VERSION 59 -> 60 and the word `interlock` move it (869e3bc839ce... before).
+# SIZES-DEAD (R7453): SCHEMA_VERSION 60 -> 62, the record loses four fields (d7a0f4f89a32... before).
+# R7461 and R7463: the `.json` data suffix and the `[lists.nets]` columns are house records
+# (2a4fbfc8699b... before), measured on the merge.
+# FLAG-GROWS-TO-CLEAR-SIDE (R7458): SCHEMA_VERSION 62 -> 63.
+# VIEWS-ONE-ROOM (R7455): `LinkMarker.span`, SCHEMA_VERSION 63 -> 64.
+# CLAMPING-UNITS-READ (R7459): SCHEMA_VERSION 64 -> 65 and the demo part `DEMO-TB-2.5-QUATTRO` move it (0386a54ecd69... before).
+# CABLE-SHOWN-AS (R7451): SCHEMA_VERSION 65 -> 66 and `Document.items` move it (961b08400e2a... before).
+# MATE-TOUCHING merged with main: the word `drawn_in_full_in`, measured on the merge (3024c20c3e02... main).
+# DXF-BLOCKS (R7469): SCHEMA_VERSION 66 -> 67, two `[export]` keys (11c8ed59ac82... before).
+_DIGEST_BEFORE_THE_MOVE = "4a6e7d837f599f27587ea22659a74faf63adcbce141d18c2f6172cb2ba4d6567"
 
 
 def test_each_moved_call_builds_the_model_it_built_on_d():

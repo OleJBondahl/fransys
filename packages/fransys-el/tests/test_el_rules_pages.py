@@ -34,13 +34,13 @@ def test_a_plan_with_no_groups_is_a_control_page_keyed_ungrouped(groups) -> None
 @pytest.mark.rule("PAGE")
 @pytest.mark.parametrize(
     "index",
-    [pytest.param(0, marks=pytest.mark.rule("PAGE-REDRAW-MERGE"), id="PAGE-REDRAW-MERGE")],
+    [pytest.param(0, id="PAGE-REDRAW-MERGE")],
 )
 def test_a_drawn_page_keeps_its_drawing_and_gains_the_marker_symbols(index) -> None:
     """The old area, wires and texts stay, the markers' symbols follow the old; an undrawn page is absent."""
     markers = tuple(layout_of(w.out, LinkMarker).values())
     first = list(w.drawn)[index]
-    done = finish_drawings(w.out, {first: w.drawn[first]}, markers, LIBRARY, house().tints)
+    done = finish_drawings(w.out, {first: w.drawn[first]}, markers, (LIBRARY, house().tints), None)
     old, new = w.drawn[first], done[first]
     assert list(done) == [first]
     assert (new.area, new.wires, new.texts) == (old.area, old.wires, old.texts)
@@ -51,7 +51,7 @@ def test_a_drawn_page_keeps_its_drawing_and_gains_the_marker_symbols(index) -> N
 @pytest.mark.rule("NAMED")
 @pytest.mark.parametrize(
     ("reached", "mark"),
-    [pytest.param(False, Shown.REFERENCE, marks=pytest.mark.rule("REFERENCE-ONLY-MARK"), id="REFERENCE-ONLY-MARK"), (True, Shown.DRAWN)],
+    [pytest.param(False, Shown.REFERENCE, id="REFERENCE-ONLY-MARK"), (True, Shown.DRAWN)],
 )
 def test_a_conductor_end_is_a_reference_only_when_a_marker_names_its_pin_and_no_wire_reaches_it(reached, mark) -> None:
     """A port row is always drawn; a conductor end is a reference when only a marker names its pin."""
@@ -64,4 +64,4 @@ def test_a_conductor_end_is_a_reference_only_when_a_marker_names_its_pin_and_no_
         layout = SimpleNamespace(wired=wired, annotations=SimpleNamespace(markers=[SimpleNamespace(end=e) for e in marked]))
         return {(s.field, s.shown) for s in _pins(replace(ctx, layout=layout, pins={sym: [(port, pin)]}), placed)}  # ty: ignore[invalid-argument-type]  # SimpleNamespace stands for the layout
 
-    assert shown([(ref, 0)] if reached else [], [ref]) == {("port", Shown.DRAWN), ("conductor", mark)}
+    assert shown([((1, ref), 0)] if reached else [], [ref]) == {("port", Shown.DRAWN), ("conductor", mark)}

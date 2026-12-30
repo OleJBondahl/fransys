@@ -8,9 +8,10 @@ import fransys as fr
 from _expected_codes import expect_codes
 from _model_build_cover import CABINET_PAGES
 
-from fransys_model.derive import set_context
+from fransys_model.derive import item_designation, page_document, set_context
 from fransys_model.derive.drawing_text import marker_text
-from fransys_model.layout import DrawingSet, LinkMarker, Page, layout_of
+from fransys_model.layout import DrawingSet, LinkMarker, Membership, Page, Shown, layout_of
+from fransys_model.vocab.tables import conductors, functions, terminals
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -50,7 +51,7 @@ def _build(tmp_path: Path, *, documented: bool = True, from_release: bool = Fals
 def _container_texts(result: fr.BuildResult) -> list[str]:
     model = result.model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
-    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is None]
+    texts = [marker_text(model, None, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is None]
     return [t.lstrip("\u2190\u2192 ") for t in texts]  # the arrow follows the pin side
 
 
@@ -61,11 +62,29 @@ def test_the_container_page_names_no_pin_inside_a_printed_unit(tmp_path: Path) -
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
 
 
-def test_a_unit_no_document_prints_keeps_its_stub_and_no_place(tmp_path: Path) -> None:
-    """R6981: the container page is then the one page with the wire; it prints `-U1-P1:1`, never `+C1-U1-P1:1` (R895)."""
+def _unit_set_conductors(result: fr.BuildResult) -> list[set[str]]:
+    """The item designations each conductor drawn on a page of the unit's own set joins."""
+    model = result.model
+    sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
+    own = {p.id for p in pages.values() if set_context(sets[p.drawing_set]) is not None}
+    ends = []
+    for row in layout_of(model, Membership).values():
+        if row.page in own and row.conductor is not None and row.shown is Shown.DRAWN:
+            wire = conductors(model)[row.conductor]
+            joined = (functions(model)[terminals(model)[port].function].item for port in (wire.a, wire.b))
+            ends.append({item_designation(model, item) for item in joined})
+    return ends
+
+
+def test_a_unit_no_document_prints_is_reported_and_the_container_names_no_inner_pin(tmp_path: Path) -> None:
+    """R7200: the unit's own set draws the wire to its lamp; no document prints that set, so UNPRINTED_SET says so."""
     result = _build(tmp_path, documented=False)
     expect_codes(result, "UNPRINTED_SET")
-    assert _container_texts(result) == ["-U1-P1:1"]
+    assert {"U1-P1", "U1-SIG:1"} in _unit_set_conductors(result)
+    assert _container_texts(result) == []
+    (message,) = [f.message for f in result.findings if f.code == "UNPRINTED_SET"]
+    assert "-U1-P1" in message
+    assert "demo-strip-box" in message
 
 
 def test_a_released_unit_is_read_in_its_release_so_the_container_names_no_inner_pin(tmp_path: Path) -> None:
@@ -76,5 +95,6 @@ def test_a_unit_page_still_prints_the_whole_path_of_an_end_outside_the_unit(tmp_
     """The unit's page states no place (model-0143): its stub keeps `+C1-H1:1`."""
     model = _build(tmp_path).model
     sets, pages = layout_of(model, DrawingSet), layout_of(model, Page)
-    texts = [marker_text(model, m) for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is not None]
+    inner = [m for m in layout_of(model, LinkMarker).values() if set_context(sets[pages[m.page].drawing_set]) is not None]
+    texts = [marker_text(model, page_document(model, pages[m.page]), m) for m in inner]
     assert [t.lstrip("\u2190\u2192 ") for t in texts] == ["+C1-H1:1"], texts  # the arrow follows the pin side

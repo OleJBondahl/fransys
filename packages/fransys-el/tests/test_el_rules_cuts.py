@@ -74,7 +74,7 @@ def test_a_lone_port_is_no_net(count) -> None:
 def test_an_arrow_kind_takes_the_wide_boxes_and_any_other_kind_the_fitted_boxes(kind, widest) -> None:
     """An arrow is as wide as a tag line, the widest; a stub takes the box of its own text at its pin."""
     kit = box_kit(model := channels_model(8))
-    boxes = marker_boxes_value(model, kit, (None, LIBRARY), pins := list(kit_pins(model, kit)), [])[0]
+    boxes = marker_boxes_value(model, kit, (None, LIBRARY, frozenset()), pins := list(kit_pins(model, kit)), [])[0]
     assert (boxes[None, kind] == tag_boxes_value(model, kit, (None, LIBRARY))[1][1]) is widest
     assert any(boxes.get((p, kind), boxes[None, kind]) != boxes[None, kind] for p in pins) is not widest
 
@@ -84,18 +84,18 @@ def test_an_arrow_kind_takes_the_wide_boxes_and_any_other_kind_the_fitted_boxes(
     ("facing", "turned"),
     [pytest.param(Side.S, True, marks=pytest.mark.rule("MARKER-TURNED-ON-PIN"), id="MARKER-TURNED-ON-PIN"), (Side.E, False)],
 )
-def test_an_arrows_symbol_height_is_the_records_and_a_tags_its_own_while_a_facing_over_a_pin_is_turned(facing, turned) -> None:
-    """The arrow holds the lanes its flat edge covers (max of own and record height); over or under a pin the turned symbol is drawn."""
+def test_a_symbols_height_is_its_text_plus_the_lanes_it_reaches_over_and_a_facing_over_a_pin_is_turned(facing, turned) -> None:
+    """An arrow and a tag hold the lanes their flat edge covers, not the room kept; over or under a pin the turned symbol is drawn."""
     model = channels_model(8)
     kit, conventions = box_kit(model), house()
     laid = lay_out_drawn(model, kit, build_fitted(model, kit, conventions, LIBRARY)[2], conventions, LIBRARY)[0]
     rec = next(r for r in layout_of(laid, LinkMarker).values() if r.key[3] == "tag")
 
-    def drawn(kind: str, side: Side):
-        return drawn_marker(laid, replace(rec, key=(*rec.key[:3], kind, *rec.key[4:]), facing=side, height=99), LIBRARY, TINTS)
+    def drawn(kind: str, side: Side, span: int = 0):
+        return drawn_marker(laid, replace(rec, key=(*rec.key[:3], kind, *rec.key[4:]), facing=side, height=99, span=span), LIBRARY, TINTS, None)
 
-    assert drawn("arrow", Side.E).outline.h == 99
-    assert drawn("tag", Side.E).outline.h < 99
+    for kind in ("arrow", "tag"):
+        assert (drawn(kind, Side.E, 40).outline.h - drawn(kind, Side.E).outline.h, drawn(kind, Side.E).outline.h < 99) == (40, True)
     assert (drawn("tag", facing).key == MARKER_TURNED) is turned
 
 
@@ -110,7 +110,9 @@ def test_a_far_rung_adds_one_rung_per_corner_only_when_the_label_is_taller_than_
 
     step, ladder = opts.wiring_grid, lambda h, *, far: len(_ladder(Size(20, h), opts, Size(16, 40), far_rung=far, beside_upright=False))
     extra = len(opts.corner_order) if adds else 0
-    assert ladder(step + over_a_step, far=True) == 2 * len(opts.corner_order) + 5 + extra  # corners, turned pair, centred, column
+    assert (
+        ladder(step + over_a_step, far=True) == 2 * len(opts.corner_order) + 6 + extra
+    )  # corners, turned pair, centred, column, raised rung (R6466)
 
 
 @pytest.mark.rule("TEXT")

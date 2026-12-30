@@ -11,7 +11,7 @@ from _drawn_pages import drawn_pages, markers_in, reads_tag, ref_texts
 
 from fransys_model.layout import DrawingSet, Page, layout_of
 
-__all__ = ["beside", "in_own_set", "joined", "markers_of", "stands", "tags_by_set"]
+__all__ = ["in_own_set", "joined", "markers_of", "stands", "tags_by_set"]
 
 
 def in_own_set(model, page) -> bool:
@@ -36,16 +36,6 @@ def stands(model, tag: str, key: str = "terminal") -> dict[Any, Any]:
 def tags_by_set(model, tag: str) -> dict[Any, Any]:
     """How many `terminal` symbols each set (True: a unit's own) prints with the TAG text `tag`."""
     return {own: len(spots) for own, spots in stands(model, tag).items()}
-
-
-def beside(model, a: tuple[Any, ...], b: tuple[Any, ...], key: str = "terminal") -> bool:
-    """Whether two (page, symbol) stand on one page at one y with no `key` symbol between."""
-    (pa, sa), (pb, sb) = a, b
-    if (pa, sa.y) != (pb, sb.y):
-        return False
-    low, high = sorted((sa.x, sb.x))
-    between = [s for s in drawn_pages(model)[pa].symbols if s.key == key and low < s.x < high]
-    return not between
 
 
 def markers_of(model, tag: str, kind: str | None = None, page=None) -> list[Any]:

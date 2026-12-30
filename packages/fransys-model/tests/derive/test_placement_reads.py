@@ -7,17 +7,8 @@ a pump under the cabinet with no unit, and a bare item with nothing under it. Th
 import pytest
 from plant import Plant
 
-from fransys_model.derive import (
-    function_item,
-    function_ports,
-    has_function,
-    item_functions,
-    item_parents,
-    item_unit,
-    node_label,
-    port_function,
-    port_name,
-)
+from fransys_model.derive import function_item, function_ports, has_function, item_functions, item_unit, node_label, port_function, port_name
+from fransys_model.derive.facts.children import item_parents
 from fransys_model.kernel import Model, make_id
 from fransys_model.refdef import Aspect, level_of
 from fransys_model.vocab.aspects import AspectNode

@@ -31,6 +31,9 @@ class Cable:
             msg = f"core {index} is out of range: this cable has {len(self._core_colours)} core(s)"
             raise AuthorError(msg)
         a, b = as_port(a), as_port(b)
+        if a.id == b.id:
+            msg = f"core {index} needs two different terminals, got one twice"
+            raise AuthorError(msg)
         key = scoped(self.key, "core", str(index))
         conductor = Conductor(
             id=make_id(Conductor, key),

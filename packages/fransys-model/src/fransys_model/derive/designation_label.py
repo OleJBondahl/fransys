@@ -145,15 +145,7 @@ def takes_parents_designation(model: Model, item: Id[Item], *, held_switches: bo
 def designation_holder(model: Model, item: Id[Item], *, held_switches: bool = True) -> Id[Item]:
     """The item whose own label `item` prints: `item` itself, or the top of its accessory chain.
 
-    Walks `parent` while `takes_parents_designation` holds; a parent cycle ends the walk.
-
-    Args:
-        model: The frozen model to read.
-        item: The item whose label holder to find.
-        held_switches: as `takes_parents_designation`.
-
-    Returns:
-        `item` itself, or the topmost accessory ancestor whose label `item` prints.
+    Walks `parent` while `takes_parents_designation` holds (`held_switches` as there); a parent cycle ends the walk.
     """
     holder = item
     for holder in item_chain(model, item):

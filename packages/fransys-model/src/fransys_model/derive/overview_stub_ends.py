@@ -95,9 +95,8 @@ def stub_ends(
 ) -> tuple[tuple[StubBox, ...], tuple[StubLine, ...]]:
     """The stub boxes and lines of `placed`, each stub with the box `at` it hangs on.
 
-    A box holds the first stub's far text, then the port tails of all its stubs once each, in order.
-    Counts add per kind and carrier; a line's text is `overview_end_text`, or `x N` to a closed
-    fold (N its distinct cables when it is a cable fold). Both keep first-seen order.
+    A box holds the first stub's far text, then each port tail once; a line's text is
+    `overview_end_text`, or `x N` to a closed fold. Both keep first-seen order.
     """
     texts: dict[tuple[OverviewRef, OverviewRef], list[tuple[str, ...]]] = {}
     members: dict[tuple[OverviewRef, OverviewRef], tuple[OverviewStub, ...]] = {}

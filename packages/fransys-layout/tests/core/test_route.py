@@ -170,7 +170,7 @@ def _end_beside_a_trunk_env(*, ink: str, trunked: bool = True) -> RouteEnv:
     """A link (a, b); a's ink part also holds c, which the fan trunk draws, and b stands alone in its part."""
     env = link_env({"a": (40, 40, "S"), "b": (200, 40, "S"), "c": (120, 40, "S")}, {"t": ("a", "b")})
     fan = Fan("f", ("t",), (Attach(None, 0, 0, PinRef("c", "p"), net="t"),), (), None, 1, "S")
-    trunks = (Trunk("f", 1, 100, 40, 200, 1, 0, ((40, 200),)),) if trunked else ()
+    trunks = (Trunk("f", 1, 100, 40, 200, 1, 0, ((40, 200),), step=8),) if trunked else ()
     pairs = frozenset((PinRef(x, "p"), PinRef(y, "p")) for x, y in ink.split())
     return replace(env, bands=((16, 64),), fans=frozendict({"f": fan}), trunks=trunks, ink=pairs)
 

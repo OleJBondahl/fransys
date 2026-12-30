@@ -22,7 +22,7 @@ def _function_named(model, name):
 
 
 def test_symbol_ids_are_the_designation_then_the_id_text_and_unique() -> None:
-    """Each symbol id is the function order text, a space, the function Id text: the Id only keeps it unique (el-0006, model-0396)."""
+    """Each symbol id is the function order text, a space, the function Id text: the Id only keeps it unique (el-0006, model-0526)."""
     model = planted_model()
     kit = kit_for(model)
     ids = symbol_ids(model, kit)

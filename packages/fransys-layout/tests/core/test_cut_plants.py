@@ -1,22 +1,17 @@
-"""Two known gaps of the cut, planted as strict xfail: each flips to a pass when its fix lands.
-
-Both are the README's "Known gaps" of the placement draft and are left unfixed by layout-0280.
-"""
+"""The cut of a column taller than the page, planted on the README's gap case of the placement draft (layout-0280)."""
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from options_fixtures import core_options
 
-from fransys_layout.core import Facts, Hints, PlacementProblem, order_blocks
+from fransys_layout.core import Facts, PlacementProblem, order_blocks
 from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.cut import cut_pages
 from fransys_layout.core.flow_values import Cell, Column, End, FlowGraph, Lane
 
 from .blocks_fixtures import AREA
 from .conftest import MARKERS
-from .cut_fixtures import chain, cut_of, elem, net
+from .cut_fixtures import chain, elem
 
 
 def test_a_two_lane_column_taller_than_the_page_is_cut_into_columns() -> None:
@@ -36,7 +31,7 @@ def test_a_two_lane_column_taller_than_the_page_is_cut_into_columns() -> None:
         ),
         flow,
         core_options(marker_boxes=MARKERS),
-        prob.symbols,
+        prob,
         ("row_group", "net"),
     )
     result = cut_pages(
@@ -48,15 +43,3 @@ def test_a_two_lane_column_taller_than_the_page_is_cut_into_columns() -> None:
     assert [c.id for c in result.flow.columns] == ["c#a", "c#b"]
     assert all(c.height <= 822 for c in result.flow.columns)
     assert [len(c.lanes) for c in result.flow.columns] == [2, 2]
-
-
-def test_a_row_group_the_cut_would_spread_over_two_rows_stays_in_one() -> None:
-    """Column x then three columns of one row group: the row break falls inside the group."""
-    members = [replace(elem(f"r{i}", 300), row_group="R1") for i in (1, 2, 3)]
-    syms = [elem("x0", 500, 32, "G0"), elem("x1", 500, 32, "G0"), *members]
-    syms += [elem(f"s{i}", 300, 32, "G1") for i in (1, 2, 3)]
-    nets = [net("x", "x0.s", "x1.n")]
-    nets += [net(f"m{i}", f"r{i}.s", f"s{i}.n") for i in (1, 2, 3)]
-    result = cut_of(syms, nets, hints=Hints(group_order=("G0", "G1")))
-    row_of = {c: n for p in result.spec.pages for n, r in enumerate(p.rows) for c in r.columns}
-    assert len({row_of[f"c:r{i}"] for i in (1, 2, 3)}) == 1

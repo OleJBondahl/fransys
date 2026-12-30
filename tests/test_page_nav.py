@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 import fransys as fr
 import pypdfium2
 import pytest
-from _drawn_pages import drawn_pages
 from _factory import built as built_once
 from _factory import salted
 from _model_build_cover import CABINET_PAGES, unit_document
@@ -41,7 +40,8 @@ from fransys_model.derive.page_reference_text import pdf_page
 from fransys_model.derive.sheets import sheets
 from fransys_model.kernel import Origin, evolve
 from fransys_model.layout import FrameCell, LinkMarker, Page, layout_of, sheet_format_of
-from fransys_model.vocab import PageKind, aspect_nodes
+from fransys_model.vocab import PageKind
+from fransys_model.vocab.tables import aspect_nodes
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -87,27 +87,6 @@ def _all_links(result) -> list[tuple[Id[Page], ReferenceLink]]:
     return [(page, link) for page, found in links_of(result).items() for link in found]
 
 
-def test_a_single_partner_label_links_its_whole_text_to_the_partners_page(built) -> None:
-    model = built[0].model
-    pages = layout_of(model, Page)
-    drawn = drawn_pages(model)
-    page, link = next((page, link) for page, link in _all_links(built[0]) if link.target != page_reference_text(model, pages[page]))
-    assert link.target in {page_reference_text(model, other) for other in pages.values()}
-    (text,) = [t for t in drawn[page].texts if (t.box.x, t.box.y) == (link.x, link.y)]
-    assert link.height == text.box.h
-    assert link.width <= text.box.w
-
-
-def test_a_partner_outside_the_pdf_or_on_the_same_page_gets_no_link(built) -> None:
-    model = built[0].model
-    pages = layout_of(model, Page)
-    found = _all_links(built[0])
-    assert found
-    here = {page: page_reference_text(model, pages[page]) for page in pages}
-    assert not [page for page, link in found if link.target == here[page]]
-    assert {link.target for _, link in found} <= set(here.values())
-
-
 def _toc(pdf: pypdfium2.PdfDocument) -> list[tuple[int, str, int]]:
     """Each outline entry as (level, title, 0-based landing page), in outline order."""
     return [(b.level, b.get_title(), b.get_dest().get_index()) for b in pdf.get_toc()]
@@ -116,7 +95,7 @@ def _toc(pdf: pypdfium2.PdfDocument) -> list[tuple[int, str, int]]:
 def _landing(model, name: str) -> int:
     """The 0-based PDF page of the cabinet page whose reference text is `name`, recomputed from the model (the links are GoTo, not named)."""
     pages = document_pages(model, _cabinet_document(model).id)
-    return {page_reference_text(model, p): pdf_page(model, p) - 1 for p in pages}[name]
+    return {page_reference_text(model, None, p): pdf_page(model, None, p) - 1 for p in pages}[name]
 
 
 def _canary(root: Path, cover_pages: int) -> tuple[fr.BuildResult, object]:
@@ -159,15 +138,39 @@ def test_the_outline_has_a_sheet_entry_per_sheet_and_no_terminals_or_pins(writte
     record = _cabinet_document(model)
     found = sheets(model, record.id, (PageKind.SCHEMATIC,), ())
     entries = _sheet_entries(_toc(pdf))
-    assert [page for page, _, _ in entries] == [_landing(model, page_reference_text(model, s)) for s in found]
-    assert all(title.split(":")[0] == str(pdf_page(model, s)) for (_, title, _), s in zip(entries, found, strict=True))
+    assert [page for page, _, _ in entries] == [_landing(model, page_reference_text(model, None, s)) for s in found]
+    assert all(title.split(":")[0] == str(pdf_page(model, None, s)) for (_, title, _), s in zip(entries, found, strict=True))
     everything = [name for _, _, names in entries for name in names]
     assert everything
-    assert not [name for name in everything if ":" in name]
+    assert not [name for name in everything if ":" in name or name[1:].isdigit()]  # no pin, and no terminal ("-1")
 
 
-def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(written) -> None:
-    entries = _sheet_entries(_toc(written[1]))
+def test_an_item_on_two_sheets_has_an_entry_under_each_in_designation_order(tmp_path: Path) -> None:
+    """Every relay has its coil and its contact drawn; the last contacts, K1, K2 and K10 among them, run on to sheet 2."""
+    d = fr.design("demo_parts")
+    cab = d.location("C1", "Cabinet")
+    x = d.terminal_strip("X1", "DEMO-TB-2.5", 4, location=cab)
+    relays = [d.device(tag, "DEMO-RLY-2CO-24", location=cab) for tag in (*(f"A{n}" for n in range(1, 30)), "K1", "K2", "K10")]
+    a1, a2, no, back = x[1], x[2], x[3], x[4]  # each circuit chains on the one before: one terminal block each
+    with d.group("A", "Coils"):
+        for k in relays:
+            fr.series(a1, k.coil.A1, wire=("RD", 0.75))
+            fr.series(a2, k.coil.A2, wire=("BK", 0.75))
+            a1, a2 = k.coil.A1, k.coil.A2
+    with d.group("B", "Contacts"):
+        for n, k in enumerate(relays):
+            lamp = d.device(f"H{n + 1}", "DEMO-LAMP-24", location=cab)
+            fr.series(no, k.co_1[11], wire=("RD", 0.75))
+            fr.series(k.co_1[14], lamp.lamp[1], wire=("RD", 0.75))
+            fr.series(lamp.lamp[2], back, wire=("BU", 0.75))
+            no, back = k.co_1[11], lamp.lamp[2]
+    module = d.device("U1", "DEMO-MODULE-2P-COM4", location=cab)  # plugs and a load: a device, so listed
+    fr.series(no, module.pwr.plus, wire=("RD", 0.75))
+    fr.series(module.pwr.minus, back, wire=("BU", 0.75))
+    pdf = _written(tmp_path, built_once(d, fr.document("cabinet", cab, pages=(PageKind.SCHEMATIC,))))
+    entries = _sheet_entries(_toc(pdf))
+    pdf.close()
+    assert any("-U1" in names for _, _, names in entries)
     with_relays = [names for _, _, names in entries if {"-K1", "-K2", "-K10"} <= set(names)]
     assert len(with_relays) >= 2
     for names in with_relays:
@@ -193,8 +196,8 @@ def test_the_pdf_outline_nests_designations_under_each_sheet_and_lands_on_its_pa
         entries = _sheet_entries(toc)
         for start, sheet, (page, title, names) in zip(at, found, entries, strict=True):
             level, _, landing = toc[start]
-            assert (level, landing) == (0, _landing(model, page_reference_text(model, sheet)))
-            assert title.split(":")[0] == str(pdf_page(model, sheet))
+            assert (level, landing) == (0, _landing(model, page_reference_text(model, None, sheet)))
+            assert title.split(":")[0] == str(pdf_page(model, None, sheet))
             below = toc[start + 1 : start + 1 + len(names)]
             assert below == [(1, name, page) for name in names]
     finally:
@@ -238,7 +241,7 @@ def test_each_reference_label_is_a_link_over_its_box_to_the_partners_sheet(writt
     for page in printed:
         sheet = sheet_format_of(model, page.sheet_format)
         expected = links_of(result)[page.id]
-        actual = _link_annotations(pdf, _landing(model, page_reference_text(model, page)))
+        actual = _link_annotations(pdf, _landing(model, page_reference_text(model, None, page)))
         total += len(expected)
         got = sorted(actual)
         want = sorted(
@@ -350,8 +353,8 @@ def _landings(model, document) -> dict[str, tuple[int, float, float]]:
         rows = sheet.content_height_mm / sheet.frame_rows
         for column in range(1, sheet.frame_columns + 1):
             for row in range(sheet.frame_rows):
-                label = cell_destination(model, page, FrameCell(column=column, row=chr(ord("A") + row)))
-                found[label] = (pdf_page(model, page) - 1, sheet.content_y_mm + row * rows, rows)
+                label = cell_destination(model, None, page, FrameCell(column=column, row=chr(ord("A") + row)))
+                found[label] = (pdf_page(model, None, page) - 1, sheet.content_y_mm + row * rows, rows)
     return found
 
 
@@ -375,7 +378,7 @@ def _compare(result, root: Path) -> list[tuple[Any, int]]:
         for page, links in _expected(result, record.id).items():
             sheet = sheet_format_of(model, layout_of(model, Page)[page].sheet_format)
             scale = mm_per_division(model, sheet)
-            at = pdf_page(model, layout_of(model, Page)[page]) - 1
+            at = pdf_page(model, None, layout_of(model, Page)[page]) - 1
             want = sorted(
                 (
                     float(grid_to_mm(sheet.content_x_mm, link.x, scale)),
@@ -414,8 +417,8 @@ def test_every_marker_line_is_a_link_over_its_box_landing_on_its_cell_even_on_th
     own = [(link, at) for link, at in seen if landing[link.target][0] == at]
     assert own, "a marker names a cell of its own page"
     assert len(seen) > len(own) > 0
-    named = [end for m in layout_of(model, LinkMarker).values() for end in marker_line_targets(model, m) if end is not None]
-    assert len(seen) == len(named)
+    named = [end for m in layout_of(model, LinkMarker).values() for end in marker_line_targets(model, None, m) if end is not None]
+    assert len(seen) == len(named) + sum(len(where_links(drawing)) for drawing in result.drawings.values())
 
 
 @pytest.fixture(scope="module")
@@ -446,7 +449,7 @@ def test_every_where_line_of_a_terminal_copy_is_a_link_over_its_text_landing_on_
     seen = _compare(result, root)
     where = [t for drawing in result.drawings.values() for t in drawing.texts if t.kind == "WHERE"]
     pairs = sum(len(p) * (len(p) - 1) for f, p in function_placements(model).items() if len(p) > 1 and function_role(model, f).terminal)
-    coils = sum(len(coil_places(model, f, page)) for f, p in function_placements(model).items() for page, _ in p)
+    coils = sum(len(coil_places(model, None, f, page)) for f, p in function_placements(model).items() for page, _ in p)
     assert len(where) == pairs + coils
     assert pairs > 0
     assert sum(link.target in {t.link for t in where} for link, _ in seen) >= len(where)
@@ -467,7 +470,7 @@ def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(ac
     inside = {p.id for p in document_pages(model, document)} - {one.page, far}  # the pages whose labels `_landings` reads
     ends = (markers[one.partner], min((m for m in markers.values() if m.page in inside), key=lambda m: m.id))
     real = page_nav.marker_line_targets
-    monkeypatch.setattr(page_nav, "marker_line_targets", lambda model, m: ends if m.id == one.id else real(model, m))
+    monkeypatch.setattr(page_nav, "marker_line_targets", lambda model, d, m: ends if m.id == one.id else real(model, d, m))
     boxes = link_boxes(model, result.drawings, library_of(result.settings))
     bx, by, bw, bh = boxes[one.id]
     cut = [
@@ -477,7 +480,7 @@ def test_a_marker_with_two_targets_has_two_links_each_landing_on_its_own_page(ac
     ]
     landing = _landings(model, document)
     assert len(cut) == 2
-    assert {landing[link.target][0] for link in cut} == {pdf_page(model, pages[end.page]) - 1 for end in ends}
+    assert {landing[link.target][0] for link in cut} == {pdf_page(model, None, pages[end.page]) - 1 for end in ends}
     assert {k.target for k in cut} <= {link.target for link, _ in _compare(result, tmp_path)}  # the compiled PDF holds both, read back
 
 
@@ -523,7 +526,7 @@ def test_a_marker_whose_partner_is_in_another_pdf_has_no_link(tmp_path) -> None:
     far = next(m for m in markers.values() if m.page in pages["+FLD"])
     pointing_out = dataclasses.replace(near, partner=far.id, star=None, pairs=())  # a plain marker: an off stub names no end
     cut = evolve(model, remove=[near.id], put=[pointing_out], origin=Origin(file="<test>", line=1, note="partner in the other PDF"))
-    assert far in marker_line_targets(cut, pointing_out), "the hand-built marker names the far end"
+    assert far in marker_line_targets(cut, None, pointing_out), "the hand-built marker names the far end"
     cab = next(r for r in documents(cut).values() if scope_path(cut, r.id) == "+CAB")
     boxes = link_boxes(cut, result.drawings, library_of(result.settings))
     assert reference_links(cut, cab.id, near.page, boxes) == ()

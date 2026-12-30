@@ -1,4 +1,4 @@
-"""Small circuits and checks that several field cases build or run alike: an I/O unit, a board unit, a feeder, a PLC card, wire crossings."""
+"""Small circuits and checks that several field cases build or run alike: I/O, board and plug units, a feeder, a PLC card, wire crossings."""
 
 import functools
 import itertools
@@ -46,6 +46,17 @@ class Io(NamedTuple):
 def io(d: fr.Design) -> Io:
     a1 = d.device("A1", "DEMO-IO-2X", interface=True)
     return Io(a1.x1, a1.x2)
+
+
+class Plug(NamedTuple):
+    X1: Any
+
+
+def lamped_plug(u: fr.Design) -> Plug:
+    """A unit's interface connector with a lamp on its pin 8."""
+    x = u.device("X1", "DEMO-PLUG-8", interface=True)
+    fr.series(x.x1[8], u.device("P1", "DEMO-LAMP-24").lamp[1], wire=(BK, 0.5))
+    return Plug(x)
 
 
 class BoardIo(NamedTuple):

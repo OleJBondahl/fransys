@@ -93,4 +93,4 @@ def walk_stand(
     reach: int, y: int, keeps: tuple[Keep, ...] = (), poles: tuple[frozenset[int], frozenset[int]] = (frozenset(), frozenset()), **given: Any
 ) -> Stand:
     """A `Stand` of the lane-walk tests: their options, and the arrow key at each end of lane 0."""
-    return Stand(reach, y, WALK_OPTIONS, keeps, poles, keys=WALK_KEYS)._replace(**given)
+    return Stand(reach, reach, y, WALK_OPTIONS, keeps, poles, keys=WALK_KEYS)._replace(**given)

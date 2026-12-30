@@ -33,7 +33,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         cause=(
             "A SCHEMATIC page has no drawing set and the document has no other content page, "
             "or a HARNESS_DRAWING or BLOCK_DIAGRAM page has no cable or diagram, or a drawing "
-            "is missing, too large or not drawable yet: interleaved harness cables."
+            "is missing, too large or not drawable yet: interleaved harness cables, or a part line longer than two lines."
         ),
         fix=(
             "No call clears this: add the missing content to <subject> or shorten its texts; split a harness or cable block that is "
@@ -51,14 +51,14 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-pdf",
     ),
     CodeInfo(
-        code="HARNESS_NOT_DRAWN",
+        code="CABLE_NOT_SHOWN",
         severity=Severity.WARNING,
         stage="pdf",
         who="consumer",
-        cause="No harness page of any document draws a harness.",
+        cause="No document draws a cable or harness, or lists its cores.",
         fix=(
-            "Add a document of the whole system, or keep HARNESS_DRAWING in its pages=. "
-            'Write: fr.document("system", None, pages=(fr.PageKind.HARNESS_DRAWING,))'
+            "Add PageKind.CORE_LIST to the document that covers it, or name it in covers= of a document with PageKind.HARNESS_DRAWING. "
+            'Write: fr.document("harness WH2", (WH2,), pages=(fr.PageKind.HARNESS_DRAWING,))'
         ),
         page="findings-pdf",
     ),

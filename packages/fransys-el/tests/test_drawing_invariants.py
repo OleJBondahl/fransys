@@ -4,6 +4,7 @@ Each code has a clean drawing that raises nothing and a drawing with one planted
 """
 
 from dataclasses import replace
+from itertools import pairwise
 from typing import Any
 
 import fransys as fr
@@ -12,14 +13,16 @@ import symdef
 from _drawn_hand import netlist, swept
 from _factory import salted
 from _model_build_cover import CABINET_PAGES, cabinet_document
+from _reference_pairs import loose_pairs
 from conventions_fixtures import house
 from fransys.colours import BU
-from fransys_el import build_fitted, lay_out_drawn
+from fransys_el import build_fitted, draw_layout, lay_out_drawn
 from fransys_el.drawing_invariants import drawing_invariant_findings, page_overlaps
 from fransys_el.drawn_identity import ink_of, inked
-from fransys_el.drawn_netlist import _part, drawn_netlist
+from fransys_el.drawn_netlist import drawn_netlist, page_part
 from fransys_el.drawn_sweep import drawing_sweep
 from ring_cases import bank_model, box_kit
+from study_cases import field_case
 
 from electrical_symbols import LIBRARY, drawn_symbol
 from fransys_layout.core import Box, CoreError, Size
@@ -36,7 +39,7 @@ def _portless_part(drawing: Drawing):
     """A page part of planted symbols ("k-a" is no library key): they have no ports. A real build never runs under this."""
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr("fransys_el.drawn_netlist.port_points", lambda *_a, **_k: ())
-        return _part(drawing, {}, LIBRARY)
+        return page_part(drawing, {}, LIBRARY)
 
 
 def _symbol(sid: str, box: Box) -> DrawnSymbol:
@@ -114,12 +117,25 @@ def test_a_text_beyond_or_touching_the_content_box_edge_raises_out_of_page(box):
     assert _codes(_drawing(texts=(DrawnText("T1", box, "designation", "NW"),))) == ["OUT_OF_PAGE"]
 
 
-def _laid_bank(count):
-    model = bank_model(count)
+def _laid(model):
     conventions, kit = house(), box_kit(model)
     kit, _, sets = build_fitted(model, kit, conventions, LIBRARY)
-    _, found, drawn = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
+    model, found, drawn, _ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     return found, drawn, model, kit
+
+
+def _laid_bank(count):
+    return _laid(bank_model(count))
+
+
+@pytest.fixture(scope="module")
+def wide_box():
+    """BOX-ONE-WIDTH: stacked generic boxes whose marks are wider than the pin pitch (KI-1780)."""
+    d = fr.design("demo_parts")
+    boxes = [d.device(f"G{i}", None, terminals=("BATTERY+", "BATTERY-"), external=True) for i in range(1, 7)]
+    for a, b in pairwise(boxes):
+        fr.series(a.BATTERY_minus, b.BATTERY_plus, wire=(BU, 0.75))
+    return _laid(fr.build(d).model)
 
 
 @pytest.fixture(scope="module")
@@ -127,11 +143,16 @@ def laid():
     return _laid_bank(8)
 
 
+def test_every_reference_pair_of_the_laid_designs_is_a_conductor(laid, bank40, wide_box):
+    """R7398: a tag pair names a wire the model has."""
+    assert [loose_pairs(model) for _, _, model, _ in (laid, bank40, wide_box)] == [[], [], []]
+
+
 @pytest.mark.rule("KEEP-OUT")
 def test_keep_out_bank8_overlaps_do_not_rise(laid):
-    """Whole class, ratcheted: members of OVERLAP on bank8 may only fall (pinned at 10)."""
+    """Whole class: bank8 has no member of OVERLAP."""
     members = sum(len(page_overlaps(d)[0]) for d in laid[1].values())
-    assert members <= 10
+    assert members == 0
 
 
 @pytest.mark.rule("PAGE-FRAME")
@@ -313,7 +334,7 @@ def _dot_page(dot_at: tuple[int, int], pin_at: tuple[int, int]) -> list[str]:
 @pytest.mark.rule("JOINTS")
 @pytest.mark.parametrize(
     "pin",
-    [pytest.param((5, 0), marks=pytest.mark.rule("DOT-OVER-MARKER"), id="DOT-OVER-MARKER")],
+    [pytest.param((5, 0), id="DOT-OVER-MARKER")],
 )
 def test_a_dot_on_its_symbols_own_pin_point_is_no_overlap(pin):
     assert _dot_page(pin, pin) == []
@@ -370,11 +391,41 @@ def _ink(symbol: DrawnSymbol) -> Box:
         "generic-box",
     ],
 )  # terminal is left out: its stamp is the 16 x 16 cell, its ink 4 x 16 (READER-OUTLINE P2 reads the ink, not the stamp)
-def test_the_outline_a_core_symbol_carries_is_the_body_symdef_measures_of_it(laid, key):
+def test_the_outline_a_core_symbol_carries_is_the_body_symdef_measures_of_it(laid, wide_box, key):
     """READER-OUTLINE W4: the reader's box is ink; a stamp that differs from the measured body is the writer's defect (KI-1366)."""
-    drawn = [s for d in laid[1].values() for s in d.symbols if s.key == key]
+    drawn = [s for d in (*laid[1].values(), *wide_box[1].values()) for s in d.symbols if s.key == key]
     assert drawn
     assert [s.id for s in drawn if s.outline != _ink(s)] == []
+
+
+_JUMPER, _ROW = (
+    "test_a_loop_back_jumper_on_a_module_leaves_its_chain_standing",
+    "test_a_nested_units_relay_row_fed_from_one_breaker_pole_draws_no_shorted_nets",
+)
+
+
+@pytest.mark.parametrize(
+    ("case", "with_"), [(_JUMPER, {"jumper": True}), (_ROW, {})], ids=["a wide pin short of the far one", "an idle pin far right"]
+)
+def test_a_box_over_columns_is_solved_as_wide_as_it_is_drawn(case, with_, monkeypatch):
+    """COLUMN-BOX-WIDTH (R7355): the body the layout keeps apart from its neighbours is the drawn one, in the build itself."""
+    drawn, place = [], draw_layout.placed_symbols
+    monkeypatch.setattr(draw_layout, "placed_symbols", lambda *args: [drawn.append(s) or (p, s) for p, s in place(*args)])
+    fr.build(*field_case(case)._design(**with_))
+    boxes = [s for s in drawn if s.key == "generic-box"]
+    assert boxes
+    assert [s.id for s in boxes if s.outline != _ink(s)] == []
+
+
+def test_a_name_right_of_a_generic_box_stands_4_g_off_its_drawn_edge(wide_box):
+    """BOX-ONE-WIDTH: the name is placed from the edge the box is drawn to (KI-1780)."""
+    gaps = []
+    for d in wide_box[1].values():
+        inks = [_ink(s) for s in d.symbols if s.key == "generic-box"]
+        for t in d.texts:
+            left = [t.box.x - i.x - i.w for i in inks if i.y == t.box.y and i.x < t.box.x]
+            gaps += [min(left)] if t.kind == "TAG" and left else []
+    assert set(gaps) == {4}
 
 
 @pytest.mark.parametrize("count", [16, 40])
@@ -396,7 +447,7 @@ def test_the_page_checks_read_the_ink_symdef_measures_not_the_box_the_writer_sta
     twin = replace(mid, id="b", x=50 + ink.w // 2, outline=Box(80, 80, 2, 2))
 
     def codes(*symbols: DrawnSymbol) -> list[str]:
-        return [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: _part(inked(_drawing(*symbols)[PAGE], LIBRARY), {}, LIBRARY)}))]
+        return [f.code for f in swept(drawing_invariant_findings, netlist({PAGE: page_part(inked(_drawing(*symbols)[PAGE], LIBRARY), {}, LIBRARY)}))]
 
     assert codes(edge) == ["OUT_OF_PAGE"]
     assert codes(mid, twin) == ["OVERLAP"]

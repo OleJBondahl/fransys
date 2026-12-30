@@ -8,18 +8,23 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
+from functools import reduce
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from .values import Finding
+
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from .blocks_members import Env
-    from .flow_values import Block, Column
+    from .flow_values import Block, Column, Stand
     from .values import Hints, Options, PlacementProblem
 
 Names = Mapping[str, frozenset[str]]
-Pair = tuple[str, str]
+Pair = tuple[tuple[str, ...], tuple[str, ...]]
+_CARD = "a card with no circuit of its own stands beside the card it is wired to, last in its unit, or in its own place"
+_ACTION = "order the group it stands beside, or remove the pair"
 
 
 def block_names(block: Block, columns: Mapping[str, Column]) -> frozenset[str]:
@@ -29,8 +34,43 @@ def block_names(block: Block, columns: Mapping[str, Column]) -> frozenset[str]:
 
 
 def apply_hints(blocks: Sequence[Block], hints: Hints, env: Env) -> list[Block]:
-    """The blocks after `order_pairs`; the sheets are gathered later, on the cut's final block list (`gather_sheets`)."""
-    return order_pairs(blocks, hints.order_pairs, {b.id: block_names(b, env.columns) for b in blocks})
+    """The blocks after the order hints; the sheets are gathered later, on the cut's final block list (`gather_sheets`).
+
+    A device or function pair moves blocks only inside one group, so a group's blocks stay together.
+    """
+    names = {b.id: block_names(b, env.columns) for b in blocks}
+    items = [p for p in hints.item_pairs if len({b.group for b in blocks if names[b.id] & {*p[0], *p[1]}}) == 1]
+    return order_pairs(blocks, [*(((a,), (b,)) for a, b in hints.order_pairs), *items], names)
+
+
+def not_drawn(blocks: Sequence[Block], hints: Hints, columns: Mapping[str, Column]) -> Iterator[Finding]:
+    """ORDER_NOT_DRAWN for each order pair the final block order does not show; no x is compared, a page holds several rows."""
+    pairs = _authored(hints)
+    names = [block_names(b, columns) for b in blocks] if pairs else []
+    for before, after in pairs:
+        if at := _undrawn(names, (before, after)):
+            groups = {blocks[i].group for i in at}
+            reached = reduce(lambda seen, _: {y for x, y in hints.order_pairs if x in groups | seen}, hints.order_pairs, set())
+            two = "" if len(groups) == 1 or reached & groups else "they stand in two groups (order the groups), "
+            why = f"one circuit holds both, {two}a sheet or another order says otherwise, or {_CARD} ({_ACTION})"
+            text = f"fr.layout.order cannot draw the circuits of {before[0]} before those of {after[0]}: {why}"
+            yield Finding("ORDER_NOT_DRAWN", text, subject=",".join((*before, *after)))
+
+
+def unmet(blocks: Sequence[Block], hints: Hints, columns: Sequence[Column]) -> list[Pair]:
+    """The authored pairs the blocks do not show in order."""
+    names = [block_names(b, {c.id: c for c in columns}) for b in blocks] if (pairs := _authored(hints)) else []
+    return [p for p in pairs if _undrawn(names, p)]
+
+
+def _authored(hints: Hints) -> list[Pair]:
+    return [*(((a,), (b,)) for a, b in hints.order_pairs), *hints.item_pairs]
+
+
+def _undrawn(names: Sequence[frozenset[str]], pair: Pair) -> list[int]:
+    """The positions of the pair's blocks when the order does not show its first side before its second."""
+    a, b = ([i for i, n in enumerate(names) if n.intersection(side)] for side in pair)
+    return [*a, *b] if a and b and max(a) >= min(b) else []
 
 
 def sheet_of(block: Block, sheets: Sequence[tuple[str, ...]]) -> tuple[str, ...] | None:
@@ -38,11 +78,21 @@ def sheet_of(block: Block, sheets: Sequence[tuple[str, ...]]) -> tuple[str, ...]
     return next((sheet for sheet in sheets if block.group in sheet), None)
 
 
-def gather_sheets(blocks: Sequence[Block], sheets: Sequence[tuple[str, ...]]) -> list[Block]:
+def gather_sheets(blocks: Sequence[Block], sheets: Sequence[tuple[str, ...]], columns: Sequence[Column], stands: Sequence[Stand] = ()) -> list[Block]:
     """Each sheet's blocks together at its first, a page break wherever the sheet changes (SHEET-HINT)."""
-    runs: dict[object, list[Block]] = {}
-    for i, block in enumerate(blocks):
-        runs.setdefault(sheet_of(block, sheets) or i, []).append(block)
+    # a block of repeats only (a NUL marks a repeat's id, `where_wired`) does not decide where its sheet stands (R7169)
+    repeats = {col.id for col in columns if all("\x00" in cell.sym for lane in col.lanes for cell in lane.cells)}
+    # a box that touches its mate is part of the mate's block: it takes its group, so its sheet (R7517)
+    cards = {b.anchor: b for b in blocks if b.anchor}
+    hosts = {s.box: cards[s.host] for s in stands if s.touch and s.host in cards}
+    parts = [hosts.get(b.anchor or "", b) for b in blocks]
+    blocks = [replace(b, group=part.group) for b, part in zip(blocks, parts, strict=True)]
+    keys = [sheet_of(b, sheets) or i for i, b in enumerate(blocks)]
+    runs: dict[object, list[Block]] = {
+        k: [] for k, part in zip(keys, parts, strict=True) if isinstance(k, int) or not (part.columns and repeats.issuperset(part.columns))
+    }
+    for key, block in zip(keys, blocks, strict=True):
+        runs.setdefault(key, []).append(block)
     out = [block for run in runs.values() for block in run]
     changed = {b.id for a, b in pairwise(out) if sheet_of(a, sheets) != sheet_of(b, sheets)}
     return [replace(b, forced_break_before=True) if b.id in changed else b for b in out]
@@ -73,8 +123,7 @@ def order_pairs(blocks: Sequence[Block], pairs: Sequence[Pair], names: Names) ->
 
 def _bad_sides(blocks: Sequence[Block], pair: Pair, names: Names) -> tuple[list[int], list[int]] | None:
     """The positions of a's and b's blocks when some b block stands before the last a block."""
-    a = [i for i, x in enumerate(blocks) if pair[0] in names[x.id]]
-    b = [i for i, x in enumerate(blocks) if pair[1] in names[x.id]]
+    a, b = ([i for i, x in enumerate(blocks) if names[x.id].intersection(side)] for side in pair)
     if not a or not b or set(a) & set(b) or min(b) > max(a):
         return None
     return a, b

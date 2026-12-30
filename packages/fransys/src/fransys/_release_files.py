@@ -17,7 +17,7 @@ from ._release_reader import (
 )
 
 # Text exports only: a Windows git checkout may turn their LF into CRLF; a PDF never is.
-_TEXT_SUFFIXES = frozenset({".csv", ".json", ".md", ".xml", ".html", ".txt"})
+_TEXT_SUFFIXES = frozenset({".csv", ".json", ".md", ".xml", ".html", ".svg", ".dxf", ".txt"})
 
 
 def _finding(code: str, release_name: str, folder: Path, detail: str) -> Finding:

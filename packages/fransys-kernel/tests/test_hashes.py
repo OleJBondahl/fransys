@@ -9,16 +9,27 @@ import hashlib
 import pytest
 from canon_probes import make_owner
 
-from fransys_kernel import Id, SchemaError
-from fransys_kernel.hashes import namespace_digests, record_hash
+from fransys_kernel import Id, SchemaError, schema
+from fransys_kernel.hashes import namespace_digests, record_hashes
 
 _ONE = "canon_owner_probe:" + "1" * 32
 
 
 def test_a_lone_surrogate_in_a_record_does_not_break_hashing() -> None:
     """The bytes are encoded with `surrogatepass`, so a stray surrogate hashes, not raises."""
-    hashed = record_hash(make_owner("1", ext=frozendict({"x": "\ud800"})))
-    assert len(hashed) == 64
+    hashed = record_hashes([make_owner("1", ext=frozendict({"x": "\ud800"}))])
+    assert [len(found) for found in hashed.values()] == [64]
+
+
+def test_a_batch_hashes_as_single_calls_do_and_resolves_each_class_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails on a hash that depends on its batch, or on a memo per record."""
+    one, two = make_owner("1"), make_owner("2")
+    alone = {**record_hashes([one]), **record_hashes([two])}
+    resolved, field_info = [], schema.field_info
+    monkeypatch.setattr(schema, "field_info", lambda cls: resolved.append(cls) or field_info(cls))
+    assert record_hashes([one, two]) == alone
+    assert type(one) in resolved
+    assert len(resolved) == len(set(resolved))
 
 
 def test_a_hash_in_an_unregistered_namespace_is_a_schema_error_not_a_key_error() -> None:

@@ -19,7 +19,7 @@ PINS = tuple(f"CH{j:02d}-" for j in range(1, COUNT + 1))
 
 
 @folded
-def _built() -> Any:
+def _result() -> Any:
     d = fr.design("demo_parts", location="CAB")
     cab = d.location("CAB", "Cabinet")
     with d.group("PLC", "Controller"):
@@ -32,7 +32,11 @@ def _built() -> Any:
             fr.series(live[1 + i % 4].inner, relay.coil.A1, wire=(BU, 0.5))
             fr.series(getattr(plc, PINS[i]), relay.coil.A2, wire=(BU, 0.5))
     doc = unit_document(cab)
-    return fr.build(d, doc).model
+    return fr.build(d, doc)
+
+
+def _built() -> Any:
+    return _result().model
 
 
 def _crosses(a: tuple[tuple[float, float], tuple[float, float]], b: tuple[tuple[float, float], tuple[float, float]]) -> bool:
@@ -69,3 +73,8 @@ def test_the_coils_stand_in_halves_above_and_below_the_controller_in_channel_ord
     assert [(page, s.y < box.y) for page, s in coils] == [(box_page, True)] * (COUNT // 2) + [(box_page, False)] * (COUNT // 2)
     coil_tags = [s.tag for s in symbol_subjects(model) if s.key == "operating-device"]
     assert coil_tags == [f"K{i + 1}" for i in range(COUNT)]
+
+
+def test_no_wire_runs_over_a_reference() -> None:
+    """R7297: a feed port holds two conductors and the column draws one from the other port; the marker stands on the free port."""
+    assert [f.message for f in _result().findings if f.code == "WIRE_OVER_REFERENCE"] == []

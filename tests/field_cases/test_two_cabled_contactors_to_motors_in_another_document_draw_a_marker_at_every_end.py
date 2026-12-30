@@ -12,6 +12,8 @@ from _field_designs import assert_every_connection_drawn, drawn_findings, fc_des
 from _model_build_cover import unit_document
 from fransys.colours import BK, BN, GNYE, GY
 
+from fransys_model.layout import LinkMarker, layout_of
+
 SALTS = ("-", "a", "b", "c", "d", "e")
 _PHASES = ((2, "U", BN), (4, "V", BK), (6, "W", GY))
 
@@ -44,6 +46,20 @@ def test_every_conductor_between_the_two_documents_has_a_marker_at_both_ends(bui
     assert Counter(f.code for f in drawn_findings(built))["DANGLING_WIRE_END"] == 0
 
 
-# per cable: the phase bundle and the PE core, each one marker at both ends of its cut (2 cables, 8).
+# LANE-OVER-REFERENCE (R7391): the cable's lanes pass above the stubbed PE pin of their own motor.
+def test_no_lane_runs_over_the_reference_of_its_own_pin(built: fr.BuildResult) -> None:
+    assert Counter(f.code for f in built.findings)["WIRE_OVER_REFERENCE"] == 0
+
+
+# per cable: the phase bundle one marker at both ends of its cut, the PE core one in CAB, its terminal drawn beside the motor (2 cables, 6).
 def test_every_bundle_draws_one_marker_per_cut(built: fr.BuildResult) -> None:
-    assert sum(len(markers_in(drawing)) for drawing in drawn_pages(built.model).values()) == 8
+    assert sum(len(markers_in(drawing)) for drawing in drawn_pages(built.model).values()) == 6
+
+
+def test_a_stub_for_three_poles_keeps_its_reach(built: fr.BuildResult) -> None:
+    """R7214: the flag reaches the lanes of the poles it names, so a bundle's stub for all three still covers them."""
+    stubs = [m for m in layout_of(built.model, LinkMarker).values() if len(m.pairs) == 3]
+    assert sorted(m.height for m in stubs) == [48, 48, 72, 72]  # a far end's place line is reserved (ROOM-BY-MODEL)
+    tips = {(m.x, m.y) for m in stubs}
+    drawn = [s.outline for drawing in drawn_pages(built.model).values() for s in markers_in(drawing) if (s.x, s.y) in tips]
+    assert [o.h for o in drawn if o] == [48] * 4  # drawn to the lanes, not to the room

@@ -85,13 +85,13 @@ A row that says removed has no new spelling.
 | `fransys_model.derive`: `part_function_rows`, `PartFunctionRow`, `RatingFrom` | removed |
 | `fransys_model.derive`: `is_control` | removed |
 | `fransys_model.derive`: `core_on_pe_not_gnye` | removed |
-| `wire_pitch(model)` | `library_grid(model).wire_pitch` |
-| `wire_pitch(model, fine=True)` | `library_grid(model).wire_pitch_fine` |
+| `wire_pitch(model)` | `electrical_symbols.LIBRARY.grid.wire_pitch` |
+| `wire_pitch(model, fine=True)` | `electrical_symbols.LIBRARY.grid.wire_pitch_fine` |
 | `fransys_el.drawn_power.PE_KEY` | `electrical_symbols.power_symbol_key("pe")` |
 | `fransys_layout.drawing_reads.needless_bends` | removed |
 | `fransys_layout.geometry`: `follow`, `port_exit` | removed |
 
-Both `wire_pitch` and `library_grid` come from `fransys_model.derive.library_grid`.
+`wire_pitch` came from `fransys_model.derive.library_grid`; the pitches are the symbol library's own grid.
 
 `ext_usage` also leaves `fransys_model.derive.queries` and `fransys_model.derive.structure`. Three modules are gone: `fransys_model.derive.part_functions`, `fransys_model.derive.facts.pe_cores` and `fransys_layout.geometry.follow`.
 

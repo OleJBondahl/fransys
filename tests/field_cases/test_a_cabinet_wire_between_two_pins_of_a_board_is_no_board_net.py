@@ -4,7 +4,8 @@ from typing import NamedTuple
 
 import fransys as fr
 
-from fransys_model.derive import board_netlist, boards
+from fransys_model.derive import baseline, board_netlist, boards, unit_release, wire_rows
+from fransys_model.vocab.tables import units
 
 
 class Io(NamedTuple):
@@ -32,9 +33,22 @@ def _cabinet(c):
     return Cab()
 
 
-def test_a_cabinet_wire_between_two_pins_of_a_board_is_no_board_net() -> None:
+def _model():
     design = fr.design("demo_parts")
     design.add(_cabinet, "U1")
-    model = fr.build(design).model
+    return fr.build(design).model
+
+
+def test_a_cabinet_wire_between_two_pins_of_a_board_is_no_board_net() -> None:
+    model = _model()
     (board,) = boards(model)
     assert [net.name for net in board_netlist(model, board).nets] == ["Net-(X1-1)"]
+
+
+def test_a_cabinet_wire_between_two_pins_of_a_board_is_listed_by_the_cabinet() -> None:
+    """R7411: the wire list and listing are those of the unit a wire was written in."""
+    model = _model()
+    ids = {unit_release(model, unit).name: unit for unit in units(model)}
+    found = {name: [(r.from_, r.to) for r in wire_rows(model, unit=unit)] for name, unit in ids.items()}
+    assert found == {"demo-cabinet": [("-U1-X1:2", "-U1-X2:2")], "demo-io-board": [("-X1:1", "-X2:1")]}
+    assert [(c.a, c.b) for c in baseline.listing(model, ids["demo-cabinet"]).conductors] == [("-U1/-X1:2", "-U1/-X2:2")]

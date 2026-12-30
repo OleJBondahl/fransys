@@ -32,7 +32,7 @@ lazy from fransys_layout.core import Box, Orientation
 
 def _arrow(model, kit, unit) -> Mapping[Orientation, Box]:
     """The arrow's box at each orientation, as the core is passed it."""
-    return marker_boxes_value(model, kit, (unit, LIBRARY), [], ())[0][None, "arrow"].drawn
+    return marker_boxes_value(model, kit, (unit, LIBRARY, frozenset()), [], ())[0][None, "arrow"].drawn
 
 
 def _width(count: int) -> int:
@@ -40,11 +40,11 @@ def _width(count: int) -> int:
     return _arrow(model, box_kit(model), None)["R0"].w
 
 
-def test_a_two_digit_page_number_widens_the_box_over_a_one_digit_one() -> None:
-    """The bound is the digit count of the symbol count: ten symbols print `#10-p10:...`."""
+def test_the_page_has_the_digits_of_the_symbol_count_and_never_fewer_than_two() -> None:
+    """R7455: under ten symbols the box already holds `#99-p99:...`; a hundred symbols widen it."""
     small, large = channels_model(1), channels_model(21)
-    assert len(symbol_ids(small, box_kit(small))) < 10 <= len(symbol_ids(large, box_kit(large)))
-    assert _width(1) < _width(21)  # 60 and 74 G
+    assert len(symbol_ids(small, box_kit(small))) < 10 <= len(symbol_ids(large, box_kit(large))) < 100
+    assert _width(1) == _width(21) < _width(100)
 
 
 def test_the_box_is_never_narrower_than_the_plain_marker() -> None:
@@ -71,7 +71,7 @@ def _star_model(*, parent_lamps: int, own_document: bool = True):
     if own_document:
         d.add(star, "U1")
     for n in range(parent_lamps):
-        first, second = d.device(f"P{10 + n}", "DEMO-LAMP-24"), d.device(f"P{50 + n}", "DEMO-LAMP-24")
+        first, second = d.device(f"P{100 + n}", "DEMO-LAMP-24"), d.device(f"P{200 + n}", "DEMO-LAMP-24")
         fr.series(first.lamp[1], second.lamp[1], wire=("WH", 0.75))
         fr.series(first.lamp[2], second.lamp[2], wire=("WH", 0.75))
     with tempfile.TemporaryDirectory() as tmp:
@@ -92,7 +92,7 @@ def _unit_fit(parent_lamps: int):
 def test_a_unit_built_alone_has_the_arrow_box_it_has_inside_its_parent() -> None:
     """The unit reads its own symbols and sheets only; the parent's lamps widen the parent's box."""
     alone, _ = _unit_fit(0)
-    inside, parent = _unit_fit(12)
+    inside, parent = _unit_fit(50)
     assert alone == inside
     assert parent["R0"].w > inside["R0"].w
 
@@ -127,18 +127,18 @@ def _body(rec, size):
 
 
 @pytest.mark.rule("REF-BOX-OWN-LENGTH")
-def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_keeps_its_record(channels23) -> None:
-    """R2175: tags of different texts draw different lengths, each the measured box of its text and inside the arrow's reserve."""
+def test_a_drawn_reference_is_the_box_of_its_own_text_inside_the_reserve(channels23) -> None:
+    """R2175, R7455: tags of different texts draw different lengths, each inside the reserve; a stub of several lanes keeps their height."""
     laid = channels23[3]
     records = _records(laid)
     tags = [r for r in records if r.key[3] not in LONE_KINDS]
     assert tags
     lengths = set()
     for rec in tags:
-        out = drawn_marker(laid, rec, LIBRARY, TINTS).outline
+        out = drawn_marker(laid, rec, LIBRARY, TINTS, None).outline
         assert out is not None
         reserve, _ = _body(rec, (rec.width, rec.height))
-        own = marker_boxes(LIBRARY, marker_text(laid, rec))[cast("Orientation", MARKER_FACING[rec.facing.name])]
+        own = marker_boxes(LIBRARY, marker_text(laid, None, rec))[cast("Orientation", MARKER_FACING[rec.facing.name])]
         want, _ = _body(rec, (own.w, own.h))
         assert (out.w, out.h) == (want.w, want.h)
         assert out.w <= reserve.w
@@ -148,12 +148,8 @@ def test_a_drawn_tag_is_the_box_of_its_own_text_inside_the_reserve_and_a_stub_ke
     model = INSTANCES["w07"]()
     laid, records = _laid_markers(model, symbol_kit(model, LIBRARY))
     stubs = [r for r in records if r.key[3] in LONE_KINDS]
-    assert stubs
-    for rec in stubs:
-        out = drawn_marker(laid, rec, LIBRARY, TINTS).outline
-        assert out is not None
-        want, _ = _body(rec, (rec.width, rec.height))
-        assert (out.w, out.h) == (want.w, want.h)
+    drawn = [drawn_marker(laid, rec, LIBRARY, TINTS, None).outline for rec in stubs]
+    assert sorted(out.h for out in drawn if out) == [98] * 9 + [107]  # its text alone: the room is 10 higher, the far end's place line
 
 
 def test_the_tag_tables_hold_the_lines_the_marker_rule_prints_and_n_widest_lines_of_box() -> None:

@@ -23,7 +23,7 @@ from fransys_model.derive.numbering_pins import (
     NumberingRetired,
     unit_relative_key,
 )
-from fransys_model.vocab import items, units
+from fransys_model.vocab.tables import items, units
 
 _DATE = "2026-10-16"
 

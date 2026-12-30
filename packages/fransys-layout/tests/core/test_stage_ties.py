@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from fransys_layout.core.jsonform import to_plain
-from fransys_model.kernel import natural_key
 
+from .blocks_fixtures import natural_ranks
 from .stage_cases import STAGE_CASES
 
 if TYPE_CHECKING:
@@ -30,15 +30,11 @@ SCHEMES: tuple[tuple[Callable[[int], str], Callable[[int], str]], ...] = (
 )
 
 
-def _ranked(ids: set[str]) -> dict[str, int]:
-    return {i: r for r, i in enumerate(sorted(ids, key=natural_key))}
-
-
 def _id_maps(prob: PlacementProblem, scheme: int) -> dict[str, str]:
     sym_name, net_name = SCHEMES[scheme]
-    syms = _ranked({s.id for s in prob.symbols})
+    syms = natural_ranks({s.id for s in prob.symbols})
     others = {n.id for n in prob.nets} | {n.bundle.id for n in prob.nets if n.bundle}
-    return {i: sym_name(r) for i, r in syms.items()} | {i: net_name(r) for i, r in _ranked(others).items()}
+    return {i: sym_name(r) for i, r in syms.items()} | {i: net_name(r) for i, r in natural_ranks(others).items()}
 
 
 def _rename(prob: PlacementProblem, ids: dict[str, str]) -> PlacementProblem:

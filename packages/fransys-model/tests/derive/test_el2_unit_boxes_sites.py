@@ -71,7 +71,7 @@ def _rows() -> ViewRows:
         mode=OverviewMode.PLAIN,
         open=None,
         boxes=tuple(ViewBox(key=k, lines=("x",), dashed=False) for k in (a, b, unit)),
-        lines=(ViewLine(a=a, b=b, kind="wire", via=None, strip=None, text="t"),),
+        lines=(ViewLine(a=a, b=b, kind="wire", via=None, strip=None, text="t", wires=1),),
     )
 
 

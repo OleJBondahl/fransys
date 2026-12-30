@@ -7,6 +7,7 @@ from .diagram import diagram_sheets
 from .draw import DrawError, svg
 from .sheet_check import sheet_check
 from .sheets import sheets
+from .title_text import wrapped_lines
 
 __all__ = [
     "FINDING_CODES",
@@ -17,4 +18,5 @@ __all__ = [
     "sheet_check",
     "sheets",
     "svg",
+    "wrapped_lines",
 ]

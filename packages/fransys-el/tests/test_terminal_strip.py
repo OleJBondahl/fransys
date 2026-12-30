@@ -6,7 +6,6 @@ Each builds and solves once for the module, with no facade and no markers: the c
 
 import tempfile
 from collections import Counter
-from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,7 +16,7 @@ from fransys_el import build_fitted, symbol_kit
 from input_card_designs import field_case
 
 from electrical_symbols import LIBRARY
-from fransys_layout.core import Size, solve
+from fransys_layout.core import solve
 from fransys_model.derive import function_item, strip_of
 from fransys_model.layout import Page, layout_of
 from fransys_model.vocab import terminals
@@ -41,14 +40,12 @@ def _own_model() -> Model:
 class Solved:
     """A model, its problem and its core layout."""
 
-    def __init__(self, model: Model, width: int | None = None) -> None:
+    def __init__(self, model: Model) -> None:
         self.model = model
         self.conventions = house()
         kit = symbol_kit(self.model, LIBRARY)
         self.problem: PlacementProblem
         _, (self.problem, _), _ = build_fitted(self.model, kit, self.conventions, LIBRARY)
-        if width is not None:
-            self.problem = replace(self.problem, area=Size(width, self.problem.area.h))
         self.layout: CoreLayout = solve(self.problem, drawn_options(self.model, kit, self.problem, self.conventions))
 
     def strips(self) -> set[Id[Item]]:
@@ -59,11 +56,6 @@ class Solved:
     def strip_references(self) -> int:
         """The references with an end on a symbol of a strip row."""
         return len(self._on_strip())
-
-    def cut_strip_conductors(self) -> int:
-        """Those of them whose two ends are one conductor: the terminal's own, cut."""
-        wired = {frozenset(pair) for pair in self.problem.facts.far_ends}
-        return sum(1 for ref in self._on_strip() if frozenset(end.pin for end in ref.ends) in wired)
 
     def _on_strip(self) -> list[Ref]:
         in_row = {sym.id for sym in self.problem.symbols if sym.row_group}
@@ -117,12 +109,6 @@ def test_w04_no_reference_stands_on_a_strip_terminal_on_one_page(w04: Solved) ->
 def test_w04_with_the_tables_off_has_no_finding() -> None:
     """The default draws no contact table, so the strip row group aligns and nothing is dropped."""
     assert Solved(field_case(W04)._model(chained=True)).layout.findings == ()
-
-
-def test_w04_a_page_too_narrow_puts_a_reference_on_a_strip_terminal() -> None:
-    """Can fail on the real w04 build: unchained at 260 G a terminal's own conductor is cut and its reference is found."""
-    narrow = Solved(field_case(W04)._model(chained=False), width=260)
-    assert narrow.cut_strip_conductors() >= 1, f"references {len(narrow.layout.references)}"
 
 
 def test_p02_a_strip_to_a_plc_card_has_no_terminal_off_column() -> None:

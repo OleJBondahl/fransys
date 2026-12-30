@@ -66,21 +66,18 @@ def row_wrapped_fan() -> PlacementProblem:
     """
     syms = (poles("M3"), poles("M9", 30), poles("M10", 30), poles("M11", 30))
     legs = ("M9.n0", "M10.n0", "M11.n0")
-    return PlacementProblem(AREA, syms, (net("bn0", "M3.s0", *legs),), facts=Facts(far_ends=()))
+    nets = (net("bn0", "M3.s0", *legs),)
+    return PlacementProblem(AREA, syms, nets, facts=Facts(far_ends=conductors(nets)))
 
 
 def page_wrapped_fan() -> PlacementProblem:
     """A plain two-pin driver d0 heading three legs of 600 to 700 G: k1 on page 1, k2 and k3 on 2.
 
-    The driver is no hub (not free-sided), so nothing is copied: the page cut stays an arrow.
+    The driver is no hub (not free-sided), so the page cut is an arrow.
     """
-    syms = [elem("d0", 500, 400), elem("k1", 700, 384), elem("k2", 600, 400), elem("k3", 600, 400)]
-    return PlacementProblem(
-        AREA,
-        tuple(syms),
-        (net("feed", "d0.s", "k1.n", "k2.n", "k3.n"),),
-        facts=Facts(far_ends=()),
-    )
+    syms = [elem("d0", 500, 300), elem("k1", 700, 284), elem("k2", 600, 300), elem("k3", 600, 300)]
+    nets = (net("feed", "d0.s", "k1.n", "k2.n", "k3.n"),)
+    return PlacementProblem(AREA, tuple(syms), nets, facts=Facts(far_ends=conductors(nets)))
 
 
 def leaving(*pins: PinRef) -> dict[str, Any]:
@@ -95,7 +92,7 @@ def unit_boundary_stubs() -> PlacementProblem:
     The crossing flag with two boundary pins plans a stub, with one end at each pin. One page,
     so no arrow stands on a pin: an end that carries an arrow gets no stub.
     """
-    syms = [side(n, 200, 200) for n in "xyz"]
+    syms = [side(n, 200, 200, pad=48) for n in "xyz"]  # the fan is one block: no slack makes the marker room
     facts = Facts(
         units=(Unit("U1", None, (PinRef("x", "e"),)), Unit("U2", None, (PinRef("z", "e"),))),
         **leaving(PinRef("x", "e"), PinRef("z", "e")),
@@ -104,10 +101,10 @@ def unit_boundary_stubs() -> PlacementProblem:
     return PlacementProblem(AREA, tuple(syms), nets, facts)
 
 
-def copied_hub() -> PlacementProblem:
-    """One free-sided hub t2 feeding three 700 G legs on three pages: the hub is copied.
+def paged_hub() -> PlacementProblem:
+    """One free-sided hub t2 feeding three 700 G legs on three pages.
 
-    The copy is the reference the cut plans for the hub onto pages 2 and 3.
+    The cut plans arrows for the hub's trunk.
     """
     syms = [free("t2"), *(elem(f"a2x{i}", 700, 400, "G2") for i in (1, 2, 3))]
     nets = (net("feed2", *hub_pins("t2"), "a2x1.n", "a2x2.n", "a2x3.n"),)
@@ -180,7 +177,7 @@ PLANTS: dict[str, Callable[[], PlacementProblem]] = {
     "row_wrapped_fan": row_wrapped_fan,
     "page_wrapped_fan": page_wrapped_fan,
     "unit_boundary_stubs": unit_boundary_stubs,
-    "copied_hub": copied_hub,
+    "paged_hub": paged_hub,
     "stubs_in_a_row": stubs_in_a_row,
     "spilled_tags": spilled_tags,
     "spilled_pair": spilled_pair,
@@ -192,7 +189,7 @@ KIND_OF: dict[str, str] = {
     "row_wrapped_fan": "arrow",
     "page_wrapped_fan": "arrow",
     "unit_boundary_stubs": "stub",
-    "copied_hub": "copy",
+    "paged_hub": "arrow",
     "stubs_in_a_row": "stub",
     "spilled_tags": "tag",
     "spilled_pair": "tag",

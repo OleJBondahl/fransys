@@ -76,7 +76,7 @@ def _channel(entry: CdpChannel) -> list[str]:
     if channel.scaling is not None:
         unit = channel.scaling.unit
         if unit is not None:
-            attributes.append(("Unit", unit))
+            attributes.append(("Unit", unit.symbol))
         if channel.scaling.raw_min == channel.scaling.raw_max:
             msg = f"channel {entry.name!r} has raw range {channel.scaling.raw_min}..{channel.scaling.raw_max}, "
             msg += "two points at one InValue; write two different values in .scale(raw=...)"

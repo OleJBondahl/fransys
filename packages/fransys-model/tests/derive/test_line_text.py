@@ -2,7 +2,7 @@
 
 from derive_helpers import house_record
 
-from fransys_model.derive import line_stub_line
+from fransys_model.derive.stub_text import line_stub_line
 from fransys_model.layout import StubText
 
 FORM = house_record(StubText)

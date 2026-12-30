@@ -7,6 +7,7 @@ re-derives a width, so a block stage 2 keeps always fits the row stage 4 plans f
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .pack import Faces, attachments, lane_pins, placed_columns
@@ -14,10 +15,10 @@ from .pack_row import RowSpec, pin_pitches
 from .values import PagePlan, RowPlan
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from .flow_values import Block, FlowGraph
-    from .values import Options, PlacementProblem
+    from .values import Box, Options, PlacementProblem
 
 
 def _window(
@@ -46,14 +47,26 @@ def one_row(
     cols: Sequence[str],
     blocks: Sequence[Block],
     flow: FlowGraph,
-    problem: PlacementProblem,
-    options: Options,
+    on: tuple[PlacementProblem, Options],
+    split_boxes: Mapping[tuple[str, str], Box] = frozendict(),
 ) -> RowSpec:
-    """`_window` with each card block's pin pitches read over the block's own columns, so no window changes them."""
+    """`_window` with each card block's pin pitches read over the block's own columns, so no window changes them.
+
+    The gap after a column holding a strapped symbol (a conductor with both ends on it) holds 2 tracks, so the strap is drawn (R7342).
+    `split_boxes` come from a finished cut's splits, so only placement has them: the cut sizes its rows without.
+    """
+    problem, options = on
     spec = _window(cols, blocks, flow, problem, options)
     pitches: dict[tuple[str, str, str], int] = {}
     for block in blocks:
         if block.holds_box:
             whole = spec if tuple(block.columns) == tuple(cols) else _window(block.columns, [block], flow, problem, options)
-            pitches |= pin_pitches(replace(whole, blocks=(block,)))
-    return replace(spec, pin_pitch=pitches)
+            pitches |= pin_pitches(replace(whole, blocks=(block,)), split_boxes)
+    held = {a.sym for a, b in problem.facts.far_ends if a.sym == b.sym}
+    strapped = {(a, b): 2 for a, b in pairwise(cols) if held & {c.sym for lane in spec.pcs[a].lanes for c in lane}}
+    return replace(spec, pin_pitch=pitches, reserves=strapped)
+
+
+def with_reserves(spec: RowSpec, reserves: Mapping[tuple[str, str], int]) -> RowSpec:
+    """`spec` holding the router's `reserves` too, the larger number of tracks per pair."""
+    return replace(spec, reserves={**reserves, **{pair: max(n, reserves.get(pair, 1)) for pair, n in spec.reserves.items()}})

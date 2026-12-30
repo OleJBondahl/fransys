@@ -1,4 +1,4 @@
-"""SYMDEF-DATA and LIBRARY-SYMBOL: whole-class tests over every library symbol and every drawn thing of the demo skid."""
+"""LIBRARY-SYMBOL and the symdef data: whole-class tests over every library symbol and every drawn thing of the demo skid."""
 
 import pytest
 import symdef
@@ -21,7 +21,6 @@ def skid() -> fr.BuildResult:
     return built(*_skid_drafts())
 
 
-@pytest.mark.rule("SYMDEF-DATA")
 @pytest.mark.parametrize("key", KEYS)
 def test_every_library_symbol_has_a_body_a_keep_out_around_it_and_its_declared_ports(key: str) -> None:
     symbol = LIBRARY.get(key)
@@ -32,7 +31,6 @@ def test_every_library_symbol_has_a_body_a_keep_out_around_it_and_its_declared_p
     assert set(measured.ports) == {port.id for port in symbol.ports}, key
 
 
-@pytest.mark.rule("SYMDEF-DATA")
 def test_the_symbol_render_draws_is_the_one_layout_measured_on_every_page_of_the_skid(skid: fr.BuildResult) -> None:
     seen = 0
     for drawing in skid.drawings.values():
@@ -44,7 +42,6 @@ def test_the_symbol_render_draws_is_the_one_layout_measured_on_every_page_of_the
     assert seen > 100
 
 
-@pytest.mark.rule("SYMDEF-DATA")
 def test_render_draws_no_svg_element_of_its_own() -> None:
     assert gate("render_svg_literals", done=True) == []
 

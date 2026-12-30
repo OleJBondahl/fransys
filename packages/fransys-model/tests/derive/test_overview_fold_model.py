@@ -6,14 +6,9 @@ import pytest
 from fold_builders import CTL_BOX, SUP, SUP_BOX, fold_plant
 from overview_builders import item_id
 
-from fransys_model.derive import (
-    ItemKind,
-    OverviewLinkKind,
-    StubPlace,
-    fold_level,
-    overview_fold_stub_lines,
-    stub_ends,
-)
+from fransys_model.derive import ItemKind, OverviewLinkKind, StubPlace, fold_level
+from fransys_model.derive.overview_stub_ends import stub_ends
+from fransys_model.derive.overview_text import overview_fold_stub_lines
 from fransys_model.kernel import SchemaError
 from fransys_model.layout import OverviewRef, OverviewRefKind
 

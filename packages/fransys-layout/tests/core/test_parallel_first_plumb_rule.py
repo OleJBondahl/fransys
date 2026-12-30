@@ -84,7 +84,11 @@ def _supply_box() -> Any:
     area = Box(-16, -16, 32, 32)
     pins = (Pin("p", "S", -8, 16, 0), Pin("m", "N", 8, -16, 1))
     return replace(
-        elem("X"), pins=pins, nodes=(("p",), ("m",)), views=views_of(area, area, area, pins, ("R0", "R180")), box=BoxSpec(("p", "m"), 16, 16)
+        elem("X"),
+        pins=pins,
+        nodes=(("p",), ("m",)),
+        views=views_of(area, area, area, pins, ("R0", "R180")),
+        box=BoxSpec(("p", "m"), 16, dict.fromkeys("pm", 16)),
     )
 
 
@@ -96,3 +100,13 @@ def test_a_plumbed_first_leg_whose_net_the_ring_cut_takes_goes_with_its_fan() ->
     flow = flow_of(problem(syms, nets))
     assert [e.kind for c in flow.columns for e in c.heads] == ["crosslink"] * 3  # no first leg stays attached to the box pin
     assert {x.net for x in flow.cross_links} == {"p", "w", "z"}
+
+
+@pytest.mark.rule("PARALLEL-FIRST-PLUMB")
+@pytest.mark.parametrize(("held", "under"), [("Y.s", True), ("Y.n", False)])
+def test_no_first_load_stands_under_a_source_a_box_holds_from_the_other_edge(held: str, *, under: bool) -> None:
+    """Catches a load under a turned column: it ends on its head above the source. One input on both nets turns neither (R6971)."""
+    boxes = [replace(b, pins=tuple(replace(p, input_of="i") for p in b.pins)) for b in (box("Y"), box("X"))]
+    nets = [net("h", held, "C.n"), net("j", "C.s", "X.s", "A.n", "B.n")]
+    flow = flow_of(problem([*boxes, elem("C"), elem("A"), elem("B")], nets))
+    assert ({"C", "A"} in [{c.sym for lane in col.lanes for c in lane.cells} for col in flow.columns]) is under

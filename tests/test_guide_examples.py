@@ -82,7 +82,12 @@ def test_guide_page_blocks_run(page, tmp_path, monkeypatch):
     page_dir = tmp_path / page
     page_dir.mkdir()
     monkeypatch.chdir(page_dir)
+    built: list[Any] = []
+    build = fr.build
+    monkeypatch.setattr(fr, "build", lambda *a, **k: built.append(build(*a, **k)) or built[-1])
     run_blocks(page, blocks)
+    if page == "drawing":  # a refusal example
+        expect_codes(next(r for r in built if "ORDER_HINT_CYCLE" in [f.code for f in r.findings]), "ORDER_HINT_CYCLE")
 
 
 def _is_correctness(finding: fr.Finding, classes: dict[str, list[str]]) -> bool:

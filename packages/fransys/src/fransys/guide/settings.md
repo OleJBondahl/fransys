@@ -81,8 +81,6 @@ name = "Liberation Sans Narrow"
 files = ["fonts/LiberationSansNarrow-Regular.ttf", "fonts/LiberationSansNarrow-Bold.ttf"]
 ```
 
-Today's schematic engine keeps the built-in font. The keys apply to the drawings of the new engine, and a build with one set gives one `SETTING_NEW_ENGINE_ONLY` INFO per key; the INFO goes when the old engine does (MODEL-TEXT).
-
 A `[grid]` table shows the reason.
 
 ```python title="design.py"
@@ -189,9 +187,13 @@ csv = "csv_supplier_part_number"
 
 ## The export files
 
-`[export]` sets which files `fr.write` makes and how it names, places and encodes them. `reports` lists the whole-model reports, in order: `bom`, `plc`, `wires`, `designations`, `cables` and `cores`. The default writes those six. `ring_out` is a seventh kind that is off by default (see below). A name outside those seven raises `SettingsError`. `name_join` joins the prefix, the kind and the fragment of a file name, `version_sign` sits before the version, and `ref_sign` replaces each sign of a designation, so `=A1+C1-K1` gives `A1-C1-K1`.
+`[export]` sets which files `fr.write` makes and how it names, places and encodes them. `reports` lists the whole-model reports, in order: `bom`, `plc`, `wires`, `designations`, `cables`, `cores` and `nets`. The default writes the first six. `nets`, `listing` and `ring_out` are off by default (see below). `listing` writes `data/<set>-listing.json`, the listing a release stores, so a design that writes it needs `d.project(...)`. A name outside those nine raises `SettingsError`. `name_join` joins the prefix, the kind and the fragment of a file name, `version_sign` sits before the version, and `ref_sign` replaces each sign of a designation, so `=A1+C1-K1` gives `A1-C1-K1`.
 
 `data_dir` is the folder of the files that end in one of `data_suffixes`; it is a relative path without `..`. The CSV files follow `csv_delimiter`, `csv_encoding`, `csv_quoting` (`minimal`, `all`, `nonnumeric` or `none`) and `csv_newline`. Only a `.csv` file takes `csv_encoding`; the others stay UTF-8. The defaults give the names and bytes Fransys ships. A `csv_quoting` value outside its list, a `csv_delimiter` that is not one character and a `csv_encoding` that is no Python codec raise `SettingsError` at build, naming the key and the value. `hide_pe` (default `false`, one choice for the whole build) leaves every PE-net conductor, and every unflagged PE terminal it reaches, off every drawing sheet. It also leaves off the PE symbols on device pins, with their markings. The terminal list and the other lists keep them.
+
+`page_svgs` (default `false`) also writes one SVG for each schematic page of each document, `svg/<document>-p<n>.svg`: the bytes the PDF embeds, without the sheet's frame and title block. `n` is the page's number in the PDF. Cable pages and block diagram sheets are left out. `svg_dir` is the folder, a relative path without `..`, `page_sign` is the word before the number, and `name_join` sits between them and the document name.
+
+`page_dxf` (default `false`) also writes the same pages as DXF for editing in CAD, `dxf/<document>-p<n>.dxf` (`dxf_dir`), in mm. Symbols of one shape share a block, and each symbol is an insert of it. The lines a symbol owns are the attributes of its insert: `TAG`, `TAG2` and on, `WHERE`, and `S1`, `S2` and on for the markings at its pins. Wires and frames are plain lines on the layers `WIRES` and `FRAMES`, and other texts are on `TEXTS`. Each line of text is fitted to its width on the page, so a CAD with another font keeps the layout. A longer name typed into an attribute is squeezed into the old width until you change its justification.
 
 `device_caption` (default `false`, one choice for the whole build) prints more under a device's designation, on every symbol of the device and on every page. First the `description=` you wrote; the part's catalogue description never prints. Then the part's `value`, or, when it has none, a rating. A protection prints its current, a fitted fuse link's when there is one. A coil or load prints its voltage, with AC or DC when the part states it. A line with nothing to say is left out, and a figure the part does not state is not guessed. A rating prints only when every stated figure says the same: the ranges, the fitted links, and on a box every function. To print a text where they differ, set the part's `value`. A description is not wrapped, so keep it a short name such as `Pump 1`.
 
@@ -214,7 +216,7 @@ assert s.table("export")["data_dir"] == "data"
 
 ## The ring-out sheet
 
-Add `"ring_out"` to `reports` and `fr.write` also writes one `.xlsx` for every PDF document that has drawings, named with the PDF's stem (`pump.pdf`, `pump.xlsx`). A unit's sheet lists its own joins; any other document's lists the wires and cores drawn on its pages and the bridges of its strips. The electrician rings out the cabinet line by line on a phone and marks each line. Files in the output folder are replaced on each write, so copy a filled-in sheet out of it before you rebuild. Bridge rows carry no mm²: a bridge is a terminal accessory, not a wire. A core line's mm² is its cable's `cross_section` text (`RingOutRow.cross_section`), so a stated unknown prints the word `unknown`.
+Add `"ring_out"` to `reports` and `fr.write` also writes one `.xlsx` for every PDF document that has drawings, named with the PDF's stem (`pump.pdf`, `pump.xlsx`). A unit's sheet lists its own joins; any other document's lists the wires and cores drawn on its pages and the bridges of its strips. The electrician rings out the cabinet line by line on a phone and marks each line. Files in the output folder are replaced on each write, so copy a filled-in sheet out of it before you rebuild. Bridge rows carry no mm²: a bridge is a terminal accessory, not a wire. A core line's mm² is its cable's `cross_section` text, so a stated unknown prints the word `unknown`.
 
 ```toml title="fransys.toml"
 [export]

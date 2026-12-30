@@ -71,3 +71,15 @@ def test_a_board_net_wired_in_two_pieces_draws_its_references(tmp_path: Path) ->
         return _Out(x1, x2, x3)
 
     assert _lost(board, tmp_path) == []
+
+
+def test_a_board_net_in_two_whole_pieces_loses_no_connection(tmp_path: Path) -> None:
+    def board(d):
+        host = d.device(None, "DEMO-PCB-IO", name="board")
+        x1, x2, x3 = (d.device(f"X{n}", "DEMO-CONN-4P", parent=host, interface=True) for n in (1, 2, 3))
+        for header, n in ((x1, "K1"), (x2, "K2")):
+            coil = d.device(n, "DEMO-RLY-2CO-24", parent=host).coil
+            fr.series(header.x1[3], coil.A1, wire=fr.BUSBAR, node="FEED")
+        return _Out(x1, x2, x3)
+
+    assert _lost(board, tmp_path) == []

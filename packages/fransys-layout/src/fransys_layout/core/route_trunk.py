@@ -33,13 +33,12 @@ class Line:
     fan: Fan
     trunk: Trunk
     net: str
-    grid: int
 
     def y_of(self, lane: int) -> int:
         """A bundle lane j stands its band row's steps below the trunk's first line (R505)."""
         if not self.fan.bundled:
             return self.trunk.y
-        return self.trunk.y + lane_offset(lane_rows(self.trunk.lane_ends)[lane], self.grid)
+        return self.trunk.y + lane_offset(lane_rows(self.trunk.lane_ends)[lane], self.trunk.step)
 
     def member(self, lane: int) -> str:
         """The net a drop to lane j carries: the member's id in a bundle, else the fan's net."""
@@ -182,7 +181,7 @@ def _leg_wires(env: RouteEnv, line: Line, lost: Collection[tuple[str, PinRef]]) 
 def _lone_lanes(trunk: Trunk, placed: Sequence[Held]) -> frozenset[int]:
     """Lanes with one tap on this row and no length while another lane is drawn: its drop joins nothing (BUNDLE-LANE-END)."""
     if not is_bundle(trunk.lanes) or not any(e and e[0] != e[1] for e in trunk.lane_ends):
-        return frozenset()  # one tap on the page: a TRUNK_END copy stands where its drop ends
+        return frozenset()  # one tap on the page: a TRUNK_END stub stands where its drop ends
     taps = Counter(a.pole for a, _ in placed)
     return frozenset(j for j, e in enumerate(trunk.lane_ends) if taps[j] == 1 and e is not None and e[0] == e[1])
 
@@ -213,7 +212,7 @@ def trunk_wires(env: RouteEnv, trunk: Trunk) -> Drawn:
     A bundle's trunk carries the bundle id; each drop carries its member's id (layout-0297, D.7).
     """
     fan = _fan_of(env, trunk)
-    line = Line(fan, trunk, fan.id if fan.bundled else fan.nets[0], env.options.wiring_grid)
+    line = Line(fan, trunk, fan.id if fan.bundled else fan.nets[0])
     out, lost = _lines(env, line)
     lone = _lone_lanes(trunk, placed := _placed_attachments(env, line, env.bands[trunk.row]))
     for a, xy in placed:

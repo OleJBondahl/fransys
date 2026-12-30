@@ -31,18 +31,10 @@ lazy from fransys_model.vocab.templates import Part
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Indexes:
-    """Every lookup table `derive` needs more than once, built together off one `Model`.
+    """Lookup tables off one `Model`: record to referring ids in `Id` order, no entry when none (read by `.get`).
 
-    Each maps a record to the ids that refer to it, in `Id` order; `mates_by_port` instead maps
-    a port to `(mate, far port)` pairs, in the mates table's order. A record nothing refers to
-    has no entry, so read one with `.get(key, ())`. `facets_by_subject` holds facets of every
-    kind, found through the `subject` field their kind declared.
-
-    Not a `@value`: it is never nested in a record, and its tables are keyed by `Id`,
-    outside the closed set `@value` enforces.
-
-    Never stored in the model: call `build_indexes` again, or rely on
-    its per-digest cache, rather than threading an `Indexes` value through a pass.
+    `mates_by_port` holds `(mate, far port)` pairs; not a `@value`, its `Id` keys are outside that closed set.
+    Never stored in the model: call `build_indexes` again (cached per digest).
     """
 
     functions_by_item: frozendict[Id[Item], tuple[Id[Function], ...]]

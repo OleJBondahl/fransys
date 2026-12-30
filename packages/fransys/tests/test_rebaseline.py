@@ -45,7 +45,7 @@ def _manifest(folder: Path) -> dict[str, Any]:
 
 def test_verify_is_clean_after_and_notes_the_stale_baseline_before(tree: tuple[Path, Any]) -> None:
     into, result = tree
-    assert [f.code for f in fr.verify(result, into)] == ["BASELINE_ROWS_UNCHECKED_NOTE"]
+    assert sorted(f.code for f in fr.verify(result, into)) == ["BASELINE_ROWS_UNCHECKED_NOTE", "BASELINE_RULES_MOVED_NOTE"]
     rewritten = fr.rebaseline(result, into)
     assert [p.parent.name for p in rewritten] == ["lg-cabinet", "lg-plant"]
     assert fr.verify(result, into) == ()
@@ -92,9 +92,9 @@ def test_a_parent_pin_takes_the_childs_new_digest_and_names_the_child(
     plant = _manifest(next(into.glob("lg-plant/*")))
     pin = next(row for row in plant["nested"] if row["name"] == "lg-cabinet")
     assert pin["listing_digest"] == cabinet["listing_digest"]
-    (record,) = plant["rebaselined"]
-    assert (record["reason"], record["unit"]) == ("nested", "lg-cabinet")
-    assert record["listing_digest"] == plant["listing_digest"]
+    own, record = plant["rebaselined"]  # the plant stored no facts either (R7496)
+    assert (own["reason"], record["reason"], record["unit"]) == ("rules", "nested", "lg-cabinet")
+    assert own["listing_digest"] == record["listing_digest"] != plant["listing_digest"]
 
 
 def test_rows_left_out_are_counted_in_the_record(tmp_path: Path) -> None:

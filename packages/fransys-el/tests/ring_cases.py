@@ -35,7 +35,7 @@ def built(model, *, generic: bool):
     kit, (problem, _), sets = build_fitted(model, kit, conventions, LIBRARY)
     chosen = drawn_options(model, kit, problem, conventions)  # the boxes, as `lay_out` passes them
     core = solve(problem, chosen)
-    written, _, drawn = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
+    written, _, drawn, _ = lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     return model, kit, core, written, drawn, chosen
 
 

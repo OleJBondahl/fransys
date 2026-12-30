@@ -49,6 +49,7 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "SupplyScope.supply": surface("Design.ac_supply")
     + surface("Design.dc_supply")
     + dropped("rails=: ac_supply and dc_supply write the rails, a free rails mapping is no spelling (EA6)"),
+    "BuildScope.interlock": surface("fr.interlock"),
     "BuildScope.mate": surface("fr.mate"),
     "BuildScope.harness": surface("Design.harness"),
     "Scope.unit": surface("Design.add"),
@@ -63,6 +64,7 @@ ROWS: dict[str, tuple[Entry, ...]] = {
     "UnitScope.operating": dropped("internal: a supply reads its template's envelope; no surface call (API-022)"),
     "Design.draft": surface("Design.draft"),
     "Scope.order": surface("fr.layout"),
+    "Scope.order_items": surface("fr.layout"),
     "Scope.sheet": surface("fr.layout"),
     "Scope.connector_view": surface("fr.layout"),
     "UnitScope.profile": surface("Layout.profile"),

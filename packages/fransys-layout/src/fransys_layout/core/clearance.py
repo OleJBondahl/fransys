@@ -61,6 +61,15 @@ class Keep(NamedTuple):
     pin: str | None = None  # the owner's pin an anchored item hangs on
 
 
+def texts_meet(a: Box, b: Box) -> bool:
+    """Whether two texts stand too close: shared interior, or end to end on one reading line (on y when both are turned)."""
+    turned = a.h > a.w and b.h > b.w
+    gap_x = max(a.x, b.x) - min(a.x + a.w, b.x + b.w)
+    gap_y = max(a.y, b.y) - min(a.y + a.h, b.y + b.h)
+    along, across = (gap_y, gap_x) if turned else (gap_x, gap_y)
+    return along <= 0 and across < 0
+
+
 def own_end(port: tuple[int, int], point: tuple[int, int]) -> bool:
     """True when `point` is the symbol's port point `port` (R535, layout-0395).
 

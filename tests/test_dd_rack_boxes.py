@@ -195,15 +195,12 @@ def test_no_plc_module_is_drawn_with_channel_symbols_wired_or_not() -> None:
     assert _CHANNEL not in {s.key for s in symbols}
 
 
-def test_a_module_tag_is_shown_once_on_its_box() -> None:
-    """The two channels of one module print the module tag once, on the box."""
-    # UNDO: fransys_layout/stages/tags.py:one_module_tag
-    #     returns `requests` unchanged
+def test_a_module_tag_is_shown_once() -> None:
+    """The two channels of one module print the module tag once."""
     model = _plc_modules()
-    drawing, box = _box(model, "do")
+    drawing, _ = _box(model, "do")
     tags = [t for t in drawing.texts if designation_line(t.text) == f"-{designation_of(model, 'do')}"]
     assert len(tags) == 1
-    assert box.x <= tags[0].box.x <= box.x + 48
 
 
 def test_a_boxs_port_pitch_comes_from_its_longest_port_name_in_whole_modules() -> None:

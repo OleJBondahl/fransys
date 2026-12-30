@@ -16,6 +16,7 @@ from fransys_model.derive import (
     export_form_of,
     list_columns,
     list_csv_header,
+    net_list_rows,
     pin_lines,
     plc_channel_rows,
     terminal_rows,
@@ -199,3 +200,19 @@ def cores_csv(model: Model, *, unit: UnitId | None = None) -> str:
         The CSV text. Same model digest, same bytes.
     """
     return _list_csv(model, "cores", core_list_rows(model, unit=unit))
+
+
+def nets_csv(model: Model, *, unit: UnitId | None = None) -> str:
+    """Write the nets list as CSV: one row a pin, under its net's number.
+
+    Formats ``fransys_model.derive.net_list_rows``. A net number counts within this list and moves
+    with the design, so compare names and pins between two writes. Pure.
+
+    Args:
+        model: A frozen, numbered model.
+        unit: Keep only that unit's pins, joined by what stands inside it; `None` is the whole model.
+
+    Returns:
+        The CSV text. Same model digest, same bytes.
+    """
+    return _list_csv(model, "nets", net_list_rows(model, unit=unit))

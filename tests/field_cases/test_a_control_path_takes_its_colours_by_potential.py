@@ -7,6 +7,8 @@ from typing import Any
 import fransys as fr
 from fransys.colours import BK, RD, WH
 
+from fransys_model import derive
+
 
 def _house_design():
     return fr.design(
@@ -20,7 +22,7 @@ def _house_design():
 
 
 def _rows(d) -> list[Any]:
-    return list(fr.derive.wire_rows(fr.build(d).model))
+    return list(derive.wire_rows(fr.build(d).model))
 
 
 def _check(rows: list[Any], a: str, b: str, colour) -> None:

@@ -62,7 +62,7 @@ def test_a_set_built_again_routes_no_page_again() -> None:
 @pytest.mark.parametrize(("trunk_y", "hits"), [(100, [["trunk"]]), (108, [])])
 def test_an_anchor_port_on_a_trunk_line_misses(trunk_y: int, hits: list[list[str]]) -> None:
     """A lead that ends on a foreign trunk tees onto it; one clear of every lane line does not."""
-    page = PagePlacement(1, (), (), (Trunk("F1", 1, trunk_y, 0, 200, 1, 0, ((0, 200),)),), (), ())
+    page = PagePlacement(1, (), (), (Trunk("F1", 1, trunk_y, 0, 200, 1, 0, ((0, 200),), step=8),), (), ())
     item = Anchored("K1", "1", 1, 50, 100, "R90", Box(42, 72, 16, 28), (50, 100), ((50, 108), (50, 100)))
     got = anchor_misses(Placements((page,)), (item,), _problem(), _options(0))
     assert [h for _, h in got] == hits
@@ -74,7 +74,7 @@ def test_a_pin_reached_only_by_an_anchored_lead_is_wired() -> None:
     base = _problem()
     nets = tuple(replace(n, pins=tuple(r for r in n.pins if r != PinRef("K1", "1"))) for n in base.nets)
     wired = solve(replace(base, nets=nets), _options(0)).wired
-    assert (PinRef("K1", "1"), "") in wired
+    assert ((1, PinRef("K1", "1")), "") in wired
     assert PinRef("K1", "1") not in {r for n in nets for r in n.pins}
 
 
@@ -87,9 +87,9 @@ def test_a_second_layout_that_loses_more_conductors_is_refused(monkeypatch: pyte
     layouts = iter(
         [SimpleNamespace(placement=p, annotations=notes, routes=SimpleNamespace(failed=(0,) * n)) for p, n in (("first", 0), ("second", lost))]
     )
-    monkeypatch.setattr(solving, "_solve", lambda *_: next(layouts))
+    monkeypatch.setattr(solving, "_solve", lambda *_: (next(layouts), None))
     monkeypatch.setattr(solving, "anchor_misses", lambda placement, *_: [miss] if placement == "first" else [])
-    assert solving._hung(_problem(), _options(1)).placement == kept
+    assert solving._hung(_problem(), _options(1))[0].placement == kept
 
 
 @pytest.mark.parametrize(
@@ -105,6 +105,6 @@ def test_a_round_is_for_a_refused_anchor_or_a_failed_lead(
     layouts = iter(
         [SimpleNamespace(placement=p, annotations=notes, routes=SimpleNamespace(failed=(lead,) * n)) for p, n in (("first", leads), ("second", 0))]
     )
-    monkeypatch.setattr(solving, "_solve", lambda *_: next(layouts))
+    monkeypatch.setattr(solving, "_solve", lambda *_: (next(layouts), None))
     monkeypatch.setattr(solving, "anchor_misses", lambda placement, *_: misses[placement])
-    assert solving._hung(_problem(), _options(1)).placement == kept
+    assert solving._hung(_problem(), _options(1))[0].placement == kept

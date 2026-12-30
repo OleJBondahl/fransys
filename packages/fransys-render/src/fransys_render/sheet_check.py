@@ -1,5 +1,6 @@
 """The title-block findings: no room, a label over its value, a field or the notice that misses."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from electrical_symbols import TITLE_BLOCK_MIN_BAND_MM, TITLE_BLOCK_MIN_WIDTH_MM
@@ -13,8 +14,10 @@ from .title_text import notice_room_chars, notice_unfit, title_block_overflows
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from electrical_symbols import Library
     from fransys_model.derive import DocumentSheets, SheetFrame, Sizes
     from fransys_model.kernel import Id, Model
+    from fransys_model.layout import SheetFormat
     from fransys_model.vocab import Document
 
 __all__ = ["sheet_check"]
@@ -67,23 +70,27 @@ def _notice(subject: Id[Document], chars: int) -> Finding:
     )
 
 
-def _document_findings(model: Model, subject: Id[Document], listing: DocumentSheets) -> tuple[list[Finding], bool]:
-    """A document's no-room or text-overflow findings, and whether its notice misses its cell."""
-    frame = listing.frames[listing.sheet.id]
-    if (short := _no_room(subject, listing.sheet.name, frame)) is not None:
-        return [short], False
+def _sheet_findings(
+    model: Model, subject: Id[Document], listing: DocumentSheets, sheet: SheetFormat, library: Library
+) -> tuple[list[Finding], int | None]:
+    """One used sheet's findings over its own pages, and the notice cell's room in characters where the notice misses it."""
+    frame = listing.frames[sheet.id]
+    if (short := _no_room(subject, sheet.name, frame)) is not None:
+        return [short], None
     sizes = listing.sizes
     block = title_symbol(frame, notice=bool(listing.notice))
-    found = title_block_overflows(title_block_forms(model, subject, listing), listing, title_rooms(block))
+    own = replace(listing, pages=tuple(page for page in listing.pages if page.sheet.id == sheet.id))
+    found = title_block_overflows(title_block_forms(model, subject, own), own, title_rooms(block), font=library.font)
     findings = [_overflow(subject, o.field, o.where, o.shown) for o in found]
-    if (stack := _stack_overlap(subject, listing.sheet.name, frame.band, sizes)) is not None:
+    if (stack := _stack_overlap(subject, sheet.name, frame.band, sizes)) is not None:
         findings.append(stack)
     width, capacity = notice_room(block, sizes)
-    unfit = bool(listing.notice) and notice_unfit(listing.notice, width_mm=width, font_mm=sizes.label, capacity=capacity)
-    return findings, unfit
+    if listing.notice and notice_unfit(listing.notice, font=library.font, width_mm=width, font_mm=sizes.label, capacity=capacity):
+        return findings, notice_room_chars(width, font=library.font, font_mm=sizes.label, capacity=capacity)
+    return findings, None
 
 
-def sheet_check(model: Model, listings: Mapping[Id[Document], DocumentSheets]) -> tuple[Finding, ...]:
+def sheet_check(model: Model, listings: Mapping[Id[Document], DocumentSheets], library: Library) -> tuple[Finding, ...]:
     """Every title-block problem of every `Document`, sorted (render-0019).
 
     `listings` is `derive.document_sheets_of(model)`, the values `sheets` draws from.
@@ -97,13 +104,11 @@ def sheet_check(model: Model, listings: Mapping[Id[Document], DocumentSheets]) -
     found: list[Finding] = []
     notice: Finding | None = None
     for subject, listing in listings.items():
-        findings, unfit = _document_findings(model, subject, listing)
-        found.extend(findings)
-        if unfit and notice is None:
-            block = title_symbol(listing.frames[listing.sheet.id], notice=True)
-            width, capacity = notice_room(block, listing.sizes)
-            chars = notice_room_chars(width, font_mm=listing.sizes.label, capacity=capacity)
-            notice = _notice(subject, chars)
+        for sheet in {page.sheet.id: page.sheet for page in listing.pages}.values():
+            findings, chars = _sheet_findings(model, subject, listing, sheet, library)
+            found.extend(findings)
+            if chars is not None and notice is None:
+                notice = _notice(subject, chars)
     if notice is not None:
         found.append(notice)
-    return findings_sorted(found)
+    return findings_sorted(dict.fromkeys(found))

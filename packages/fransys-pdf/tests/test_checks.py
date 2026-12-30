@@ -3,9 +3,14 @@
 `DOCUMENT_NO_TOP_LEVEL_CABLES` (decision pdf-0006).
 """
 
+from dataclasses import replace
+from functools import partial
+
+import fransys_pdf
 import pytest
 from _build import (
     PDF,
+    WRAP,
     cable_facet,
     cable_product_facet,
     connector,
@@ -19,16 +24,20 @@ from _build import (
     pcb_facet,
     place,
     plc_channel,
+    project,
     sheet_format,
     terminal,
 )
 from _model_build_cover import CABINET_PAGES, SYSTEM_PAGES
-from fransys_pdf import check
 from sheet_formats import a3
 
+from fransys_model.derive import document_sheets_of
 from fransys_model.derive.cable_drawing import cable_block_key
 from fransys_model.elecdef import Signal
 from fransys_model.kernel import Severity, render_id
+from fransys_model.vocab import PageKind
+
+check = partial(fransys_pdf.check, wrap=WRAP)
 
 _PRESET = CABINET_PAGES
 
@@ -194,7 +203,7 @@ def test_no_top_level_cables_finding_is_absent_once_a_top_level_cable_exists():
     assert [f for f in findings if f.code == "DOCUMENT_NO_DRAWINGS"] == []
 
 
-def _harness_with_one_cable():
+def _harness_with_one_cable(*extra, subject=None):
     harness = item("wh1", description="Demo harness")
     cable_part = part("w1", description="Cable one part")
     cable_product = cable_product_facet("w1", subject=cable_part.id, core_count=0)
@@ -203,11 +212,19 @@ def _harness_with_one_cable():
     doc = document(
         "d1",
         pages=SYSTEM_PAGES,
+        subject=subject,
         cover="# Cover",
         notes=None,
     )
-    m = model(harness, cable, cf, cable_part, cable_product, doc)
+    m = model(harness, cable, cf, cable_part, cable_product, doc, *extra)
     return m, doc, harness
+
+
+@pytest.mark.parametrize("label", ["", "+R+S1"])  # a system document, a location document
+def test_a_harness_page_prints_its_documents_scope_path(label):
+    desk = replace(location("S1", "Desk"), parent=location("R", "Room").id)
+    m, doc, _ = _harness_with_one_cable(project(), location("R", "Room"), desk, subject=desk if label else None)
+    assert [p.fields.scope for p in document_sheets_of(m, ())[doc.id].pages if p.kind is PageKind.HARNESS_DRAWING] == [label]
 
 
 def test_no_drawings_finding_for_a_harness_cable_with_no_block_svg():
@@ -284,7 +301,7 @@ def test_no_empty_list_finding_for_plc_list_when_it_has_rows():
     )
     module = item("mod1", description="PLC module")
     module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=Signal.DI, channel=1)
-    m = model(c1, doc, module, module_part, template, fn, facet, channel_pin)
+    m = model(c1, doc, module, module_part, template, fn, facet, channel_pin, place("p1", item=module.id, node=c1.id))
     findings = [f for f in check(m, {}, diagrams=(), laid=frozendict(), pdf=PDF) if f.code == "DOCUMENT_EMPTY_LIST" and "PLC_LIST" in f.message]
     assert findings == []
 

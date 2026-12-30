@@ -16,25 +16,28 @@ OURS = {
 }
 
 
+def _refused(consumer: dict[str, object]) -> str:
+    faults: list[str] = []
+    merged_tables(OURS, consumer, "f", faults)
+    return "\n".join(faults)
+
+
 def test_a_table_no_code_names_merges() -> None:
-    got = merged_tables(OURS, {"extra": {"pair": ["b", 2]}}, "f")
+    got = merged_tables(OURS, {"extra": {"pair": ["b", 2]}}, "f", [])
     assert got["extra"]["pair"] == ["b", 2]
 
 
 def test_a_mixed_list_of_the_wrong_length_is_refused() -> None:
     assert not fits(["a", 1], ["b"])
     assert not fits(["a", 1], ["b", 2, 3])
-    with pytest.raises(fr.SettingsError, match="must be a list"):
-        merged_tables(OURS, {"extra": {"pair": ["b"]}}, "f")
+    assert "must be a list" in _refused({"extra": {"pair": ["b"]}})
 
 
 def test_a_mixed_list_with_a_wrong_element_type_is_refused() -> None:
     assert not fits(["a", 1], [1, 1])
-    with pytest.raises(fr.SettingsError, match="must be a list"):
-        merged_tables(OURS, {"extra": {"pair": [2, "b"]}}, "f")
+    assert "must be a list" in _refused({"extra": {"pair": [2, "b"]}})
     assert not fits(["a", 1], ["a", "b"])
-    with pytest.raises(fr.SettingsError, match="must be a list"):
-        merged_tables(OURS, {"extra": {"pair": ["a", "b"]}}, "f")
+    assert "must be a list" in _refused({"extra": {"pair": ["a", "b"]}})
 
 
 def test_a_list_of_one_type_still_differs_in_length() -> None:
@@ -42,8 +45,7 @@ def test_a_list_of_one_type_still_differs_in_length() -> None:
 
 
 def test_a_new_key_in_colours_is_refused() -> None:
-    with pytest.raises(fr.SettingsError, match=r"\[colours.rows\] \"new\" is not a setting"):
-        merged_tables(OURS, {"colours": {"rows": {"new": "#ffffff"}}}, "f")
+    assert '[colours.rows] "new" is not a setting' in _refused({"colours": {"rows": {"new": "#ffffff"}}})
 
 
 def test_the_settings_table_accessor_gives_a_merged_table() -> None:

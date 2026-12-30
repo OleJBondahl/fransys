@@ -14,13 +14,15 @@ __all__ = ["ExportRow"]
 class ExportRow:
     """One file a write makes, before it is placed in `data/`.
 
-    - `export_kind`: `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"cables"`, `"cores"`,
-      `"overview"`, `"terminals"`, `"connectors"`, `"wago"`, `"pdf"` or `"ring_out"`; `extension` ends the name.
-    - `subject`: the strip, board, rack or document id; `None` for a whole-model report.
+    - `export_kind`: `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"cables"`, `"cores"`, `"nets"`,
+      `"overview"`, `"terminals"`, `"connectors"`, `"wago"`, `"pdf"`, `"ring_out"`, `"page_svg"` or `"page_dxf"`; `extension` ends the name.
+    - `subject`: the strip, board, rack, document or page id; `None` for a whole-model report.
     - `name`: `export_name` or `document_export_name`.
+    - `key`: the `svg_keys` SVG key of a `"page_svg"` row; `None` otherwise.
     """
 
     export_kind: str
     extension: str
     subject: Id[Any] | None
     name: str
+    key: str | None = None

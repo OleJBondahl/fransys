@@ -17,9 +17,10 @@ from .checks import (
     type_problems,
 )
 from .errors import FreezeError, ModelError, SchemaError, ValueTypeError
-from .hashes import _record_hash, model_digest, namespace_digests
+from .hashes import model_digest, namespace_digests, record_hashes
 from .ids import Id
 from .model import Model
+from .origin import describe
 from .registry import is_value_class, registered_schema_version
 from .schema import fields_of
 lazy from .draft import Draft
@@ -28,7 +29,6 @@ if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
     from .record_protocol import Record
-    from .schema import FieldInfo
 
 
 def freeze(draft: Draft) -> Model:
@@ -69,11 +69,8 @@ def _freeze(draft: Draft) -> Model:
         *cardinality_problems(groups),
     )
     if problems:
-        raise FreezeError(tuple(p.error for p in sorted(problems, key=Problem.sort_key)))
-    # One `{class: FieldInfo}` memo, shared for the whole hash pass (model-0102): a kind or a
-    # nested `@value` type used by many records is resolved once, not once per record.
-    specs: dict[type, FieldInfo] = {}
-    hashes = frozendict({record.id: _record_hash(record, specs) for record in records})
+        raise _placed(FreezeError(tuple(p.error for p in sorted(problems, key=Problem.sort_key))), draft)
+    hashes = record_hashes(records)
     version = registered_schema_version()
     digests = namespace_digests(hashes, version)
     return Model(
@@ -85,6 +82,12 @@ def _freeze(draft: Draft) -> Model:
         digests=digests,
         digest=model_digest(digests),
     )
+
+
+def _placed(error: FreezeError, draft: Draft) -> FreezeError:
+    """`error` with each inner error's place as a note; `str(error)` stays the count line."""
+    error.add_note(describe(error, draft).partition("\n")[2])
+    return error
 
 
 def _rewrite_records(records: tuple[Record, ...], aliases: frozendict[Id[Any], Id[Any]]) -> tuple[tuple[Record, ...], tuple[Problem, ...]]:

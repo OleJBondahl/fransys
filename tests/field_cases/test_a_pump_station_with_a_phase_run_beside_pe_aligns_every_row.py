@@ -1,5 +1,5 @@
 """Field case: a cabinet's L1-L3 and PE leave a bridged run each to two cable-fed pumps, a phase terminal standing beside PE terminals (KI-127).
-Not a bug (R5882, R800): the build drops one alignment because no y holds both strips' head lines; the test pins that one drop."""
+R7427: the two joined terminals turn as a pair, so the build drops no alignment (one before, R5882)."""
 
 from typing import NamedTuple
 
@@ -61,10 +61,9 @@ def _build() -> fr.BuildResult:
 
 
 @pytest.mark.parametrize("salt", ["-", "a", "b", "c", "d", "e"])
-def test_the_pump_station_drops_exactly_the_one_alignment_no_y_can_hold(salt: str) -> None:
-    """X1's and X3's head lines cannot both hold (straight joins level them, X1 L1 feeds X3 L1:1 below its trunk): one drop, X3's (R5882)."""
+def test_the_pump_station_drops_no_alignment(salt: str) -> None:
+    """X1's and X3's head lines both hold (R7427)."""
     with salted(salt):
         built = _build()
-    drops = [f.message for f in built.findings if f.code == "ALIGN_DROPPED"]
-    assert len(drops) == 1
-    assert drops[0].startswith("page 2: row group U1-X3, row 0:")
+    assert built.drawings
+    assert [f.message for f in built.findings if f.code == "ALIGN_DROPPED"] == []

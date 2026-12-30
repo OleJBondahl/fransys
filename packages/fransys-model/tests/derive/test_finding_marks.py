@@ -11,7 +11,7 @@ from fransys_model.derive import (
 )
 from fransys_model.kernel import Finding, Severity
 from fransys_model.layout import BoxKey, OverviewMode, OverviewRef, OverviewRefKind
-from fransys_model.vocab import conductors
+from fransys_model.vocab.tables import conductors
 
 
 def _finding(severity, *subjects):

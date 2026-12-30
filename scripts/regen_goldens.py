@@ -33,6 +33,7 @@ RENAMED_KINDS = {"contact_no": "contact_make", "contact_nc": "contact_break", "c
 REMOVED_TABLES = ("layout.chain", "layout.break_before", "layout.keep_together", "layout.page_title", "layout.pins_below", "layout.side_hint")
 REMOVED_MARKER_KEYS = ("box_x", "lead", "stub_extra", "via_x", "via_y", "vertical", "wrap_at")  # schema 30 (R2228)
 REMOVED_PROFILE_KEYS = ("actuator_each_contact", "marker_padding", "route_crossing_penalty", "route_turn_penalty")
+REMOVED_LIBRARY_KEYS = ("ascent_ratio", "descent_ratio", "wire_pitch", "wire_pitch_fine")
 RUNS = {
     "model": (
         [
@@ -84,6 +85,7 @@ ADDED_NULL_KEYS = (  # (table, key) each schema added as a nullable field
     ("function_template", "box_side"),  # schema 29 (model-0449)
     ("port", "source_row"),  # schema 32 (model-0460)
     ("port_template", "source_row"),  # schema 32
+    ("port_template", "clamping_units"),  # schema 65 (R7459)
 )
 
 
@@ -93,10 +95,18 @@ def _aspects_by_name(data: dict[str, Any]) -> None:
         row["aspect"] = row["aspect"].upper()
 
 
+def _drop_library_keys(data: dict[str, Any]) -> None:
+    """Schema 62 (R7453): the drawing library record lost its pitches and font ratios; idempotent."""
+    for row in data["tables"].get("layout.drawing_library", ()):
+        for key in REMOVED_LIBRARY_KEYS:
+            row.pop(key, None)
+
+
 def _migrate_marker(row: dict[str, Any]) -> None:
     """One marker row: the seven unwritten fields go (schema 30), `far` became `pairs` (R1334) and its `carrier` a pair's (R1590)."""
     for key in REMOVED_MARKER_KEYS:
         row.pop(key, None)
+    row.setdefault("span", 0)  # schema 64 (R7455): the lanes a marker reaches over
     if "far" in row:
         far = row.pop("far")
         row["pairs"] = [] if far is None else [{"far": far, "port": row["port"]}]
@@ -104,6 +114,7 @@ def _migrate_marker(row: dict[str, Any]) -> None:
     for pair in row["pairs"]:
         pair.setdefault("carrier", carrier)
         carrier = None
+    row.setdefault("mirrored", False)  # schema 63 (R7458)
 
 
 def _migrate_laid_out() -> None:
@@ -117,6 +128,7 @@ def _migrate_laid_out() -> None:
             for key in REMOVED_PROFILE_KEYS:
                 row.pop(key, None)
             row.setdefault("connector_view", "box")  # schema 53: the view of a connector no hint names
+        _drop_library_keys(data)
         _aspects_by_name(data)
         for table, key in ADDED_NULL_KEYS:
             for row in data["tables"].get(table, ()):

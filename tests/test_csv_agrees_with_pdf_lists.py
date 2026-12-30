@@ -25,7 +25,7 @@ from fransys_render import bridge_pieces
 
 from electrical_symbols import LIBRARY
 from fransys_layout import DiagramLayout
-from fransys_model.derive import cell_text, document_row, document_wire_rows
+from fransys_model.derive import cell_text, document_row, document_wire_rows, list_columns
 from fransys_model.kernel import make_id
 from fransys_model.vocab import ConductorKind, Mate
 from fransys_model.vocab.tables import documents
@@ -71,14 +71,14 @@ def _built(*, bridged):
     doc = document("d1", pages=CABINET_PAGES, subject=u, cover="# Cover")
     strip = item("x3", description="Strip three", unit=u.id)
     child, facet, fn, internal = bridged_terminal("t1", strip=strip.id, group="T", index=1)
-    child = replace(child, unit=u.id)  # a conductor belongs to the lowest unit holding both ends
+    child = replace(child, unit=u.id)
     external = external_port("t1")
     b12, b12_fn, b12_port = pin("b12", "B12", unit=u.id)
     m1, m1_fn, m1_port = pin("m1", "M1", unit=u.id)
     b12_port = replace(b12_port, name="2/T1")
     m1_port = replace(m1_port, name="U1")
-    w1 = conductor("w1", a=internal.id, b=b12_port.id)
-    w2 = conductor("w2", a=external.id, b=m1_port.id)
+    w1 = replace(conductor("w1", a=internal.id, b=b12_port.id), unit=u.id)
+    w2 = replace(conductor("w2", a=external.id, b=m1_port.id), unit=u.id)
     labels = (
         wire_facet("w1", subject=w1.id, label="W1"),
         wire_facet("w2", subject=w2.id, label="W2"),
@@ -106,7 +106,13 @@ def _built(*, bridged):
     records += (board_part, board, pcb_facet("board1", subject=board_part.id), h1, h2, doc)
     if bridged:
         t2, facet2, fn2, port2 = bridged_terminal("t2", strip=strip.id, group="T", index=2)
-        records += (replace(t2, unit=u.id), facet2, fn2, port2, conductor("jmp", a=internal.id, b=port2.id, kind=ConductorKind.BRIDGE))
+        records += (
+            replace(t2, unit=u.id),
+            facet2,
+            fn2,
+            port2,
+            replace(conductor("jmp", a=internal.id, b=port2.id, kind=ConductorKind.BRIDGE), unit=u.id),
+        )
     m = model(*records, *connectors, *mates, *places)
     return m, u.id, doc, strip.id, board.id
 
@@ -178,7 +184,8 @@ def test_the_cores_csv_equals_the_pdf_core_list_row_for_row(designs, tmp_path):
         (record,) = [
             document_row(result.model, i) for i, d in documents(result.model).items() if d.location is None and d.unit is None and d.unit_name is None
         ]
-        page_rows = [(r.cable, str(r.core), r.colour, r.pair, r.end_a, r.end_b, r.note) for r in document_core_rows(result.model, record)]
+        columns = list_columns(result.model, "cores")
+        page_rows = [tuple(str(getattr(r, n)) for n in columns) for r in document_core_rows(result.model, record)]
         csv_rows = [tuple(r.values()) for r in _read({p.name: p.read_bytes() for p in fr.write(result, tmp_path)}, "cores.csv")]
         assert page_rows == csv_rows
-        assert any(r[6] == "spare" for r in page_rows)
+        assert any(r[-1] == "spare" for r in page_rows)

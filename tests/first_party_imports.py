@@ -17,6 +17,7 @@ _FIRST_PARTY_NOT_FRANSYS = frozenset(
         "fransys_kicad",
         "fransys_wago",
         "fransys_overview",
+        "fransys_dxf",
     }
 )
 

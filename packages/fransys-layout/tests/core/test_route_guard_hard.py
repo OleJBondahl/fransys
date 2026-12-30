@@ -52,7 +52,7 @@ def _marker_env():
     env, grid, _ = _env_and_grid()
     marker = Box(296, 96, 48, 24)  # on the grid, so a wire can run along its edge
     env = replace(env, placed=frozendict(), obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
-    grid.hard.clear()
+    grid = Occupancy(grid.cols, grid.rows, grid.step)
     grid.mark_box(marker, edge="closed")  # as `route._mark_fixed` marks an obstacle
     return env, grid
 
@@ -125,10 +125,10 @@ def test_the_route_grid_closes_an_obstacle_and_a_footprint_on_the_far_edge() -> 
     env = replace(env, obstacles=(Keep("", marker, KeepKind.MARKER, "M"),))
     grid = Occupancy(120, 40, 8)
     _mark_fixed(env, grid)
-    assert grid.blocked((102, 12), "h", "n"), "marker far edge column"
-    assert grid.blocked((101, 14), "v", "n"), "marker far edge row"
+    assert (102, 12) in grid.hard, "marker far edge column"
+    assert (101, 14) in grid.hard, "marker far edge row"
     assert (box_fp.x + box_fp.w) % 8 == 0
-    assert grid.blocked(((box_fp.x + box_fp.w) // 8, 13), "h", "n"), "footprint far edge"
+    assert ((box_fp.x + box_fp.w) // 8, 13) in grid.hard, "footprint far edge"
 
 
 def test_a_bundle_lane_through_a_symbol_of_its_fan_stays_as_drawn() -> None:
@@ -306,7 +306,7 @@ def test_a_blocked_rise_on_a_zero_length_trunk_lane_hands_the_opposite_pin_and_t
     env, _ = _zero_length_lane(riser=False)
     drv, leg = Attach(None, 0, 0, PinRef("M", "p"), net="n"), Attach("c", 0, 0, PinRef("T", "p"), net="n")
     fan = Fan("f:n", ("n",), (drv,), (leg,), None, 1, "below")
-    env = replace(env, fans=frozendict({"f:n": fan}), trunks=(Trunk("f:n", 1, 52, 80, 80, 1, 0, ((80, 80),)),), bands=((0, 200),))
+    env = replace(env, fans=frozendict({"f:n": fan}), trunks=(Trunk("f:n", 1, 52, 80, 80, 1, 0, ((80, 80),), step=8),), bands=((0, 200),))
     _, lost, _ = route_page(env, fixed_page(env))
     assert {p for r in lost for p in r.ends or ()} >= {PinRef("T", "p"), PinRef("M", "p")}, "the rise was not handed with the lane's other pin"
     again = replace(env, lost=frozenset(lost_key(r.net, r.ends or ()) for r in lost))
@@ -391,6 +391,14 @@ def test_a_rerouted_drop_that_joins_its_trunk_ends_where_it_first_meets_it() -> 
     assert got.points[-1] != (432, 80)
     assert got.points[-1][1] == 80
     assert all(p[1] != 80 for p in got.points[:-1])
+
+
+def test_a_rerouted_drop_is_refused_where_its_trunk_ends_at_its_old_foot() -> None:
+    """R7549: the foot moved along such a trunk would leave the trunk's end as a stub."""
+    env, grid, _ = _env_and_grid()
+    trunk, drop = Wire("n", 1, ((400, 80), (432, 80)), "trunk"), Wire("n", 1, ((432, 56), (432, 80)), "drop")
+    walls = Wire("o", 1, ((416, 72), (432, 72)), "straight"), Wire("p", 1, ((440, 64), (440, 96)), "straight")
+    assert guard(env, grid, Drawn(wires=(trunk, *walls, drop))).wires[3] == drop
 
 
 @pytest.mark.parametrize(("net", "moved"), [("m", True), ("n", False)])

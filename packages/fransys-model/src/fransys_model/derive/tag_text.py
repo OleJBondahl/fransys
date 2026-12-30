@@ -8,6 +8,7 @@ from fransys_model.derive.designation_label import own_label, terminal_of
 from fransys_model.derive.facts.children import parent_item
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.instance_tag import dashed
+from fransys_model.derive.location_text import shared_name_place
 from fransys_model.derive.order import first_terminal_port
 from fransys_model.kernel import SchemaError
 from fransys_model.vocab.tables import functions, items
@@ -26,13 +27,11 @@ __all__ = [
 
 
 def item_tag_text(model: Model, item: Id[Item], *, unit: Id[Unit] | None = None) -> str:
-    """A component's tag on a drawing: its item designation only, "-Q11".
+    """A component's tag on a drawing: its item designation, "-Q11", unit-relative in `unit`'s own set.
 
-    The page states the location, unit and groups, so a tag never carries them, in a unit's
-    own set (`unit`, unit-relative) and at top level alike. The one
-    function every component and strip tag on a drawing is built from.
+    The one function every component and strip tag on a drawing is built from; `shared_name_place` says when a place leads it.
     """
-    return dashed(item_designation(model, item, unit=unit))
+    return shared_name_place(model, item, unit) + dashed(item_designation(model, item, unit=unit))
 
 
 def tag_text(model: Model, function: Id[Function], *, unit: Id[Unit] | None = None) -> str:
@@ -44,7 +43,7 @@ def tag_text(model: Model, function: Id[Function], *, unit: Id[Unit] | None = No
     record = functions(model)[function]
     if function_role(model, function).terminal:
         port = first_terminal_port(model, build_indexes(model).ports_by_function[function])
-        return port_designation(model, port, unit=unit)
+        return shared_name_place(model, record.item, unit) + port_designation(model, port, unit=unit)
     return item_tag_text(model, record.item, unit=unit)
 
 

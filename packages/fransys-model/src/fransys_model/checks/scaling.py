@@ -13,7 +13,6 @@ lazy from fransys_model.kernel import Finding, findings_sorted
 if TYPE_CHECKING:
     from fransys_model.kernel import Model
 
-# SCALING-UNIT-TYPED (KI-681): the unit is a free string until elecdef `Unit` carries every unit an engineer prints.
 SCALING_NOT_ANALOGUE: Final[str] = "SCALING_NOT_ANALOGUE"
 
 

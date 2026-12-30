@@ -5,10 +5,12 @@ import re
 import fransys as fr
 from fransys.colours import BK, BU, WH
 
+from fransys_model import derive
+
 
 def _cols(d) -> frozenset[tuple[str, str, str, str]]:
     """The wires of a design as (from, to, colour, size): what a rewrite must keep."""
-    rows = fr.derive.wire_rows(fr.build(d).model)
+    rows = derive.wire_rows(fr.build(d).model)
     return frozenset((r.from_, r.to, r.colour, str(r.cross_section_mm2)) for r in rows)
 
 

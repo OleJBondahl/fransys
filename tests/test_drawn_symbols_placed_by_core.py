@@ -148,7 +148,7 @@ def case(request: pytest.FixtureRequest):
         for a in layout.annotations.anchored:
             placed[(pages[a.page].id, a.x, a.y, a.orient)] += 1
             anchored[(a.x, a.y, a.orient)] += 1
-    symbols = [(page, s) for page, d in drawn.items() for s in d.symbols]
+    symbols = [(page, s) for page, d in drawn.items() for s in d.symbols if s.kind != "wire-marking"]  # a marking is text el adds
     for layout, pages in sets:  # a junction dot or a reference marker is a drawn object the core placed at its own xy
         spots = {(pages[pg.page].id, d.x, d.y) for pg in layout.routes.pages for d in pg.dots}
         spots |= {(pages[m.page].id, m.x, m.y) for m in layout.annotations.markers}
@@ -161,7 +161,6 @@ def case(request: pytest.FixtureRequest):
     return request.param, symbols, placed, anchored, [pt for pt in points if pt not in stood]
 
 
-@pytest.mark.rule("PLACEMENT")
 def test_every_drawn_symbol_is_a_placed_symbol_or_an_anchor_but_a_falling_stock(case):
     name, symbols, placed, _, _ = case
     unplaced = [s for page, s in symbols if (page, s.x, s.y, s.orient) not in placed]
@@ -180,7 +179,6 @@ def test_each_power_symbol_is_an_anchor_the_core_placed(case):
     assert power == anchored, name
 
 
-@pytest.mark.rule("PLACEMENT")
 def test_every_drawn_route_point_is_a_core_route_point_but_a_falling_stock(case):
     name, _, _, _, unstood = case
     assert len(unstood) <= r308_unplaced_points[name], (len(unstood), unstood[:6])

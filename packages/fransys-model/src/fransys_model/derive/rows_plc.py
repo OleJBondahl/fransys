@@ -6,7 +6,7 @@ Row shapes beside `rows.py` (model-0199); they import nothing from it.
 from decimal import Decimal
 from enum import Enum
 
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.kernel import Id, register_enum, value
 from fransys_model.vocab.core import Function, Item, Terminal
 
@@ -17,7 +17,7 @@ class PlcChannelRow:
 
     `pin` is its printed designation (`-A2:5`), `channel_name` the
     channel's own number, `wired_to` the printed far ends at that port joined with `CELL_SEPARATOR`
-    (`None` for none). The device fields, `signal_name` and `description` are `None` for an unbound channel.
+    (`None` for no conductor, "" if all are blank). The device fields, `signal_name` and `description` are `None` for an unbound channel.
     """
 
     channel: Id[Function]
@@ -49,7 +49,7 @@ class PlcTable:
 class ChannelScaling:
     """The `scaling` facet of a field device, projected so a formatter never looks it up."""
 
-    unit: str | None
+    unit: Unit | None
     raw_min: int
     raw_max: int
     eng_min: Decimal

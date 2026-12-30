@@ -163,6 +163,7 @@ def _line(line: ViewLine, placed: OverviewPlacedLine) -> Json:
         "text": line.text,
         "tx": placed.text_x,
         "ty": placed.text_y,
+        "wires": line.wires,
     }
 
 

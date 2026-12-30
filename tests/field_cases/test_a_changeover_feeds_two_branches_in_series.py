@@ -5,6 +5,8 @@ Fixed by author-0039 (SERIES-GAPS S7), a changeover is a series element."""
 import fransys as fr
 from _field_shared import wire_ends
 
+from fransys_model import derive
+
 
 def changeover_design():
     """The built-from design, for the page render of Part 4."""
@@ -31,5 +33,5 @@ def test_each_throw_feeds_its_own_coil_and_both_return_to_zero_volts() -> None:
 
 
 def test_the_common_is_wired_once() -> None:
-    rows = fr.derive.wire_rows(fr.build(changeover_design()).model)
+    rows = derive.wire_rows(fr.build(changeover_design()).model)
     assert sum("-K1:11" in (r.from_, r.to) for r in rows) == 1

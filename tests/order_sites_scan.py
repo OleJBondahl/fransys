@@ -31,6 +31,7 @@ SET_ITERATING = frozenset(
         "fransys_kicad",
         "fransys_wago",
         "fransys_overview",
+        "fransys_dxf",
         "fransys_render",
         "fransys",
         "fransys_author",

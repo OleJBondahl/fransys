@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from electrical_symbols import Library
     from fransys_layout.core import Box
 
-__all__ = ["MARKER", "MARKER_KEYS", "marker_boxes"]
+__all__ = ["MARKER", "MARKER_KEYS", "MARKER_MIRRORS", "marker_boxes"]
 
 #: The symbol whose keep-out box is the reference marker's footprint beside a pin (layout-0305).
 MARKER = "reference-marker"
@@ -28,7 +28,9 @@ MARKER = "reference-marker"
 MARKER_KEYS = frozenset({MARKER, MARKER_TURNED})
 
 # Core orientation (R90 faces south, R270 north; M is the mirrored one) -> the turned symbol's turn.
-_TURNED: dict[Orientation, Orientation] = {"R90": "R0", "MR270": "R0", "R270": "R180", "MR90": "R180"}
+_TURNED: dict[Orientation, Orientation] = {"R90": "R0", "MR270": "MR0", "R270": "R180", "MR90": "MR180"}
+#: A turned flag's orientation to its mirror: the same tip and line order, the body on the other side of the pin (R7458).
+MARKER_MIRRORS: frozendict[Orientation, Orientation] = frozendict({"R90": "MR270", "R270": "MR90"})
 _FLAG = tuple(o for o in get_args(Orientation) if o not in _TURNED)  # the orientations read off the flag
 _ALONG = tuple(dict.fromkeys(_TURNED.values()))  # the turned symbol's orientations read
 

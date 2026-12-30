@@ -1,11 +1,12 @@
 """Ratchet E21: objects reachable under two surface doors, and one name bound to two objects.
 
 A twin is one runtime object (by identity) in the `__all__` of two or more surface modules; a
-small immutable scalar constant is skipped. A clash is one public name bound to two different
+small immutable scalar constant that is no enum member is skipped. A clash is one public name bound to two different
 """
 
 import importlib
 from collections import defaultdict
+from enum import Enum, StrEnum
 from typing import TYPE_CHECKING
 
 import pytest
@@ -23,13 +24,13 @@ SCALARS = (str, bytes, int, float, bool, type(None))
 
 
 def twin_objects(doors: Mapping[str, Mapping[str, object]]) -> list[tuple[str, ...]]:
-    """The modules of each non-scalar object found in two or more doors, the facade not a door."""
+    """The modules of each enum member or non-scalar object found in two or more doors, the facade not a door."""
     homes: dict[int, set[str]] = defaultdict(set)
     for module, names in doors.items():
         if module == FACADE:
             continue
         for obj in names.values():
-            if not isinstance(obj, SCALARS):
+            if isinstance(obj, Enum) or not isinstance(obj, SCALARS):
                 homes[id(obj)].add(module)
     return [tuple(sorted(found)) for found in homes.values() if len(found) > 1]
 
@@ -60,8 +61,8 @@ def test_clashes_stock(doors):
     check_stock("twin_doors", len(clashing_names(doors)), stock("twin_doors", "clashes"))
 
 
-def test_twin_helper_counts_one_object_under_two_doors():
-    shared = object()
+@pytest.mark.parametrize("shared", [object(), StrEnum("Kind", ["A"]).A], ids=["object", "str_enum"])
+def test_twin_helper_counts_one_object_under_two_doors(shared):
     doors = {"a": {"x": shared, "y": object()}, "b": {"z": shared}}
     assert twin_objects(doors) == [("a", "b")]
 

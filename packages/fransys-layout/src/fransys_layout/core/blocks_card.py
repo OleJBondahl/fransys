@@ -10,8 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
-from fransys_model.kernel import natural_key
-
 from .flow_values import Block
 from .geometry import pin_of
 from .pack_row import row_width
@@ -60,7 +58,7 @@ class _Trial:
             seat="none",
             pin_edges=self.pin_edges,
         )
-        return row_width(one_row(cols, (block,), self.flow, self.problem, self.options))
+        return row_width(one_row(cols, (block,), self.flow, (self.problem, self.options)))
 
 
 def box_pin(column: Column) -> str | None:
@@ -70,9 +68,9 @@ def box_pin(column: Column) -> str | None:
 
 
 def pin_order(cols: Sequence[str], columns: Mapping[str, Column], pins: Sequence[str]) -> list[str]:
-    """The columns in the box's marking order of their pins; a pin off the list sorts last."""
+    """The columns, given in rank order, in the box's marking order of their pins; a pin off the list sorts last."""
     rank = {p: i for i, p in enumerate(pins)}
-    return sorted(cols, key=lambda c: (rank.get(box_pin(columns[c]) or "", len(rank)), natural_key(c)))
+    return sorted(cols, key=lambda c: rank.get(box_pin(columns[c]) or "", len(rank)))
 
 
 def card_edges(
@@ -82,7 +80,7 @@ def card_edges(
     problem: PlacementProblem,
     options: Options,
 ) -> CardEdges:
-    """Pin edges and spilled columns of one box whose attached columns are given."""
+    """Pin edges and spilled columns of one box whose attached columns are given in rank order."""
     sym = next(s for s in problem.symbols if s.id == box)
     spec = sym.box
     if spec is None:

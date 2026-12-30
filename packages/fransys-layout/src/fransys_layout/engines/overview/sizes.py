@@ -4,12 +4,14 @@ All are multiples of `WIRING_GRID` so boxes, tabs and tracks sit on the grid `gr
 box gap and track pitch are house numbers (`[profile]`), carried by `DiagramFacts`.
 """
 
-lazy from collections.abc import Iterable
+lazy from collections.abc import Callable, Iterable
 
 from fransys_layout.core import grid_up
+from fransys_layout.core.values import Box
 from fransys_layout.engines.overview.sheet_values import BoxFacts, Ident, LineFacts
-from fransys_layout.geometry import WIRING_GRID, text_width_g
+from fransys_layout.geometry import WIRING_GRID, Direction
 from fransys_layout.symbols import CUT_MARKER, CUT_MARKER_SLOT, fitted_marker_views, library_symbol, marker_views
+lazy from fransys_layout.engines.overview.sheet_values import DiagramBox, DiagramTab
 lazy from fransys_layout.symbols import SymbolLibrary
 
 G = WIRING_GRID
@@ -35,6 +37,14 @@ def tab_reach(text_width: int) -> int:
     return grid_up(text_width + 2 * TAB_PAD, WIRING_GRID)
 
 
+def tab_rect(box: DiagramBox, tab: DiagramTab, text_height: int) -> Box:
+    """The tab outside its box edge, centred on the tab's `y`."""
+    reach = tab_reach(tab.text_width)
+    height = tab_height(text_height)
+    x = box.x + box.width if tab.side is Direction.E else box.x - reach
+    return Box(x=x, y=tab.y - height // 2, w=reach, h=height)
+
+
 def marker_reach(library: SymbolLibrary, text: str | None = None) -> int:
     """The room a cut marker takes past its stub end once its slot holds `text` (the bare symbol when None), on the grid."""
     symbol = library_symbol(library, CUT_MARKER)
@@ -47,26 +57,32 @@ def stub_reach(label_width: int, marker_w: int) -> int:
     return max(marker_w, grid_up(label_width + 2 * TEXT_LEAD, WIRING_GRID))
 
 
+def jump_room(stubs: Iterable[tuple[int, int]]) -> int:  # (label, marker) widths; 0 with no stub
+    return max((stub_reach(label, marker) + marker for label, marker in stubs), default=0)
+
+
 def label_room(label_width: int) -> int:
     """The room a line label takes in a channel, on the grid: its text and the padding twice."""
     return grid_up(label_width + 2 * LABEL_PAD, WIRING_GRID)
 
 
-def measured_box(box: Ident, texts: Iterable[str], height: int, *, dashed: bool) -> BoxFacts:
+def measured_box(box: Ident, texts: Iterable[str], measure: Callable[[str], int], *, dashed: bool) -> BoxFacts:
     """A box's facts: each text line and its width at `height`."""
     lines = tuple(texts)
-    return BoxFacts(box=box, texts=lines, text_widths=tuple(text_width_g(t, height=height) for t in lines), dashed=dashed)
+    return BoxFacts(box=box, texts=lines, text_widths=tuple(measure(t) for t in lines), dashed=dashed)
 
 
-def measured_line(ends: tuple[Ident, Ident, Ident], label: str, tabs: tuple[str | None, str | None], height: int, marker_w: int) -> LineFacts:
+def measured_line(
+    ends: tuple[Ident, Ident, Ident], label: str, tabs: tuple[str | None, str | None], measure: Callable[[str], int], marker_w: int
+) -> LineFacts:
     """A line `(cable, a, b)`'s facts: its label and the text of each tab it has (None for no tab), each with its width, and its marker's reach."""
-    tab_a, tab_b = (None if t is None else text_width_g(t, height=height) for t in tabs)
+    tab_a, tab_b = (None if t is None else measure(t) for t in tabs)
     return LineFacts(
         cable=ends[0],
         a=ends[1],
         b=ends[2],
         label=label,
-        label_width=text_width_g(label, height=height),
+        label_width=measure(label),
         tab_a=tab_a,
         tab_b=tab_b,
         tab_a_text=tabs[0],

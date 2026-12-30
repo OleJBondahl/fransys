@@ -1,7 +1,6 @@
 """The words that name a document's subject in a title block (model-0066)."""
 
-from fransys_model.vocab import aspect_nodes
-from fransys_model.vocab.tables import documents, projects
+from fransys_model.vocab.tables import aspect_nodes, documents, projects
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import Document
 lazy from fransys_model.vocab.core import Unit, UnitRelease

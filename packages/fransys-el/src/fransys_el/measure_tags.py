@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 from fransys_model.derive import symbol_placements
 
 from .drawn_ids import core_symbol_id
-from .drawn_where import tag_places
+from .drawn_where import first_places
 from .kit_keys import function_of
-from .placement_annexes import label_annexes, wider_annexes
+from .placement_annexes import label_annexes
 from .placement_syms import lined_sym, strip_tags
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ def remeasured(env: Env, laid: Model, part: PlacementProblem, scope: DrawingScop
         for held in (owners[t.owner] for t in _tags(drawing.texts) if t.owner in owners):
             function = function_of(env.model, held[0])
             here = next((at for at in symbol_placements(laid, function, ports[held[1]]) if at[0] == page), None)
-            lines = [] if here is None else list(dict(tag_places(laid, function, here, ports[held[1]])))
+            lines = [] if here is None else list(dict(first_places(laid, function, here, ports[held[1]])))
             prints.setdefault(held[1], (held[0], []))[1].append(lines)
     home = "" if scope.of_unit is None else scope.of_unit.value
     lined = (lined_sym(env, prints[s.id][0], s, scope.of_unit, prints[s.id][1]) if s.id in prints else s for s in part.symbols)
@@ -61,7 +61,7 @@ def remeasured(env: Env, laid: Model, part: PlacementProblem, scope: DrawingScop
         return None
     options, tags = env.conventions.options, strip_tags(env)
     annexes = label_annexes(symbols, options, scope.home, tags)
-    return replace(part, symbols=symbols, annexes=annexes, wider=wider_annexes(symbols, options, scope.home, tags))
+    return replace(part, symbols=symbols, annexes=annexes)
 
 
 def _moved(text: DrawnText, shifts: Mapping[tuple[str, int, int], tuple[int, int]]) -> DrawnText:

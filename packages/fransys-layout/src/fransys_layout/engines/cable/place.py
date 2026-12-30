@@ -307,7 +307,7 @@ def _place_at(facts: BlockFacts, pitch: int, x0: int, tracks: int, plan: Plan) -
         height=height,
         pitch=pitch,
         boxes=boxes,
-        harness=harness,
+        frames=(harness,) if harness else (),
         harness_label=facts.harness_label,
         ends=ends,
         wires=wires,
@@ -323,8 +323,8 @@ def place_tracks(facts: BlockFacts, tracks: int) -> PlacedBlock | None:
     if plan is None or plan.count > tracks:
         return None
     block = _place_at(facts, pitch, x0, tracks, plan)
-    if block is not None and block.harness is not None and block.harness.x < 0:
-        x0 += grid_up(-block.harness.x, WIRING_GRID)
+    if block is not None and block.frames and block.frames[0].x < 0:
+        x0 += grid_up(-block.frames[0].x, WIRING_GRID)
         plan = _plan(facts, pitch, x0)
         block = None if plan is None else _place_at(facts, pitch, x0, tracks, plan)
     return block

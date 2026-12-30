@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 class Fixed(NamedTuple):
-    """One page's trunk wires (with their drops), and the labels the round before stood on it: they do not move (LABEL-LADDER)."""
+    """One page's trunk wires (with their drops), and the labels the round before stood on it, tried first (LABEL-LADDER)."""
 
     trunks: Drawn
     labels: tuple[AnnexBox, ...] = ()

@@ -29,7 +29,7 @@ lazy from fransys_model.vocab.templates import InternalLink
 
 from .components import components
 from .net_facts import net_potential
-from .roles import link_role
+from .roles import function_role, link_role
 
 if TYPE_CHECKING:
     from fransys_model.vocab.templates import TerminalTemplate
@@ -149,16 +149,22 @@ def board_nets(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
     return tuple(trace for trace in traces if len(trace) > 1)
 
 
-def required_groups(model: HasTables) -> tuple[tuple[Id[Terminal], ...], ...]:
+def required_groups(model: HasTables, through: Callable[[LinkGroup], bool] = lambda _: True) -> tuple[tuple[Id[Terminal], ...], ...]:
     """The port groups the model joins: each conductor's two ends, each conductive link's ports and each mate join.
 
     The one list of what the physical nets are closed over; the drawing reads `drawn_groups`.
+    A link counts only where `through` holds its group.
     """
     groups: list[tuple[Id[Terminal], ...]] = [(c.a, c.b) for c in conductors(model).values()]
-    groups += [g.ports for g in link_groups(model, _physical)]
+    groups += [g.ports for g in link_groups(model, _physical) if through(g)]
     groups += [tuple(m) for m in mate_joins(model)]
     groups += board_nets(model)
     return tuple(groups)
+
+
+def terminal_groups(model: Model, kept: Callable[[Id[Terminal]], bool]) -> tuple[tuple[Id[Terminal], ...], ...]:
+    """`required_groups` less each link of a function that is no terminal, unless `kept` holds its first port."""
+    return required_groups(model, lambda g: function_role(model, g.function).terminal or kept(g.ports[0]))
 
 
 def _nets_from(groups: Iterable[Sequence[Id[Terminal]]]) -> tuple[PhysicalNet, ...]:
@@ -315,8 +321,7 @@ def port_rails(model: Model, port: Id[Terminal]) -> frozenset[str]:
     A rail is a potential some `SupplySystem` declares and a declared `Node` carries. Each spreads
     from its nets' ports through conductors, mates, `conductive` and `switched` links (contacts
     counted closed) but never enters a net carrying another rail. A changeover's common reached
-    from two rails carries both. Only structure is read, never a port name. Which rails stand at
-    once: `rail_pairs`. Cached on `model.digest`.
+    from two rails carries both. Only structure is read, never a port name. Cached on `model.digest`.
 
     Args:
         model: The model to read.
@@ -330,13 +335,9 @@ def port_rails(model: Model, port: Id[Terminal]) -> frozenset[str]:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class _RailStates:
-    """For one digest, each rail at each port with its minimal conditions, and ports by function.
-
-    `by_function` lists, sorted, only the ports that carry a rail.
-    """
+    """For one digest, each rail at each port with its minimal conditions."""
 
     at_port: frozendict[Id[Terminal], frozendict[str, frozenset[Condition]]]
-    by_function: frozendict[Id[Function], tuple[Id[Terminal], ...]]
 
 
 def _consistent(condition: Condition) -> bool:
@@ -380,48 +381,7 @@ def _rail_states(model: Model) -> _RailStates:
     for rail, start in sources.items():
         for port, conditions in _spread(frozenset(start), declared, edges).items():
             at_port.setdefault(port, {})[rail] = frozenset(conditions)
-    known = terminals(model)
-    by_function: dict[Id[Function], list[Id[Terminal]]] = {}
-    for port in sorted(at_port):
-        by_function.setdefault(known[port].function, []).append(port)
-    return _RailStates(
-        at_port=frozendict({port: frozendict(rails) for port, rails in at_port.items()}),
-        by_function=frozendict({function: tuple(found) for function, found in by_function.items()}),
-    )
-
-
-def _agree(first: Iterable[Condition], second: Iterable[Condition]) -> bool:
-    """Whether some condition of `first` and some of `second` can hold together."""
-    return any(_consistent(a | b) for a in first for b in second)
-
-
-def rail_pairs(model: Model, function: Id[Function]) -> frozenset[tuple[str, str]]:
-    """The pairs `(low, high)` of rail names, `low < high`, that can stand across `function`.
-
-    Two rails at two different ports of the function, whose conditions agree (no item in two
-    states). A `rest` link needs its item at rest, an `operated` link operated, `both` nothing; a
-    link only adds a condition, never blocks. Two rails at one port are never a pair. Known limit:
-    all contacts of one item move together, so a pair may be missed (it errs towards silence).
-
-    Args:
-        model: The model to read.
-        function: The function whose standing rail pairs are found.
-
-    Returns:
-        Every pair `(low, high)` of rail names that can stand across `function`; empty for a
-        function with no pair, an unknown function, or no rail.
-    """
-    states = _rail_states(model)
-    found: set[tuple[str, str]] = set()
-    at = [states.at_port[port] for port in states.by_function.get(function, ())]
-    for index, first in enumerate(at):
-        for second in at[index + 1 :]:
-            for a, conditions_a in first.items():
-                for b, conditions_b in second.items():
-                    pair = (a, b) if a < b else (b, a)
-                    if a != b and pair not in found and _agree(conditions_a, conditions_b):
-                        found.add(pair)
-    return frozenset(found)
+    return _RailStates(at_port=frozendict({port: frozendict(rails) for port, rails in at_port.items()}))
 
 
 def rest_rails(model: Model, port: Id[Terminal]) -> frozenset[str]:

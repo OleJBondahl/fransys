@@ -16,7 +16,7 @@ _OWN: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="release, verify",
         who="consumer",
-        cause=("A unit instance in the released subtree, or checked by `verify`, has a listing differing from its released baseline."),
+        cause=("A unit in the released subtree, or checked by `verify`, has a listing or revision entry differing from its released baseline."),
         fix=("Bump the changed unit's revision and release it again, or restore its content. Write: fr.release(result, into, unit=<unit>)"),
         page="findings-release",
     ),
@@ -25,7 +25,7 @@ _OWN: tuple[CodeInfo, ...] = (
         severity=Severity.INFO,
         stage="release, verify",
         who="consumer",
-        cause=("A stored baseline's content is unchanged, but a later fransys prints its listing differently; `verify` notes it."),
+        cause=("The rows a stored baseline holds are unchanged, but a later fransys lists or prints them differently; `verify` notes it."),
         fix=("Re-cut the stored baseline under today's rules first. Write: fr.rebaseline(result, baselines, unit=<unit>)"),
         page="findings-release",
     ),
@@ -35,7 +35,8 @@ _OWN: tuple[CodeInfo, ...] = (
         stage="release, verify",
         who="consumer",
         cause=(
-            "A stored baseline's content is unchanged, but a later fransys prints its listing differently; `release` of a unit nesting it refuses."
+            "The rows a stored baseline holds are unchanged, but a later fransys lists or prints them differently; "
+            "`release` of a unit nesting it refuses."
         ),
         fix=("Re-cut the stored baseline under today's rules first. Write: fr.rebaseline(result, baselines, unit=<unit>)"),
         page="findings-release",
@@ -169,21 +170,8 @@ _OWN: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="release",
         who="consumer",
-        cause=("The unit (or system) being released already has a baseline folder whose listing differs from the one to be written."),
+        cause=("The released unit (or system) has a baseline folder with another listing or revision entry; to sign it later, raise the revision."),
         fix=("Bump the revision or version, or restore the frozen revision's content. Write: fr.unit(<name>, revision=<new revision>, ...)"),
-        page="findings-release",
-    ),
-    CodeInfo(
-        code="SETTING_NEW_ENGINE_ONLY",
-        severity=Severity.INFO,
-        stage="build",
-        who="consumer",
-        cause=(
-            "A settings file sets a `[font]` key. It applies to drawings from the new "
-            "engine; the old engine, which draws every schematic today, keeps the built-in font "
-            "until MODEL-TEXT, so this finding goes then."
-        ),
-        fix=("Keep the key for the new engine's drawings, or remove it from the settings file. Write: fr.settings()"),
         page="findings-release",
     ),
     CodeInfo(

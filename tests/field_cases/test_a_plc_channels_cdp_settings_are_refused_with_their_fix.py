@@ -12,17 +12,17 @@ def test_calls_that_cannot_carry_what_they_are_given_raise_with_the_fix() -> Non
     relay = d.device("K1", "DEMO-RLY-2CO-24")
     with pytest.raises(fr.AuthorError, match="drop the name"):
         ai.ai_1.plc(name="x", configured=False)
-    ai.ai_2.scale("%", raw=(0, 1), eng=("0", "1"))
+    ai.ai_2.scale(fr.elecdef.Unit.PCT, raw=(0, 1), eng=("0", "1"))
     with pytest.raises(fr.AuthorError, match="drop the scale"):
         ai.ai_2.plc(configured=False)
     ai.ai_3.plc(configured=False)
     with pytest.raises(fr.AuthorError, match="drop the scale"):
-        ai.ai_3.scale("%", raw=(0, 1), eng=("0", "1"))
+        ai.ai_3.scale(fr.elecdef.Unit.PCT, raw=(0, 1), eng=("0", "1"))
     with pytest.raises(fr.AuthorError, match="has its signal already"):
         ai.ai_4.plc(fr.AI, "x")
     with pytest.raises(fr.AuthorError, match="device function"):
         relay.co_1.plc(name="x")
     with pytest.raises(fr.AuthorError, match="configured=False belongs on a module's channel"):
         relay.co_1.plc(fr.AI, "x", configured=False)
-    with pytest.raises(fr.AuthorError, match="one line"):
-        relay.co_1.scale("", raw=(0, 1), eng=("0", "1"))
+    with pytest.raises(fr.AuthorError, match=r"fr\.elecdef\.Unit\.BAR"):
+        relay.co_1.scale("bar", raw=(0, 1), eng=("0", "1"))

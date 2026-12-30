@@ -8,9 +8,9 @@ import fransys as fr
 import pytest
 from _model_build_cover import CABINET_PAGES
 from fransys.colours import BU, RD
-from fransys.derive import plc_channel_rows, wire_rows
 from kit import Kit
 
+from fransys_model.derive import plc_channel_rows, wire_rows
 from fransys_model.kernel import Draft
 from fransys_model.vocab import Conductor
 

@@ -5,7 +5,7 @@ The only place, with `write/`, where the diagram engine meets the model vocabula
 
 from fransys_layout.engines.diagram.read.facts import diagram_reading
 from fransys_layout.engines.diagram.read.findings import reading_findings
-from fransys_model.derive import DiagramSheet, diagram_readings, diagram_sheet_key
+from fransys_model.derive import DiagramSheet, diagram_readings, svg_keys
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts, PlacedDiagram
 lazy from fransys_layout.symbols import SymbolLibrary
 lazy from fransys_model.kernel import Finding, Model, findings_sorted
@@ -25,6 +25,7 @@ def read_findings(model: Model) -> tuple[Finding, ...]:
     return findings_sorted(found, by_message=False)
 
 
-def sheet_keys(diagrams: tuple[PlacedDiagram, ...]) -> tuple[str, ...]:
-    """`diagram_sheet_key` of every sheet of `diagrams`, in the engine's order."""
-    return tuple(diagram_sheet_key(DiagramSheet(reading=d.unit, number=s.number)) for d in diagrams for s in d.sheets)
+def sheet_keys(model: Model, diagrams: tuple[PlacedDiagram, ...]) -> tuple[tuple[str, ...], ...]:
+    """The `svg_keys` of every sheet of `diagrams`, in the engine's order."""
+    sheets = (DiagramSheet(reading=d.unit, number=s.number) for d in diagrams for s in d.sheets)
+    return tuple(tuple(svg_keys(model, sheet).values()) for sheet in sheets)

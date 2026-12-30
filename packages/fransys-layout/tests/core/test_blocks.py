@@ -11,11 +11,9 @@ from fransys_layout.core.blocks import assign_blocks
 from fransys_layout.core.blocks_members import column_group
 from fransys_layout.core.cut_measured import block_widths
 from fransys_layout.core.flow_values import Attach, BlockList, Cell, FlowGraph, Lane
-from fransys_layout.core.hang_build import stack_extra
-from fransys_layout.core.hang_levels import FLAGS
 from fransys_layout.core.pack_row import row_width
 from fransys_layout.core.rowspec import one_row
-from fransys_layout.core.values import Box, Hints, MarkerBoxes, Options, Orientation, PinRef
+from fransys_layout.core.values import Hints, PinRef
 
 from .blocks_fixtures import (
     AREA,
@@ -80,13 +78,13 @@ def test_a_fan_driven_by_a_box_pin_takes_the_box_group_before_the_vote() -> None
     assert [(b.kind, b.group) for b in blocks if b.kind == "fan"] == [("fan", "PLC")]
 
 
-def test_fan_tie_goes_to_the_lowest_group_in_group_order_then_natural() -> None:
+def test_fan_tie_goes_to_the_lowest_group_in_group_order_then_rank() -> None:
     syms = [sym("s1", "R11"), sym("s2", "R5")]
     cols = [column("c1", "s1"), column("c2", "s2")]
     fans = [fan("f1", "c1", "c2")]
     assert flat(build(syms, cols, fans, Hints(group_order=("R11", "R5"))))[0].group == "R11"
     assert flat(build(syms, cols, fans, Hints(group_order=("R5", "R11"))))[0].group == "R5"
-    assert flat(build(syms, cols, fans))[0].group == "R5"  # no order: natural, R5 before R11
+    assert flat(build(syms, cols, fans))[0].group == "R11"  # no order: rank, s1 before s2
 
 
 def test_blocks_come_in_group_order_then_natural_key() -> None:
@@ -145,7 +143,7 @@ def test_a_blocks_width_is_the_row_width_of_its_current_columns() -> None:
     block = flat(build(syms, cols, [fan("f1", "c1", "c2", "c3")]))[0]
     flow, problem, options = FlowGraph(tuple(cols), (), (), (), ()), problem_of(syms), core_options()
     whole = block_widths([block], flow, problem, options, {})[block.id]
-    assert whole == row_width(one_row(block.columns, (block,), flow, problem, options)) > 0
+    assert whole == row_width(one_row(block.columns, (block,), flow, (problem, options))) > 0
     cut = replace(block, columns=block.columns[:1])
     assert block_widths([cut], flow, problem, options, {})[block.id] < whole
 
@@ -163,24 +161,6 @@ def test_estimates_height_and_keep_whole() -> None:
     assert not flat(build(syms, cols))[0].keep_whole
 
 
-def _fitted(pins: set[str]) -> Options:
-    """The options of the DI16 case: every flag kind fitted at each of `pins` of the card, a box deeper than the plain marker."""
-    views: dict[Orientation, Box] = {o: Box(-8, 4, 16, 40) for o in ("R0", "R90", "R180", "R270")}
-    return replace(core_options(), marker_boxes={(PinRef("A1", p), k): MarkerBoxes(views, views) for p in pins for k in sorted(FLAGS)})
-
-
-@pytest.mark.parametrize("n", [4, 11, 32])
-def test_a_card_whose_pins_hang_no_marker_forecasts_no_stack(n: int) -> None:
-    syms, cols = box_case(n, 64, north=n // 2)
-    pins = {p.id for p in syms[0].pins}
-    options = _fitted(pins)
-    assert stack_extra(syms[0], options, set()) > 0  # the table alone stacks: the defect's input
-    assert stack_extra(syms[0], options, pins) == 0
-    flow, problem = FlowGraph(tuple(cols), (), (), (), ()), problem_of(syms)
-    heights = [next(b for b in assign_blocks(flow, problem, o).blocks if b.holds_box).height_est for o in (options, core_options())]
-    assert heights[0] == heights[1]
-
-
 @pytest.mark.parametrize("low", ["k10", "k9"])
 def test_free_blocks_stand_by_symbol_rank_not_id_text(low: str) -> None:
     """RANK-INVARIANCE R0: the column of the lower-ranked symbol comes first, whatever its id text."""
@@ -195,10 +175,11 @@ def test_a_card_and_a_free_column_share_one_rank_order() -> None:
     assert [b.anchor or b.columns[0] for b in flat(build(syms, cols))] == ["c:k2", "A1"]
 
 
-def test_equal_ranks_tie_by_natural_key() -> None:
-    syms = [replace(sym(k, "A"), rank=0) for k in ("k10", "k9")]
-    cols = [column("c:k10", "k10"), column("c:k9", "k9")]
-    assert ids(build(syms, cols)) == ["c:k9", "c:k10"]
+def test_a_fan_block_stands_by_its_first_columns_rank() -> None:
+    """R6416: the fan of the lower-ranked first column comes first, though its net ranks after the other's."""
+    syms = [replace(sym("k1", "A"), rank=1), replace(sym("k2", "A"), rank=0)]
+    cols = [column("c1", "k1"), column("c2", "k2")]
+    assert ids(build(syms, cols, [fan("f", "c1"), fan("g", "c2")])) == ["c2", "c1"]
 
 
 @pytest.mark.parametrize("low", ["A10", "A9"])

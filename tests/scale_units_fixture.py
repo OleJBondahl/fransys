@@ -54,14 +54,20 @@ def pump_cabinet(s, *, name):
     return field
 
 
-def scale_design(parts, n):
-    """The `Design`: one container unit (`scale-container`) holding `n` cabinet instances."""
+def _container(parts):
+    """A `Design` with one location and one container unit (`scale-container`)."""
     d = Design(parts)
     d.project(**PROJECT)
     d.revision(1, date="2026-09-25", text="First issue", created="XX")
     er = d.location("ER", "Engine room")
     container = d.unit("scale-container", revision=1, interface="1")
     container.revision(1, date="2026-01-01", text="First release", created="XX")
+    return d, er, container
+
+
+def scale_design(parts, n):
+    """The `Design`: one container unit (`scale-container`) holding `n` cabinet instances."""
+    d, er, container = _container(parts)
     for i in range(1, n + 1):
         field = pump_cabinet(container.scope(f"pump{i}", at=er), name=f"C{i}")
         for terminal in field:
@@ -69,14 +75,29 @@ def scale_design(parts, n):
     return d
 
 
-def build_scale(n, *, with_document: bool = False) -> fr.BuildResult:
+def one_set_design(parts, n):
+    """`n` relay circuits in one unit at one place: one drawing set, which grows with `n`."""
+    d, c, u = _container(parts)
+    grp = u.group("FLD", "Field wiring")
+    x2 = u.strip("X2", at=c)
+    wire = u.wiring(colour="BU", cross_section="0.5")
+    for i in range(n):
+        k = u.item("DEMO-RLY-2CO-24", name=f"k{i}", at=c, group=grp)
+        for pin in (k.fn("coil").A1, k.fn("coil").A2):
+            terminal = x2.terminal("DEMO-TB-2.5", group=grp)
+            wire(terminal.inner, pin)
+            u.boundary(terminal)
+    return d
+
+
+def build_scale(n, *, with_document: bool = False, design=scale_design) -> fr.BuildResult:
     """`fr.build` of the `n`-instance design, the facade call the worked example uses.
 
     `with_document=False` (the default): no document, the shape of the scale check (the
     examples' largest build with its documents left out) measures -- decision 0037 then
     """
     parts = fransys_parts.load("demo_parts")
-    drafts = (scale_design(parts, n).draft(),)
+    drafts = (design(parts, n).draft(),)
     if with_document:
         from _model_build_cover import printed
 

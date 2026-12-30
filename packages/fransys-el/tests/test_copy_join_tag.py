@@ -20,7 +20,7 @@ def test_a_copy_with_no_where_line_joins_only_when_each_placement_prints_its_tag
     net = SimpleNamespace(owners={"s": "sym"}, ids={"s": "s"}, pages=pages)
     monkeypatch.setattr(drawn_where, "port_function", lambda _model, _port: "f")
     monkeypatch.setattr(drawn_where, "symbol_placements", lambda *_: [(P1, None), (P2, None)])
-    monkeypatch.setattr(drawn_where, "tag_places", lambda *_: ())
+    monkeypatch.setattr(drawn_where, "first_places", lambda *_: ())
     assert drawn_where.where_joined(None, net) == {"s"}  # ty: ignore[invalid-argument-type] - doubles
     texts[1].clear()
     assert drawn_where.where_joined(None, net) == set()  # ty: ignore[invalid-argument-type] - doubles

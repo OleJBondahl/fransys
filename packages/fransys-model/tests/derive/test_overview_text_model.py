@@ -3,8 +3,9 @@
 from derive_helpers import house_record
 from overview_builders import item_id, unit_plant
 
-from fransys_model.derive import OverviewLinkKind, overview_lifted_text, stub_ends
-from fransys_model.derive.overview_text import overview_member_text
+from fransys_model.derive import OverviewLinkKind
+from fransys_model.derive.overview_stub_ends import stub_ends
+from fransys_model.derive.overview_text import overview_lifted_text, overview_member_text
 from fransys_model.derive.rows import OverviewStub
 from fransys_model.layout import OverviewRef, OverviewRefKind, StubText
 

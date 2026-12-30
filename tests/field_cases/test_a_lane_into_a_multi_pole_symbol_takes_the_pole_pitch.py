@@ -19,7 +19,7 @@ def test_each_terminal_lead_into_a_breaker_pole_is_straight() -> None:
     fr.series((run[1], run[2], run[3]), q1.element, m1.motor, wire=(BK, 1.5))
     fr.series(pe[1], m1.motor.PE, wire=(GNYE, 1.5))
     (page,) = drawn_pages(fr.build(d, cabinet_document(cab)).model).values()
-    xs = {n: {x for w in page.wires if w.net == n for x, _ in w.points} for n in {w.net for w in page.wires if "X1/terminal/L/" in w.net}}
+    xs = {n: {x for w in page.wires if w.net == n for x, _ in w.points} for n in {w.net for w in page.wires if "/Q1/fn/element " in w.net}}
     assert len(xs) == 3
     assert all(len(x) == 1 for x in xs.values()), xs
     left, mid, right = sorted(x for one in xs.values() for x in one)

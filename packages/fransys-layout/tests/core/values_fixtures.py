@@ -57,6 +57,7 @@ from fransys_layout.core.values import (
     Box,
     BoxSpec,
     Bundle,
+    CableCore,
     CutEnd,
     Facts,
     Finding,
@@ -90,19 +91,22 @@ def problem() -> PlacementProblem:
         pins=pins,
         nodes=(("1",), ("2",)),
         views={
-            o: dataclasses.replace(v, texts=(BOX,)) for o, v in views_of(BOX, BOX, BOX, pins, ("R0", "R180"), row_footprint=row_footprint).items()
+            o: dataclasses.replace(v, texts=(BOX,), bare=v)
+            for o, v in views_of(BOX, BOX, BOX, pins, ("R0", "R180"), row_footprint=row_footprint).items()
         },
-        box=BoxSpec(("1", "2"), 8, 8),
+        box=BoxSpec(("1", "2"), 8, {"1": 8, "2": 8}),
         row_group="RG",
         far_rung=True,
         beside_upright=True,
         band=1,
         item="I1",
+        repeats=True,
         rank=3,
-        wider=({"": Size(10, 8)},),
         alone={"": Size(40, 8)},
+        lined={"": Size(16, 16)},
+        drop=frozendict({"S": 16}),
     )
-    box_sym = dataclasses.replace(box_sym, narrow=dataclasses.replace(box_sym, box=BoxSpec(("1", "2"), 8, 8)))
+    box_sym = dataclasses.replace(box_sym, narrow=dataclasses.replace(box_sym, box=BoxSpec(("1", "2"), 8, {"1": 8, "2": 8})))
     plain = dataclasses.replace(
         box_sym,
         id="K2",
@@ -141,14 +145,18 @@ def problem() -> PlacementProblem:
                 Series(("K5",), "tail"),
             ),
             connectors=frozenset({"K1"}),
+            touching=((PinRef("K1", "1"), PinRef("K2", "1")),),
         ),
         anchors=(Anchor(PinRef("K1", "1"), (("E", Pose("R90", (8, 0), BOX, (8, 0))),)),),
         hints=Hints(
             group_order=("G1",),
             order_pairs=(("K1", "K2"),),
+            item_pairs=((("K1",), ("K2",)),),
             sheets=(("G1",),),
             frames=(("u", frozenset({"K1"})),),
+            apart=(frozenset({"K1", "K2"}),),
         ),
+        cores=(CableCore("W1", PinRef("K1", "1"), PinRef("K2", "1"), "K1", "K2", frozendict({"": Size(8, 8), "U1": Size(8, 8)})),),
         annexes=(
             Annex(
                 "K1",
@@ -157,10 +165,11 @@ def problem() -> PlacementProblem:
                 frozendict({"R0": (Spot("TL", "TL", 0, -8, "up", 8, turned=True, column=True),)}),
                 Size(8, 16),
                 Annex("K1", Size(40, 8), "tags", frozendict({"R0": ()}), Size(8, 40)),
+                Annex("K1", Size(16, 16), "tags", frozendict({"R0": ()})),
             ),
         ),
-        wider=((Annex("K1", Size(20, 8), "tags", frozendict({"R0": ()}), Size(8, 20)),),),
         stranded=frozenset({PinRef("K1", "1")}),
+        tight=1,
     )
 
 
@@ -174,7 +183,7 @@ def layout() -> CoreLayout:
             (
                 PagePlacement(
                     1,
-                    (Placed("K1", 1, 8, 8, "R0", BOX, BOX, (PinXY("1", 16, 8),), BOX, (BOX,)),),
+                    (Placed("K1", 1, 8, 8, "R0", BOX, BOX, (PinXY("1", 16, 8),), BOX, (BOX,), BOX),),
                     (Gap("g1", 1, "C1", "C2", 0, 8, 2, 0, 64),),
                     (
                         Trunk(
@@ -189,6 +198,7 @@ def layout() -> CoreLayout:
                             ((True, True), (True, False)),
                             (8, 24),
                             (Reach(0, 0, PinRef("K1", "1"), 8, 0, arrowed=True),),
+                            step=8,
                         ),
                     ),
                     ((0, 64),),
@@ -210,7 +220,7 @@ def layout() -> CoreLayout:
                     Counts(0, 1, 2, 8),
                     (Dot("N1", 1, 8, 0),),
                     (AnnexBox("K1", 1, BOX, "TL", turned=True),),
-                    (Demand("g1", 5, 16, "K1", box=Box(0, -16, 8, 8), side="S"),),
+                    (Demand("g1", 5, 16, "K1", box=Box(0, -16, 8, 8), side="S", drop=16),),
                     ((PinRef("K1", "1"), PinRef("K2", "1")),),
                 ),
             ),
@@ -238,16 +248,15 @@ def layout() -> CoreLayout:
                 ),
             ),
             (Anchored("K1", "1", 1, 24, 8, "R90", BOX, (24, 8), ((16, 8), (24, 8))),),
-            (Outline("u", 1, BOX, 0, Box(2, 2, 48, 8)),),
+            (Outline("u", 1, BOX, 0, Box(2, 2, 48, 8), mating=0),),
         ),
         references=(Ref("N1", RefKind.ARROW, ends, 1),),
         score=Score((("P1", 0),), (("R1", 1),), 1, 2, 3, 1, (0.5,), 4.5),
         findings=(Finding("FILL_UNDER_MIN", "turned", 1, "K1"),),
-        wired=frozenset({(PinRef("K1", "1"), "N1")}),
+        wired=frozenset({((1, PinRef("K1", "1")), "N1")}),
         rows=(RowMeasure(1, 0, ("K1",), 64, 48, values.RowTerm.STUB, 64),),
         narrow=frozenset({"K1"}),
         carriers=((PinRef("K1", "1"), PinRef("K2", "1"), values.Carrier.ARROW),),
-        rise=1,
     )
 
 
@@ -273,6 +282,7 @@ def flow_values() -> tuple[object, ...]:
         fixed_order=True,
         rise=8,
         row=1,
+        run="b1",
     )
     finding = Finding("FILL_UNDER_MIN", "thin", 1, "p1")
     return (
@@ -284,7 +294,7 @@ def flow_values() -> tuple[object, ...]:
             ("K1",),
             (finding,),
             frozenset({frozenset({"K1", "K2"})}),
-            (Stand("K1", "on-pins", "K2", over=True, wires=(("1", "1"),)),),
+            (Stand("K1", "on-pins", "K2", over=True, wires=(("1", "1"),), touch=True),),
         ),
         BlockList((block,), (finding,)),
         PageSpec(
@@ -296,7 +306,7 @@ def flow_values() -> tuple[object, ...]:
             leads=frozenset({PinRef("K1", "1")}),
             unjoined=(("N1", (PinRef("K1", "1"), PinRef("K2", "1"))),),
         ),
-        CutResult(PageSpec((), (), drawn=frozenset()), FlowGraph((), (), (), (), ()), BlockList(()), frozenset({"f:1"})),
+        CutResult(PageSpec((), (), drawn=frozenset()), FlowGraph((), (), (), (), ()), BlockList(()), frozenset({"f:1"}), where={"K1": 1}),
     )
 
 

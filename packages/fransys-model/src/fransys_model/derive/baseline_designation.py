@@ -69,17 +69,11 @@ def _printed(model: Model, item: Id[Item], unit: Id[Unit] | None, rules: Listing
 # -- cross-unit rendering (a conductor end on a nested unit's boundary) --------------
 
 
-def _instance_prefix(model: Model, unit: Id[Unit] | None, owner_unit: Id[Unit], rules: ListingRules) -> str:
-    """`"<instance name>/"` for the unit `owner_unit`, an instance nested somewhere in `unit`.
-
-    The instance name is the smallest, in sort order, of its own root items' `unit_designation`
-    in `unit`; a tagged instance is named by its tags instead.
-    """
-    if tags := instance_tags(model, owner_unit, unit):
-        return f"{instance_name(tags)}/"
-    roots = unit_own_roots(model, owner_unit)
-    name = min(unit_designation(model, unit, root, rules) for root in roots)
-    return f"{name}/"
+def nested_instance_name(model: Model, unit: Id[Unit] | None, nested: Id[Unit], rules: ListingRules) -> str:
+    """The instance `nested` in `unit`'s listing: its tags; an untagged one has no name of its own, so its smallest root text."""
+    if tags := instance_tags(model, nested, unit):
+        return instance_name(tags)
+    return min((unit_designation(model, unit, root, rules) for root in unit_own_roots(model, nested)), default="")
 
 
 def function_text(model: Model, unit: Id[Unit] | None, function: Function, rules: ListingRules = CURRENT) -> str:
@@ -103,7 +97,7 @@ def _plain_port_end(model: Model, render_unit: Id[Unit] | None, port_id: Id[Term
 
 def _nested_end(model: Model, unit: Id[Unit] | None, owner_unit: Id[Unit], end: BaselineEnd, rules: ListingRules) -> BaselineEnd:
     """`end`, read in `owner_unit`, as `unit`'s listing names it: instance prefix and key."""
-    prefix = _instance_prefix(model, unit, owner_unit, rules)
+    prefix = f"{nested_instance_name(model, unit, owner_unit, rules)}/"
     key = f"{instance_key(model, unit, owner_unit)}/{end.key}"
     return BaselineEnd(text=f"{prefix}{end.text}", key=key, pin=end.pin)
 
@@ -119,8 +113,8 @@ def cross_port_end(model: Model, unit: Id[Unit] | None, port_id: Id[Terminal], r
     owned = item_unit(model, fn.item)
     if owned == unit:
         return _plain_port_end(model, unit, port_id, rules)
-    # `_conductor_unit`'s rule (or, for `unit=None`, the `owned == unit` branch above)
-    # guarantees `owned` is a real unit here.
+    # A wire is written in its ends' unit or above it, so for `unit=None` too an end
+    # past the branch above is in a real unit.
     owner_unit = cast("Id[Unit]", owned)
     end = _plain_port_end(model, owner_unit, port_id, rules)
     return _nested_end(model, unit, owner_unit, end, rules)
@@ -135,6 +129,13 @@ def function_end(model: Model, unit: Id[Unit] | None, function: Function, rules:
     """A function's baseline end in `unit`'s listing: its text, its item's key, its name."""
     text = function_text(model, unit, function, rules)
     return BaselineEnd(text=text, key=listing_key(model, function.item), pin=function.name)
+
+
+def cross_function_end(model: Model, unit: Id[Unit] | None, function: Function, rules: ListingRules) -> BaselineEnd:
+    """`function`'s end in `unit`'s listing (mate ends), prefixed by its instance when it is nested."""
+    owned = item_unit(model, function.item)
+    end = function_end(model, owned, function, rules)
+    return end if owned == unit else _nested_end(model, unit, cast("Id[Unit]", owned), end, rules)
 
 
 def net_port_end(

@@ -5,19 +5,19 @@ body rows together, and each run of rows with one group key (a PLC channel's pin
 fewer than four rows is one unbreakable block.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ._typst import literal
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 _PAIR = 2  # the first and last runs hold at least this many rows
 _MIN_SPLIT_ROWS = 4  # fewer body rows than twice the two-row rule: the table moves whole
 _PLAIN = "table.cell(stroke: none, inset: 0pt)[]"
 
 
-type Split = tuple[str, str, Sequence[object] | None]  # the carried heading, its anchor, the row group keys
+type Split = tuple[str, str, Sequence[Any] | None]  # the carried heading, its anchor, the row group keys
 WHOLE: Split = ("", "", None)
 
 
@@ -54,6 +54,41 @@ def _title_cell(columns: int, title: str, label: str) -> str:
     text = literal(title)
     carried = f"heading(level: 2, outlined: false, bookmarked: false, text({text})); block(height: 0pt)"
     return f"table.cell(colspan: {columns + 1}, stroke: none, inset: 0pt)[#context {{ {first}; if first [] else {{ {carried} }} }}]"
+
+
+def _joins(rows: list[list[str]], names: Sequence[str], groups: Sequence[object], inside: Mapping[str, str]) -> list[list[bool]]:
+    """Per column, whether each row's cell merges into the one above; a parent column stands left of its child."""
+    joined: list[list[bool]] = []
+    for column, name in enumerate(names):
+        parent = inside.get(name)
+        above = [i > 0 and groups[i] == groups[i - 1] and rows[i][column] == rows[i - 1][column] for i in range(len(rows))]
+        if parent in names:
+            above = [a and b for a, b in zip(above, joined[names.index(parent)], strict=True)]
+        joined.append(above)
+    return joined
+
+
+def merged_rows(rows: list[list[str]], names: Sequence[str], groups: Sequence[object], inside: Mapping[str, str]) -> list[list[str]]:
+    """The list form's merged cells: equal neighbours of one column and group are one `rowspan` cell, centred.
+
+    `inside` names a column's parent, which it merges only within.
+    """
+    out: list[list[str]] = [[] for _ in rows]
+    for column, joined in enumerate(_joins(rows, names, groups, inside)):
+        for index, row in enumerate(rows):
+            if joined[index]:
+                continue
+            end = index + 1
+            while end < len(rows) and joined[end]:
+                end += 1
+            cell = row[column]
+            out[index].append(f"table.cell(rowspan: {end - index}, align: horizon, {cell})" if end > index + 1 else cell)
+    return out
+
+
+def ruled_rows(rows: list[list[str]], keys: Sequence[object], stroke: str) -> list[list[str]]:
+    """The list form's per-group rule: a `stroke` line above each run of equal `keys`, under one header row."""
+    return [[f"table.hline(y: {i + 1}, stroke: {stroke})", *row] if not i or keys[i] != keys[i - 1] else row for i, row in enumerate(rows)]
 
 
 def _body(rows: list[list[str]], spans: dict[int, int]) -> list[str]:

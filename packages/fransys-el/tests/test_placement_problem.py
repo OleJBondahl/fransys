@@ -2,6 +2,7 @@
 
 import dataclasses
 import os
+import re
 import subprocess
 import sys
 
@@ -81,7 +82,7 @@ def test_every_net_pin_names_a_pin_of_a_symbol(planted: tuple[Model, PlacementPr
 
 
 def test_symbols_keep_the_kit_order(planted: tuple[Model, PlacementProblem]) -> None:
-    """The symbols come in function order (model-0396); `syms_of` sorts nowhere (R349); loose ones drop."""
+    """The symbols come in function order (model-0526); `syms_of` sorts nowhere (R349); loose ones drop."""
     model, problem = planted
     env = make_env(model, kit_for(model), house(), LIBRARY)
     ids = [s.id for s in problem.symbols]
@@ -120,34 +121,21 @@ def test_missing_pick_raises_problem_with_fix(planted: tuple[Model, PlacementPro
     assert any(info.value.subject == f"port {port_designation(model, p)}" for p in own)
 
 
-def test_a_terminals_where_room_is_its_own_and_one_digit_wider_per_page_digit(planted: tuple[Model, PlacementProblem]) -> None:
-    """No document-wide line remains (R1883): the room is per terminal, one line per other `where_targets` entry, its page number `digits` long."""
+def test_a_terminals_where_room_is_its_own_with_a_two_digit_page(planted: tuple[Model, PlacementProblem]) -> None:
+    """No document-wide line remains (R1883): the room is per terminal, one line per other `where_targets` entry, its page number two digits."""
     model, _ = planted
     env = make_env(model, kit_for(model), house(), LIBRARY)
     assert not hasattr(env, "where")
     pin = function_of(model, _pin_of(model))
-    one, two = where_room(env, pin), where_room(env, pin, 2)
-    assert one.count("\n") == len(where_targets(model, pin)) - 1 >= 1
-    assert two.count("\n") == one.count("\n")
-    assert len(two.splitlines()[1]) == len(one.splitlines()[1]) + 1  # a digit more, no more
+    room = where_room(env, pin)
+    assert room.count("\n") == len(where_targets(model, pin)) - 1 >= 1
+    assert len(re.findall(r"\d+", room.splitlines()[1])[0]) == 2  # the page number: two digits
     assert (
         where_room(
             env, function_of(model, next(k for k in env.owner if k != _pin_of(model) and not function_role(model, function_of(model, k)).terminal))
         )
         == ""
     )
-
-
-def test_a_terminal_with_a_where_room_holds_its_label_again_per_extra_page_digit(planted: tuple[Model, PlacementProblem]) -> None:
-    """`Sym.wider` is the label at 2, 3, ... digits, growing; a symbol with no room holds none (R1883)."""
-    model, _ = planted
-    env = make_env(model, kit_for(model), house(), LIBRARY)
-    found = {s.id: s for s in syms_of(env)}
-    pin = found[symbol_key(model, _pin_of(model))]
-    widths = [pin.labels[""].w, *(w[""].w for w in pin.wider)]
-    assert len(pin.wider) == house().options.where_digit_rounds
-    assert widths == sorted(set(widths))
-    assert all(not s.wider for s in found.values() if s.row_group is None)
 
 
 def _pin_of(model: Model, text: str = "-U1-X1:2") -> PickKey:
@@ -208,7 +196,7 @@ def test_a_strip_named_like_a_symbol_is_refused_naming_the_strip(planted: tuple[
 
 
 @pytest.mark.rule("LABEL-LADDER")
-def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_after_the_twelve(planted: tuple[Model, PlacementProblem]) -> None:
+def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_after_the_thirteen(planted: tuple[Model, PlacementProblem]) -> None:
     """R4008: the tags of terminals one pitch apart must not share a row, so a strip member has a rung one label height out at each corner."""
     options, sym = house().options, planted[1].symbols[0]
     label = Size(43, 16)
@@ -216,15 +204,15 @@ def test_a_strip_terminals_ladder_has_a_rung_a_label_height_out_at_each_corner_a
     member = dataclasses.replace(sym, labels={"": label}, row_group="S", far_rung=True)
     plain = dataclasses.replace(sym, labels={"": label}, row_group=None, far_rung=False)
     (in_strip, _), (alone,) = label_annexes((member,), options, "", {"S": {"": label}}), label_annexes((plain,), options, "", {})
-    for annex, kept, extra in ((in_strip, 14, 4), (alone, 22, 0)):  # two column rungs; a device adds the corners above and below (R6643)
+    for annex, kept, extra in ((in_strip, 15, 4), (alone, 23, 0)):  # two column rungs; a device adds the corners above and below (R6643)
         for spots in annex.spots.values():
-            assert len(spots) == kept + extra
-            assert [s.name for s in spots[12 : 12 + extra]] == list(options.corner_order)[:extra]
-            assert [s.clear - spots[0].clear for s in spots[12 : 12 + extra]] == [label.h] * extra
-            if extra:  # the strip's twelve earlier rungs: corners above and below, the turned pair after the second, centred, upright
-                assert [(s.name, s.turned) for s in spots[:12]] == [
+            assert len(spots) == kept + extra + bool(extra)  # a strip's last rung is its first side spot raised (R6466)
+            assert [s.name for s in spots[13 : 13 + extra]] == list(options.corner_order)[:extra]
+            assert [s.clear - spots[0].clear for s in spots[13 : 13 + extra]] == [label.h] * extra
+            if extra:  # the strip's thirteen earlier rungs: corners above and below, the turned pair after the second, centred, upright
+                assert [(s.name, s.turned) for s in spots[:13]] == [
                     (n, t) for n, t in (("TL", 0), ("BL", 0), ("TL", 1), ("TR", 0), ("BR", 0)) for _ in (0, 1)
-                ] + [("TL", True), ("TR", False)]
+                ] + [("TL", True), ("TR", False), ("TL", False)]
                 assert spots[:4] + spots[6:10] == tuple(corner_spot(c, s, label, options.label_gap + s) for c in options.corner_order for s in (0, 8))
 
 
@@ -249,7 +237,7 @@ def test_a_where_line_is_never_wider_than_its_reserve(planted: tuple[Model, Plac
     sheets = [sheet_for(model, kind) for kind in PageKind]
     columns, rows = max(s.frame_columns for s in sheets), max(s.frame_rows for s in sheets)
     width = lambda text: text_width_g(LIBRARY.font, text, height=house().text_height)  # noqa: E731 -- one measure, both sides
-    printed = (position_room(model, 1, (columns, r), d) for r in range(1, rows + 1) for d in "123456789")
+    printed = (position_room(model, 2, (columns, r), d) for r in range(1, rows + 1) for d in "123456789")
     assert width(reserve) >= max(map(width, printed))
 
 
@@ -258,7 +246,7 @@ def test_the_where_reserve_picks_the_widest_row_by_text_width_not_character_coun
     env = make_env(planted[0], kit_for(planted[0]), house(), LIBRARY)
     texts = {1: "iiiiii", 2: "WWW", 3: "iiiiiii"}
     monkeypatch.setattr(placement_where, "position_room", lambda _m, _n, frame, _d: texts[frame[1]])
-    assert placement_where._widest_line(env, 1, (5, 3), "1") == "WWW"
+    assert placement_where._widest_line(env, (5, 3), "1") == "WWW"
 
 
 @pytest.mark.parametrize(

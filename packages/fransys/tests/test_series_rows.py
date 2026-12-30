@@ -8,6 +8,7 @@ from _expected_codes import expect_codes
 from _factory import built
 from fransys.colours import BK, BN, BU, GNYE, RD, WH
 
+from fransys_model import derive
 from fransys_model.kernel import Severity
 
 _HOUSE = {fr.DC_SUPPLY: (RD, 0.75), fr.DC_CONTROL: (WH, 0.75), fr.DC_GROUND: (BK, 0.75)}
@@ -15,7 +16,7 @@ _HOUSE = {fr.DC_SUPPLY: (RD, 0.75), fr.DC_CONTROL: (WH, 0.75), fr.DC_GROUND: (BK
 
 def _rows(d) -> dict[frozenset[str], tuple[str, float]]:
     """Each wire's (colour, size) by its two printed ends."""
-    found = fr.derive.wire_rows(built(d).model)
+    found = derive.wire_rows(built(d).model)
     return {frozenset((r.from_, r.to)): (r.colour, float(r.cross_section_mm2)) for r in found}
 
 
@@ -44,7 +45,7 @@ def test_a_series_that_reaches_no_supply_takes_the_other_row_and_no_error() -> N
     fr.series(k4.aux[14], k3.aux[13], wire=(BK, 0.5))
     result = built(d)
     assert "WIRE_ROW_UNRESOLVED" not in {f.code for f in result.findings}  # WM1: OTHER is the residue
-    assert {(r.colour, float(r.cross_section_mm2)) for r in fr.derive.wire_rows(result.model)} == {(WH, 0.5), (BK, 0.5)}
+    assert {(r.colour, float(r.cross_section_mm2)) for r in derive.wire_rows(result.model)} == {(WH, 0.5), (BK, 0.5)}
 
 
 class _Io(NamedTuple):
@@ -250,10 +251,10 @@ def test_a_supplied_series_through_a_cable_gives_cable_rows_and_no_wire_row_on_t
     fr.series(ac, x1, w1, m1.motor, wire=2.5)
     result = built(d)
     assert not [f for f in result.findings if f.severity is Severity.ERROR]
-    (cable,) = fr.derive.cable_items(result.model)
-    cores = [(c.colour, c.end_a_designation, c.end_b_designation) for c in fr.derive.cable_rows(result.model, cable)]
+    (cable,) = derive.cable_items(result.model)
+    cores = [(c.colour, c.end_a_designation, c.end_b_designation) for c in derive.cable_rows(result.model, cable)]
     assert cores == [("BN", "-M1:U", "-X1:1"), ("BK", "-M1:V", "-X1:2"), ("GY", "-M1:W", "-X1:3"), ("GNYE", "-M1:PE", "-X1:PE:1")]
-    wire_ends = {end for r in fr.derive.wire_rows(result.model) for end in (r.from_, r.to)}
+    wire_ends = {end for r in derive.wire_rows(result.model) for end in (r.from_, r.to)}
     assert wire_ends == {f"-X3:{n}" for n in (1, 2, 3)} | {f"-X1:{n}" for n in (1, 2, 3)}
 
 

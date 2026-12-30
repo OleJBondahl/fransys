@@ -33,14 +33,7 @@ def is_black_box_item(model: Model, item: Id[Item], drawing_set_unit: Id[Unit] |
 def drawing_set_is_replica_only(model: Model, drawing_set: Id[DrawingSet]) -> bool:
     """Whether every function placed in `drawing_set` is black-box content, or none are placed.
 
-    `fransys_pdf`'s own question: a drawing set holding nothing but replicated black-box
-    boundaries has no home content of its own. Reads `is_black_box_item` for the item of every
-    function placed on one of `drawing_set`'s own pages, `set_context(drawing_set)` the comparison
-    unit; an empty drawing set gives `True`, since it has no placement that is not black-box
-    content.
-
-    Raises:
-        SchemaError: `drawing_set` is not a `layout.drawing_set` of `model`.
+    Raises `SchemaError` when `drawing_set` is not a `layout.drawing_set` of `model`.
     """
     found = require(layout_of(model, DrawingSet).get(drawing_set), "layout.drawing_set", drawing_set)
     all_functions = functions(model)

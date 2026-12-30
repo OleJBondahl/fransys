@@ -8,6 +8,7 @@ from _expected_codes import expect_codes
 from fransys.colours import BK, BU
 lazy from fransys_author.surface._wire import WireArg
 
+from fransys_model import derive
 from fransys_model.vocab.tables import conductors
 
 _F = "DEMO-MCB-C6"
@@ -23,7 +24,7 @@ def _wired(tags: tuple[str, ...], wire: WireArg = (BK, 0.5)) -> fr.BuildResult:
 
 
 def _pairs(result: fr.BuildResult) -> list[tuple[str, str]]:
-    return sorted((row.from_, row.to) for row in fr.derive.wire_rows(result.model))
+    return sorted((row.from_, row.to) for row in derive.wire_rows(result.model))
 
 
 def test_a_designation_is_compared_by_its_number() -> None:

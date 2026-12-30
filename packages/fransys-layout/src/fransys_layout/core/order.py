@@ -6,9 +6,8 @@ interleaving span pairs, foreign columns inside a span's reach, columns between 
 ends. A median sweep and swaps of any two columns give an order first. Up to
 `options.exact_order_limit` columns, branch and bound (`order_search`) then looks for a better one
 and stops after `options.exact_order_nodes` nodes, so the answer is never worse than the sweep's.
-The columns stand in natural order and natural order wins every tie. A fan block puts its driver
-first and a bundle's legs keep lane order. The stage reads no symbol kind and no id text beyond
-`natural_key`.
+The columns stand in rank order and rank wins every tie (R6163). A fan block puts its driver
+first and a bundle's legs keep lane order. The stage reads no symbol kind and no id text.
 """
 
 from __future__ import annotations
@@ -17,16 +16,16 @@ from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import natural_key
-
 from .blocks_card import pin_order
-from .order_bare import seat_bare_cards
+from .blocks_hints import unmet
+from .cut_pack import left_pack
+from .order_bare import Seating, seat_bare_cards
 from .order_search import exact_search, order_cost
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
-    from .flow_values import Block, BlockList, FlowGraph
+    from .flow_values import Block, BlockList, FlowGraph, Stand
     from .order_bare import HostKey
     from .order_search import Before, Span
     from .sym_values import Sym
@@ -34,31 +33,68 @@ if TYPE_CHECKING:
 
 SWEEP_PASSES = 24
 MIN_SPAN = 2  # a span of one column costs nothing
+PAIR = 2  # a touching pair: the host and the one box on it
 
 
-def order_blocks(blocks: BlockList, flow: FlowGraph, options: Options, symbols: Sequence[Sym], host_keys: Sequence[HostKey]) -> BlockList:
+def order_blocks(blocks: BlockList, flow: FlowGraph, options: Options, problem: PlacementProblem, host_keys: Sequence[HostKey]) -> BlockList:
     """Every block with its columns ordered and each with no host of its own seated (layout-0288)."""
-    ordered = replace(blocks, blocks=tuple(order_columns(b, flow, options) for b in blocks.blocks))
-    return _stand_hung(seat_bare_cards(ordered, flow, symbols, host_keys), flow, symbols)
+    ranks = id_ranks(flow, problem, blocks.blocks)
+    ordered = replace(blocks, blocks=tuple(order_columns(b, flow, options, ranks) for b in blocks.blocks))
+    seated = seat_bare_cards(ordered, flow, problem.symbols, host_keys, Seating(ranks, sheet=problem.hints.sheet_call))
+    was, now = (unmet(x.blocks, problem.hints, flow.columns) for x in (ordered, seated))
+    if held := frozenset(n for p in now if p not in was for side in p for n in side):  # one more seating, never a third (R7282)
+        again = seat_bare_cards(ordered, flow, problem.symbols, host_keys, Seating(ranks, held, sheet=problem.hints.sheet_call))
+        seated = again if len(unmet(again.blocks, problem.hints, flow.columns)) < len(now) else seated
+    return _stand_hung(seated, flow, problem, options)
 
 
-def _stand_hung(unit: BlockList, flow: FlowGraph, symbols: Sequence[Sym]) -> BlockList:
+def _stand_hung(unit: BlockList, flow: FlowGraph, problem: PlacementProblem, options: Options) -> BlockList:
     """Each hung box's card right before (over) or after (under) its host's block, in host pin order.
 
     A card with no column has no pin edges: a hung box and its host get them, so their pins move with the wires.
     """
     on = [s for s in flow.stands if s.kind == "on-pins"]
     wired = {s.box for s in on} | {s.host for s in on}
-    syms = {s.id: s for s in symbols}
+    syms = {s.id: s for s in problem.symbols}
     edged = (_with_edges(b, syms) if b.anchor in wired and not b.pin_edges else b for b in unit.blocks)
     unit = replace(unit, blocks=tuple(edged))
     cards = {b.anchor: b for b in unit.blocks if b.anchor in {s.box for s in on}}
-    out: list[Block] = []
-    for b in unit.blocks:
-        if b.anchor not in cards:
-            mine = [s for s in on if s.host == b.anchor and s.box in cards]
-            out += [cards[s.box] for s in mine if s.over] + [b] + [cards[s.box] for s in mine if not s.over]
-    return replace(unit, blocks=tuple(out))
+
+    chains = [_chain(b, on, cards) for b in unit.blocks if b.anchor not in cards]
+    if over := {s.box: s.over for s in on if s.touch}:
+        chains = _touching_rows(chains, over, _widths(unit, flow, problem, options), (problem.area.w - 2 * options.margin.w, problem.tight))
+    return replace(unit, blocks=tuple(b for c in chains for b in c))
+
+
+def _widths(unit: BlockList, flow: FlowGraph, problem: PlacementProblem, options: Options) -> dict[str, int]:
+    """Per block id its width and one column gap, from the pack's own lead and tail."""
+    packed = left_pack(unit, flow, problem, options)
+    ends = {b.id: [packed[c] for c in b.columns or (b.anchor or "",) if c in packed] for b in unit.blocks}
+    return {i: e[-1].at + e[-1].tail - e[0].at + e[0].lead + options.column_gap_min for i, e in ends.items() if e}
+
+
+def _touching_rows(chains: Sequence[list[Block]], over: Mapping[str, bool], widths: Mapping[str, int], room: tuple[int, int]) -> list[list[Block]]:
+    """Neighbouring touching pairs, while their wider halves fit one row: the upper halves, then the lower (MATE-TOUCHING)."""
+    page, tight = room
+    runs: list[list[list[Block]]] = []
+    side, used = None, 0
+    for chain in chains:
+        mine = next((over[a] for b in chain if (a := b.anchor or "") in over), None) if len(chain) == PAIR else None
+        width = max(widths.get(b.id, 0) for b in chain)
+        if mine is None or mine != side or used + width * (tight + 1) > page:
+            runs.append([])
+            used = 0
+        runs[-1].append(chain)
+        side, used = mine, used + width
+    rows = (([b for row in zip(*run, strict=True) for b in row], run[0][0].id if len(run) > 1 else None) for run in runs)
+    return [[replace(b, run=name) for b in blocks] for blocks, name in rows]
+
+
+def _chain(b: Block, on: Sequence[Stand], cards: Mapping[str, Block]) -> list[Block]:
+    """`b` with the cards standing over and under it, and theirs."""
+    mine = [s for s in on if s.host == b.anchor and s.box in cards]
+    over, under = ([c for s in mine if s.over is side for c in _chain(cards[s.box], on, cards)] for side in (True, False))
+    return [*over, b, *under]
 
 
 def _with_edges(block: Block, symbols: Mapping[str, Sym]) -> Block:
@@ -68,21 +104,21 @@ def _with_edges(block: Block, symbols: Mapping[str, Sym]) -> Block:
     return replace(block, pin_edges=tuple((p, side[p]) for p in (sym.box.order if sym.box else ())))
 
 
-def order_columns(block: Block, flow: FlowGraph, options: Options) -> Block:
-    """A card keeps its pin order and a chain-fixed block its columns; the rest is searched."""
+def order_columns(block: Block, flow: FlowGraph, options: Options, ranks: Mapping[str, int]) -> Block:
+    """A card keeps its pin order and a chain-fixed block its columns; the rest is searched. A tie goes by rank."""
+    ranked = sorted(block.columns, key=lambda c: ranks[c])
     if block.holds_box:
-        cols = pin_order(block.columns, {c.id: c for c in flow.columns}, [p for p, _ in block.pin_edges])
+        cols = pin_order(ranked, {c.id: c for c in flow.columns}, [p for p, _ in block.pin_edges])
     elif block.fixed_order:
         cols = list(block.columns)
     else:
-        cols = _search(block, flow, options)
+        cols = _search(ranked, block, flow, options)
     return replace(block, columns=tuple(cols))
 
 
-def _search(block: Block, flow: FlowGraph, options: Options) -> list[str]:
-    natural = sorted(block.columns, key=natural_key)
-    before = _precedence(natural, block, flow, options)
-    start = _extend(natural, before)
+def _search(ranked: Sequence[str], block: Block, flow: FlowGraph, options: Options) -> list[str]:
+    before = _precedence(ranked, block, flow, options)
+    start = _extend(ranked, before)
     # a span of every column costs every order alike
     spans = [s for s in _spans(start, flow) if len(s[0]) < len(start)]
     if not spans:
@@ -91,7 +127,7 @@ def _search(block: Block, flow: FlowGraph, options: Options) -> list[str]:
     if len(start) > options.exact_order_limit:
         return sweep
     seed = (sweep, order_cost(sweep, spans))
-    return exact_search(natural, spans, before, seed, options.exact_order_nodes)
+    return exact_search(ranked, spans, before, seed, options.exact_order_nodes)
 
 
 def _spans(cols: Sequence[str], flow: FlowGraph) -> list[Span]:
@@ -182,17 +218,22 @@ def _precedence(cols: Sequence[str], block: Block, flow: FlowGraph, options: Opt
 
 
 def _driver_pairs(cols: Sequence[str], block: Block, flow: FlowGraph, options: Options) -> list[tuple[str, str]]:
-    """With `driver_first`, a fan block's driver column stands first, unless it is also a leg."""
+    """With `driver_first`, a fan block's driver column stands first, unless a leg of it stands elsewhere than under it.
+
+    A fan whose legs in the block all stand in that column orders nothing; a leg outside the block is not under the driver.
+    """
     if not options.driver_first:
         return []
     fan = next((f for f in flow.fans if f.id == block.fan), None)
     if fan is None:
         return []
     here = set(cols)
-    drivers = [a.column for a in fan.drivers if a.column in here]
-    if not drivers or drivers[0] in {a.column for a in fan.legs}:
+    first = next((a for a in fan.drivers if a.column in here), None)
+    if first is None or any(a.column == first.column and (a.lane != first.lane or a.cell <= first.cell) for a in fan.legs):
         return []
-    return [(drivers[0], c) for c in cols if c != drivers[0]]
+    if here & {a.column for a in fan.legs} == {first.column}:
+        return []
+    return [(first.node, c) for c in cols if c != first.node]
 
 
 def _pole_pairs(cols: Sequence[str], flow: FlowGraph) -> list[tuple[str, str]]:
@@ -209,6 +250,21 @@ def _pole_pairs(cols: Sequence[str], flow: FlowGraph) -> list[tuple[str, str]]:
 def sym_ranks(problem: PlacementProblem) -> dict[str, int]:
     """Each symbol's rank: never its id text (RANK-INVARIANCE R3)."""
     return {s.id: s.rank for s in problem.symbols}
+
+
+def net_ranks(problem: PlacementProblem) -> dict[str, int]:
+    """Each net's rank: its place in the nets in the order given, never its id text (R6163)."""
+    return {n.id: i for i, n in enumerate(problem.nets)}
+
+
+def id_ranks(flow: FlowGraph, problem: PlacementProblem, blocks: Iterable[Block] = ()) -> dict[str, int]:
+    """Each symbol, column, fan and block id's rank (R6163, R6416).
+
+    A column ranks as its first cell, a fan as its first net, a block as its anchor or first column.
+    """
+    ranks, nets = sym_ranks(problem), net_ranks(problem)
+    ranks |= {c.id: ranks[c.lanes[0].cells[0].sym] for c in flow.columns} | {f.id: nets[f.nets[0]] for f in flow.fans}
+    return ranks | {b.id: ranks[b.anchor or b.columns[0]] for b in blocks}
 
 
 def pin_keys(problem: PlacementProblem) -> dict[PinRef, tuple[int, int]]:

@@ -6,13 +6,13 @@ from itertools import pairwise
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core.flow_values import Lane
+from fransys_layout.core.flow_values import Attach, Lane
 from fransys_layout.core.geometry import column_extent
 from fransys_layout.core.node_names import COL, HIGH, LOW, col_node, pin_node, slot_node
 from fransys_layout.core.pack import PlacedColumn, attachments
-from fransys_layout.core.pack_row import RowSpec, extent, row_width, solve_row
+from fransys_layout.core.pack_row import RowSpec, extent, room_lacks, row_width, solve_row
 from fransys_layout.core.pack_sep import separation
-from fransys_layout.core.values import Box, Options
+from fransys_layout.core.values import Box, Options, PinRef
 lazy from fransys_layout.core.sym_values import Sym
 
 from .pack_fixtures import boxpin_end, card, card_block, column, elem, free_block, lane, placed, with_pitches
@@ -23,6 +23,19 @@ def free_row(names: tuple[str, ...], syms: dict[str, Sym], options: Options) -> 
     pcs = {f"c{i}": placed(f"c{i}", n) for i, n in enumerate(names)}
     block = free_block("f", tuple(pcs))
     return with_pitches(RowSpec(tuple(pcs), (block,), pcs, syms, options, {}, {}))
+
+
+def test_a_room_whose_symbol_the_current_cut_does_not_hold_gives_nothing() -> None:
+    """R7424: a room is measured on the last cut; the next cut may hold its symbol in another piece."""
+    spec = free_row(("p", "q"), {"p": elem("p"), "q": elem("q")}, core_options())
+
+    def lacks(sym: str) -> list[tuple[str | None, int]]:
+        room = ("fan", Attach("c0", 0, 0, PinRef(sym, "n"), net="N"), Box(0, 0, 8, 8))
+        return list(room_lacks(replace(spec, rooms={("c0", "c1"): (room,)}), "c0", "c1"))
+
+    assert [fan for fan, _ in lacks("p")] == ["fan"]
+    assert lacks("q") == []
+    assert lacks("gone") == []  # a symbol of another split of the repeats: not among this row's symbols
 
 
 def _packed(spec: RowSpec) -> dict[str, int]:
@@ -227,6 +240,23 @@ def test_a_justified_row_spreads_its_slack_equally_edges_included(n: int) -> Non
     assert [low[k + 1] - high[k] - opts.column_gap_min for k in range(n - 1)] == [lead] * (n - 1)
     right = page_w - opts.margin.w - high[-1]
     assert lead <= right < lead + (n + 1) * opts.wiring_grid
+
+
+@pytest.mark.rule("ROW-SPREAD")
+def test_slack_never_opens_a_gap_inside_a_block() -> None:
+    """A two-column block keeps its pitch beside a one-column block; both edges and the join are equal."""
+    syms = {"a": elem("a")}
+    pcs = {c: placed(c, "a") for c in ("c0", "c1", "c2")}
+    blocks = (free_block("f", ("c0", "c1")), free_block("g", ("c2",)))
+    spec = with_pitches(RowSpec(tuple(pcs), blocks, pcs, syms, core_options(), {}, {}))
+    x, packed = solve_row(spec, 1000)[0], _packed(spec)
+    c0, c1, c2 = (x[col_node(c)] for c in pcs)
+    assert c1 - c0 == packed[col_node("c1")] - packed[col_node("c0")]
+    lead = c0 - packed[col_node("c0")]
+    join = c2 - c1 - (packed[col_node("c2")] - packed[col_node("c1")])
+    right = 1000 - spec.options.margin.w - (c2 + extent(spec, "c2")[1])
+    assert lead == join > 0
+    assert lead <= right < lead + 3 * spec.options.wiring_grid
 
 
 @pytest.mark.rule("PORT-LINE")

@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 
 from fransys_model.derive import (
     SheetKey,
-    diagram_sheet_key,
     diagram_sheets,
     document_reading,
     kind_sheet,
     page_reference_text,
+    svg_keys,
 )
 from fransys_model.derive.block_diagram import diagram_lines
 from fransys_model.derive.page_nav import outline_sheets
@@ -37,11 +37,11 @@ def diagram_source(
     sheet = kind_sheet(model, PageKind.BLOCK_DIAGRAM)
     size = f"width: {sheet.width_mm}mm, height: {sheet.height_mm}mm"
     pages = []
-    outline = {entry.destination: entry for entry in outline_sheets(model, found)}
+    outline = {entry.destination: entry for entry in outline_sheets(model, record.id, found)}
     for index, diagram in enumerate(found):
-        if (svg := svgs.get(diagram_sheet_key(diagram))) is None:
+        if (svg := svgs.get(svg_keys(model, diagram)[record.id])) is None:
             continue
-        entry = outline[page_reference_text(model, diagram)]
+        entry = outline[page_reference_text(model, record.id, diagram)]
         image = f'#image(bytes({literal(svg)}), format: "svg")'
         key = SheetKey(record.id, PageKind.BLOCK_DIAGRAM, index)
         back = page_background(model, record, sheets, key)
@@ -62,5 +62,5 @@ def diagram_no_drawings_messages(
         return []
     if not found:
         return ["BLOCK_DIAGRAM: the diagram has lines but could not be drawn (no finding names the cause)"]
-    missing = [key for d in found if (key := diagram_sheet_key(d)) not in svgs]
+    missing = [key for d in found if (key := svg_keys(model, d)[record.id]) not in svgs]
     return [f"BLOCK_DIAGRAM: missing drawing for {', '.join(missing)}"] if missing else []

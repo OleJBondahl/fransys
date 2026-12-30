@@ -20,8 +20,8 @@ from cable_models import lay as _laid_out
 from electrical_symbols import LIBRARY
 from fransys_layout.core import grid_up
 from fransys_layout.engines.cable.place import place_block
-from fransys_layout.geometry import WIRING_GRID, LayoutError, text_width_g
-from fransys_layout.symbols import text_room_on
+from fransys_layout.geometry import WIRING_GRID, LayoutError
+from fransys_layout.symbols import text_room_on, text_width_g
 from fransys_model.derive.cable_drawing import block_cables, core_text, drawn_pins, end_label, end_rows
 from fransys_model.layout import sheet_format_of
 
@@ -109,7 +109,7 @@ def _label_gaps(s, head, bottom):
     """The gap of each neighbouring pair: one pitch, or more where their labels would come
     within a grid unit. One-pin boxes: the centres stand `apart` from each other."""
     height = text_room_on(s.frozen, sheet_format_of(s.frozen, None), LIBRARY)
-    widths = [text_width_g(end_label(s.frozen, e.item, None), height=height) for e in bottom]
+    widths = [text_width_g(LIBRARY.font, end_label(s.frozen, e.item, None), height=height) for e in bottom]
     apart = [(a + b + 1) // 2 + G for a, b in pairwise(widths)]
     return [max(head.pitch, grid_up(one, WIRING_GRID) - head.pitch) for one in apart]
 

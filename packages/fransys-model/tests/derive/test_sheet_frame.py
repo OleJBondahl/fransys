@@ -6,10 +6,8 @@ import pytest
 from derive_helpers import house_record
 from sheet_formats import a3
 
-from fransys_model.derive import (
-    FrameStrip,
-    sheet_frame,
-)
+from fransys_model.derive import FrameStrip
+from fransys_model.derive.sheet_frame import sheet_frame
 from fransys_model.kernel import Id
 from fransys_model.layout import FrameForm, SheetFormat
 

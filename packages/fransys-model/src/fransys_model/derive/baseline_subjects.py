@@ -6,17 +6,17 @@ renderer never parses a subject text to find the item, unit, conductor or functi
 
 from typing import Any
 
+from fransys_model.derive.facts.conductor_unit import conductor_unit
 from fransys_model.derive.facts.unit_index import unit_index
-from fransys_model.derive.facts.units import boundary, is_sole_unit_root, unit_own_roots
+from fransys_model.derive.facts.units import boundary
 from fransys_model.vocab.tables import conductors, functions, units
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Unit
 
-from .baseline_designation import _cross_port_text, function_text, unit_designation
+from .baseline_designation import _cross_port_text, function_text, nested_instance_name
 from .baseline_diff_units import unit_subject_text
-from .baseline_listing import _listing_unit
+from .baseline_listing import _listing_designation, _listing_unit
 from .baseline_rules import CURRENT
-from .report_scope import _conductor_unit
 from .unit_release import unit_release
 
 Subjects = dict[tuple[str, str], "Id[Any]"]
@@ -25,7 +25,7 @@ Subjects = dict[tuple[str, str], "Id[Any]"]
 def _item_subjects(model: Model, unit: Id[Unit] | None, whole: str) -> Subjects:
     found: Subjects = {}
     for item in unit_index(model).own_items.get(unit, ()):
-        text = "" if is_sole_unit_root(model, item) else unit_designation(model, unit, item)
+        text = _listing_designation(model, unit, item, CURRENT)
         found.setdefault(("items", text or whole), item)
     return found
 
@@ -35,7 +35,7 @@ def _unit_subjects(model: Model, unit: Id[Unit] | None) -> Subjects:
     for record in units(model).values():
         if record.parent != unit:
             continue
-        instance = min(unit_designation(model, unit, root) for root in unit_own_roots(model, record.id))
+        instance = nested_instance_name(model, unit, record.id, CURRENT)
         found.setdefault(("units", f"{unit_release(model, record.id).name} {instance}"), record.id)
     return found
 
@@ -46,7 +46,7 @@ def _wire_subjects(model: Model, unit: Id[Unit] | None) -> Subjects:
         fn = functions(model)[function]
         found.setdefault(("boundary", function_text(model, unit, fn)), fn.id)
     for conductor in conductors(model).values():
-        if _conductor_unit(model, conductor) == unit:
+        if conductor_unit(model, conductor) == unit:
             a_text, b_text = sorted(
                 (
                     _cross_port_text(model, unit, conductor.a, CURRENT),

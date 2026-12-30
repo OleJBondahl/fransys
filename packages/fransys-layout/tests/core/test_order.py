@@ -13,10 +13,11 @@ from typing import ClassVar, override
 import pytest
 from options_fixtures import core_options
 
-from fransys_layout.core import order, order_search
+from fransys_layout.core import Net, order, order_search
 from fransys_layout.core.flow_values import Block, BlockList, Fan, FlowGraph
 from fransys_layout.core.values import Finding
 
+from .blocks_fixtures import natural_ranks, problem_of, sym
 from .order_fixtures import (
     OPTIONS,
     att,
@@ -37,6 +38,15 @@ from .order_fixtures import (
     refuse_exact,
     shuffled,
 )
+
+
+def order_all(blocks: BlockList, fl: FlowGraph) -> BlockList:
+    """order_blocks with a symbol for each column and anchor id, ranked in natural order."""
+    ids = {c.id for c in fl.columns} | {i for b in blocks.blocks for i in (*b.columns, b.anchor) if i}
+    syms = [replace(sym(i, None), rank=r) for i, r in natural_ranks(ids).items()]
+    prob = replace(problem_of(syms), nets=tuple(Net(n, ()) for f in fl.fans for n in f.nets))
+    return order.order_blocks(blocks, fl, OPTIONS, prob, ())
+
 
 # ---- the cost ------------------------------------------------------------------------------------
 
@@ -332,7 +342,7 @@ def test_a_card_keeps_its_pin_order() -> None:
     fl = flow([fan("f", ["c1", "c2"])], columns=[box_column(c, p) for c, p in pins.items()])  # f pulls c1 and c2 together
     card = block(["c5", "c4", "c3", "c2", "c1"], kind="box", pin_edges=(("7", "N"), ("3", "N"), ("5", "N")))
     assert ordered(card, fl) == ["c2", "c3", "c1", "c4", "c5"]
-    out = order.order_blocks(BlockList((card,)), fl, OPTIONS, (), ())
+    out = order_all(BlockList((card,)), fl)
     assert out.blocks[0].columns == ("c2", "c3", "c1", "c4", "c5")
 
 
@@ -341,6 +351,8 @@ def test_the_driver_column_stands_first_unless_it_is_a_leg_too() -> None:
     assert ordered(blk, flow([fan("f", ["c1", "c2", "c4"], ["c3"])])) == ["c3", "c1", "c2", "c4"]
     both = flow([fan("f", ["c1", "c2", "c4", "c3"], ["c3"])])  # the driver is a leg too: no rule, natural order
     assert ordered(blk, both) == ["c1", "c2", "c3", "c4"]
+    under = Fan("f", ("f",), (att("c3"),), (replace(att("c3"), cell=1), att("c1")), None, 1, "above")
+    assert ordered(blk, flow([under]))[0] == "c3"  # the leg plumb under the driver exempts nothing
 
 
 def test_pole_order_holds_against_a_pull_to_natural_order() -> None:
@@ -375,7 +387,7 @@ def test_a_fixed_order_block_keeps_its_columns_and_reads_no_pin_order() -> None:
     fixed = block(cols, "f1", fixed_order=True)
     assert ordered(fixed, fl) == cols
     assert ordered(replace(fixed, fixed_order=False), fl) != cols  # the same block, not fixed, is searched
-    out = order.order_blocks(BlockList((fixed,)), fl, OPTIONS, (), ())
+    out = order_all(BlockList((fixed,)), fl)
     assert out.blocks[0] == fixed
 
 
@@ -401,7 +413,7 @@ def test_order_blocks_keeps_findings_and_every_block_field() -> None:
     fl = flow([fan("f1", ["c1", "c3"])], columns=[box_column("c1", "1"), box_column("c2", "2")])
     findings = (Finding("NO_CELL", "text", 2, "g9"),)
     lists = BlockList((odd, fixed, card), findings)
-    out = order.order_blocks(lists, fl, OPTIONS, (), ())
+    out = order_all(lists, fl)
     assert out.findings == findings
     assert [b.id for b in out.blocks] == ["b1", "b2", "b3"]
     for before, after in zip(lists.blocks, out.blocks, strict=True):

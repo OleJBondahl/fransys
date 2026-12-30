@@ -71,18 +71,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
-        code="DOCUMENT_KEEP_NOT_TOP_LEVEL",
-        severity=Severity.ERROR,
-        stage="validators",
-        who="consumer",
-        cause="A SYSTEM document keeps a cable, a harness, or a unit or item that sits inside another.",
-        fix=(
-            "Keep the top-level unit that holds it; a cable or harness follows the parts at its ends. "
-            "Write: fr.document('system', None, pages=(fr.PageKind.SCHEMATIC,))"
-        ),
-        page="findings-validators",
-    ),
-    CodeInfo(
         code="EXPORT_NAME_CHARACTER",
         severity=Severity.ERROR,
         stage="validators",

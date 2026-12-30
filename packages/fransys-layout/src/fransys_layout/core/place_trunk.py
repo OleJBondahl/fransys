@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NamedTuple
 
 from .arrow_reserve import leg_depth, leg_fit, leg_rows
-from .band import arrow_hang, trunk_room
+from .band import arrow_hang, lane_offset, trunk_room
 from .clearance import reach
 from .cut_costs import ref_name
 from .cut_end_rooms import arrow_room, stub_room
@@ -89,7 +89,7 @@ def anchors_under(env: PageEnv, x: Mapping[str, int], spans: Sequence[Span]) -> 
     return frozenset(out)
 
 
-def _reach(env: PageEnv, fan: Fan, a: Attach, *, north: bool) -> int:
+def _reach(env: PageEnv, fan: Fan, a: Attach, *, north: bool, kinds: tuple[str, ...] = ("anchor", "lead")) -> int:
     """The G the anchors and leads (with their markers) on the card's pin row under this trunk reach towards it (R510)."""
     sym, side = env.syms[a.pin.sym], "N" if north else "S"
     dy = pin_of(sym, a.pin.pin).dy
@@ -98,9 +98,15 @@ def _reach(env: PageEnv, fan: Fan, a: Attach, *, north: bool) -> int:
         for (owner, pin, _), hs in env.hangings.items()
         if owner == a.pin.sym and (a.column is not None or (fan.id, owner, pin) in env.under) and pin_of(sym, pin).dy == dy
         for h in hs
-        if h.side == side and h.kind in ("anchor", "lead")
+        if h.side == side and h.kind in kinds
     )
     return grid_up(reach(0, keeps, "above" if north else "below", env.options.wiring_grid), env.options.wiring_grid)
+
+
+def _past_stubs(env: PageEnv, fan: Fan, a: Attach) -> int:
+    """The leg depth that keeps the trunk's lowest lane past the stub markers on the attached pin's row (LANE-JOG)."""
+    stubs = _reach(env, fan, a, north=True, kinds=("stub", "tag"))
+    return stubs + lane_offset(fan.lanes - 1, env.pitches[fan.id]) if stubs else 0
 
 
 def _steps_out(sym: Sym, cell: Cell, pin: str) -> bool:
@@ -109,15 +115,21 @@ def _steps_out(sym: Sym, cell: Cell, pin: str) -> bool:
     return all(pin_xy(sym, cell, p.id)[0] == dx for p in sym.pins)
 
 
+def _dropped(env: PageEnv, sym: str, side: str, length: int) -> int:
+    """`length`, or the longer drop on `side` of `sym` that a cable's name room asks."""
+    return max(length, env.syms[sym].drop.get(side, 0))
+
+
 def _driver(g: Graph, fan: Fan, a: Attach, env: PageEnv) -> None:
     """A driver's pin lies wire_min above the trunk at least."""
-    rise = max(env.options.wire_min, _reach(env, fan, a, north=False))
+    hung = _reach(env, fan, a, north=False, kinds=("anchor", "lead", "tag"))
+    rise = max(env.options.wire_min, hung)
     if a.column is None:
         at = box_at(env, a.pin.sym)
         if at is not None:
             dy = pin_of(env.syms[a.pin.sym], a.pin.pin).dy
             # R472: the trunk clears the step-out cell of the box's other pins
-            g.after(at[0], trunk_node(fan.id, at[1]), dy + rise + env.options.wiring_grid)
+            g.after(at[0], trunk_node(fan.id, at[1]), dy + _dropped(env, a.pin.sym, "S", rise) + env.options.wiring_grid)
         return
     pc = env.pcs.get(a.column)
     if pc is not None:
@@ -126,7 +138,7 @@ def _driver(g: Graph, fan: Fan, a: Attach, env: PageEnv) -> None:
         g.after(
             cell_node(pc.id, a.lane, index),
             trunk_node(fan.id, pc.row),
-            dy + rise + (env.options.wiring_grid if _steps_out(env.syms[cell.sym], cell, a.pin.pin) else 0),
+            dy + _dropped(env, cell.sym, "S", rise) + (env.options.wiring_grid if _steps_out(env.syms[cell.sym], cell, a.pin.pin) else 0),
         )
 
 
@@ -145,12 +157,13 @@ def _leg(g: Graph, h: _Hang, a: Attach, env: PageEnv) -> str | None:
     row = pc.row if pc is not None else at[1] if at is not None else 0
     step = env.options.wiring_grid
     depth = max(
-        trunk_room(h.fan.lanes, step, arrow_hang(h.fan.lanes, step, h.arrow.get(row, 0)))[1],
+        trunk_room(h.fan.lanes, step, arrow_hang(h.fan.lanes, step, h.arrow.get(row, 0)), pitch=env.pitches[h.fan.id])[1],
         _reach(env, h.fan, a, north=True),
+        _past_stubs(env, h.fan, a),
     )
     if a.column is None:
         if at is not None:
-            g.after(trunk_node(h.fan.id, at[1]), at[0], depth - pin_of(env.syms[a.pin.sym], a.pin.pin).dy)
+            g.after(trunk_node(h.fan.id, at[1]), at[0], _dropped(env, a.pin.sym, "N", depth) - pin_of(env.syms[a.pin.sym], a.pin.pin).dy)
         return None
     if pc is None:
         return None
@@ -158,7 +171,7 @@ def _leg(g: Graph, h: _Hang, a: Attach, env: PageEnv) -> str | None:
     trunk, node, distance = (
         trunk_node(h.fan.id, pc.row),
         cell_node(pc.id, a.lane, index),
-        depth - pin_xy(env.syms[cell.sym], cell, a.pin.pin)[1],
+        _dropped(env, cell.sym, "N", depth) - pin_xy(env.syms[cell.sym], cell, a.pin.pin)[1],
     )
     if trunk in h.tangled:
         g.after(trunk, node, distance)
@@ -197,7 +210,7 @@ def held_room(fan: Fan, env: PageEnv, row: int) -> tuple[int, int]:
     leg = max(
         leg_depth(fan, stood, row, leg_fit(env.options, env.refs, env.plan.page), arrow), stub_room(env.refs, env.plan, [fan], row, env.options)
     )
-    return trunk_room(fan.lanes, env.options.wiring_grid, leg)
+    return trunk_room(fan.lanes, env.options.wiring_grid, leg, pitch=env.pitches[fan.id])
 
 
 def trunk_constraints(
@@ -213,8 +226,10 @@ def trunk_constraints(
     """
     opts = env.options
     drivers, legs = fan_roles(env, fan)
-    for a in drivers:
-        _driver(g, fan, a, env)
+    boxes = {a.pin.sym for a in legs if a.column is None}
+    for a in drivers:  # a column turned to hang under a box cannot also stand over the trunk that feeds that box
+        if not (_turned(env, a) and env.attach.get(a.column or "", ("",))[0] in boxes):
+            _driver(g, fan, a, env)
     rows = {env.pcs[a.column].row for a in fan.attached if a.column is not None and a.column in env.pcs} | {
         at[1] for a in fan.attached if (at := box_at(env, a.pin.sym)) is not None
     }
@@ -223,7 +238,7 @@ def trunk_constraints(
     for row in rows:
         above, below = held_room(fan, env, row)
         g.after(f"row:{row}", trunk_node(fan.id, row), above)
-        g.after(trunk_node(fan.id, row), f"row:{row + 1}", below + opts.row_gap)
+        g.after(trunk_node(fan.id, row), f"foot:{row}", below)
     return frozenset(refused)
 
 

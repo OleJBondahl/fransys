@@ -31,7 +31,7 @@ def _texts() -> dict[str, list[str]]:
     for n, end in enumerate(ends[1:], 2):
         fr.series(star[n].inner, end, wire=(BU, 0.5))
     model = fr.build(d, cabinet_document(_cabinet)).model
-    return {port_designation(model, m.port): marker_text(model, m).split("\n") for m in layout_of(model, LinkMarker).values()}
+    return {port_designation(model, m.port): marker_text(model, None, m).split("\n") for m in layout_of(model, LinkMarker).values()}
 
 
 def test_three_ends_in_one_cell_give_one_marker_line() -> None:

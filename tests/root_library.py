@@ -1,7 +1,7 @@
 """A `freeze` that adds the drawing library record the facade writes (GRID-HOME G6).
 
 The tests build models without the facade; `derive` reads the grid from the record, so a model
-needs one. `drawing_library` is this folder's own copy of the bundled library's numbers.
+needs one.
 """
 
 from decimal import Decimal
@@ -9,7 +9,6 @@ from decimal import Decimal
 from fransys._drawing_library import with_drawing_library
 from fransys._house import with_house
 from fransys.settings import settings
-from library_records import drawing_library
 
 from fransys_model.derive import print_sizes
 from fransys_model.kernel import Draft, Model
@@ -31,7 +30,6 @@ def freeze(draft: Draft) -> Model:
 
 _MODEL = freeze(Draft())
 CAPITAL_RATIO = Decimal(1493) / _EM
-ASCENT_RATIO = drawing_library().ascent_ratio
 
 
 def font_size_mm(capital_height_mm: Decimal) -> Decimal:

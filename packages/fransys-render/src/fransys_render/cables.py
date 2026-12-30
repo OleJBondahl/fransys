@@ -17,12 +17,11 @@ if TYPE_CHECKING:
 
 
 def _boxes(ink: CableSvg, block: PlacedBlock) -> None:
-    """The harness box first (dashed, its label), then each cable box (solid, its heading)."""
+    """The harness boxes first (dashed, each its label), then each cable box (solid, its heading)."""
     pen = ink.pen
-    if block.harness is not None and block.harness_label is not None:
-        box = block.harness
+    for box in block.frames:
         ink.shape(pen.rect("harness-box", (box.x, box.y, box.w, box.h), dashed=True))
-        ink.text("heading", (box.x + pen.pad_g, box.y + pen.pad_g), block.harness_label)
+        ink.text("heading", (box.x + pen.pad_g, box.y + pen.pad_g), block.harness_label or "")
     for placed in block.boxes:
         box = placed.box
         ink.shape(pen.rect("cable-box", (box.x, box.y, box.w, box.h), dashed=False))

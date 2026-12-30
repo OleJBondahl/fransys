@@ -19,7 +19,8 @@ from fransys_model.derive import (
     unit_boundary_pins,
 )
 from fransys_model.kernel import render_id
-from fransys_model.vocab import functions, units
+from fransys_model.vocab import functions
+from fransys_model.vocab.tables import units
 lazy from fransys_model.kernel import Model
 
 

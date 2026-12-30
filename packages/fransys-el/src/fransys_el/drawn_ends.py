@@ -19,7 +19,7 @@ from fransys_model.derive import far_pins, port_designation, port_joins
 from fransys_model.kernel import UnionFind
 
 from .drawn_finding import drawn_finding
-from .drawn_netlist import is_marker
+from .drawn_netlist import is_marker, port_classes
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Finding, Id, Model
@@ -132,10 +132,8 @@ def _page_pieces(
 
 def ink_without_conductor(model: Model, net: Netlist) -> tuple[Finding, ...]:
     """One INK_WITHOUT_CONDUCTOR per drawn run or cluster that joins classes no conductor of the model joins (CONDUCTOR-INK)."""
-    classes = UnionFind()
-    for a, b in (*net.joins, *port_joins(model)):  # a part's own joins (`joins =`) are one pin, as a symbol node is, when one net
-        if net.nets.get(a.value) == net.nets.get(b.value):
-            classes.union(a.value, b.value)
+    joins = (*net.joins, *port_joins(model))  # a part's own joins (`joins =`) are one pin, as a symbol node is, when one net
+    classes = port_classes((a, b) for a, b in joins if net.nets.get(a.value) == net.nets.get(b.value))
     pairs = _pairs(model, net, classes)
     by_root: dict[object, dict[str, None]] = defaultdict(dict)
     for port, places in net.placed.items():

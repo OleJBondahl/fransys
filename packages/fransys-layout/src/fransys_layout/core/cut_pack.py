@@ -11,16 +11,20 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from .hang_build import anchor_folded
-from .pack_row import extent, join_gap, reserve_extra, row_width, segments
+from .pack_row import extent, join_gap, reserve_extra, room_lacks, row_width, segments
 from .pack_sep import separation
-from .rowspec import one_row
+from .rowspec import one_row, with_reserves
+from .topology_stand import hung_on_pins
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
-    from .flow_values import BlockList, FlowGraph
+    from .cut_measured import Measured
+    from .flow_values import Block, BlockList, FlowGraph, Lacks
     from .pack_row import RowSpec
     from .values import Options, PlacementProblem
+
+    _On = tuple[FlowGraph, PlacementProblem, Options, Measured | None]
 
 
 class Pack(NamedTuple):
@@ -29,6 +33,7 @@ class Pack(NamedTuple):
     at: int
     lead: int
     tail: int
+    rooms: Lacks = ()  # what the gap before it lacks for the box of each arrow's fan, or of a stub (None)
 
 
 class Edge(NamedTuple):
@@ -43,15 +48,15 @@ def left_pack(
     flow: FlowGraph,
     problem: PlacementProblem,
     options: Options,
-    reserves: Mapping[tuple[str, str], int] | None = None,
+    measured: Measured | None = None,
 ) -> dict[str, Pack]:
     """Pack of every column of the unit's blocks, taken in block order.
 
-    reserves (stage 7): a column pair to the tracks its gap holds; each adds its grids.
+    measured (stage 7): its reserves widen the gaps, its rooms stand beside the pack (`Pack.rooms`).
     """
+    on = (flow, anchor_folded(problem, options), options, measured)
     cols = tuple(c for b in unit.blocks for c in b.columns)
-    problem = anchor_folded(problem, options)
-    spec = replace(one_row(cols, unit.blocks, flow, problem, options), reserves=dict(reserves or {}))
+    spec = _spec(cols, unit.blocks, on)
     out: dict[str, Pack] = {}
     edge: Edge | None = None
     for block, here in segments(cols, unit.blocks):
@@ -60,11 +65,29 @@ def left_pack(
         if block is None:
             packs, edge = _run(spec, here, edge)
         else:
-            card = replace(one_row(here, (block,), flow, problem, options), reserves=dict(reserves or {}))
-            width = row_width(card)
-            packs, edge = _card(spec, here or [block.anchor or ""], width, edge)
+            packs, edge = _card(spec, here or [block.anchor or ""], _card_width(block, here, unit, on), edge)
         out.update(packs)
     return out
+
+
+def _spec(cols: Sequence[str], blocks: Sequence[Block], on: _On) -> RowSpec:
+    """The row of `blocks`, with what stage 7 measured (`left_pack`)."""
+    flow, problem, options, measured = on
+    reserves, held = (measured.reserves, {"rooms": dict(measured.rooms)}) if measured else ({}, {})
+    return replace(with_reserves(one_row(cols, blocks, flow, (problem, options)), reserves), **held)
+
+
+def _card_width(block: Block, here: Sequence[str], unit: BlockList, on: _On) -> int:
+    """The width of the card's own row with the boxes hung on it, a row per tier: `place_x` solves them in its row."""
+    held = {b.anchor for b in unit.blocks}
+    mine = [(tier, s) for foot, tier, s in hung_on_pins(on[0].stands, held) if foot == block.anchor]
+    tier_of = {s.box: tier for tier, s in mine}
+    tiers: dict[int, list[Block]] = {}
+    for b in unit.blocks:
+        if b.anchor in tier_of:
+            tiers.setdefault(tier_of[b.anchor], []).append(b)
+    rows = [_spec(tuple(c for b in tier for c in b.columns), tier, on) for tier in tiers.values()]
+    return row_width(replace(_spec(here, (block,), on), hung=(rows, [s for _, s in mine])))
 
 
 def _start(edge: Edge | None, left_reach: int, spec: RowSpec) -> int:
@@ -83,7 +106,7 @@ def _run(spec: RowSpec, here: Sequence[str], edge: Edge | None) -> tuple[dict[st
         if prev is not None:
             x += separation(spec.pcs[prev], spec.pcs[col], spec.syms, spec.options) + reserve_extra(spec, prev, col)
         lo, hi = extent(spec, col)
-        packs[col] = Pack(x, -lo, hi)
+        packs[col] = Pack(x, -lo, hi, tuple(room_lacks(spec, prev or col, col)))
         prev = col
     return packs, Edge(x, packs[here[-1]].tail)
 

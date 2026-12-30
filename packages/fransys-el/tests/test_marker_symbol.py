@@ -32,6 +32,6 @@ def test_the_marker_box_turned_over_a_pin_is_the_turned_symbols_measure() -> Non
     got = marker_boxes(LIBRARY, "-W1 → -H1 p2:1B 2B 3B")
     turned = fitted_marker_views(library_symbol(LIBRARY, MARKER_TURNED), MARKER_SLOT, "-W1 → -H1 p2:1B 2B 3B", LIBRARY)
     flag = fitted_marker_views(library_symbol(LIBRARY, MARKER), MARKER_SLOT, "-W1 → -H1 p2:1B 2B 3B", LIBRARY)
-    assert {o: got[o] for o in ("R90", "MR270")} == dict.fromkeys(("R90", "MR270"), turned["R0"])
-    assert {o: got[o] for o in ("R270", "MR90")} == dict.fromkeys(("R270", "MR90"), turned["R180"])
+    assert (got["R90"], got["MR270"]) == (turned["R0"], turned["MR0"])
+    assert (got["R270"], got["MR90"]) == (turned["R180"], turned["MR180"])
     assert {o: got[o] for o in ("R0", "MR180")} == {o: flag[o] for o in ("R0", "MR180")}

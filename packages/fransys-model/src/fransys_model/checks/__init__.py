@@ -8,6 +8,7 @@ from .connectivity import check_connectivity
 from .documents import check_documents, check_export_names
 from .harness_holds_plc_module import check_harness_holds_plc_module
 from .harness_without_tag import check_harness_without_tag
+from .limits import check_limits
 from .mates_disabled import check_mates_disabled
 from .name_keys import check_equal_names
 from .part_conformance import check_part_conformance
@@ -46,6 +47,7 @@ ALL_VALIDATORS: tuple[Callable[[Model], tuple[Finding, ...]], ...] = (
     check_equal_names,
     check_mates_disabled,
     check_terminal_two_pins,
+    check_limits,
 )
 
 __all__ = [
@@ -58,6 +60,7 @@ __all__ = [
     "check_export_names",
     "check_harness_holds_plc_module",
     "check_harness_without_tag",
+    "check_limits",
     "check_mates_disabled",
     "check_part_conformance",
     "check_part_library",

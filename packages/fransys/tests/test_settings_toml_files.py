@@ -29,6 +29,7 @@ LEFT_OUT = {
     "marker_vertical",
     "marker_facing",
     "marker_moved",
+    "marker_mirrors",
 }
 # The general `[layout]` keys the el conventions take: text values (R338 phase 2).
 GENERAL = {"step", "pad", "end_bias", "label"}
@@ -65,11 +66,10 @@ LAYOUT_VALUES = {
     "column_wire_lanes": 3,
     "jog_lanes": 2,
     "spare_cells": 3,
-    "reroute_rounds": 3,
+    "reroute_rounds": 4,
     "share_penalty": 64,
     "history_step": 16,
     "ripup_worst": 3,
-    "where_digit_rounds": 2,
     "label_moves": 2,
     "label_recut_limit": 5,
     "recut_limit": 10,
@@ -78,6 +78,7 @@ LAYOUT_VALUES = {
     "widen_rounds_limit": 50,
     "corner_order": ["TL", "BL", "TR", "BR"],
     "label_gap": 8,
+    "mark_gap": 2,
     "top_headroom_lanes": 3,
     "bottom_headroom_lanes": 1,
     "end_bias_weight": 3,
@@ -188,7 +189,12 @@ def test_export_toml_holds_todays_values() -> None:
         "version_sign": "-v",
         "ref_sign": "-",
         "data_dir": "data",
-        "data_suffixes": [".csv", ".xml"],
+        "data_suffixes": [".csv", ".json", ".xml"],
+        "page_svgs": False,
+        "svg_dir": "svg",
+        "page_dxf": False,
+        "dxf_dir": "dxf",
+        "page_sign": "p",
         "csv_delimiter": ",",
         "csv_encoding": "utf-8",
         "csv_quoting": "minimal",
@@ -205,6 +211,8 @@ def test_designation_toml_holds_todays_values() -> None:
 
 def test_words_toml_holds_todays_values() -> None:
     expected = {
+        "drawn_in_full_in": "drawn in full in",
+        "interlock": "interlock",
         "side_a": "Side A",
         "side_b": "Side B",
         "wire_from": "from",
@@ -338,6 +346,7 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_marking": "marking",
         "head_net": "Net",
         "csv_net": "net",
+        "csv_name": "name",
         "head_mate": "Mate",
         "csv_mate": "mate",
         "csv_ends": "ends",
@@ -350,15 +359,21 @@ def test_words_toml_holds_todays_values() -> None:
         "csv_to_label": "to_label",
         "head_pairs": "Pairs",
         "csv_pairs": "pairs",
-        "head_cable": "Cable",
+        "head_cable": "Designation",
         "csv_cable": "cable",
         "head_core": "Core",
         "csv_core": "core",
+        "head_type": "Type",
+        "csv_type": "type",
+        "head_pin_a": "Pin",
+        "csv_pin_a": "pin_a",
+        "head_pin_b": "Pin",
+        "csv_pin_b": "pin_b",
         "head_pair": "Pair",
         "csv_pair": "pair",
-        "head_end_a": "End a",
+        "head_end_a": "From",
         "csv_end_a": "end_a",
-        "head_end_b": "End b",
+        "head_end_b": "To",
         "csv_end_b": "end_b",
         "head_note": "Note",
         "csv_note": "note",
@@ -378,6 +393,7 @@ def test_lists_toml_holds_the_ruled_lists_and_pdf_columns() -> None:
         "cables",
         "contents",
         "cores",
+        "nets",
     ]
     assert {n: t["pdf_columns"] for n, t in lists.items() if "pdf_columns" in t} == {
         "terminal": ["designation", "group", "index", "internal_ends", "external_ends"],
@@ -392,7 +408,7 @@ def test_lists_toml_holds_the_ruled_lists_and_pdf_columns() -> None:
             "to_label",
         ],
         "connectors": ["marking", "net", "mate", "ends"],
-        "cores": ["core", "colour", "pair", "end_a", "end_b", "note"],
+        "cores": ["cable", "type", "core", "pair", "end_a", "pin_a", "end_b", "pin_b", "note"],
     }
 
 

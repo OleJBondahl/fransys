@@ -1,6 +1,6 @@
-"""Field case: `fr.mate` between two units builds, and each mated pin prints its partner as a reference (R6580).
+"""Field case: `fr.mate` between two units builds (R6580): a unit below is touched, a sibling unit is referenced.
 
-A container unit `JB` holds the plug `X1`; the nested unit `U1` holds the header `J1`. Before R6580 every mate was refused."""
+`JB` holds the plug `X1`, `U1` in it the header `J1`: a nested pair stands pin on pin (MATE-TOUCHING), siblings print partners."""
 
 from typing import NamedTuple
 
@@ -8,6 +8,7 @@ import fransys as fr
 import pytest
 from _expected_codes import expect_codes
 from _model_build_cover import unit_document
+from _touching import touching
 from fransys.colours import BU
 
 from fransys_model.derive import connector_items, connector_rows_of, port_designation
@@ -92,40 +93,52 @@ def _built(box: fr.UnitDef[_One]) -> fr.BuildResult:
 _PLUG = ("JB-X1", "U1-J1", "JB-U1-J1", "JB-X1")  # a pin, what it prints, its partner, what the partner prints
 
 
-def _assert_partners(result: fr.BuildResult, *links: tuple[str, str, str, str]) -> None:
-    """Each pin of each mated link prints its partner, and no other connector's pin; the arrow glyph follows the flag."""
+def _assert_partners(result: fr.BuildResult, *links: tuple[str, str, str, str], inner: str | None = None) -> None:
+    """Each pin of each mated link prints its partner; no other connector's pin; the arrow glyph follows the flag.
+
+    A nested link (`inner` set, its header's wired pins) touches: only the header's own page prints, at each wired pin."""
     assert [f.code for f in result.findings if f.severity is not fr.Severity.INFO] == []
     markers = layout_of(result.model, LinkMarker).values()
-    drawn = {(port_designation(result.model, m.port), marker_text(result.model, m)) for m in markers}
+    drawn = {(port_designation(result.model, m.port), marker_text(result.model, None, m)) for m in markers}
     for one, one_text, other, other_text in links:
-        for near, text in ((one, one_text), (other, other_text)):
+        for near, text, wired in ((one, one_text, "" if inner is not None else "1234"), (other, other_text, "1234" if inner is None else inner)):
             for k in "1234":
-                texts = {t.split(" ", 1)[1] for port, t in drawn if port == f"-{near}:{k}" and ("J1:" in t or "-JB-X" in t or "X9:" in t)}
-                assert texts == {f"-{text}:{k}"}
+                texts = {t.split()[1] for port, t in drawn if port == f"-{near}:{k}" and ("J1:" in t or "-JB-X" in t or "X9:" in t)}
+                assert texts == ({f"-{text}:{k}"} if k in wired else set())
+
+
+@pytest.mark.parametrize(("plug", "header"), [("1234", "1234"), ("", "1234"), ("", ""), ("1234", ""), ("12", "1234")])
+def test_each_mated_pin_of_a_board_below_touches_its_partner(plug: str, header: str) -> None:
+    result = _built(_box(plug, header))
+    _assert_partners(result, _PLUG, inner=header)
+    touching(result, marks=False)
+
+
+def test_an_earthed_mated_pin_builds_and_touches_its_partner() -> None:
+    result = _built(_box("12", "1234", earthed=True))
+    _assert_partners(result, _PLUG, inner="1234")
+    touching(result, marks=False)
+
+
+@pytest.mark.parametrize(
+    ("body", "links", "plugs"),
+    [
+        (_twice, (_PLUG, ("JB-X2", "U2-J1", "JB-U2-J1", "JB-X2")), (("-X1", "U1-J1"), ("-X2", "U2-J1"))),
+        (_chain, (_PLUG, ("JB-U1-X9", "U2-J1", "JB-U1-U2-J1", "JB-U1-X9")), (("-X1", "U1-J1"), ("-X9", "U2-J1"))),
+    ],
+    ids=["one board twice", "three units in a chain"],
+)
+def test_every_nested_mate_touches_its_own_partner(body, links: tuple[tuple[str, str, str, str], ...], plugs: tuple[tuple[str, str], ...]) -> None:
+    result = _built(_unit(body.__name__[1:], body))
+    _assert_partners(result, *links, inner="1234")
+    for plug, header in plugs:
+        touching(result, plug, header, marks=False)
 
 
 @pytest.mark.rule("NAMED")
 @pytest.mark.parametrize("_rule", [pytest.param(None, marks=pytest.mark.rule("MATE-PARTNER-REFERENCE"), id="MATE-PARTNER-REFERENCE")])
-@pytest.mark.parametrize(("plug", "header"), [("1234", "1234"), ("", "1234"), ("", ""), ("1234", ""), ("12", "1234")])
-def test_each_mated_pin_prints_its_partner_pin(_rule: None, plug: str, header: str) -> None:
-    _assert_partners(_built(_box(plug, header)), _PLUG)
-
-
-def test_an_earthed_mated_pin_builds_and_prints_its_partner() -> None:
-    _assert_partners(_built(_box("12", "1234", earthed=True)), _PLUG)
-
-
-@pytest.mark.parametrize(
-    ("body", "links"),
-    [
-        (_twice, (_PLUG, ("JB-X2", "U2-J1", "JB-U2-J1", "JB-X2"))),
-        (_chain, (_PLUG, ("JB-U1-X9", "U2-J1", "JB-U1-U2-J1", "JB-U1-X9"))),
-        (_siblings, (("JB-U1-J1", "JB-U2-J1", "JB-U2-J1", "JB-U1-J1"),)),
-    ],
-    ids=["one board twice", "three units in a chain", "two sibling units"],
-)
-def test_every_link_names_its_own_partner(body, links: tuple[tuple[str, str, str, str], ...]) -> None:
-    _assert_partners(_built(_unit(body.__name__[1:], body)), *links)
+def test_two_sibling_units_print_the_partner_at_each_pin(_rule: None) -> None:
+    _assert_partners(_built(_unit("siblings", _siblings)), ("JB-U1-J1", "JB-U2-J1", "JB-U2-J1", "JB-U1-J1"))
 
 
 def test_the_connector_list_names_the_mate_of_an_unwired_pin(tmp_path) -> None:
@@ -158,13 +171,25 @@ def _two_mates(u: fr.Design) -> _One:
     return _One(plug)
 
 
-def test_a_mated_pin_on_a_rail_draws_its_supply_symbol_and_prints_its_partner() -> None:
+def test_a_mated_pin_on_a_rail_draws_its_supply_symbol_and_touches_its_partner() -> None:
     result = _built(_unit("rail", _rail))
-    _assert_partners(result, _PLUG)
+    _assert_partners(result, _PLUG, inner="1234")
+    touching(result, marks=False)
     drawn = {port_designation(result.model, s.port) for s in layout_of(result.model, PowerSymbol).values()}
     pins = {f"-{near}:{k}" for near in ("JB-X1", "JB-U1-J1") for k in "1234"}
-    assert drawn & pins == pins - {"-JB-X1:3", "-JB-U1-J1:3"}
+    assert drawn & pins == pins - {"-JB-X1:3", "-JB-U1-J1:3"}  # the header's own page draws its symbols
 
 
 def test_a_connector_on_two_mates_is_refused() -> None:
     expect_codes(_built(_unit("two_mates", _two_mates)), "MATES_DISABLED")
+
+
+@pytest.mark.rule("STUB-FAR-POSITION")
+def test_stubs_nearer_than_two_lines_print_the_place_behind_the_name() -> None:
+    """Pins 16 G apart: the box is one line across and holds what print says (R7154). A nested pair touches, so siblings."""
+    result = _built(_unit("siblings", _siblings))
+    stubs = [m for m in layout_of(result.model, LinkMarker).values() if "-U1-J1:" in marker_text(result.model, None, m)]  # U2's, 16 G apart
+    assert stubs
+    for stub in stubs:
+        text = marker_text(result.model, None, stub)
+        assert (text.count("\n"), text.split()[-1][0], stub.width) == (0, "p", 12)

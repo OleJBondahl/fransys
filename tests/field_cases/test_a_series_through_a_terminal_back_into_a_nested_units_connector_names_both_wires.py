@@ -6,8 +6,9 @@ from typing import NamedTuple
 import fransys as fr
 from _model_build_cover import unit_document
 
+from fransys_model.derive import page_document
 from fransys_model.derive.stub_text import off_stub_text
-from fransys_model.layout import LinkMarker, StarKind, layout_of
+from fransys_model.layout import LinkMarker, Page, StarKind, layout_of
 
 
 class _Board(NamedTuple):
@@ -38,6 +39,11 @@ def test_each_of_the_two_wires_is_drawn_on_the_unit_page_and_referenced_on_the_b
     result = fr.build(design, unit_document("demo-series-unit"), unit_document("demo-series-board"))
     assert [(f.code, f.message) for f in result.findings if f.severity is fr.Severity.ERROR] == []
     markers = layout_of(result.model, LinkMarker).values()
-    lines = sorted(line[2:] for m in markers if m.star is StarKind.OFF for line in off_stub_text(result.model, m))
+    lines = sorted(
+        line[2:]
+        for m in markers
+        if m.star is StarKind.OFF
+        for line, _ in off_stub_text(result.model, page_document(result.model, layout_of(result.model, Page)[m.page]), m)
+    )
     assert lines == ["+C1-U1-X2:1", "+C1-U1-X2:1"]  # the board's own pages; the unit's page wires both pin cells (R6599)
     assert not [f for f in result.findings if f.code.startswith("CONNECTION_")]

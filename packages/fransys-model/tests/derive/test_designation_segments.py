@@ -12,9 +12,9 @@ from fransys_model.derive.texts.designation_render import aspect_text, designati
 from fransys_model.derive.texts.designation_segments import designation_segments, node_segments
 from fransys_model.kernel import SchemaError, make_id
 from fransys_model.refdef import Aspect, level_of
-from fransys_model.vocab import DESIGNATION_SCHEME
 from fransys_model.vocab.aspects import AspectNode, Placement
 from fransys_model.vocab.core import Item, Unit
+from fransys_model.vocab.designation_scheme import DESIGNATION_SCHEME
 from fransys_model.vocab.facets.terminal import TerminalFacet
 
 if TYPE_CHECKING:

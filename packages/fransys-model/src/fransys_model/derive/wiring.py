@@ -145,7 +145,7 @@ def unconnected_ports(model: Model) -> tuple[Id[Terminal], ...]:
     """Every port whose physical net is a singleton, in id order (`physical_nets` is sorted).
 
     A conductor, a `conductive` link or a `Mate` reaching a port connects it; a declared
-    `Node` does not.
+    `Node` does so only on a board that is the whole of its unit.
 
     Args:
         model: The model to read.

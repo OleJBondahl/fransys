@@ -11,6 +11,7 @@ from fransys_model.layout.page_slices import page_members
 from fransys_model.vocab.tables import documents, functions
 lazy from fransys_model.kernel import Model
 lazy from fransys_model.vocab.core import Item
+lazy from fransys_model.vocab.document import Document
 
 from .document_pages import drawn_pages
 from .export_names import document_export_name
@@ -23,16 +24,16 @@ lazy from .rows_sheet import DiagramSheet
 __all__ = ["ItemPage", "cell_destination", "item_pages", "sheet_title_text"]
 
 
-def cell_destination(model: Model, page: Page, cell: FrameCell) -> str:
+def cell_destination(model: Model, document: Id[Document] | None, page: Page, cell: FrameCell) -> str:
     """`p3:B2`: the destination label of frame cell `cell` on `page`, the printed form of a position in the same PDF."""
     rows = sheet_format_of(model, page.sheet_format).frame_rows
     labels = cell_labels(frame_form_of(model), rows, cell.column, cell.row)
-    return position_text(reference_text_of(model), pdf_page(model, page), labels)
+    return position_text(reference_text_of(model), pdf_page(model, document, page), labels)
 
 
-def sheet_title_text(model: Model, sheet: Page | DiagramSheet, title: str) -> str:
+def sheet_title_text(model: Model, document: Id[Document] | None, sheet: Page | DiagramSheet, title: str) -> str:
     """`3: Pump 1`: a page's outline entry text; with no title, `3`."""
-    number = str(pdf_page(model, sheet))
+    number = str(pdf_page(model, document, sheet))
     return f"{number}: {title}" if title else number
 
 
@@ -58,13 +59,13 @@ def item_pages(model: Model) -> dict[Id[Item], tuple[ItemPage, ...]]:
         name = document_export_name(record)
         for page in drawn_pages(model, record.id):
             rows = sheet_format_of(model, page.sheet_format).frame_rows
-            destination = page_reference_text(model, page)
+            destination = page_reference_text(model, record.id, page)
             for member in page_members(model, page):
                 if member.function is None:
                     continue
                 column, row = member.cell.column, member.cell.row
                 labels = cell_labels(frame, rows, column, row)
-                text = position_text(refs, pdf_page(model, page), labels)
+                text = position_text(refs, pdf_page(model, record.id, page), labels)
                 item = funcs[member.function].item
                 found[item].setdefault((name, destination), ItemPage(file=name, destination=destination, text=text))
     return {item: tuple(pages.values()) for item, pages in found.items()}

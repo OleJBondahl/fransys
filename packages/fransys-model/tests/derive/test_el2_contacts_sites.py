@@ -8,10 +8,12 @@ from typing import Any
 
 from plant import Plant
 
-from fransys_model.derive import actuated_group, lead_switch, operated_by, owned_contacts
+from fransys_model.derive import operated_by
 from fransys_model.derive.accessory_blocks import is_contact_block, operating_item
+from fransys_model.derive.actuated import actuated_group
 from fransys_model.derive.contact_entries import contact_entries, contact_list_key
 from fransys_model.derive.contact_lines import used_pins
+from fransys_model.derive.contacts import owned_contacts
 from fransys_model.elecdef import ActuatorKind, LinkKind, TerminalRole
 from fransys_model.kernel import Id, make_id
 from fransys_model.vocab import FunctionKind, PartCategory
@@ -154,17 +156,15 @@ def test_contact_entries_and_the_list_key_of_each_function() -> None:
     assert [keys["no"][0], keys["co"][0], keys["coil"]] == [True, False, (True, ())]
 
 
-def test_the_switches_one_head_moves_are_a_group_led_by_the_first() -> None:
+def test_the_switches_one_head_moves_are_one_group() -> None:
     sw_nc, sw_no = IDS["sw_nc"], IDS["sw_no"]
     for each in (sw_nc, sw_no):
         assert operating_item(MODEL, each) == IDS["head"]
         assert operated_by(MODEL, each) is ActuatorKind.MUSHROOM
         assert actuated_group(MODEL, each) == (sw_nc, sw_no)
-        assert lead_switch(MODEL, each) == sw_nc
     for other in ("no", "nc", "co", "coil"):
         assert operating_item(MODEL, IDS[other]) is None
         assert actuated_group(MODEL, IDS[other]) == ()
-        assert lead_switch(MODEL, IDS[other]) is None
 
 
 def test_a_used_pin_is_where_a_wire_or_core_lands_not_a_jumper() -> None:

@@ -2,7 +2,9 @@
 
 from overview_builders import item_id, unit_plant
 
-from fransys_model.derive import ItemKind, open_strips, overview_level, strip_stubs, strip_view
+from fransys_model.derive import ItemKind, overview_level, strip_view
+from fransys_model.derive.overview_levels import open_strips
+from fransys_model.derive.overview_strip_stubs import strip_stubs
 
 
 def test_a_strip_and_a_nested_unit_fold_into_one_box_each() -> None:

@@ -6,14 +6,14 @@ from fransys_layout.core import PlacementProblem
 from fransys_model.kernel import render_id
 
 from .placement_anchors import anchors_of
-from .placement_annexes import label_annexes, wider_annexes
+from .placement_annexes import label_annexes
 from .placement_env import make_env
 from .placement_facts import facts_of
 from .placement_hints import hints_of
 from .placement_loose import without_loose
 from .placement_nets import nets_of
 from .placement_skips import Skipped, in_order
-from .placement_syms import strip_tags, syms_of
+from .placement_syms import cable_cores, strip_tags, syms_of
 
 if TYPE_CHECKING:
     from electrical_symbols import Library
@@ -41,6 +41,5 @@ def build(model: Model, kit: SymbolKit, conventions: Conventions, library: Libra
     annexes = label_annexes(syms, conventions.options, "", tags)
     spare = {Skipped("function", render_id(k), why) for k, why in env.spare.items()}
     hints = hints_of(env, syms)
-    wider = wider_annexes(syms, conventions.options, "", tags)
-    problem = PlacementProblem(conventions.area, syms, nets, facts, hints, anchors, annexes, wider)
+    problem = PlacementProblem(conventions.area, syms, nets, facts, hints, anchors, annexes, cores=cable_cores(env))
     return problem, in_order({*net_skips, *function_skips, *loose_skips, *spare})

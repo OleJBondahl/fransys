@@ -15,7 +15,7 @@ def stubs(first: Where, second: Where, cut: FrameCut, marker_w: int) -> tuple[Ha
     (s1, left, e1), (s2, _right, e2) = first, second
     free = left.x + left.width + cut.left_zone - marker_w
     near = Half(sheet=s1, points=(touch(first), Point(x=free, y=e1.y)), other=s2)
-    far = Half(sheet=s2, points=(touch(second), Point(x=marker_w, y=e2.y)), other=s1)
+    far = Half(sheet=s2, points=(touch(second), Point(x=cut.start + marker_w, y=e2.y)), other=s1)
     return near, far
 
 

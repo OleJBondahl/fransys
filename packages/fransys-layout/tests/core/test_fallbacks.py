@@ -118,18 +118,18 @@ def test_widen_hands_a_lost_link_to_the_cut_as_tagged_and_the_next_round_loses_n
     placement = placed_from(cut, prob, OPTIONS)
     first = loop_stage.route_round(cut, placement, prob, OPTIONS)
     assert [r.net for r in first.lost] == ["n3"]
-    cut2, _, rnd2, prob2, _, _ = widen_stage.widen(cut, placement, first, prob, OPTIONS)
+    cut2, _, rnd2, prob2, _ = widen_stage.widen(cut, placement, first, prob, OPTIONS)
     assert [n.tagged for n in prob2.nets if n.id == "n3"] == [(ends,)]
-    assert [ln.tagged for ln in cut2.flow.cross_links if ln.net == "n3" and {a.pin for a in ln.ends} >= set(ends)] == [True]
+    assert [ln.tagged for ln in cut2.flow.cross_links if ln.net == "n3" and {a.pin for a in ln.ends} == set(ends)] == [True]
     assert rnd2.lost == ()
 
 
-def test_a_lone_rest_end_of_a_split_net_keeps_its_wire_to_one_lost_end() -> None:
-    """layout-0508 (R1506): the net a, b, c with (b, c) lost splits into the link b-c and the wire a-b, neither tagged (R1722); a is never dropped."""
+def test_a_lone_rest_end_of_a_split_net_keeps_its_wire_to_its_own_conductors_end() -> None:
+    """layout-0508 (R1506): a, b, c with (b, c) lost splits into the links b-c and a-b, neither tagged (R1722): a keeps its conductor."""
     a, b, c = (PinRef(s, "p") for s in "abc")
     link = CrossLink("n", tuple(Attach(None, 0, 0, p, net="n") for p in (a, b, c)))
-    problem: Any = SimpleNamespace(nets=(SimpleNamespace(id="n", tagged=((b, c),)),))
-    out = _tagged((link,), problem)
+    problem: Any = SimpleNamespace(nets=(SimpleNamespace(id="n", tagged=((b, c),)),), facts=SimpleNamespace(far_ends=((a, b), (b, c))))
+    out = _tagged((link,), problem, frozenset(problem.facts.far_ends))
     assert [(ln.tagged, [x.pin for x in ln.ends]) for ln in out] == [(False, [b, c]), (False, [a, b])]
 
 

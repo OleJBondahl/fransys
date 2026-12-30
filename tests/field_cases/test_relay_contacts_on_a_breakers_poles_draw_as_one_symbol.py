@@ -10,6 +10,7 @@ from _drawn_pages import drawn_pages
 from _factory import folded
 from _model_build_cover import unit_document
 
+from fransys_model import derive
 from fransys_model.derive import pole_gangs, schematic_functions
 
 _TOP = 4  # the three poles, as (pole, QA load pin, motor pin)
@@ -59,7 +60,7 @@ def _marked(model) -> list[set[str]]:
 
 
 def test_each_contact_joins_its_breaker_pole_and_its_motor_pole() -> None:
-    rows = fr.derive.wire_rows(_built().model)
+    rows = derive.wire_rows(_built().model)
     ends = {frozenset((r.from_, r.to)) for r in rows}
     for pole, line, motor in _POLES:
         assert frozenset((f"+CAB-QA:{line}", f"+CAB-K1:{pole}1")) in ends

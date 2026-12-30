@@ -53,10 +53,10 @@ def test_a_cut_between_cells_with_no_shared_net_is_refused_not_tagged_with_an_em
     cells = (Cell("a", "R0", "n", "s"), Cell("b", "R0", "n", "s"))
     col = Column("c:a", (Lane(cells, 0),), (End("open"),), (End("open"),), 0, 0)
     joined = net("x", "a.s", "b.n")
-    ok = Tall({}, core_options(), 0, 0, dict.fromkeys(joined.pins, "x"), {"x": joined.pins}, {}, {}, ())
+    ok = Tall({}, core_options(), 0, 0, dict.fromkeys(joined.pins, "x"), {"x": joined.pins}, {}, {}, (), ())
     assert _wires(col, 0, 1, ok) == (("x", PinRef("a", "s"), PinRef("b", "n")),)
     for net_of in ({}, {PinRef("a", "s"): "x"}, {PinRef("a", "s"): "x", PinRef("b", "n"): "y"}):
-        apart = Tall({}, core_options(), 0, 0, net_of, {}, {}, {}, ())
+        apart = Tall({}, core_options(), 0, 0, net_of, {}, {}, {}, (), ())
         with pytest.raises(CoreError, match="cells a and b of lane 0 in column c:a share no net"):
             _wires(col, 0, 1, apart)
 
@@ -69,7 +69,7 @@ def test_a_width_cut_joined_column_gives_each_parted_joint_a_tag_pair_on_its_net
     heads = (End("open", "h"), *(End("join", "h", PinRef(a, "n")) for a in ids[:-1]))
     col = Column("c", lanes, heads, tuple(End("open", f"f{i}") for i in ids), 32, 1216)
     pins = tuple(PinRef(i, "n") for i in ids)
-    env = Tall({i: elem(i) for i in ids}, core_options(marker_boxes=MARKERS), PAGE_H, 500, dict.fromkeys(pins, "h"), {"h": pins}, {}, {}, ())
+    env = Tall({i: elem(i) for i in ids}, core_options(marker_boxes=MARKERS), PAGE_H, 500, dict.fromkeys(pins, "h"), {"h": pins}, {}, {}, (), ())
     fold = _fold(col, env)
     assert fold is not None
     assert len(fold.pieces) == 4
@@ -91,7 +91,7 @@ def test_a_height_cut_joined_column_writes_each_parted_joint_on_its_net(root: En
     syms = {i: elem(i, 40, 96) for i in (*ids, "m")}
     leg = Attach("c", 0, 3, PinRef("k3", "s"), net="f")
     fans = (Fan("F", ("f",), (), (leg,), None, 1, "S"),)
-    env = Tall(syms, core_options(marker_boxes=MARKERS), 250, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, fans)
+    env = Tall(syms, core_options(marker_boxes=MARKERS), 250, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, fans, ())
     fold = _fold(col, env)
     assert fold is not None
     last = fold.pieces[-1].id
@@ -129,7 +129,7 @@ def test_a_height_cut_reserves_tag_room_at_each_lane_end_a_joint_tag_stands_at(
         nets[hop] = net("f", *(f"{p.sym}.{p.pin}" for p in (*nets[hop].pins, own)))
     net_of = {p: n.id for n in nets for p in n.pins}
     syms = {i: elem(i, 40, h) for i in (*ids, "m0", "m1")}
-    env = Tall(syms, core_options(marker_boxes=MARKERS), 200, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, ())
+    env = Tall(syms, core_options(marker_boxes=MARKERS), 200, 500, net_of, {n.id: n.pins for n in nets}, {}, {}, (), ())
     fold = _fold(Column("c", lanes, ends[0], ends[1], 0, 0), env)
     assert fold is not None
     assert fold.bounds == bounds
@@ -138,7 +138,7 @@ def test_a_height_cut_reserves_tag_room_at_each_lane_end_a_joint_tag_stands_at(
 def _shared(*ids: str) -> tuple[Tall, tuple[Lane, ...]]:
     """Two lanes of 32 G cells, one letter each, a letter in both lanes one symbol; a page 150 high."""
     net_of = {p: n.id for n in chain(list(ids[0])) + chain(list(ids[1]), "y") for p in n.pins}
-    env = Tall({s: elem(s) for s in "".join(ids)}, core_options(marker_boxes=MARKERS), 150, 500, net_of, {}, {}, {"c": 0}, ())
+    env = Tall({s: elem(s) for s in "".join(ids)}, core_options(marker_boxes=MARKERS), 150, 500, net_of, {}, {}, {"c": 0}, (), ())
     return env, tuple(Lane(tuple(Cell(s, "R0", "n", "s") for s in i), 64 * n) for n, i in enumerate(ids))
 
 

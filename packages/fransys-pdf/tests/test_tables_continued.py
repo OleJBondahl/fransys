@@ -1,6 +1,5 @@
 """A split table carries the heading from `derive.continued_heading` (pdf-0027, pdf-0053)."""
 
-from fransys_pdf._cable_runs import _header
 from fransys_pdf._lists import _carried
 from fransys_pdf._tables import table_source
 from library_records import freeze
@@ -46,12 +45,6 @@ def test_the_carried_heading_is_the_derive_text():
     title = continued_heading(MODEL, "-X1")
     got = table_source(["auto"], ["text(a)"], [_ROW] * 6, rule="0.18mm", split=(title, "t", None))
     assert f'text("{title}")' in got
-
-
-def test_a_cable_run_header_prints_the_derive_text_after_its_first_page():
-    header = _header(("PN-1", continued_heading(MODEL, "PN-1")), "run-0")
-    assert continued_heading(MODEL, "PN-1") in header
-    assert 'text("PN-1")' not in header or "else" in header
 
 
 def test_a_list_table_with_no_title_carries_no_heading():

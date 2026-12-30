@@ -14,7 +14,8 @@ from fransys_author.design import Design
 
 from fransys_model.derive import document_unit, documents, unit_items
 from fransys_model.kernel import Finding, Severity
-from fransys_model.vocab import functions, items, nodes, terminals
+from fransys_model.vocab import functions, terminals
+from fransys_model.vocab.tables import items, nodes
 
 _DATE = "2026-10-05"
 

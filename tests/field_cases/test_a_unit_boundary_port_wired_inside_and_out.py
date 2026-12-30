@@ -93,12 +93,12 @@ def test_a_boundary_port_wired_inside_and_out_draws_its_own_wires_as_alone_and_a
     assert codes.count("WIRE_OVER_REFERENCE") <= 1  # looks class: KI-597
     assert not [f for f in fr.build(_design()).findings if f.severity.name == "ERROR"]
     pages = _svgs(_design(), "demo-container")
-    (container,) = (p for p in pages if "-U1-T1:+" in p)
-    assert "-U1-T1:-" in container
+    (container,) = (p for p in pages if "-H2" not in p)
+    assert "-U1  demo-supply-cab" in container, "the container frames the unit's boundary box (R7409)"
     assert "-H1" in container
     texts_c = _drawing(container)[1]
-    assert "← -U1-T1:+" in texts_c, "the container pin H1:1 names its conductor to T1:+ in a stub"
-    assert "→ -U1-T1:-" in texts_c, "the container pin H1:2 names its conductor to T1:- in a stub"
+    assert not [t for t in texts_c if "-U1-T1:" in t], "the box is drawn and wired, so no stub names it"
+    assert "p3:4A" in texts_c, "a tag cites where its other symbol is drawn"
     (inside,) = _svgs(_alone(), "demo-supply-cab")
     assert len(_drawing(inside)[0]) == 2, "the unit's own two wires (H2 to T1 + and -) are drawn, counted apart from the comparison"
     wires, texts = _drawing(inside)
@@ -107,7 +107,9 @@ def test_a_boundary_port_wired_inside_and_out_draws_its_own_wires_as_alone_and_a
     pin_wires = _without_legs(unit_wires)
     assert len(unit_wires) - len(pin_wires) == 2, "each of the two stubs leaves its pin's wire by one leg from a dot"
     assert _connections(pin_wires) == _connections(wires), "without the legs, the unit page draws the same connections as the page drawn alone"
-    assert sorted(unit_texts) == sorted([*texts, "→ -C1-H1:1", "→ -C1-H1:2"]), "one stub a boundary pin the container continues, at T1:+ and T1:-"
+    assert sorted(unit_texts) == sorted([*texts, "p2:4A", "→ -C1-H1:1 p2:4A", "→ -C1-H1:2 p2:4B"]), (
+        "one stub a boundary pin the container continues, at T1:+ and T1:-"
+    )
 
 
 def test_every_wire_point_on_the_unit_page_lies_on_the_wiring_grid() -> None:

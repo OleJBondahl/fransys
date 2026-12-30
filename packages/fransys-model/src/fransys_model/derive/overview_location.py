@@ -5,13 +5,15 @@ share cables. The fold exists only when the model has two or more top places. Re
 `derive.location_fold`; `top_place_of` is the stub fold's rule too (model-0199).
 """
 
-from typing import Any
+from collections import Counter
+from typing import Any, cast
+lazy from collections.abc import Iterator
 
 from fransys_model.refdef import Aspect
 from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
-lazy from fransys_model.vocab.core import Item
+lazy from fransys_model.vocab.core import Item, Unit
 
 from .designation import location_node_designation, unit_location
 from .lookups import effective_placement
@@ -22,7 +24,7 @@ from .rows_overview import LocationBox, LocationFold, LocationLine
 from .unit_nodes import chain_up
 lazy from .rows import OverviewLevel
 
-__all__ = ["location_fold", "location_place_title", "location_texts", "top_place_of"]
+__all__ = ["box_place_chain", "location_fold", "location_place_title", "location_texts", "top_place_of"]
 
 _MIN_PLACES = 2
 
@@ -45,19 +47,34 @@ def top_place_of(model: Model, item: Id[Item]) -> Id[AspectNode] | None:
     return _top(model, effective_placement(model, item, Aspect.LOCATION))
 
 
-def _box_place(model: Model, box: Id[Any]) -> Id[AspectNode] | None:
-    """The top place of a system box: a unit's own location, else the item's."""
+def box_place_chain(model: Model, box: Id[Unit | Item]) -> tuple[Id[AspectNode], ...]:
+    """A box's place and every place above it, the top first: a unit's own location, else the item's."""
     if box.kind == "unit":
-        return _top(model, unit_location(model, box))
-    return _top(model, effective_placement(model, box, Aspect.LOCATION))
+        return _chain(model, unit_location(model, cast("Id[Unit]", box)))
+    return _chain(model, effective_placement(model, cast("Id[Item]", box), Aspect.LOCATION))
 
 
-def location_place_title(model: Model, place: Id[AspectNode]) -> str:
+def _chain(model: Model, node: Id[AspectNode] | None) -> tuple[Id[AspectNode], ...]:
+    return _root_first(chain_up(aspect_nodes(model), node))
+
+
+def _root_first(upward: Iterator[Id[AspectNode]]) -> tuple[Id[AspectNode], ...]:
+    node = next(upward, None)
+    return () if node is None else (*_root_first(upward), node)
+
+
+def _box_place(model: Model, box: Id[Any]) -> Id[AspectNode] | None:
+    """The top place of a system box."""
+    return next(iter(box_place_chain(model, box)), None)
+
+
+def location_place_title(model: Model, place: Id[AspectNode], parent: Id[AspectNode] | None = None) -> str:
     """A place's printed title, its designation then its text on one line (`+ER Engine room`).
 
     The box prints these as two lines; the overview's panel prints the title. One spelling.
+    With `parent`, the designation is the path below it (`+C1 Cabinet`).
     """
-    return " ".join(node_lines(model, place))
+    return " ".join(node_lines(model, place, parent))
 
 
 def _place_box(model: Model, place: Id[AspectNode] | None, members: list[Id[Any]]) -> LocationBox:
@@ -70,12 +87,14 @@ def _place_box(model: Model, place: Id[AspectNode] | None, members: list[Id[Any]
 def _lines(level: OverviewLevel, where: dict[Id[Any], Id[AspectNode] | None], rank: dict[Any, int]) -> tuple[LocationLine, ...]:
     """One line per pair of places that share cables, with those cables."""
     pairs: dict[tuple[Any, Any], set[Id[Item]]] = {}
+    wires: Counter[tuple[Any, Any]] = Counter()
     for line in level.lines:
         a, b = sorted((where[line.ref.a], where[line.ref.b]), key=rank.__getitem__)
         if a != b and line.ref.via is not None:
             pairs.setdefault((a, b), set()).add(line.ref.via)
+            wires[a, b] += line.count
     return tuple(
-        LocationLine(a=a, b=b, count=len(cables), cables=tuple(sorted(cables)))
+        LocationLine(a=a, b=b, count=len(cables), cables=tuple(sorted(cables)), wires=wires[a, b])
         for (a, b), cables in sorted(pairs.items(), key=lambda kv: (rank[kv[0][0]], rank[kv[0][1]]))
     )
 

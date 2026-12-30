@@ -10,7 +10,8 @@ from part_roots import part_root
 from fransys_model.derive import function_templates, port_templates
 from fransys_model.elecdef import ConductorMark, Side, TerminalRole
 from fransys_model.kernel import freeze
-from fransys_model.vocab import TerminalBoundary, TerminalTemplate, WiringRow, parts
+from fransys_model.vocab import TerminalBoundary, TerminalTemplate, WiringRow
+from fransys_model.vocab.tables import parts
 
 DEMO = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir()) / "examples" / "demo-parts" / "demo_parts"
 _HEAD = 'schema = 2\n\n[part]\nmpn = "X-1"\nmanufacturer = "Demo"\ndescription = "d"\ncategory = "generic"\nclass_code = "X"\n'

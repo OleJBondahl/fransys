@@ -3,7 +3,7 @@
 lazy from collections.abc import Mapping
 
 from fransys_model.kernel import render_id
-from fransys_model.vocab.tables import conductors, units
+from fransys_model.vocab.tables import conductors
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.connectivity import Conductor
@@ -11,17 +11,15 @@ lazy from fransys_model.vocab.document import Document
 
 from .cable_cores import cable_rows
 from .contact_places import conductor_places
-from .document_scope import document_scope
+from .document_scope import document_scope, document_wire_rows, listed_conductors, unowned
 from .document_unit import document_unit
 from .facts.house_settings import word
 from .harness import cable_list_rows
-from .report_scope import unit_strips
 from .rows_document_row import document_row
 from .rows_ring_out import RingOutKind, RingOutRow, RingOutWords
 from .texts.core_text import quantity_text
 from .title_block import document_facts
 from .wire_ends import ordered_wire_ends
-from .wire_list import wire_rows
 from .wiring import terminal_rows
 lazy from .rows import TerminalRow
 
@@ -90,13 +88,9 @@ def ring_out_title(model: Model, document: Id[Document]) -> str:
     return " ".join(part for part in (title, number, word(model, "revision"), revision) if part)
 
 
-def _wire_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[Conductor], str], str], drawn: set[Id[Conductor]]) -> list[RingOutRow]:
-    record = document_row(model, document)
+def _wire_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[Conductor], str], str]) -> list[RingOutRow]:
     rows = []
-    unit = document_unit(model, document)
-    for row in wire_rows(model, unit=unit, context=record.location):
-        if unit is None and row.conductor not in drawn:
-            continue
+    for row in document_wire_rows(model, document):
         conductor = conductors(model)[row.conductor]
         first, _second = ordered_wire_ends(model, conductor.a, conductor.b)
         rows.append(
@@ -113,8 +107,9 @@ def _wire_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[C
     return rows
 
 
-def _core_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[Conductor], str], str], drawn: set[Id[Conductor]]) -> list[RingOutRow]:
+def _core_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[Conductor], str], str]) -> list[RingOutRow]:
     unit = document_unit(model, document)
+    covered = listed_conductors(model, document)
     return [
         RingOutRow(
             join=RingOutKind.CORE,
@@ -127,7 +122,7 @@ def _core_joins(model: Model, document: Id[Document], places: Mapping[tuple[Id[C
         )
         for listed in cable_list_rows(model, unit=unit)
         for core in cable_rows(model, listed.cable, unit=unit)
-        if unit is not None or core.conductor in drawn
+        if core.conductor in covered
     ]
 
 
@@ -136,8 +131,7 @@ def _terminal_rows(model: Model, document: Id[Document], context: Id[AspectNode]
     unit = document_unit(model, document)
     if unit is not None:
         return terminal_rows(model, unit=unit, context=context)
-    owned = {strip for unit in units(model) for strip in unit_strips(model, unit)}  # a unit's strip is its own sheet's
-    own = (strip for strip in document_scope(model, document).strips if strip not in owned)
+    own = unowned(model, document_scope(model, document).strips)  # a unit's strip is its own sheet's
     return tuple(row for strip in own for row in terminal_rows(model, strip, context=context))
 
 
@@ -159,12 +153,11 @@ def _bridge_joins(model: Model, document: Id[Document]) -> list[RingOutRow]:
 def ring_out_rows(model: Model, document: Id[Document]) -> tuple[RingOutRow, ...]:
     """The wires, then the cores, then the bridges of `document`'s unit, each in its home's order.
 
-    Wires are `wire_rows`, cores `cable_rows` of the unit's `cable_list_rows`, a bridge a pair of
-    consecutive members of a `TerminalRow.bridged_run`; nothing is sorted here.
+    Wires are `document_wire_rows`, cores `cable_rows` of the unit's `cable_list_rows` among
+    `listed_conductors`, a bridge a pair of consecutive members of a `TerminalRow.bridged_run`; nothing is sorted here.
 
     Raises:
         KeyError: `document` names no document of `model`.
     """
     places = conductor_places(model, document)
-    drawn = {conductor for conductor, _port in places}  # a non-unit document lists what its drawn pages show
-    return tuple(_wire_joins(model, document, places, drawn) + _core_joins(model, document, places, drawn) + _bridge_joins(model, document))
+    return tuple(_wire_joins(model, document, places) + _core_joins(model, document, places) + _bridge_joins(model, document))

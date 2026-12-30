@@ -29,6 +29,8 @@ class ExportForm:
     `csv_quoting` is the name of a `csv` quoting mode: minimal, all, nonnumeric or none.
     `hide_pe` leaves the PE rail off the drawing sheets (lists keep it).
     `device_caption` prints a device's authored description and rating under its designation.
+    `page_svgs` writes one SVG per schematic page into `svg_dir`, its number after `page_sign`.
+    `page_dxf` writes one DXF per schematic page into `dxf_dir`, named as the SVG.
     """
 
     id: Id[ExportForm]
@@ -39,6 +41,11 @@ class ExportForm:
     ref_sign: str
     data_dir: str
     data_suffixes: tuple[str, ...]
+    page_svgs: bool
+    svg_dir: str
+    page_dxf: bool
+    dxf_dir: str
+    page_sign: str
     csv_delimiter: str
     csv_encoding: str
     csv_quoting: str

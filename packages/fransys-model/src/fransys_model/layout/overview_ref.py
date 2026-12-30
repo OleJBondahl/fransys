@@ -67,10 +67,15 @@ class OverviewRef:
             msg = "a place reference holds only a node"
             raise SchemaError(msg, kind="layout.overview_box")
 
+    @property
+    def held(self) -> Id[Unit] | Id[Item] | Id[AspectNode] | None:
+        """The one id the reference holds, `None` for none."""
+        return self.unit or self.item or self.node
+
 
 def ref_token(ref: OverviewRef) -> str:
     """A reference as text: its kind and its one id (`-` for none)."""
-    held = ref.unit or ref.item or ref.node
+    held = ref.held
     return f"{ref.kind.value}:{'-' if held is None else held.value}"
 
 

@@ -1,4 +1,4 @@
-"""`reference_slot` (decision model-0255): a net reference's colour slot is `(#n - 1) % 8`.
+"""`reference_slot` (decision model-0255): a net reference's colour slot is `(its net's lowest #n - 1) % 8`.
 
 Hand-built records, as `test_drawing_text.py`: each net is one `REF` marker and one `BRANCH`
 marker on a last page; an unnumbered off stub stands beside them.

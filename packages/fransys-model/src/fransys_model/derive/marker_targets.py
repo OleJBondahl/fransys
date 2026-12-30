@@ -15,8 +15,6 @@ from fransys_model.derive.frame_labels import cell_labels
 from fransys_model.derive.frame_position import position_text, row_letter
 from fransys_model.derive.kinds import item_role
 from fransys_model.derive.order import terminal_first
-from fransys_model.vocab.tables import documents
-lazy from fransys_model.derive.page_reference_text import front_pages
 lazy from fransys_model.kernel import Model
 
 if TYPE_CHECKING:
@@ -52,25 +50,19 @@ def target_order(model: Model, marker: LinkMarker, ends: Sequence[LinkMarker]) -
     return terminal_first(others, [one for one in others if item_role(model, item_of_port(model, one.port)).terminal])
 
 
-def _wide_page(model: Model, count: int, digit: str) -> int:
-    """The widest page number of a build of `count` drawn pages: the front pages count too, every digit `digit`."""
-    front = max((front_pages(model, document) for document in documents(model)), default=0)
-    return int(digit * len(str(count + front)))
-
-
 def _widest_cells(model: Model, columns: int, rows: int, digit: str) -> tuple[ReferenceText, tuple[str, str]]:
     """The reference text and the frame cell labels at the widest column and row, the one setup both widest lines read."""
     return reference_text_of(model), cell_labels(frame_form_of(model), rows, int(digit * len(str(columns))), row_letter(rows - 1))
 
 
-def widest_target_line(model: Model, count: int, columns: int, rows: int, digit: str) -> str:
+def widest_target_line(model: Model, digits: int, columns: int, rows: int, digit: str) -> str:
     """The longest line a marker can print: `target_lines`' `+k` form with every number `digit`s.
 
-    `count` is the build's symbol count, `columns` and `rows` the highest frame column and row,
+    `digits` is the page number's digit count, `columns` and `rows` the highest frame column and row,
     `digit` the widest digit the caller measured. Layout sizes a marker box with it before the pages exist.
     No scope prefix leads it: every end of a reference stands in one drawing set, which one document prints.
     """
     refs, labels = _widest_cells(model, columns, rows, digit)
-    wide = _wide_page(model, count, digit)
+    wide = int(digit * digits)
     position = position_text(refs, wide, labels)
     return target_lines(wide, [position])[0] + more_text(int(digit))

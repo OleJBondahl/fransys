@@ -64,7 +64,8 @@ def test_an_arrow_end_of_a_continuing_lane_grows_by_the_marker_width() -> None:
     (bare,) = lane_segments(env, x, plain, r)
     (wide,) = lane_segments(replace(env, refs=(ref,)), x, plain, r)
     assert bare
-    assert wide == (0, bare[1], bare[2] + reserve(1, env.options))
+    grid = env.options.wiring_grid  # the end also steps off its column-wired tap (MARKER-FREE-SIDE)
+    assert wide == (0, bare[1], bare[2] + grid + reserve(1, env.options))
     assert reserve(1, env.options) > 0
 
 

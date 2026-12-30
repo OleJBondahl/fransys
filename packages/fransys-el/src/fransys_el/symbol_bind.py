@@ -62,7 +62,7 @@ def member_of(shape: Shape, pole: int, poles: int) -> Shape:
 
 
 def port_of(name: str, shape: Shape, port_map: frozendict[str, str], at: Target) -> str | None:
-    """The symbol port of model port `name`: its throw, the port map, its name, its pole pair."""
+    """The symbol port of model port `name`: throw, port map (refused on a changeover port), name, the only port, pole pair."""
     if name in shape.thrown:
         throw, pole, nth = shape.thrown[name]
         if name in port_map:

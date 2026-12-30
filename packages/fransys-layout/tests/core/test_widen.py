@@ -94,16 +94,24 @@ def test_measured_none_and_an_empty_measure_leave_the_cut_as_it_was() -> None:
         assert recut(prob, Measured()) == landed
 
 
-def test_a_measured_width_over_the_page_moves_the_column_to_a_new_row() -> None:
+def boxed(fan: str | None, width: int = 96) -> Measured:
+    return Measured(rooms={("c:b0", "c:c0"): ((fan, Attach("c:b0", 0, 0, PinRef("b0", "n"), net="b"), Box(0, -8, width, 16)),)})
+
+
+@pytest.mark.parametrize(
+    ("measured", "wraps"),
+    [(Measured({("c:b0", "c:c0"): 2}), True), (boxed(None), True), (boxed(None, 16), False), (boxed("f:whole in the row"), False)],
+    ids=["tracks", "room", "separation", "uncut"],
+)
+def test_a_measured_width_over_the_page_moves_the_column_to_a_new_row(measured: Measured, *, wraps: bool) -> None:
     prob = replace(three_columns(), area=Size(96, 854))
-    assert rows_of(recut(prob, None)) == [[("c:a0", "c:b0", "c:c0")]]
-    wider = Measured({("c:b0", "c:c0"): 2})
-    assert rows_of(recut(prob, wider)) == [[("c:a0", "c:b0"), ("c:c0",)]]
+    assert rows_of(recut(prob, measured)) == [[("c:a0", "c:b0"), ("c:c0",)] if wraps else [("c:a0", "c:b0", "c:c0")]]
 
 
-def fan_legs() -> PlacementProblem:
-    syms = (free("t0"), *(elem(f"k{i}", 40, 32) for i in (1, 2, 3)))
-    return problem(list(syms), [net("feed", *hub_pins("t0"), "k1.n", "k2.n", "k3.n")], area=Size(100, 854))
+def fan_legs(legs: int = 3) -> PlacementProblem:
+    keys = [f"k{i}" for i in range(1, legs + 1)]
+    syms = (free("t0"), *(elem(k, 40, 32) for k in keys))
+    return problem(list(syms), [net("feed", *hub_pins("t0"), *(f"{k}.n" for k in keys))], area=Size(100, 854))
 
 
 def test_a_measured_height_over_the_page_moves_the_block_down_and_its_reference_follows() -> None:
@@ -115,7 +123,10 @@ def test_a_measured_height_over_the_page_moves_the_block_down_and_its_reference_
     moved = recut(legs, all_heights(legs, 300))
     assert page_of(moved) == {"c:k1": 1, "c:k2": 1, "c:k3": 2}
     assert moved.spec.reference_plan[-1] == Ref(
-        "feed", RefKind.COPY, (RefEnd(2, "c:k1", PinRef("k3", "n"), stand=StandClass.TRUNK_END),), len(moved.spec.reference_plan) - 1
+        "f:feed",
+        RefKind.ARROW,
+        (RefEnd(1, "c:k2", PinRef("k2", "n"), 1), RefEnd(2, "c:k3", PinRef("k3", "n"), 0)),
+        len(moved.spec.reference_plan) - 1,
     )
 
 
@@ -161,8 +172,8 @@ def test_a_columns_measured_height_is_its_own_never_its_blocks_so_its_rows_stay_
     rise = [foot[f"k{i}"].y - next(t.y for t in page.trunks if t.row == i - 1) for i in range(2, 6)]
     assert rise == [16] * 4  # N2: a row-end arrow keeps its half box and a grid under the lane
     assert [measured.columns[f"c:k{i}"] for i in range(2, 6)] == [
-        32 + 16 + PLAIN.wiring_grid + PLAIN.column_wire_lanes * PLAIN.wiring_grid
-    ] * 4  # the leg, its rise (with the arrow room), the step held above the trunk line (trunk_room), the lanes
+        32 + 16 + PLAIN.wiring_grid
+    ] * 4  # the leg, its rise (with the arrow room), the step held above the trunk line (trunk_room)
     assert set(page_of(recut(prob, measured)).values()) == {1}
 
 

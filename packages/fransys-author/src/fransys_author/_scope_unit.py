@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, cast
 
 from fransys_model.derive import spliced
-from fransys_model.kernel import Id, make_id
+from fransys_model.kernel import Id, MergeConflictError, make_id
 from fransys_model.layout import Profile as ModelProfile
 from fransys_model.vocab import Aspect, AspectNode, Boundary, Revision, UnusedBoundary, UnusedTerminal
 from fransys_model.vocab import Unit as ModelUnit
@@ -116,7 +116,16 @@ class UnitScope:
         # Not `_add`: its name-clash AuthorError words a `name=` fix; two instances of one
         # release writing different entry text are the draft's own `MergeConflictError`.
         text(record.text, "revision text")
-        self._design._draft.add(record, origin=caller_origin())
+        try:
+            self._design._draft.add(record, origin=caller_origin())
+        except MergeConflictError as exc:
+            units = (r for r in self._design._draft.records() if isinstance(r, ModelUnit))
+            if sum(unit.release == record.release for unit in units) > 1:
+                raise  # two instances of one release: the conflict stays the model's
+            first, again = exc.origin_a, exc.origin_b
+            seen = f"first at {first.file}:{first.line}, again at {again.file}:{again.line}"
+            msg = f"revision {record.version}.{record.revision} is written twice with different content, {seen}; write it once"
+            raise AuthorError(msg) from exc
 
     def profile(self: Scope, **numbers: ProfileNumber | ConnectorView) -> None:
         """A `layout.profile`; at most one per unit, and one for the top design.

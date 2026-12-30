@@ -158,7 +158,7 @@ def _star_model(origin: Origin, branch_xs: tuple[int, ...], *, with_rows: bool =
 def _star_text(origin: Origin, branch_xs: tuple[int, ...], *, with_rows: bool = True) -> str:
     """The reference marker's text for a star whose branches stand at `branch_xs` on one page."""
     model, markers = _star_model(origin, branch_xs, with_rows=with_rows)
-    return marker_text(model, markers[0])
+    return marker_text(model, None, markers[0])
 
 
 def test_marker_text_keeps_two_different_lines(origin: Origin) -> None:

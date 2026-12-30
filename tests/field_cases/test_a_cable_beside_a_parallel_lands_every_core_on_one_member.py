@@ -4,6 +4,7 @@ listed one; a core wired by hand to that member moved as well (PARALLEL-ORDER-RE
 
 import fransys as fr
 import pytest
+from _field_shared import core_ends
 from fransys.colours import BK
 
 from fransys_model.derive import core_list_rows, port_designation
@@ -19,7 +20,7 @@ def _motors(order: tuple[str, str], pe: str | None) -> tuple[list[tuple[str, str
     q1 = d.device("Q1", "DEMO-MCB-3P")
     fr.series(q1.element, x1, d.cable("W1", "DEMO-CBL-4G1.5"), fr.parallel(*motors), wire=(BK, 1.5))
     model = fr.build(d).model
-    cores = sorted((row.end_a, row.end_b) for row in core_list_rows(model))
+    cores = sorted(core_ends(row) for row in core_list_rows(model))
     earthed = sorted(port_designation(model, p) for n in nodes(model).values() if n.net_class is NetClass.PE for p in n.ports)
     return cores, earthed
 
@@ -43,7 +44,7 @@ def test_the_earth_core_lands_on_the_first_member_with_a_pe_port(tags: tuple[str
         members = (motor, breaker.element)
         q1 = d.device("Q1", "DEMO-MCB-3P")
         fr.series(q1.element, d.cable("W1", "DEMO-CBL-4G1.5"), fr.parallel(*(members[i] for i in order)), wire=(BK, 1.5))
-        return sorted((row.end_a, row.end_b or "") for row in core_list_rows(fr.build(d).model))
+        return sorted(core_ends(row) for row in core_list_rows(fr.build(d).model))
 
     cores = build((0, 1))
     assert cores == build((1, 0))
@@ -59,7 +60,7 @@ def test_a_core_wired_by_hand_to_a_member_stays_on_it() -> None:
     lamp = d.device("H1", "DEMO-LAMP-24").lamp
     d.cable("W2", "DEMO-CBL-3X0.34").core(1, f2.terminals[1], x1[3])
     fr.series(x1[1], fr.parallel(f2, f1), d.cable("W1", "DEMO-CBL-3X0.34"), lamp, x1[2], wire=(BK, 0.5))
-    ends = {row.cable: (row.end_a, row.end_b) for row in core_list_rows(fr.build(d).model) if row.end_a}
+    ends = {row.cable: core_ends(row) for row in core_list_rows(fr.build(d).model) if row.end_a}
     assert "-F2:2" in ends["-W2"]
     assert "-F1:2" in ends["-W1"]
 

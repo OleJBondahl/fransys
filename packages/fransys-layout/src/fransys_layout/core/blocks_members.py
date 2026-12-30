@@ -10,14 +10,13 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from fransys_model.kernel import NaturalKey, UnionFind, natural_key
+from fransys_model.kernel import UnionFind
 
 from .band import trunk_room
 from .blocks_card import box_pin, pin_order
 from .cut_height import lowered
 from .flow_values import Block, block_id
-from .hang_build import stack_extra
-from .order import sym_ranks
+from .order import id_ranks
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -39,8 +38,9 @@ class Env:
     columns: Mapping[str, Column]
     fans: Mapping[str, Fan]
     col_group: Mapping[str, str | None]
-    rank: Mapping[str, int]
-    stands: Mapping[str, tuple[int, NaturalKey]]  # a symbol stands by its rank, equal ranks by the natural key of its id
+    rank: Mapping[str, int]  # a group's rank
+    ranks: Mapping[str, int]  # a symbol's, column's or fan's rank (id_ranks)
+    sheet: Mapping[str | None, int]  # a group's sheet call (SHEET-HINT); no entry for a group none names
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,9 +63,9 @@ class _Acc:
 def make_env(flow: FlowGraph, problem: PlacementProblem, options: Options) -> Env:
     syms = {s.id: s for s in problem.symbols}
     rank = {g: i for i, g in enumerate(problem.hints.group_order)}
-    col_group = {c.id: column_group(c, syms, rank) for c in flow.columns}
-    stands = {s: (r, natural_key(s)) for s, r in sym_ranks(problem).items()}
-    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, {f.id: f for f in flow.fans}, col_group, rank, stands)
+    fans = {f.id: f for f in flow.fans}
+    groups = {c.id: column_group(c, syms, rank) for c in flow.columns}
+    return Env(flow, problem, options, syms, {c.id: c for c in flow.columns}, fans, groups, rank, id_ranks(flow, problem), problem.hints.sheet_call)
 
 
 def column_group(column: Column, syms: Mapping[str, Sym], rank: Mapping[str, int]) -> str | None:
@@ -86,30 +86,35 @@ def attached_boxes(flow: FlowGraph) -> dict[str, str]:
     return {c.id: c.box_pins[0].pin.sym for c in flow.columns if c.box_pins}
 
 
-def _unite(box_of: Mapping[str, str], spill: Sequence[str], live: Sequence[tuple[Fan, list[str]]]) -> UnionFind[str]:
+def _fan_node(fan: Fan, col: str, env: Env) -> str:
+    """The fan as `col`'s sheet call sees it: columns of two calls never join through it (SHEET-HINT)."""
+    return f"fan:{fan.id}:{env.sheet.get(env.col_group[col])}"
+
+
+def _unite(box_of: Mapping[str, str], spill: Sequence[str], live: Sequence[tuple[Fan, list[str]]], env: Env) -> UnionFind[str]:
     uf: UnionFind[str] = UnionFind()
     for col, box in box_of.items():
         if col not in spill:
             uf.union(f"box:{box}", f"col:{col}")
     for fan, free in live:
         for col in free:
-            uf.union(f"fan:{fan.id}", f"col:{col}")
+            uf.union(_fan_node(fan, col, env), f"col:{col}")
     return uf
 
 
 def members(env: Env, box_of: Mapping[str, str], spill: Sequence[str]) -> list[Member]:
-    """Union attached columns with their box, and a fan's free columns with the fan.
+    """Union attached columns with their box, and a fan's free columns with the fan, one sheet call at a time.
 
     A spilled column joins no box and, being in box_of, no fan: it stands alone.
     """
     live = [(f, list(dict.fromkeys(a.column for a in f.attached if a.column and a.column not in box_of))) for f in env.flow.fans]
-    uf = _unite(box_of, spill, live)
+    uf = _unite(box_of, spill, live, env)
     acc: dict[str, _Acc] = {}
-    for box in sorted(set(box_of.values()), key=natural_key):
+    for box in sorted(set(box_of.values()), key=lambda b: env.ranks[b]):
         acc.setdefault(uf.find(f"box:{box}"), _Acc()).boxes.append(box)
     for fan, free in live:
-        if free:
-            acc.setdefault(uf.find(f"fan:{fan.id}"), _Acc()).fans.append(fan.id)
+        for node in dict.fromkeys(_fan_node(fan, col, env) for col in free):
+            acc.setdefault(uf.find(node), _Acc()).fans.append(fan.id)
     for c in env.flow.columns:
         acc.setdefault(uf.find(f"col:{c.id}"), _Acc()).cols.append(c.id)
     return [*(_member(a, env) for a in acc.values()), *_free_boxes(env, box_of)]
@@ -127,28 +132,29 @@ def _free_boxes(env: Env, box_of: Mapping[str, str]) -> list[Member]:
     """
     held = set(box_of.values()) | chain_boxes(env.flow)
     free = (s for s in env.flow.drawn if env.syms[s].box is not None and s not in held)
-    return [Member("box", s, None, ()) for s in sorted(free, key=lambda s: env.stands[s])]
+    return [Member("box", s, None, ()) for s in sorted(free, key=lambda s: env.ranks[s])]
 
 
 def _member(acc: _Acc, env: Env) -> Member:
+    """A member's box, fan and columns, each first by rank."""
+    ranked = sorted(acc.cols, key=lambda c: env.ranks[c])
     if acc.boxes:
-        box = min(acc.boxes, key=natural_key)
+        box = min(acc.boxes, key=lambda b: env.ranks[b])
         spec = env.syms[box].box
-        cols = pin_order(acc.cols, env.columns, spec.order) if spec else sorted(acc.cols, key=natural_key)
-        return Member("box", box, None, tuple(cols))
-    cols = tuple(sorted(acc.cols, key=natural_key))
+        return Member("box", box, None, tuple(pin_order(ranked, env.columns, spec.order) if spec else ranked))
     if acc.fans:
-        return Member("fan", None, min(acc.fans, key=natural_key), cols)
-    return Member("column", None, None, cols)
+        return Member("fan", None, min(acc.fans, key=lambda f: env.ranks[f]), tuple(ranked))
+    return Member("column", None, None, tuple(ranked))
 
 
 def block_group(m: Member, env: Env) -> str | None:
-    """A card takes its box's group; a fan driven by a box pin its driver's, else the majority of its own legs (L2); a column its own."""
+    """A card takes its box's group; a fan its box-pin driver's of the same sheet call, else the majority of its legs (L2); a column its own."""
     if m.anchor is not None:
         return env.syms[m.anchor].group
     fan = env.fans.get(m.fan or "")
     if fan is not None:
-        if driver := next((env.syms[d.pin.sym].group for d in fan.drivers if d.column is None), None):
+        driver = next((env.syms[d.pin.sym].group for d in fan.drivers if d.column is None), None)
+        if driver and env.sheet.get(driver) == env.sheet.get(env.col_group[m.cols[0]]):
             return driver
         legs = (env.col_group.get(a.column or "") for a in fan.legs if a.column in m.cols)
         votes = Counter(g for g in legs if g)
@@ -156,7 +162,7 @@ def block_group(m: Member, env: Env) -> str | None:
             best = max(votes.values())
             return min(
                 (g for g, n in votes.items() if n == best),
-                key=lambda g: (env.rank.get(g, len(env.rank)), natural_key(g)),
+                key=lambda g: (env.rank.get(g, len(env.rank)), min(env.ranks[c] for c in m.cols if env.col_group[c] == g)),
             )
     return env.col_group.get(m.cols[0]) if m.cols else None
 
@@ -192,8 +198,7 @@ def height_est(block: Block, env: Env) -> int:
         for c in block.columns:
             edge = edge_of.get(box_pin(env.columns[c]) or "", o.card_edges[1])
             tall[edge] = max(tall.get(edge, 0), lowered(env.columns[c].height, [env.columns[c]], o))
-        wired = {box_pin(env.columns[c]) for c in block.columns}
-        return env.syms[block.anchor].body.h + sum(h + o.wire_min for h in tall.values()) + stack_extra(env.syms[block.anchor], o, wired)
+        return env.syms[block.anchor].body.h + sum(h + o.wire_min for h in tall.values())
     fan = env.fans.get(block.fan or "")
     tallest = max(lowered(env.columns[c].height, [env.columns[c]], o) for c in block.columns)
-    return tallest + (sum(trunk_room(fan.lanes, o.wiring_grid)) if fan else 0)
+    return tallest + (sum(trunk_room(fan.lanes, o.wiring_grid, pitch=o.wiring_grid)) if fan else 0)

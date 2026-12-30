@@ -154,10 +154,9 @@ def test_the_contact_keeps_its_device_and_designation(tmp_path: Path) -> None:
 # TEXT_HIDES_TEXT: a falling stock of this file's builds, KI-1133 (R2647, TEXT-WIRE P0).
 
 
-@pytest.mark.rule("ROW-ON-GRID")
 @pytest.mark.parametrize("shape", sorted(_FILL))
 def test_every_symbol_origin_and_wire_point_x_stands_on_the_wiring_grid(shape: str, tmp_path: Path) -> None:
     """A contact's lanes in two blocks are pushed apart by whole cells, so the column's wires meet it at one x."""
     drawings = list(drawn_pages(_build(shape, tmp_path).model).values())
-    assert [s.x for d in drawings for s in d.symbols if s.x % 8] == []
+    assert [s.x for d in drawings for s in d.symbols if s.kind != "wire-marking" and s.x % 8] == []
     assert [pt for d in drawings for w in d.wires for pt in w.points if pt[0] % 8] == []

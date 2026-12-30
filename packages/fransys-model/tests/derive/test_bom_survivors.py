@@ -330,15 +330,16 @@ def test_an_instance_with_no_designation_still_counts() -> None:
 # ---- unit and top-level scopes -------------------------------------------------------------------------------------------------------
 
 
-def _board_unit() -> tuple[Plant, Id[Unit]]:
+def _board_unit(*, nested: bool = True) -> tuple[Plant, Id[Unit]]:
     """A unit whose sole root `A1` holds two relays, with a nested unit `U1` of release `psu` and a loose top-level relay."""
     plant = Plant()
     unit = plant.unit("outer", name="outer", tag="U9")
     root = plant.item("root", part=plant.board_part(), unit=unit, designation="A1")
     for tag in ("K2", "K1"):
         plant.item(tag, part=plant.part("K"), unit=unit, parent=root, designation=tag)
-    inner = plant.unit("inner", name="psu", parent=unit, tag="U1")
-    plant.item("inner-root", part=plant.part("P"), unit=inner, designation="P1")
+    if nested:
+        inner = plant.unit("inner", name="psu", parent=unit, tag="U1")
+        plant.item("inner-root", part=plant.part("P"), unit=inner, designation="P1")
     plant.item("loose", part=plant.part("L"), designation="L1")
     return plant, unit
 
@@ -347,15 +348,26 @@ def test_a_unit_scope_lists_its_own_items_and_one_line_per_nested_unit() -> None
     """Catches `_unit_scope` using the wrong index (own items vs nested unit's, children vs top level)."""
     plant, unit = _board_unit()
     rows = [(ln.mpn, ln.part is None, ln.count, ln.designations) for ln in bom_lines(_model(plant), unit)]
-    assert rows == [("EXAMPLE-BOARD", False, 1, ()), ("EXAMPLE-K", False, 2, ("-K1", "-K2")), ("psu", True, 1, ("-U1",))]
+    assert rows == [("EXAMPLE-BOARD", False, 1, ("-A1",)), ("EXAMPLE-K", False, 2, ("-K1", "-K2")), ("psu", True, 1, ("-U1",))]
 
 
 def test_a_units_sole_root_prints_no_designation_in_its_own_bom_only() -> None:
     """Catches `is_own_unit_root` ignored, or the `unit` not passed on to `_holder_designations`: the line stays, the cell is empty."""
-    plant, unit = _board_unit()
+    plant, unit = _board_unit(nested=False)
     model = _model(plant)
     assert {ln.mpn: ln.designations for ln in bom_lines(model, unit)}["EXAMPLE-BOARD"] == ()
     assert {ln.mpn: ln.designations for ln in bom_lines(model)}["EXAMPLE-BOARD"] == ("-U9",)
+
+
+def test_a_unit_that_holds_a_nested_unit_has_no_tagless_item_in_its_bom() -> None:
+    """Catches a lone cable beside nested units printed with an empty tag, as the unit's whole board (R7348)."""
+    plant = Plant()
+    unit = plant.unit("outer", name="outer", tag="U9")
+    for tag in ("U1", "U2"):
+        plant.unit(tag, name="psu", parent=unit, tag=tag)
+    plant.item("cable", part=plant.part("C"), unit=unit, designation="W1")
+    model = _model(plant)
+    assert {ln.mpn: ln.designations for ln in bom_lines(model, unit)}["EXAMPLE-C"] == ("-W1",)
 
 
 def test_a_unit_scope_omits_items_outside_the_unit_and_of_nested_units() -> None:

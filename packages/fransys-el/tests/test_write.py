@@ -30,6 +30,7 @@ from fransys_model.kernel import Origin, Severity, evolve, make_id
 from fransys_model.layout import (
     DrawingSet,
     LinkMarker,
+    Membership,
     Page,
     PageRole,
     layout_of,
@@ -46,10 +47,10 @@ if TYPE_CHECKING:
 class Written:
     """The planted model, its kit, drawing set `number`'s solved layout, and what `write_layout` made of them.
 
-    Set 1 is the root set (one page, the generic box), set 2 is U1's (its two terminals and their markers).
+    Set 1 is the root's at C1 (S4), set 2 the root set (the generic box), set 3 U1's (its two terminals and their markers).
     """
 
-    def __init__(self, number: int = 1) -> None:
+    def __init__(self, number: int = 2) -> None:
         self.model: Model = planted_model()
         self.kit = kit_for(self.model)
         conventions = house()
@@ -133,11 +134,27 @@ def test_leads_are_the_wired_pins_and_an_unwired_pin_has_none(written: Written) 
     placed = _placed(written)
     drawn = _bodies(written)
     for s in drawn:
-        sym = placed[s.x, s.y].sym
-        pins = [p.id for p in syms[sym].pins]
-        assert list(s.leads) == [p for p in pins if PinRef(sym, p) in wired]
+        at = placed[s.x, s.y]
+        pins = [p.id for p in syms[at.sym].pins]
+        assert list(s.leads) == [p for p in pins if (at.page, PinRef(at.sym, p)) in wired]
     assert any(s.leads for s in drawn)
     assert any(len(s.leads) < len(syms[placed[s.x, s.y].sym].pins) for s in drawn)
+
+
+def test_a_pin_wired_on_another_page_only_has_no_lead_here(written: Written) -> None:
+    """R7106: a terminal stands on two pages, and each draws the leads of its own wires; a lead with no wire ends in nothing."""
+    far = frozenset(((page + 1, pin), net) for (page, pin), net in written.layout.wired)
+    layout = replace(written.layout, wired=far, annotations=replace(written.layout.annotations, markers=()))
+    _, _, drawn, _, _ = write_layout_drawn(written.model, written.unit, layout, written.problem, written.kit, library=LIBRARY)
+    assert {s.leads for d in drawn.values() for s in d.symbols} == {()}
+
+
+def test_a_conductor_end_wired_on_another_page_only_has_no_row_here(written: Written) -> None:
+    """R7136: the pin's wire is drawn on another page, so no conductor is listed at it here."""
+    far = frozenset(((page + 1, pin), net) for (page, pin), net in written.layout.wired)
+    layout = replace(written.layout, wired=far, annotations=replace(written.layout.annotations, markers=()))
+    out, _, _, _, _ = write_layout_drawn(written.model, written.unit, layout, written.problem, written.kit, library=LIBRARY)
+    assert not [m for m in layout_of(out, Membership).values() if m.conductor is not None]
 
 
 def test_a_page_keeps_its_number_and_its_groups_in_order(written: Written) -> None:
@@ -149,7 +166,8 @@ def test_a_page_keeps_its_number_and_its_groups_in_order(written: Written) -> No
 
 
 def test_a_symbol_whose_function_is_not_in_the_kit_is_refused(written: Written) -> None:
-    some = next(iter(written.kit))
+    placed = {p.sym for pg in written.layout.placement.pages for p in pg.placed}
+    some = next(f for f in written.kit if symbol_key(written.model, f) in placed)
     short = type(written.kit)({f: p for f, p in written.kit.items() if f != some})
     with pytest.raises(ProblemError, match=r"pass the (build's )?kit"):
         write_layout_drawn(
@@ -260,15 +278,15 @@ def test_a_row_finding_prints_the_page_number_its_pdf_prints(written: Written) -
     model = evolve(written.short_out, put=(earlier, cover), origin=Origin(file="t", line=0, note="t"))
     core_number = next(f.page for f in written.short_findings if f.code == "PAGE_OVERFLOW")  # R3559: the page the ERROR names, any number
     page = next(p for p in layout_of(written.short_out, Page).values() if p.number == core_number)
-    assert pdf_page(model, page) != core_number
+    assert pdf_page(model, None, page) != core_number
     marker = Finding("REFERENCE_UNPLACED", "tag marker at a/1 of net n: no place on its page; stays unmet", core_number, "a,n")
     found = kernel_findings(model, [*written.short_findings, marker], symbol_subjects(written.model, written.kit), written.short_pages)
     first = next(f for f in found if f.code == "PAGE_OVERFLOW")
-    assert first.message.startswith(f"page {pdf_page(model, page)}, row 0 (devices ")
+    assert first.message.startswith(f"page {pdf_page(model, None, page)}, row 0 (devices ")
     unplaced = next(
         f for f in found if f.code == "REFERENCE_UNPLACED" and "tag marker at a/1" in f.message
     )  # the layout has its own on page 5 (R2629)
-    assert unplaced.message.startswith(f"page {pdf_page(model, page)}: ")
+    assert unplaced.message.startswith(f"page {pdf_page(model, None, page)}: ")
     with pytest.raises(ProblemError, match=f"on page {core_number}.*no sheet number"):
         kernel_findings(model, [marker], {}, {})
 
@@ -282,7 +300,7 @@ def test_a_row_finding_prints_its_set_row_and_devices_from_its_values(written: W
     named = {k: kernel_findings(written.out, [Finding("NO_CELL", k)], symbols, {})[0].message for k in (one, two, unit.value)}
     core = Finding("WIDER_THAN_PAGE", "5 G wider than the page", page_no, None, unit.value, 2, (one, two, one))
     (found,) = kernel_findings(written.out, [core], symbols, written.pages)
-    sheet = pdf_page(written.out, written.pages[page_no])
+    sheet = pdf_page(written.out, None, written.pages[page_no])
     assert found.message == f"set {named[unit.value]}, page {sheet}, row 2 (devices {named[one]}, {named[two]}): 5 G wider than the page"
 
 
@@ -296,17 +314,17 @@ def test_each_set_solves_its_share_in_its_own_unit(written: Written) -> None:
     """R6173: `restriction` gives each set's problem the set's unit, "" for the root set; the core reads no other."""
     homes = ["" if scope.of_unit is None else scope.of_unit.value for scope, _, _ in written.sets]
     assert [cuts.problem.unit for _, cuts, _ in written.sets] == homes
-    assert homes[0] == "" != homes[1]
+    assert homes[:2] == ["", ""] != homes[2:]
 
 
-def test_a_bundle_is_a_trunk_and_a_single_wire_is_a_wire(written: Written) -> None:
+def test_a_bundle_lane_and_a_single_wire_take_the_normal_pen(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
     wires = (
         Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),
         Wire(next(iter(net_ports(written.model))), page.number, ((0, 8), (8, 8)), "trunk", lane=2),
     )
     drawn = [w for _, w in drawn_wires(wires, written.model, {page.number: page}, 1)]
-    assert [(w.style, w.lanes) for w in drawn] == [("wire", 1), ("trunk", 1)]
+    assert [(w.style, w.lanes) for w in drawn] == [("wire", 1), ("wire", 1)]
     assert drawn[0].id != drawn[1].id
 
 
@@ -335,7 +353,8 @@ def test_a_wire_of_a_piece_a_set_cuts_off_spells_its_net_as_the_arrow_does(writt
     assert wire.net == net_text(model, other)
 
 
-def test_a_port_on_two_nets_is_refused(written: Written) -> None:
+def test_a_wire_of_a_port_on_two_nets_is_drawn(written: Written) -> None:
+    """ONE-NET: a `node=` and a supply may each name one pin's net; the wire is drawn on the one drawn net."""
     port = next(iter(terminals(written.model)))
     nets = tuple(
         Node(
@@ -350,19 +369,15 @@ def test_a_port_on_two_nets_is_refused(written: Written) -> None:
     model = evolve(written.model, put=nets, origin=Origin(file="t", line=0, note="t"))
     page = next(iter(layout_of(written.out, Page).values()))
     wire = Wire(net_text(model, port), page.number, ((0, 0), (8, 0)), "routed")
-    with pytest.raises(ProblemError, match="is on 2 nets"):
-        drawn_wires((wire,), model, {page.number: page}, 1)
+    ((_, drawn),) = drawn_wires((wire,), model, {page.number: page}, 1)
+    assert drawn.net == net_text(model, port)
 
 
 def test_wire_styles_exist(written: Written) -> None:
     page = next(iter(layout_of(written.out, Page).values()))
-    wires = (
-        Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),
-        Wire(next(iter(net_ports(written.model))), page.number, ((0, 8), (8, 8)), "trunk", lane=0),
-    )
+    wires = (Wire(next(iter(net_ports(written.model))), page.number, ((0, 0), (8, 0)), "routed"),)
     styles = {w.style for _, w in drawn_wires(wires, written.model, {page.number: page}, 1)}
-    assert styles == {"trunk", "wire"}
-    assert styles <= {w.id for w in LIBRARY.wires}
+    assert styles == {"wire"} <= {w.id for w in LIBRARY.wires}
 
 
 def test_a_page_whose_first_group_holds_a_power_net_is_a_power_page(written: Written) -> None:

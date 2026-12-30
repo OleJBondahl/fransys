@@ -27,6 +27,7 @@ freezes the result into a `Model`. Two structural problems can raise here.
 - `FreezeError`, when freezing finds one or more structural problems inside the merged records: a
   dangling reference, a bad value, or a missing required field. It aggregates every problem it
   found in `.errors`, so one pass fixes a batch.
+  `str(e)` is the count; each problem, with the file and line that made its record, prints below it (`e.__notes__`).
 
 A consumer meets this with two instances of one unit release with different content.
 
@@ -90,6 +91,18 @@ one of them does not raise. It comes back in `fr.check(result)` and stops layout
 
 **4. `write`.** `write` computes `fr.check(result)` itself and raises `BuildFailedError` if any
 finding in it is an `ERROR`, before touching `out_dir`. See below.
+
+## Size limits
+
+A design past a limit is refused with `LIMIT_EXCEEDED`; `fr.parallel` raises `fr.AuthorError`.
+
+| what | limit |
+|---|---|
+| one name, designation | 24, 60 characters |
+| units inside units | 4 levels |
+| pins on one box or plug, terminals in one strip | 200, 300 |
+| wires at one pin (not a strip terminal), members of one parallel group | 24 |
+| cores in one cable | 100 |
 
 ## `fr.check(result)` is the one list of findings
 
@@ -181,7 +194,7 @@ assert sorted(p.relative_to("out").as_posix() for p in written) == [
 
 `fr.export_names(result, *, unit=None)` gives the name `write` gives each export, by `(kind, subject)`,
 writing nothing. A kind is `bom`, `plc`, `wires`, `designations`, `overview`,
-`cables`, `cores`, `terminals` or `connectors` (subject `None`); `wago` with the rack's id; `pdf` or `ring_out` with the document's id. The key is a tuple: `("bom", None)` for a whole-set file, `("pdf", <document id>)`
+`cables`, `cores`, `terminals` or `connectors` (subject `None`); `wago` with the rack's id; `pdf` or `ring_out` with the document's id. `page_svg` and `page_dxf` take the page's id and need `[export] page_svgs` or `page_dxf`. The key is a tuple: `("bom", None)` for a whole-set file, `("pdf", <document id>)`
 for a document.
 
 ```python title="design.py"
@@ -200,7 +213,7 @@ appears only in file names, never in a title block or history table. The names h
 
 - **The set prefix.** Every file belongs to one set: the unit written (`unit=U`) or the
   system (`unit=None`). The prefix is `<set name>-v<V>.<R>`, the set's name plus its version and
-  revision in `derive.revision_text`'s print form. A unit's name is its release name
+  revision as they print. A unit's name is its release name
   (`demo-io-board-v1.1`); the system's is the project's number (`EX-1-v1.1`). A system write of
   a model with no project record has no prefix: its own files keep bare names (`bom.csv`).
 - **Prefix, kind, fragment.** A name is `<prefix>[-<kind>][-<fragment>].<ext>`:
@@ -253,13 +266,13 @@ def lamp_pair(d, first, second):
 d = fr.design("demo_parts")
 h1, h2 = lamp_pair(d, "H1", "H2")
 result = fr.build(d)
-assert fr.derive.item_designation(result.model, h1.id) == "H1"
+assert fr.tag(result, h1) == "-H1"
 ```
 
 ## Read a model id
 
-`Q1.id` and `Q1.coil.id` give the model id of a device and a function. Read them after the build, as
-`fr.derive.item_designation(result.model, Q1.id)` does. Never wire with ids.
+`Q1.id` and `Q1.coil.id` give the model id of a device and a function, as `Finding.subjects` and a page SVG name them.
+`fr.tag(result, Q1)` gives the device's printed tag after the build. Never wire with ids.
 
 ## Related
 

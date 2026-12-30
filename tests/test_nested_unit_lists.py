@@ -90,10 +90,10 @@ def _nested_strip_model():
     terminals = [strip.terminal("DEMO-TB-2.5", group=inner_grp) for _ in range(2)]
     p1 = inner.item("DEMO-CONN-2P", designation="P1", at=cab, group=inner_grp)
     motor = d.item("DEMO-MOTOR-4KW", designation="M1", at=fld, group=fld_grp)
-    wire = inner.wiring(colour="BU", cross_section="0.5")
-    wire(terminals[0].inner, p9[1])
-    wire(terminals[0].outer, p1[1])
-    wire(terminals[0].outer, motor.U)
+    # each wire is written by the scope that owns it (R7411)
+    outer.wiring(colour="BU", cross_section="0.5")(terminals[0].inner, p9[1])
+    inner.wiring(colour="BU", cross_section="0.5")(terminals[0].outer, p1[1])
+    d.wiring(colour="BU", cross_section="0.5")(terminals[0].outer, motor.U)
     cable = inner.cable("DEMO-CBL-4G1.5", name="w", at=cab)
     cable.core(1, terminals[1].inner, p9[2])
     outer_cable = outer.cable("DEMO-CBL-4G1.5", name="wo", at=cab)
@@ -270,7 +270,7 @@ def test_a_nested_units_plc_row_leaves_an_outside_end_and_an_outside_device_empt
     assert rows["-A1:1"].wired_to == "-X1:1"  # the unit's own strip, short
     outside = rows["-A1:2"]  # wired to `kout`'s strip, in no unit
     assert outside.signal is not None
-    assert outside.wired_to is None
+    assert outside.wired_to == ""  # wired, so not spare (R7497); nothing printed for the outside end
     # `kout`, in no unit, is bound to one of the channels (`field_device`) but never printed
     assert all(row.field_device is not None for row in rows.values())
     assert sorted(row.field_device_designation is None for row in rows.values()) == [False, True]

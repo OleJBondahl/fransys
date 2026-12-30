@@ -8,6 +8,8 @@ import fransys as fr
 from _drawn_pages import designation_line, drawn_pages
 from _model_build_cover import unit_document
 
+from fransys_model import derive
+
 
 class _Board(NamedTuple):
     K1: fr.Device
@@ -34,8 +36,8 @@ def _built() -> tuple[fr.BuildResult, _Board]:
 def test_the_drawn_labels_equal_the_designations_the_unit_lists_print() -> None:
     result, board = _built()
     model = result.model
-    unit = next(u for u in fr.derive.units(model) if fr.derive.unit_release(model, u).name == "demo-board")
-    listed = sorted(fr.derive.printed_designation(model, one.id, unit=unit) for one in (board.K1, board.K2))
+    unit = next(u for u in derive.units(model) if derive.unit_release(model, u).name == "demo-board")
+    listed = sorted(derive.printed_designation(model, one.id, unit=unit) for one in (board.K1, board.K2))
     drawn = sorted(designation_line(t.text) for d in drawn_pages(model).values() for t in d.texts if t.kind == "TAG")
     assert listed == ["-K1", "-K2"]
     assert drawn == listed

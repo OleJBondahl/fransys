@@ -1,7 +1,7 @@
 """The own top-level items a unit's interface strips feed: they print on the unit's pages (R316).
 
 A feed never lands on or passes an item by others (owner 2026-11-15, R2368): a by-others set prints on
-the system document. `function_scopes` keys each such item's set by its feeding unit (`feeders`).
+the system document. `function_scopes` keys such an item's set by the one unit that feeds it (`sole_feeders`).
 """
 
 from collections import defaultdict
@@ -11,13 +11,13 @@ from fransys_model.vocab.tables import conductors, units
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.core import Item, Unit
 
-from .document_sets import unit_has_printer
+from .document_sets import printed_by_release
 from .facts.unit_index import item_unit
 from .facts.units import external, item_root
 from .lookups import strip_set
 from .memo import Memo
 
-__all__ = ["fed_items", "feeders", "printed_feeders"]
+__all__ = ["fed_items", "feeders", "sole_feeders"]
 
 
 def _links(model: Model) -> dict[Id[Item], set[Id[Item]]]:
@@ -59,6 +59,7 @@ def _feeders(model: Model) -> dict[Id[Item], tuple[Id[Unit], ...]]:
 feeders = Memo(_feeders)
 
 
-def printed_feeders(model: Model, item: Id[Item]) -> tuple[Id[Unit], ...]:
-    """The units that feed top-level `item` and have a document printing their interior, in unit order."""
-    return tuple(u for u in feeders(model).get(item, ()) if unit_has_printer(model, u))
+def sole_feeders(model: Model, item: Id[Item]) -> tuple[Id[Unit], ...]:
+    """The one unit whose strips feed top-level `item` and whose release does not draw it; none if two units feed it."""
+    fed = feeders(model).get(item, ())
+    return fed if len(fed) == 1 and not printed_by_release(model, fed[0]) else ()

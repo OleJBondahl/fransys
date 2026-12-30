@@ -14,9 +14,10 @@ from fransys_author.design import Design
 
 from electrical_symbols import LIBRARY
 from fransys_layout.symbols import text_room_on
+from fransys_model.derive import page_document
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.derive.stub_text import off_stub_text
-from fransys_model.layout import LinkMarker, StarKind, layout_of, sheet_format_of
+from fransys_model.layout import LinkMarker, Page, StarKind, layout_of, sheet_format_of
 from fransys_model.vocab.tables import functions, terminals
 
 _PROJECT: dict[str, Any] = {
@@ -77,13 +78,14 @@ def test_two_relays_on_one_boundary_terminal_port_build_and_each_is_named() -> N
     model = _build((("K1", "A1"), ("K2", "A1")))
     (stub,) = _stubs_of_x1(model)
     assert stub.partner == stub.id
-    assert off_stub_text(model, stub) == ("→ +FLD-K1:A1", "→ +FLD-K2:A1")
+    lines = off_stub_text(model, page_document(model, layout_of(model, Page)[stub.page]), stub)
+    assert tuple(line for line, _ in lines) == ("→ +FLD-K1:A1", "→ +FLD-K2:A1")
     _one_box(model, stub, 2)
 
 
 def _one_box(model, stub: LinkMarker, lines: int) -> None:
     """R1581: the stub is one box with a line per far end, wide enough for the lines."""
-    assert len(marker_text(model, stub).split("\n")) == lines
+    assert len(marker_text(model, page_document(model, layout_of(model, Page)[stub.page]), stub).split("\n")) == lines
     assert lines * text_room_on(model, sheet_format_of(model, None), LIBRARY) <= stub.width
 
 
@@ -106,7 +108,10 @@ def test_two_cables_to_one_far_port_build_and_name_both_cables() -> None:
         d.cable("DEMO-CBL-4G1.5", name=name, at=c1).core(1, x1.outer, k1.fn("coil").A1)
     model = fr.build(parts, d.draft(), layout_trigger_document(), unit_document(cab), cabinet_document(fld)).model
     (stub,) = _stubs_of_x1(model)
-    assert sorted(line.split(" ")[0] for line in off_stub_text(model, stub)) == ["-W1", "-W2"]
+    assert sorted(line.split(" ")[0] for line, _ in off_stub_text(model, page_document(model, layout_of(model, Page)[stub.page]), stub)) == [
+        "-W1",
+        "-W2",
+    ]
 
 
 def test_two_pins_of_one_relay_on_one_port_share_one_box_and_read_both() -> None:
@@ -114,5 +119,6 @@ def test_two_pins_of_one_relay_on_one_port_share_one_box_and_read_both() -> None
     # UNDO: layout/core/cut_ledger.py `_named`: a stub end names the first far pin only (A2 never named)
     model = _build((("K1", "A1"), ("K1", "A2")))
     (stub,) = _stubs_of_x1(model)
-    assert off_stub_text(model, stub) == ("→ +FLD-K1:A1", "→ +FLD-K1:A2")
+    lines = off_stub_text(model, page_document(model, layout_of(model, Page)[stub.page]), stub)
+    assert tuple(line for line, _ in lines) == ("→ +FLD-K1:A1", "→ +FLD-K1:A2")
     _one_box(model, stub, 2)

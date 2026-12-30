@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, cast
 
 from fransys_layout import FINDING_CODES as LAYOUT_CODES
 from fransys_model.kernel import CodeBook
-lazy from fransys_model.derive import finding_where, item_designation, pdf_page, tag_text, unit_label
+lazy from fransys_model.derive import conductor_cables, finding_where, item_designation, page_document, pdf_page, tag_text, unit_label
 lazy from fransys_model.kernel import Finding as KernelFinding
 
 from .codes import FINDING_CODES
+from .placement_groups import shared_names
 from .placement_kit import refuse
 from .placement_nets import net_ports
 from .write_ids import id_texts
@@ -45,12 +46,13 @@ def _subjects(known: Mapping[str, Id[object]], text: str | None) -> tuple[tuple[
 
 
 def _names(model: Model, symbols: Mapping[str, Id[object]]) -> dict[str, str]:
-    """The designation or label of each core symbol key and unit id: a key is internal."""
+    """The designation or label of each core symbol key, unit id and shared group text: a key is internal."""
     functions = model.tables.get("function", {})
     names = {
         k: tag_text(model, cast("Id[Function]", f)) if f in functions else item_designation(model, cast("Id[Item]", f)) for k, f in symbols.items()
     }
-    return names | {u.value: unit_label(model, u) for u in model.tables.get("unit", {})}
+    names |= {c.value: item_designation(model, c) for c in conductor_cables(model).values()}
+    return names | shared_names(model) | {u.value: unit_label(model, u) for u in model.tables.get("unit", {})}
 
 
 def _named(names: Mapping[str, str], text: str) -> str:
@@ -63,7 +65,7 @@ def _named(names: Mapping[str, str], text: str) -> str:
 def _sheet(model: Model, pages: Mapping[int, Page], found: CoreFinding, number: int) -> int:
     """The sheet number the PDF prints for core page `number`."""
     page = pages.get(number) or refuse(f"finding {found.code} on page {number}", "pass the written layout's pages: it has no sheet number")
-    return pdf_page(model, page)
+    return pdf_page(model, page_document(model, page), page)
 
 
 def _unit_label(names: Mapping[str, str], code: str, unit: str | None) -> str | None:

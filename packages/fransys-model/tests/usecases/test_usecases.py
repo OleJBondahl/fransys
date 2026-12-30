@@ -18,13 +18,13 @@ from fransys_model.derive import (
     bom_lines,
     cable_rows,
     designation_list,
-    harness_cables,
     overview_graph,
     plc_channel_rows,
     terminal_rows,
     wire_rows,
 )
 from fransys_model.derive.designation_label import own_designation_or_none
+from fransys_model.derive.queries import harness_cables
 from fransys_model.kernel import dumps, freeze, merge
 from fransys_model.vocab.tables import items as items_of
 

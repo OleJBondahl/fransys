@@ -11,8 +11,6 @@ import fransys_author.surface.colours as surface_colours
 import pytest
 from first_party_imports import first_party_violations
 
-from fransys_model import derive as model_derive
-
 _REPO_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "examples").is_dir())
 
 # Surface names the facade uses internally and does not re-export (AUTH-2).
@@ -79,7 +77,6 @@ _EXPECTED_ALL = [
     "UnitDef",
     "build",
     "check",
-    "derive",
     "elecdef",
     "design",
     "earth",
@@ -92,6 +89,7 @@ _EXPECTED_ALL = [
     "diff",
     "document",
     "export_names",
+    "interlock",
     "lint",
     "parts",
     "parts_module",
@@ -101,6 +99,7 @@ _EXPECTED_ALL = [
     "releases",
     "report",
     "settings",
+    "tag",
     "unit",
     "verify",
     "write",
@@ -132,15 +131,15 @@ def test_author_is_not_public():
 
 
 def test_every_surface_name_is_public():
-    """The facade's own `design` stands for the surface's; `added_unit` is its tool, not public."""
-    surface = set(surface_module.__all__) - {"design", "added_unit"} - _NOT_RE_EXPORTED
+    """The facade's own `design` stands for the surface's; `added_unit` and `covered_id` are its tools, not public."""
+    surface = set(surface_module.__all__) - {"design", "added_unit", "covered_id"} - _NOT_RE_EXPORTED
     assert surface <= set(fransys.__all__)
     assert fransys.design is not surface_module.design
 
 
 def test_surface_names_are_the_surface_objects():
     for name in surface_module.__all__:
-        if name not in {"design", "added_unit"} and name not in _NOT_RE_EXPORTED:
+        if name not in {"design", "added_unit", "covered_id"} and name not in _NOT_RE_EXPORTED:
             assert getattr(fransys, name) is getattr(surface_module, name)
 
 
@@ -153,17 +152,6 @@ def test_colours_import_from_the_facade():
 
     assert (BK, BU) == ("BK", "BU")
     assert fransys_colours.__all__ == surface_colours.__all__
-
-
-def test_derive_is_the_models_derive_module():
-    assert fransys.derive is not model_derive
-    assert fransys.derive.top_level_cables is model_derive.top_level_cables
-
-
-def test_derive_top_level_cables_runs_on_a_built_model(demo_cabinet):
-    rows = fransys.derive.top_level_cables(demo_cabinet)
-    assert rows == model_derive.top_level_cables(demo_cabinet)
-    assert len(rows) == 1, "the demo cabinet's field cable is its one top-level cable"
 
 
 # Named, commented exclusions from the docs/ scan below (default-deny at the root, so a doc

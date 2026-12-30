@@ -20,18 +20,20 @@ if TYPE_CHECKING:
 __all__ = ["drawn_outlines", "outline_titles"]
 
 
-def outline_titles(layout: CoreLayout, titles: Mapping[str, tuple[str, str]]) -> dict[str, str]:
+def outline_titles(number: int, layout: CoreLayout, titles: Mapping[str, tuple[str, str]]) -> dict[str, str]:
     """The title each frame of the layout owes, by its drawn id: what the frame label is read back against."""
-    return {outline_id(o.key, o.page, o.run): titles[o.key][1] for o in layout.annotations.outlines}
+    return {outline_id(number, o.key, o.page, o.run): titles[o.key][1] for o in layout.annotations.outlines}
 
 
-def drawn_outlines(layout: CoreLayout, pages: Mapping[int, Page], titles: Mapping[str, tuple[str, str]]) -> Iterator[tuple[Id[Page], DrawnOutline]]:
+def drawn_outlines(
+    number: int, layout: CoreLayout, pages: Mapping[int, Page], titles: Mapping[str, tuple[str, str]]
+) -> Iterator[tuple[Id[Page], DrawnOutline]]:
     """The frames of the layout, each on its page, its title, when it has one, in the label slot at the top left."""
     for o in layout.annotations.outlines:
         b = o.box
         key, text = titles[o.key]
         corners = ((b.x, b.y), (b.x + b.w, b.y), (b.x + b.w, b.y + b.h), (b.x, b.y + b.h))
-        ident = outline_id(o.key, o.page, o.run)
+        ident = outline_id(number, o.key, o.page, o.run)
         label = DrawnText(text, o.label, "TAG", "NW", ident, data=text_data(ident)) if text else None
         unit = (("unit", o.key),) if key == "unit-outline" else ()  # a by-others frame's key names an item, not a unit
         yield pages[o.page].id, DrawnOutline(ident, key, corners, label, kind="outline", data=unit)

@@ -12,7 +12,7 @@ from test_units import io_board
 
 from fransys_model.derive import unit_boundary_pins
 from fransys_model.kernel import freeze, merge
-from fransys_model.vocab import units
+from fransys_model.vocab.tables import units
 
 
 class _Outer(NamedTuple):

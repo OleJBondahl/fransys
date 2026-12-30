@@ -38,7 +38,7 @@ def _page(monkeypatch: pytest.MonkeyPatch, side: str, keep_of):
     row = next(r for r in range(len(env.plan.rows)) if lane_segments(env, x, fan, r)[0])
     segs = lane_segments(env, x, fan, row)
     ends = [s for s in segs if s]
-    span = Span(fan.id, row, min(s[1] for s in ends), max(s[2] for s in ends), 3, side)
+    span = Span(fan.id, row, min(s[1] for s in ends), max(s[2] for s in ends), 3, side, 8)
     trunk = trunk_node(fan.id, row)
     keep = keep_of(segs, y[trunk])
     own = [row]

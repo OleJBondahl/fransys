@@ -66,13 +66,13 @@ def _section_prefix(doc: Doc, kind: PageKind) -> str:
 
 def _list_pages(doc: Doc, bridge: BridgeInputs, flow: dict[str, float]) -> dict[ListKey, Callable[[], str]]:
     """Each list key's builder over `doc`."""
-    args = doc[:2]
+    args, rows = doc[:2], int(doc[6]["core_piece_rows"])
     return {
         ListKey.PLC: partial(plc_list_page, *args, **flow),
         ListKey.TERMINAL: partial(terminal_list_page, *args, bridge, **flow),
         ListKey.CONNECTOR: partial(connector_list_page, *args, **flow),
         ListKey.WIRE_LABEL: partial(wire_label_list_page, *args, **flow),
-        ListKey.CORE: partial(core_list_page, *args),
+        ListKey.CORE: partial(core_list_page, *args, piece_rows=rows),
         ListKey.DESIGNATION: partial(designation_list_page, *args, **flow),
         ListKey.BOM: partial(bom_page, *args),
     }

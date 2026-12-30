@@ -49,7 +49,9 @@ def test_a_chain_across_a_page_break_draws_each_of_its_conductors(tmp_path: Path
     cover.write_text("# Cabinet\n", encoding="utf-8")
     document = fr.document("cab", cab, pages=CABINET_PAGES, cover=cover)
 
-    _, caught = caught_solves(lambda: fr.build(d, document))
+    built, caught = caught_solves(lambda: fr.build(d, document))
 
     drawn = [pins for _, _, layout in caught for pins in _joined(layout)]
     assert [w for w in _WIRES if not any(set(w) <= pins for pins in drawn)] == []
+    # one is left at A1:M, where the tag and the wire share the pin; the coil's reference turns off its wire (R7523)
+    assert [str(f.code) for f in fr.check(built)].count("WIRE_OVER_REFERENCE") <= 1

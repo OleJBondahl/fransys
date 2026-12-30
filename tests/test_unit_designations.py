@@ -3,6 +3,7 @@ set a component's tag prints its item designation only, below the unit's sole ro
 "-X2"); the page already states the location, unit and groups. The top-level set prints the
 """
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +13,9 @@ from _model_build_cover import printed
 from fransys_author.design import Design
 from gate_scan import load_module
 
-from fransys_model.derive import unit_release
-from fransys_model.layout import DrawingSet, Page, layout_of
+from fransys_model.derive import page_document, set_context, unit_release
+from fransys_model.derive.drawing_text import marker_text
+from fransys_model.layout import DrawingSet, LinkMarker, Page, layout_of
 from fransys_model.vocab.tables import units
 
 # the worked example's own builder, loaded by path (root tests are not a package)
@@ -26,30 +28,45 @@ def _tag_texts_by_set():
     pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
     found: dict[Any, Any] = {}
     for page, drawing in drawn_pages(model).items():
-        drawing_set = sets[pages[page].drawing_set]
-        name = unit_release(model, drawing_set.unit).name if drawing_set.unit else None
+        unit = set_context(sets[pages[page].drawing_set])
+        name = unit_release(model, unit).name if unit else None
         found.setdefault(name, set()).update(designation_line(t.text) for t in drawing.texts if t.kind == "TAG")
+    return found
+
+
+def _stubs_of(name: str) -> list[str]:
+    """The link marker texts on the pages of the unit released as `name`."""
+    model = _build_system()[0].model
+    pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
+    found = []
+    for marker in layout_of(model, LinkMarker).values():
+        unit = sets[pages[marker.page].drawing_set].unit
+        if unit and unit_release(model, unit).name == name:
+            found.append(marker_text(model, page_document(model, layout_of(model, Page)[marker.page]), marker))
     return found
 
 
 @pytest.mark.rule("DESIGNATION-SCHEME")
 def test_the_board_units_own_set_prints_item_designations_below_its_root() -> None:
     """The board `A1` is the unit's sole root and the page states its aspects: "-K1", not
-    "=BRD-K1" or "=BRD+ER+C1-A1-K1". The 2-pin connector `X1` prints `-X1` in its box tag, the
-    terminal strip `X2` keeps `-X2:<pin>`; `X1` is at a harness line's end (layout-0155)."""
+    "=BRD-K1" or "=BRD+ER+C1-A1-K1". The 2-pin connector `X1` prints `-X1` in its box tag (at a
+    harness line's end, layout-0155). The strip `-X2` above it is not drawn here (R7118): each
+    stub names its far pin and where it is drawn, and the cable's name `-W1` is still printed."""
     tags = _tag_texts_by_set()["demo-io-board"]
     assert "-K1" in tags
-    assert {t for t in tags if t != "-K1"} == {"-X1", "-X2:1", "-X2:2"}
+    assert {t for t in tags if t != "-K1"} == {"-X1"}
+    stubs = _stubs_of("demo-io-board")
+    assert stubs
+    assert all(re.fullmatch(r"-W1 [\u2190\u2192] \+ER\+C[12]-X2:[12] p\d+:\d[A-Z]", t) for t in stubs), stubs
 
 
 @pytest.mark.rule("DESIGNATION-SCHEME")
 def test_a_cabinets_own_set_and_the_top_level_print_no_aspect() -> None:
-    """No set prints an aspect: a cabinet's pins read "-X2:1", never "+C1" or "+ER" before them, and
-    the item designation stands alone ("-M1", no "=FLD+FLD"; layout-0066: no top-level exception)."""
+    """No set prints an aspect (layout-0066), but the place of a name shared by both cabinets on the pages of no unit (R7444)."""
     texts = _tag_texts_by_set()
-    cabinet = texts["demo-pump-cabinet"]
-    assert {"-X2:1", "-X2:2", "-M1"} <= cabinet
-    assert not any("+" in text or "=" in text for tags in texts.values() for text in tags)
+    assert {"-X2:1", "-X2:2"} <= texts["demo-pump-cabinet"]
+    assert "-M1" in texts[None]
+    assert all((name is None and re.fullmatch(r"\+ER\+C[12]-X2:[12]", t)) or not {"+", "="} & set(t) for name, tags in texts.items() for t in tags)
 
 
 def test_a_units_own_bom_and_terminal_rows_leave_out_its_root() -> None:

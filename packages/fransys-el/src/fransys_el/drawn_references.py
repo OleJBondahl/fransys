@@ -8,12 +8,12 @@ or text that differs, or one `#n` naming two groups in one drawing set, is an er
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from electrical_symbols import MARKER_SLOT
 from fransys_layout.symbols import frame_cell
-from fransys_model.derive import reference_targets
+from fransys_model.derive import page_document, reference_targets
 from fransys_model.derive.drawing_text import marker_text
 from fransys_model.layout import LinkMarker, Page, StarKind, layout_of, sheet_format_of
 
@@ -42,6 +42,7 @@ class References:
     markers: dict[str, _Node]
     groups: dict[object, list[_Node]]
     stubs: dict[_Node, set[str]]
+    pairs: list[tuple[_Node, _Node]] = field(default_factory=list)  # the joins made
 
 
 def _drawn(pages: Mapping[Id[Page], PagePart]) -> dict[tuple[Id[Page], str, str], list[XY]]:
@@ -82,7 +83,9 @@ def _lexicon(model: Model, grouped: set[Id[LinkMarker]], pages: Mapping[Id[Page]
     found: dict[tuple[Id[Page], str, str], list[LinkMarker]] = defaultdict(list)
     for record in layout_of(model, LinkMarker).values():
         if record.star is StarKind.OFF and record.pairs and record.page in pages and record.id not in grouped:
-            found[record.page, record.port.value, marker_text(model, record)].append(record)
+            found[record.page, record.port.value, marker_text(model, page_document(model, layout_of(model, Page)[record.page]), record)].append(
+                record
+            )
     return found
 
 
@@ -157,11 +160,15 @@ def join_references(
     drawn = _drawn(pages)
     marked = _read_markers(model, pages, drawn, library)
     stubs = _read_stubs(model, drawn, pages, {m for ends in reference_targets(model).values() for m, *_ in ends}, mates)
-    for joined in marked.groups.values():
-        for node in joined[1:]:
-            union.union(joined[0], node)
+    pairs = [(joined[0], node) for joined in marked.groups.values() for node in joined[1:]]
+    for first, second in pairs:
+        union.union(first, second)
     return References(
-        (*marked.faults, *stubs.faults), {**marked.markers, **stubs.markers}, {**marked.groups, **stubs.groups}, {**marked.stubs, **stubs.stubs}
+        (*marked.faults, *stubs.faults),
+        {**marked.markers, **stubs.markers},
+        {**marked.groups, **stubs.groups},
+        {**marked.stubs, **stubs.stubs},
+        pairs,
     )
 
 

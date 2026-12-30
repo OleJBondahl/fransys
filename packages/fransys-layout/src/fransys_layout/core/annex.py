@@ -7,21 +7,21 @@ nothing and invents no size or spot: the caller measures both.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from dataclasses import replace
 from itertools import chain
 from typing import TYPE_CHECKING, NamedTuple
 
 from .annex_values import AnnexBox
-from .clearance import Keep, KeepKind, room, through_interior
+from .clearance import Keep, KeepKind, room, texts_meet, through_interior
 from .errors import CoreError
 from .geometry import around, inside, overlaps, union
-from .outline import FRAME_HALF, margined
+from .outline import FRAME_HALF, _unshared, foot_spots, margined
 from .outputs import Demand
 from .values import Box, Finding
 
 if TYPE_CHECKING:
-    from collections.abc import Container, Iterable, Mapping
+    from collections.abc import Iterable, Mapping
 
     from .annex_values import Annex, Spot
     from .outputs import Outline, Placed
@@ -111,12 +111,21 @@ def _solid(box: Box) -> Keep:
 
 
 def _met(box: Box, ink: KeepSplit) -> tuple[Keep, ...]:
-    """The keeps `box` meets: a solid it shares interior with (a marker's: touches), a wire `through_interior` says crosses it (R4410)."""
-    solids = (k for k in ink[0] if room(box if k.kind is KeepKind.MARKER else around(box, -1), (k,)))
+    """The keeps `box` meets: a solid it shares interior with (a marker's: touches; a text's: `texts_meet`), a wire crossing it (R4410)."""
+    solids = (
+        k
+        for k in room(box, ink[0])
+        if k.kind is KeepKind.MARKER or (texts_meet(box, k.box) if k.kind is KeepKind.TEXT else room(around(box, -1), (k,)))
+    )
     return (*solids, *(k for k in ink[1] if through_interior((k.box.x, k.box.y), (k.box.x + k.box.w, k.box.y + k.box.h), box)))
 
 
-def _free(box: Box, ink: KeepSplit, area: Size | None) -> bool:
+def split_ink(keeps: Sequence[Keep]) -> tuple[list[Keep], list[Keep]]:
+    """The keeps as the solids and the wires `free` reads."""
+    return [k for k in keeps if k.kind != KeepKind.WIRE], [k for k in keeps if k.kind == KeepKind.WIRE]
+
+
+def free_spot(box: Box, ink: KeepSplit, area: Size | None) -> bool:
     """Whether a label stands at `box`: inside the content box and meeting no solid's interior, no marker's edge and no wire (LABEL-LADDER)."""
     return (area is None or inside(box, area)) and not _met(box, ink)
 
@@ -127,14 +136,14 @@ def _first(spots: Cands, ink: KeepSplit, on: tuple[Size | None, int], own: tuple
     A pick reading as another's (`own`) gives way to a spot reading as its owner's, a gap off every wire and text (R7201).
     """
     area, gap = on
-    free = (s for s in spots if _free(s[1], ink, area))  # tested as asked: a spot past the pick costs nothing
+    free = (s for s in spots if free_spot(s[1], ink, area))  # tested as asked: a spot past the pick costs nothing
     head = next(free, None)
     pick = head and next((s for s in chain([head], free) if not room(around(s[1], gap - 1), ink[1])), head)
     if pick is None or own is None or not _anothers(pick[1], *own):
         return pick
     body, bodies = own
     most = _off(pick[1], body)[0]
-    near = (s for s in spots if _off(s[1], body)[0] <= most and _free(s[1], ink, area))  # never farther off than that pick (R6897)
+    near = (s for s in spots if _off(s[1], body)[0] <= most and free_spot(s[1], ink, area))  # never farther off than that pick (R6897)
     texts = [*ink[1], *(k for k in ink[0] if k.kind == KeepKind.TEXT)]
     return next((s for s in near if not _anothers(s[1], body, bodies) and not room(around(s[1], gap - 1), texts)), pick)
 
@@ -162,8 +171,8 @@ def _make_room(
     ink, blocked = held
     area, gap, moves = on
     for name, box, turned in cands[i]:
-        hit = [j for j, a in enumerate(labels) if j not in blocked and j != i and overlaps(a.box, box)]
-        if len(hit) > moves or not _free(box, ink, area):
+        hit = [j for j, a in enumerate(labels) if j not in blocked and j != i and texts_meet(a.box, box)]
+        if len(hit) > moves or not free_spot(box, ink, area):
             continue
         rest = [*ink[0], *(_solid(a.box) for j, a in enumerate(labels) if j not in blocked and j not in hit)]
         if (moved := _move_out(hit, box, cands, (rest, ink[1]), (area, gap))) is not None:
@@ -268,7 +277,7 @@ def place_labels(
     # KI-1123: a label can still sit on the dashed unit-box edge or between the dashed and the solid box line (TEXT-KEEPS-BOX-EDGE)
     page, area, gap, moves, *rest = on
     room = rest[0] if rest else None
-    ink = _split(keeps)
+    ink = split_ink(keeps)
     cands = _candidates(annexes, placed)
     labels, blocked = _greedy(annexes, cands, ink, (page, area, gap, [placed[a.owner].body for a in annexes]), prior)
     for i in list(blocked):
@@ -282,11 +291,6 @@ def place_labels(
     return labels, [_unplaced(annexes[i], page, asks[i]) for i in blocked], asks
 
 
-def _split(keeps: Sequence[Keep]) -> KeepSplit:
-    """`keeps` as the solids and the wires, which a box meets by different tests."""
-    return [k for k in keeps if k.kind != KeepKind.WIRE], [k for k in keeps if k.kind == KeepKind.WIRE]
-
-
 def stood_at(sizes: tuple[Annex, Annex], placed: Placed, at: AnnexBox, keeps: Sequence[Keep], area: Size | None) -> AnnexBox | None:
     """`at`, laid with the first annex of `sizes`, standing at the same rung with the second; None when it meets a keep or leaves the box (R6802).
 
@@ -294,38 +298,86 @@ def stood_at(sizes: tuple[Annex, Annex], placed: Placed, at: AnnexBox, keeps: Se
     """
     was, now = (_candidates([a], {a.owner: placed})[0] for a in sizes)
     rung = next(n for n, c in enumerate(was) if (c.name, c.box, c.turned) == (at.spot, at.box, at.turned))
-    return replace(at, box=now[rung].box) if _free(now[rung].box, _split(keeps), area) else None
+    return replace(at, box=now[rung].box) if free_spot(now[rung].box, split_ink(keeps), area) else None
 
 
-def title_clear(outline: Outline, keeps: Sequence[Keep], foreign: Sequence[Box], on: tuple[Size | None, int]) -> Outline:
-    """`outline` with a title a wire crosses slid right along its top to the first free spot, the frame widened to hold it (UNIT-OUTLINE).
+def _line(box: Box, side: int) -> Box:
+    at = (box.y, box.y + box.h, box.x, box.x + box.w)[side] - FRAME_HALF
+    return Box(box.x, at, box.w, 2 * FRAME_HALF) if side in (0, 1) else Box(at, box.y, 2 * FRAME_HALF, box.h)
 
-    `keeps` is what stands on the page apart from this frame, `on` the content box and the wire gap.
-    With no spot sideways the frame's top rises and the title stands above the wires; with no room for that it stays.
+
+def _along(box: Box, side: int, wires: Sequence[Keep]) -> bool:
+    return any(not (k.box.h if side in (0, 1) else k.box.w) and overlaps(_line(box, side), k.box) for k in wires)
+
+
+def _touches(box: Box, new: Box, side: int, ink: KeepSplit, held: Sequence[Box]) -> bool:
+    """Whether a new line of `new` touches a solid or a `held` thing (a member's stub marker may cross)."""
+    flat, at = side in (0, 1), (new.y, box.y + box.h, new.x, box.x + box.w)[side]
+    passed = Box(new.x, at, new.w, new.h - box.h) if flat else Box(at, new.y, new.w - box.w, new.h)
+    lines, solids = (_line(new, side), *(_line(passed, n) for n in ((2, 3) if flat else (0, 1)))), [k for k in ink[0] if k.kind != KeepKind.MARKER]
+    return any(room(line, solids) or any(overlaps(line, f) for f in held) for line in lines)
+
+
+def off_wires(outline: Outline, ink: KeepSplit, foreign: Sequence[Box], on: tuple[Size | None, int, Container[str]]) -> Outline | None:
+    """`outline` with each line a wire runs along moved out by wiring steps (`on`: content box, step, members) to a free one; None if none."""
+    (area, step, members), box, label = on, outline.box, outline.label
+    held = [*foreign, *(k.box for k in ink[0] if k.kind != KeepKind.OUTLINE and k.owner.removesuffix(":text") not in members)]
+    while (side := next((n for n in range(4) if n != outline.mating and _along(box, n, ink[1])), None)) is not None:
+        by, new, title = 0, box, label
+        while new == box or _along(new, side, ink[1]) or (side in (0, 2) and _met(title, (ink[0], ()))) or _touches(box, new, side, ink, held):
+            by += step
+            up, down, left, right = (by * (n == side) for n in range(4))
+            new = Box(box.x - left, box.y - up, box.w + left + right, box.h + up + down)
+            title = replace(label, x=label.x - left, y=label.y - up)
+            if (area and not inside(new, area, edge="closed")) or any(overlaps(new, f) and not overlaps(box, f) for f in held):
+                return None
+        box, label = new, title
+    return replace(outline, box=box, label=label)
+
+
+def _outward(box: Box, label: Box, rise: int, *, down: bool) -> tuple[tuple[int, int], Box, Box, Box]:
+    """The frame's edge at the title and the title `rise` outward: rank, frame, title, the band the frame takes in."""
+    far = replace(box, y=box.y if down else box.y - rise, h=box.h + rise)
+    band = Box(box.x, box.y + box.h + FRAME_HALF if down else far.y - FRAME_HALF, box.w, rise)
+    return (1, rise), far, replace(label, y=label.y + rise if down else label.y - rise), band
+
+
+def title_clear(outline: Outline, keeps: Sequence[Keep], foreign: Sequence[Box], on: tuple[Size | None, int, int, Container[str]]) -> Outline:
+    """`outline` off the wires (`off_wires`), a title a wire crosses slid right along its top to the first free spot (UNIT-OUTLINE).
+
+    `keeps` is what stands on the page apart from this frame, `on` the content box, the wire gap, the wiring step and the members.
+    A frame with no free line stays on its wire. With no spot sideways the edge at the title moves out, the title `gap` past the wires.
     """
-    area, gap = on
-    ink, box, label = _split(keeps), outline.box, outline.label
-    over = [w.box.y for w in ink[1] if through_interior((w.box.x, w.box.y), (w.box.x + w.box.w, w.box.y + w.box.h), label)]
-    if not over:
-        return outline
-    # (rank, frame, title, what the frame's new line takes in): sideways by x with a new right edge, then up with a new top
+    area, gap, step, members = on
+    ink = split_ink(keeps)
+    clear = off_wires(outline, ink, foreign, (area, step, members))
+    base, moving = (clear, ink) if clear else (outline, (ink[0], ()))  # no free line: no line is moved
+    box, label = base.box, base.label
+    if not any(through_interior((w.box.x, w.box.y), (w.box.x + w.box.w, w.box.y + w.box.h), label) for w in ink[1]):
+        return base
+    # (rank, frame, title, what the frame's new line takes in): sideways by x with a new right edge, then outward at the title's edge
     wides = [
         ((0, x), replace(box, w=max(box.w, x + label.w + label.x - 2 * box.x)), replace(label, x=x))
-        for w in ink[1]
+        for w in (*ink[1], *(k for k in ink[0] if k.kind == KeepKind.TEXT))
         if (x := w.box.x + w.box.w + gap) > label.x
     ]
-    tries = [(rank, wide, moved, Box(wide.x + wide.w - FRAME_HALF, wide.y, 2 * FRAME_HALF, wide.h)) for rank, wide, moved in wides]
-    rise = label.y - min(over) + gap + label.h
-    top = replace(box, y=box.y - rise, h=box.h + rise)
-    tries.append(((1, 0), top, replace(label, y=label.y - rise), Box(top.x, top.y - FRAME_HALF, top.w, rise)))
+    tries = [(rank, wide, moved, Box(wide.x + wide.w - FRAME_HALF, wide.y, 2 * FRAME_HALF, wide.h), ink[0]) for rank, wide, moved in wides]
+    down, bare = base.mating == 0, _unshared(ink[0], box)  # a mating top edge never rises: the bottom edge sinks, the title under the wires
+    rises = (w.box.y + w.box.h + gap - label.y if down else label.y - w.box.y + gap + label.h for w in ink[1])  # to `gap` past each wire
+    tries += [(*_outward(box, label, r, down=down), bare) for r in rises if r > 0]
+    tries += [((2, r), *_outward(box, foot, r, down=True)[1:], bare) for foot, r in foot_spots(base, gap, ink[0])]  # no spot at the top
     spots = [
-        (rank, wide, moved)
-        for rank, wide, moved, new in tries
-        if (wide == box or ((area is None or inside(wide, area)) and not any(overlaps(wide, f) for f in foreign) and not room(new, ink[0])))
-        and _free(moved, ink, area)
+        (rank, got.box, got.label)
+        for rank, wide, moved, new, against in tries
+        if (wide == box or ((area is None or inside(wide, area)) and not any(overlaps(wide, f) for f in foreign) and not room(new, against)))
+        and (got := off_wires(replace(base, box=wide, label=moved), moving, foreign, (area, step, members)))
+        and free_spot(
+            got.label if rank[0] else replace(got.label, x=got.label.x - gap + 1, w=got.label.w + gap - 1), ink, area
+        )  # sideways: gap on its left
+        and not (rank[0] and _met(replace(got.label, y=got.label.y - gap, h=got.label.h + 2 * gap), ((), ink[1])))  # outward: gap over and under
     ]
     _, wide, moved = min(spots, default=((0, 0), box, label))
-    return replace(outline, box=wide, label=moved)
+    return replace(base, box=wide, label=moved)
 
 
 def reseat_labels(
@@ -339,7 +391,7 @@ def reseat_labels(
 
     A free spot meets no wire, mark or other label; with none it stays, as a run's strip tag in `on[2]` does (LABEL-LADDER). No wire moves.
     """
-    ink = _split(keeps)
+    ink = split_ink(keeps)
     bodies = [placed[a.owner].body for a in annexes]
     out, cands, moved = list(labels), _candidates(annexes, placed), True
     while moved:  # a move frees room for an earlier label; each label moves once at most, so this ends
@@ -358,15 +410,17 @@ def crowded(
     annexes: Sequence[Annex],
     placed: Mapping[str, Placed],
     keeps: Sequence[Keep],
-    on: tuple[Size | None, int, Container[str]],
+    on: tuple[Size | None, int, Container[str], Mapping[tuple[str, bool], Demand]],
     labels: Sequence[AnnexBox],
 ) -> list[Demand]:
-    """The room for each label still reading as another's: its column rung, where no wire or marker stands, if the content box holds it."""
-    after = reseat_labels(annexes, placed, keeps, on, labels)
-    bodies = [placed[a.owner].body for a in annexes]
-    ink, area = _split(keeps), on[0]
+    """The room for each label reading as another's (its column rung, unmarked, in the page), or past its frame by a name end to end."""
+    after = reseat_labels(annexes, placed, keeps, on[:3], labels)
+    bodies, rims = [placed[a.owner].body for a in annexes], [k for k in keeps if k.kind == KeepKind.OUTLINE]
+    ink, area, seen = split_ink(keeps), on[0], [_solid(o.box) for o in after]
     out: list[Demand] = []
     for annex, at, spots, own in zip(annexes, after, _candidates(annexes, placed), bodies, strict=True):
+        shut = [c for c in spots if _met(c.box, (seen, ())) and not (room(c.box, seen, "open") or _met(c.box, ink) or room(union(own, c.box), rims))]
+        out += [d for k, d in on[3].items() if shut and k == (annex.owner, shut[0].box.x < own.x) and room(union(own, at.box), rims)]
         if annex.owner in on[2] or not _anothers(at.box, own, bodies):
             continue
         for cand, spot in zip(spots, annex.spots[placed[annex.owner].orient], strict=True):

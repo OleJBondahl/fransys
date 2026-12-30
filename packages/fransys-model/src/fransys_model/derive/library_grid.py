@@ -14,12 +14,10 @@ lazy from fransys_model.layout import SheetFormat
 lazy from .rows_drawn_sheets import SheetRow
 
 __all__ = [
-    "descent_ratio",
     "divisions",
     "font_family",
     "library_grid",
     "mm_per_division",
-    "text_height",
 ]
 
 
@@ -41,16 +39,6 @@ def mm_per_division(model: Model, sheet: SheetFormat | SheetRow) -> Decimal:
     return sheet.module_mm / Decimal(library_grid(model).divisions)
 
 
-def text_height(model: Model, name: str) -> Decimal:
-    """The library's capital height in mm for `name` (`smallest`, `body`, `heading_2`, ...)."""
-    return library_grid(model).heights[name]
-
-
 def font_family(model: Model) -> str:
     """The family name the drawings' text is set in."""
     return library_grid(model).font_family
-
-
-def descent_ratio(model: Model) -> Decimal:
-    """The descender depth over the font size."""
-    return library_grid(model).descent_ratio

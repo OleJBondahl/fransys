@@ -103,7 +103,7 @@ def test_drawn_groups_leave_out_a_bridge_that_the_physical_nets_keep() -> None:
 
 
 def test_drawn_groups_leave_out_a_group_no_drawn_conductor_ends_in() -> None:
-    """KI-732, NET-END-THROUGH: a pole's link group with no conductor at its pins draws no wire; one wired pin makes it a through net."""
+    """KI-732, NET-END-THROUGH: a join inside a part draws no wire, whether or not a conductor ends at its pins (layout-0575)."""
     from fransys_model import derive
 
     plant, ports = _fuse(LinkKind.CONDUCTIVE, "g1")
@@ -112,8 +112,9 @@ def test_drawn_groups_leave_out_a_group_no_drawn_conductor_ends_in() -> None:
     assert derive.drawn_groups(model) == ()
 
     wired, pins = _fuse(LinkKind.CONDUCTIVE, "g1")
-    wired.wire(pins["g1"][0], wired.pin("plug", "J1", "1"), key="w1")
-    assert frozenset(pins["g1"]) in {frozenset(g) for g in derive.drawn_groups(wired.model())}
+    plug = wired.pin("plug", "J1", "1")
+    wired.wire(pins["g1"][0], plug, key="w1")
+    assert {frozenset(g) for g in derive.drawn_groups(wired.model())} == {frozenset((pins["g1"][0], plug))}
 
 
 def _board_with_two_parts(*, sole_root: bool) -> tuple[Plant, Id[Terminal], Id[Terminal]]:

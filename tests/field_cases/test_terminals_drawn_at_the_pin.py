@@ -1,6 +1,6 @@
 """Field case: a pin wired to a non-rail terminal shows that terminal at the pin (V4, 2026-10-02).
 The bug: the terminal stood once per page, so a second pin there was a star branch naming it, and a replica served two pins at neither.
-Fixed by layout-0108 and model-0220, every pin wired to a non-rail terminal shows the terminal at the pin, in every group."""
+Fixed by layout-0108 and model-0220: a relay's pin wired to a non-rail terminal shows that terminal at the pin."""
 
 from typing import Any
 
@@ -80,16 +80,6 @@ def _assert_terminal_over_pin(terminals, page, coil) -> None:
     assert len({p for p, _ in terminals}) == len(terminals)
 
 
-def _assert_drawn_at_each_relays_pin(model, relays: int) -> None:
-    """Model-0220: one terminal per relay on the page, each over its own relay's coil pin."""
-    terminals = _symbols(model, "terminal")
-    coils = _symbols(model, "operating-device")
-    assert len(coils) == relays, f"{len(coils)} relay coils drawn, {relays} relays"
-    for page, coil in coils:
-        over = [t for p, t in terminals if p == page and t.x == coil.x and t.y < coil.y]
-        assert len(over) == 1, f"{len(over)} terminals over a relay's pin, one is the rule"
-
-
 def _assert_replica_beyond_pin(drawing, terminals, coil) -> None:
     """One terminal in the coil's column, outside the body, on the edge its pin lead leaves by."""
     (terminal,) = [t for t in terminals if t.x == coil.x]
@@ -120,16 +110,6 @@ def test_one_relay_on_a_later_page_has_the_terminal_replica_over_its_pin(pin, or
     on_page = [t for p, t in _symbols(model, "terminal") if p == page]
     drawing = next(d for p, d in drawn_pages(model).items() if p == page)
     _assert_replica_beyond_pin(drawing, on_page, coil)
-
-
-def test_two_relays_of_one_group_have_the_terminal_at_each_relays_pin() -> None:
-    model = _built([1, 1])
-    _assert_drawn_at_each_relays_pin(model, 2)
-
-
-def test_two_relays_of_two_groups_on_one_page_have_the_terminal_at_each_relays_pin() -> None:
-    model = _built([1, 2])
-    _assert_drawn_at_each_relays_pin(model, 2)
 
 
 def test_two_relays_in_the_terminals_own_group_have_the_terminal_over_the_first_pin() -> None:

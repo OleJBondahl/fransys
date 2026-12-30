@@ -1,7 +1,7 @@
 """Execution counts of `fransys_layout` code on the scale fixture.
 
 The harness of the layout count (layout-0086).
-`count_build(n)` runs `build_scale(n)` under stdlib `sys.monitoring` and counts, per code object of
+`count_build(n)` runs the one-set `build_scale(n)` under stdlib `sys.monitoring` and counts, per code object of
 """
 
 import multiprocessing
@@ -10,7 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from scale_units_fixture import build_scale
+from scale_units_fixture import build_scale, one_set_design
 
 from fransys_layout.core import solve as core_solve
 
@@ -34,7 +34,7 @@ class BuildCounts:
 def check_passes(small: BuildCounts, big: BuildCounts) -> None:
     """The pass normalisation is only comparable when both sizes ran the same number of passes."""
     if small.passes != big.passes:
-        message = f"_place_each ran {small.passes} times at N but {big.passes} times at 2N"
+        message = f"solve ran {small.passes} times at N but {big.passes} times at 2N"
         raise AssertionError(message)
 
 
@@ -155,10 +155,10 @@ def _counts(mon: _Monitor) -> BuildCounts:
 
 
 def count_build(n: int, *, warm: tuple[int, ...] = ()) -> BuildCounts:
-    """Count one `build_scale(n)`, after an uncounted `build_scale(2)` and each `warm` size."""
+    """Count one `build_scale(n)` of one set, after uncounted builds of 2 and each `warm` size."""
     for size in (2, *warm):
-        build_scale(size, with_document=True)
-    return _counts(_monitored(_LAYOUT_MARK, _PASS_CODE, lambda: build_scale(n, with_document=True)))
+        build_scale(size, with_document=True, design=one_set_design)
+    return _counts(_monitored(_LAYOUT_MARK, _PASS_CODE, lambda: build_scale(n, with_document=True, design=one_set_design)))
 
 
 def _child(counter: str, n: int, warm: tuple[int, ...]) -> BuildCounts:

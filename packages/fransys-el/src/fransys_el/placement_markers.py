@@ -1,30 +1,37 @@
 """The box of each lone stub, fitted to its text before placement (R318, MARKER-ANCHORS).
 
-A stub or a copy is a marker symbol; symdef measures it once the text it will print is fitted into
+A stub is a marker symbol; symdef measures it once the text it will print is fitted into
 its slot, and the core reserves that box. A text that fits the plain marker adds nothing.
 """
 
 from typing import TYPE_CHECKING, cast
 
 from electrical_symbols import MARKER_FACING
-from fransys_layout.core import LONE_KINDS, MarkerBoxes, marker_reach
-from fransys_model.derive import far_pins, stub_far, stub_texts, target_lines
+from fransys_layout.core import LONE_KINDS, MarkerBoxes, PinRef, marker_reach
+from fransys_model.derive import (
+    PowerKind,
+    far_pins,
+    port_power_kind,
+    stub_far,
+    stub_texts,
+    target_lines,
+)
 
 from .placement_ids import pin_ports
 from .placement_views import marker_boxes
-from .placement_widest import widest_line
+from .placement_widest import widest_line, widest_place
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from electrical_symbols import Library
-    from fransys_layout.core import Box, Orientation, PinRef
+    from fransys_layout.core import Box, Orientation, PlacementProblem
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Terminal, Unit
+    from fransys_model.vocab import Item, Terminal, Unit
 
     from .placement_kit import SymbolKit
 
-__all__ = ["ARROW", "KINDS", "facing_views", "marker_boxes_value", "tag_boxes_value"]
+__all__ = ["ARROW", "KINDS", "crowded_pins", "facing_views", "marker_boxes_value", "sized_stub_texts", "tag_boxes_value"]
 
 #: The reference kind whose box is fitted to the widest line it can print (R350).
 ARROW = "arrow"
@@ -44,24 +51,31 @@ def facing_views() -> frozenset[Orientation]:
     return frozenset([up, down, *mirrored])
 
 
-def _texts(model: Model, unit: Id[Unit] | None, ports: Sequence[Id[Terminal]]) -> list[str]:
+def sized_stub_texts(
+    model: Model, unit: Id[Unit] | None, ends: Sequence[tuple[Id[Terminal], Id[Terminal], Id[Item] | None]], place: str, *, one_line: bool = False
+) -> tuple[str, ...]:
+    """`stub_texts` of `ends` as layout sizes them: `place` (`widest_place`, KI-1075) under each far end, as any PDF may cite it (R7141)."""
+    return stub_texts(model, unit, ends, north=False, places=([place] * len(ends), one_line))
+
+
+def _texts(model: Model, unit: Id[Unit] | None, ports: Sequence[Id[Terminal]], place: str, *, one_line: bool = False) -> list[str]:
     """The one text a stub at `ports` prints: a line for each conductor that leaves."""
     reach = far_pins(model, ports)
     fars = list(dict.fromkeys(far for _, far in reach))
     ends = [end for far in fars for end in stub_far(model, ports, [far])] if reach else stub_far(model, ports)[:1]
-    lines = stub_texts(model, unit, ends, north=False)
+    lines = sized_stub_texts(model, unit, ends, place, one_line=one_line)
     return ["\n".join(lines)] if lines else []
 
 
 def _lines(
-    model: Model, unit: Id[Unit] | None, ports: Mapping[PinRef, list[Id[Terminal]]], pins: Iterable[PinRef]
+    model: Model, unit: Id[Unit] | None, ports: Mapping[PinRef, list[Id[Terminal]]], pins: Mapping[PinRef, bool], place: str
 ) -> dict[tuple[PinRef, PinRef], list[str]]:
-    """The line each conductor from a pin of `pins` to a far pin prints, by (near pin, far pin): placement does not change it (R1597)."""
+    """The line each conductor from a pin of `pins` to a far pin prints, by (near pin, far pin), one line where `pins` says so (R1597)."""
     pin_of = {port: pin for pin, names in ports.items() for port in names}
     found: dict[tuple[PinRef, PinRef], list[str]] = {}
-    for near in set(pins):
+    for near, crowded in pins.items():
         for far in dict.fromkeys(pin_of[f] for _, f in far_pins(model, ports.get(near, ())) if f in pin_of):
-            found[near, far] = list(stub_texts(model, unit, stub_far(model, ports[near], ports[far]), north=False))
+            found[near, far] = list(sized_stub_texts(model, unit, stub_far(model, ports[near], ports[far]), place, one_line=crowded))
     return found
 
 
@@ -87,7 +101,7 @@ def _boxes(wide: Mapping[Orientation, Box], kind: str, fitted: Mapping[Orientati
 def tag_boxes_value(
     model: Model, kit: SymbolKit, unit_library: tuple[Id[Unit] | None, Library], largest: int = 0, far: int = 0
 ) -> tuple[Mapping[int, int], Mapping[int, MarkerBoxes]]:
-    """The tag's line count by its other ends (up to `largest`) and its boxes by line count, `far` more for far pins: each line the widest (R350)."""
+    """The tag's line count by its other ends (up to `largest`) and its boxes by line count, `far` more lines for far pins: each the widest (R350)."""
     unit, library = unit_library
     wide = widest_line(model, kit, library, unit)
     lines = {k: len(target_lines(1, [str(i) for i in range(k)])) for k in range(1, largest + 1)}
@@ -95,27 +109,45 @@ def tag_boxes_value(
     return frozendict(lines), frozendict({n: marker_reach(b, library.grid.wire_pitch) for n, b in sized.items()})
 
 
+def crowded_pins(model: Model, kit: SymbolKit, unit_library: tuple[Id[Unit] | None, Library], part: PlacementProblem) -> frozenset[PinRef]:
+    """The pins whose stub prints on one line: a neighbour stub on its side stands nearer than its two-line box is wide."""
+    unit, library = unit_library
+    ports, place = pin_ports(model, kit), widest_place(model, library)
+    far = {near for near, _ in part.facts.far_ends} & ports.keys()
+    stubs = {ref for ref in far if any(port_power_kind(model, p) is PowerKind.NONE for p in ports[ref])}  # else a power symbol
+    found = set()
+    for symbol in part.symbols:  # a mate prints its partner, so it counts even on a rail
+        at = [(ref, q) for q in symbol.pins if (ref := PinRef(symbol.id, q.id)) in stubs or (q.mating and ref in far)]
+        for ref, pin in at:
+            apart = [abs(pin.dx - q.dx if pin.side in ("N", "S") else pin.dy - q.dy) for other, q in at if other != ref and q.side == pin.side]
+            boxes = [marker_boxes(library, t)["R0"] for t in _texts(model, unit, ports[ref], place)]
+            if apart and any(min(apart) < min(box.w, box.h) for box in boxes):
+                found.add(ref)
+    return frozenset(found)
+
+
 def marker_boxes_value(
     model: Model,
     kit: SymbolKit,
-    unit_library: tuple[Id[Unit] | None, Library],
+    unit_library: tuple[Id[Unit] | None, Library, frozenset[PinRef]],  # the last: `crowded_pins`
     pins: Iterable[PinRef],
     bundles: Iterable[frozenset[PinRef]],
 ) -> tuple[Boxes, StubLines, StubTable]:
     """The core's marker sizes (R1597): each kind's boxes, each conductor's line width, and the box by (widest width, line count).
 
-    `(None, kind)` is the kind's boxes at any pin; `(pin, kind)` a pin's own, a stub or copy fitted to its text, the bound before
+    `(None, kind)` is the kind's boxes at any pin; `(pin, kind)` a pin's own, a stub fitted to its text, the bound before
     the ledger exists. A line's width is its one-line turned box along the wire. A tag has none: `tag_boxes_value`.
     """
-    unit, library = unit_library
+    unit, library, crowded = unit_library
     ports = pin_ports(model, kit)
     plain = marker_boxes(library)
     wide = marker_boxes(library, widest_line(model, kit, library, unit))
     pins = list(pins)
-    fits, lines, table = _sized(library, _lines(model, unit, ports, pins), bundles)
+    place = widest_place(model, library)
+    fits, lines, table = _sized(library, _lines(model, unit, ports, {p: p in crowded for p in pins}, place), bundles)
     found = {(None, kind): _boxes(wide, kind, plain, library) for kind in KINDS}
     for pin in set(pins):
-        pin_text = _texts(model, unit, ports[pin]) if pin in ports else []
+        pin_text = _texts(model, unit, ports[pin], place, one_line=pin in crowded) if pin in ports else []
         for text in pin_text[:1]:
             fits[text] = fits.get(text) or marker_boxes(library, text)
             found.update({(pin, kind): _boxes(wide, kind, fits[text] if kind in LONE_KINDS else plain, library) for kind in KINDS if kind != ARROW})

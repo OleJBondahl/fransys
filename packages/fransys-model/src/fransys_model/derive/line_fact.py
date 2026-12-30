@@ -12,7 +12,7 @@ lazy from fransys_model.vocab.core import Item
 
 from .wire_harness import harness_of_wire
 
-__all__ = ["draws_as_line", "ends_whole_line", "line_conductors"]
+__all__ = ["ends_whole_line", "line_conductors"]
 
 
 def _owner(model: Model, carrier: Id[Item]) -> Id[Item]:
@@ -39,18 +39,6 @@ def line_conductors(model: Model) -> frozendict[Id[Item], tuple[Id[Conductor], .
         if owner is not None:
             found.setdefault(owner, []).append(conductor.id)
     return frozendict({owner: tuple(ids) for owner, ids in sorted(found.items()) if len(ids) > 1})
-
-
-def draws_as_line(model: Model, item: Id[Item]) -> bool:
-    """Whether `item`, a cable or a harness, draws as a harness line.
-
-    True when its line carries two or more conductors, cores and single wires together; a cable
-    on a harness answers for its harness. Layout and stub texts
-    read it and never count again. Any other item, or an id that is no item, gives `False`.
-    """
-    if item not in items(model):
-        return False
-    return _owner(model, item) in line_conductors(model)
 
 
 def ends_whole_line(model: Model, item: Id[Item], carriers: Iterable[Id[Item] | None]) -> bool:

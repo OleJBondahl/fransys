@@ -93,7 +93,7 @@ def sheet_key_text(key: SheetKey) -> str:
 
 @value
 class DiagramSheet:
-    """One block diagram sheet: its reading (`None` is the absolute one, a document id a keep document's) and its number.
+    """One block diagram sheet: its reading (`None` is the absolute one) and its number.
 
     The facade builds one per sheet the diagram engine placed; `diagram_sheet_key` names it.
     """

@@ -7,7 +7,8 @@ import fransys as fr
 from _model_build_cover import cabinet_document
 from fransys.colours import BU, RD
 
-from fransys_model.derive import PowerKind, drawn_stands, port_designation, stands
+from fransys_model.derive import PowerKind, port_designation, stands
+from fransys_model.derive.stands import drawn_stands
 from fransys_model.layout import PowerSymbol, layout_of
 
 BUTTONS = 16

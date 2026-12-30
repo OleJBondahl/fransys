@@ -1,5 +1,6 @@
 """`Facts` (facts 6, 11, 12, 13): keep-whole sets, units with their boundary, mates, far ends."""
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from fransys_layout.core import Facts, Parallel, Series, Unit
@@ -15,6 +16,7 @@ from fransys_model.derive import (
     only_connectors,
     port_joins,
     series_parallel,
+    touching_pairs,
     unit_boundary_pins,
     unit_chain,
     unit_ids,
@@ -154,4 +156,6 @@ def facts_of(env: Env, syms: Sequence[Sym]) -> tuple[Facts, tuple[Skipped, ...]]
     series = (*(Series(tuple(_part(p) for p in row.parts)) for row in found.regions), *anchored(env, syms, far_ends))
     hangs = hangs_of(env, syms)
     facts = Facts(sets, units_of(env), series=series, far_ends=far_ends, groups=groups_of(env), hangs=hangs, mates=mated_refs(env), connectors=plugs)
+    drawn = (pair for pair in touching_pairs(env.model) if not env.undrawn.intersection(pair))
+    facts = replace(facts, touching=tuple((pin_ref(env, inner), pin_ref(env, outer)) for outer, inner in drawn))
     return facts, (*skipped, *non_series_parallel_of(env, found))

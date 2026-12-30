@@ -2,7 +2,8 @@
 
 import pytest
 
-from fransys_model.derive import bridge_lane_count, bridge_lanes, first_fit_lanes
+from fransys_model.derive import bridge_lane_count, bridge_lanes
+from fransys_model.derive.bridge_lanes import first_fit_lanes
 
 
 def _lanes(result):

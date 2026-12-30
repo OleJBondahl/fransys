@@ -11,10 +11,10 @@ from fransys_layout.core import Box, Size
 from fransys_layout.core.blocks_hints import gather_sheets, spilled_first, together_sets
 from fransys_layout.core.cut_costs import column_items
 from fransys_layout.core.cut_pack import Pack
-from fransys_layout.core.flow_values import BlockList, FlowGraph
+from fransys_layout.core.flow_values import BlockList, FlowGraph, Stand
 from fransys_layout.core.values import Hints, OutlineRoom
 
-from .blocks_fixtures import build, flat, ids, loose, problem_of
+from .blocks_fixtures import build, by_anchor, column, flat, ids, loose, problem_of
 
 
 def test_order_pairs_moves_a_block_right_after_the_one_it_follows() -> None:
@@ -48,15 +48,40 @@ def test_order_pairs_cycle_settles_with_no_finding() -> None:
 def test_a_sheet_gathers_its_blocks_between_two_page_breaks() -> None:
     syms, cols = loose("A", "B", "A", "C")
     blocks = flat(build(syms, cols, hints=Hints()))
-    got = gather_sheets(blocks, (("A", "zz"),))
+    got = gather_sheets(blocks, (("A", "zz"),), ())
     assert [b.group for b in got] == ["A", "A", "B", "C"]
     assert [b.forced_break_before for b in got] == [False, False, True, False]
-    assert gather_sheets(blocks, ()) == blocks
+    assert gather_sheets(blocks, (), ()) == blocks
+
+
+def test_a_block_of_repeats_only_does_not_decide_where_its_sheet_stands() -> None:
+    at = by_anchor(build(*loose("A", "B", "A"), hints=Hints()))
+    blocks = [at["c1"], at["c2"], at["c3"]]
+    assert gather_sheets(blocks, (("A",),), ())[1].columns == ("c3",)
+    got = gather_sheets(blocks, (("A",),), (column("c1", "s1\x000"),))  # c1 holds a repeat only (R7169)
+    assert [b.columns[0] for b in got] == ["c2", "c1", "c3"]
+
+
+def test_a_card_touching_a_block_of_repeats_does_not_decide_either() -> None:
+    at = by_anchor(build(*loose("A", "B", "A"), hints=Hints()))
+    blocks = [replace(at["c1"], anchor="box"), replace(at["c3"], group="A", columns=(), anchor="hdr"), replace(at["c2"], group="B")]
+    repeat = (column("c1", "s1\x000"),)
+    touch = Stand("hdr", "on-pins", "box", touch=True)
+    assert [b.group for b in gather_sheets(blocks, (("A",),), repeat)] == ["A", "A", "B"]
+    assert [b.group for b in gather_sheets(blocks, (("A",),), repeat, (touch,))] == ["B", "A", "A"]
+
+
+def test_a_box_touching_its_mate_takes_the_mates_sheet_whatever_its_own_group() -> None:
+    at = by_anchor(build(*loose("A", "B", "C"), hints=Hints()))
+    host, other, header = at["c1"], at["c2"], replace(at["c3"], group=None, columns=(), anchor="hdr")
+    blocks = [replace(host, anchor="box"), other, header]
+    got = gather_sheets(blocks, (("A",),), (), (Stand("hdr", "on-pins", "box", touch=True),))
+    assert [(b.anchor, b.group, b.forced_break_before) for b in got] == [("box", "A", False), ("hdr", "A", False), (None, "B", True)]
 
 
 def test_a_break_stands_at_every_change_of_sheet_and_no_run_takes_one() -> None:
     syms, cols = loose("B", "A", "B", "A", "C")
-    got = gather_sheets(flat(build(syms, cols)), (("A",), ("B",)))
+    got = gather_sheets(flat(build(syms, cols)), (("A",), ("B",)), ())
     runs = [b.group for b in got]
     assert Counter(runs) == {"A": 2, "B": 2, "C": 1}
     assert [b.forced_break_before for b in got] == [i > 0 and runs[i - 1] != g for i, g in enumerate(runs)]

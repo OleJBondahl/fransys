@@ -5,13 +5,12 @@ Above `power` in the import order: which conductors a drawing leaves out can dep
 
 lazy from collections.abc import Collection, Iterable, Sequence
 
-from fransys_model.derive.facts.closure import PhysicalNet, _physical, board_nets, joined_nets, link_groups, required_groups
+from fransys_model.derive.facts.closure import PhysicalNet, board_nets, joined_nets, terminal_groups
 from fransys_model.derive.facts.components import components
 from fransys_model.derive.facts.conductor_facts import conductor_ends
 from fransys_model.derive.facts.item_of_port import item_of_port
 from fransys_model.derive.facts.junctions import junction_at
 from fransys_model.derive.facts.mates import mate_pairs
-from fransys_model.derive.facts.roles import function_role
 from fransys_model.derive.indexes import build_indexes
 from fransys_model.derive.order import conductors_by_line, port_groups_in_order
 from fransys_model.derive.power import drawn_conductors, is_rail_terminal
@@ -30,14 +29,14 @@ def _all_rail(model: Model, group: tuple[Id[Terminal], ...]) -> bool:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def drawn_groups(model: Model) -> tuple[tuple[Id[Terminal], ...], ...]:
-    """`required_groups` less what a drawing draws no wire for: what a drawing must join.
+    """`terminal_groups` less what a drawing draws no wire for: what a drawing must join.
 
-    Left out: each conductor `drawn_conductors` omits (a bridge, in the terminal table), each group no drawn conductor
-    ends in (a join inside a part), each group wholly on rail terminals (the power symbol stands for them).
+    Left out: a join inside a part, each conductor `drawn_conductors` omits (a bridge, in the terminal table), each
+    group no drawn conductor ends in, each group wholly on rail terminals (the power symbol stands for them).
     A board's trace has no conductor and stays: it is routed like any net, with the reference fallback.
     A junction's terminal is its pin, so the wire between a pin and its own junction joins nothing.
     """
-    groups, wires, drawn = required_groups(model), tuple(conductors(model)), drawn_conductors(model)
+    groups, wires, drawn = terminal_groups(model, lambda _: False), tuple(conductors(model)), drawn_conductors(model)
     by_port = build_indexes(model).conductors_by_port
     kept = (*(g for g, c in zip(groups, wires, strict=False) if c in drawn), *groups[len(wires) :])
     traces = {*board_nets(model), *((a, b) for _, a, b in mate_pairs(model))}  # a mate is drawn though no conductor ends in it
@@ -48,20 +47,13 @@ def drawn_groups(model: Model) -> tuple[tuple[Id[Terminal], ...], ...]:
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def drawn_physical_nets(model: Model) -> tuple[PhysicalNet, ...]:
-    """The nets a drawing draws wires for: `drawn_groups` less the conductive links, so a bridge joins nothing.
+    """The nets a drawing draws wires for: the ports `drawn_groups` joins, so a bridge joins nothing.
 
     A link's ports stand on two nets: a pole in series sits between them, as its conductors run.
     A terminal function's link stays, a strip terminal or a panel receptacle: its ports draw as one node.
     A junction's terminal is drawn at its pin, so it stands on no net of its own.
     """
-    return tuple(net for net in joined_nets(model, _wired(model)) if junction_at(model, net.ports[0]) == net.ports[0])
-
-
-@digest_cached(DIGEST_CACHE_SIZE)
-def _wired(model: Model) -> tuple[tuple[Id[Terminal], ...], ...]:
-    """The groups `drawn_physical_nets` joins: `drawn_groups` less the conductive links of a function that is no terminal."""
-    links = {frozenset(g.ports) for g in link_groups(model, _physical) if not function_role(model, g.function).terminal}
-    return tuple(g for g in drawn_groups(model) if frozenset(g) not in links)
+    return tuple(net for net in joined_nets(model, drawn_groups(model)) if junction_at(model, net.ports[0]) == net.ports[0])
 
 
 def drawn_pieces(
@@ -75,7 +67,7 @@ def drawn_pieces(
     """
     held = frozenset(ports)
     mates = {frozenset((a, b)) for _, a, b in mate_pairs(model)}
-    inside = (tuple(p for p in g if p in held) for g in _wired(model) if g not in inner and frozenset(g) not in mates)
+    inside = (tuple(p for p in g if p in held) for g in drawn_groups(model) if g not in inner and frozenset(g) not in mates)
     return tuple(piece for piece in (tuple(p for p in found if p in held) for found in components(held, (*inside, *joins))) if piece)
 
 

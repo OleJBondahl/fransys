@@ -21,7 +21,7 @@ def laid():
 
 
 def test_the_pages_come_in_print_order_with_the_content_box_and_library(laid):
-    model, _, drawn = laid
+    model, _, drawn, _ = laid
     assert drawn
     assert list(drawn) == [p.id for p in ordered_pages(model) if p.id in drawn]
     for page in ordered_pages(model):
@@ -31,7 +31,7 @@ def test_the_pages_come_in_print_order_with_the_content_box_and_library(laid):
 
 
 def test_the_symbol_ids_are_unique_render_ids(laid):
-    _, _, drawn = laid
+    _, _, drawn, _ = laid
     ids = [s.id for d in drawn.values() for s in d.symbols]
     assert ids
     assert len(set(ids)) == len(ids)

@@ -15,6 +15,7 @@ lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Function, Item, Unit
 
+from .carried_functions import accessory_functions
 from .designation import (
     connector_designation,
     port_marking,
@@ -50,7 +51,7 @@ def connector_rows(
     """One `ConnectorRow` per connector of `board`, or of every board of the scope (`boards`, `unit_boards`) with `None`.
 
     A connector is a `connector`-kind `Function` of `board` or a descendant whose template carries a
-    `connector` facet. `designation` is `connector_designation`: the item's own, or
+    `connector` facet and is no accessory's. `designation` is `connector_designation`: the item's own, or
     `<item designation>-<label>` for an item with two or more connector functions. Rows sort by
     `(designation, connector id)`. A pin's `net` the declared net listing its port. `pins` sort by
     marking, digits first by value. `context` (default `None`, full paths) is the location the list
@@ -74,14 +75,9 @@ def connector_items(model: Model) -> tuple[Id[Item], ...]:
     """Every item with a connector function of a `connector`-faceted template, designation order.
 
     The items a connector table can be headed by; `unit_connector_items` keeps a unit's own.
+    An accessory's functions (`accessory_functions`) are none of them.
     """
-    shapes = connector_facets(model)
-    found = {
-        function.item
-        for function in functions(model).values()
-        if function_role(model, function.id).pin_group and function.template is not None and function.template in shapes
-    }
-    return in_designation_order(model, found)
+    return in_designation_order(model, {function.item for function, _ in _connectors_on(model, set(items(model)))})
 
 
 def connector_item(model: Model, connector: Id[Function]) -> Id[Item]:
@@ -101,9 +97,10 @@ def unit_connector_items(model: Model, unit: Id[Unit]) -> tuple[Id[Item], ...]:
 def _connectors_on(model: Model, on_board: set[Id[Item]]) -> list[tuple[Function, ConnectorFacet]]:
     """Each connector function of the items `on_board` with its shape, in table order."""
     shapes = connector_facets(model)
+    accessory = frozenset(accessory_functions(model))
     found = []
     for function in functions(model).values():
-        shape = None if function.template is None else shapes.get(function.template)
+        shape = None if function.template is None or function.id in accessory else shapes.get(function.template)
         if shape is not None and function_role(model, function.id).pin_group and function.item in on_board:
             found.append((function, shape))
     return found

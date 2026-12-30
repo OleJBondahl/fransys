@@ -37,8 +37,9 @@ def placed_symbols(
 ) -> Iterator[tuple[Id[Page], DrawnSymbol]]:
     """One symbol per placed symbol: its key, texts, poles (`shown`), box, pins and face (slots, class, data, title)."""
     syms = {s.id: s for s in problem.symbols}
-    wired = dict(layout.wired) | {m.end: m.net for m in layout.annotations.markers}
+    wired = {at for at, _ in layout.wired}
     for page in layout.placement.pages:
+        here = {pin for number, pin in wired if number == page.page}
         for p in page.placed:
             if p.sym not in shown:
                 refuse(
@@ -60,7 +61,7 @@ def placed_symbols(
                     offsets=tuple(_offsets(p, syms[p.sym]).items()),
                     sides=tuple(_sides(syms[p.sym]).items()),
                     turn=turn,
-                    leads=_leads(syms[p.sym], wired),
+                    leads=_leads(syms[p.sym], here),
                     poles=poles,
                     texts=texts,
                     outline=p.body,

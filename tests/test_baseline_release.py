@@ -20,7 +20,7 @@ from fransys_reports import changes_csv, changes_markdown
 
 from fransys_model.derive import baseline, numbering_pins
 from fransys_model.derive.unit_relative_key import unit_relative_key
-from fransys_model.vocab import projects
+from fransys_model.vocab.tables import projects
 
 
 def _assert_no_errors(result):
@@ -238,11 +238,11 @@ def test_release_atomicity_leaves_no_target_and_no_temp_dir_on_a_rename_failure(
 # folder never changes), with no subject to name (`subjects=()`, since there is no unit id).
 
 
-def _system_result(*, extra_item):
+def _system_result(*, extra_item, approved=""):
     parts = fr.parts("demo_parts")
     design = Design(parts)
     design.project(title="Baseline system", number="P-BASELINE", customer="Demo", revision=1, author="OJB")
-    design.revision(1, date="2026-09-26", text="First issue", created="OJB")
+    design.revision(1, date="2026-09-26", text="First issue", created="OJB", approved=approved)
     if extra_item:
         loc = design.location("SYS", "System")
         grp = design.group("SYS", "System")
@@ -284,6 +284,23 @@ def test_releasing_the_system_twice_unchanged_is_a_no_op(tmp_path_factory):
     assert again == target
     mtimes_after = {p: p.stat().st_mtime_ns for p in target.rglob("*") if p.is_file()}
     assert mtimes_before == mtimes_after
+
+
+def test_a_signature_added_to_a_released_revision_is_refused_and_a_manifest_without_history_is_not_compared(tmp_path_factory):
+    into = tmp_path_factory.mktemp("system_release_signed")
+    target = fr.release(_system_result(extra_item=False), into)
+    signed = _system_result(extra_item=False, approved="CD")
+    (refused,) = _refused(lambda: fr.release(signed, into))
+    assert refused.code == "REVISION_ALREADY_RELEASED"
+    assert "revision entry approved (write the entry as released, or raise the revision)" in refused.message
+
+    manifest = target / "baseline" / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    manifest.write_text(json.dumps(data | {"history": None}), encoding="utf-8")
+    assert fr.release(signed, into) == target
+    assert fr.verify(signed, into) == ()
+    manifest.unlink()
+    assert {f.code for f in _refused(lambda: fr.release(signed, into))} == {"RELEASE_FILE_MISSING"}
 
 
 def test_an_unrealised_net_is_an_error_that_blocks_the_release(tmp_path_factory):
@@ -359,7 +376,7 @@ def test_board_wire_colour_change_gives_the_boards_and_cabinets_code(colour_twin
 
 
 def _build_interface_board(  # noqa: PLR0913 -- one keyword per release/scenario axis
-    parts, *, version=1, revision, interface, with_spare, with_history=True
+    parts, *, version=1, revision, interface, with_spare, with_history=True, checked=""
 ):
     """A standalone board (no cabinet), at `version`/`revision`/`interface`, optionally with a
     second, declared-unused boundary connector `X2` (`with_spare`) so a boundary change is
@@ -369,7 +386,7 @@ def _build_interface_board(  # noqa: PLR0913 -- one keyword per release/scenario
     design = Design(parts)
     u = design.scope("ifc").unit("baseline-interface-board", version=version, revision=revision, interface=interface)
     if with_history:
-        u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB")
+        u.revision(revision, date="2026-09-26", text=f"Revision {revision}", created="OJB", checked=checked)
     grp = u.group("BRD", "I/O board")
     board = u.item("DEMO-PCB-IO", name="board", group=grp)
     x1 = u.item("DEMO-CONN-2P", designation="X1", parent=board, group=grp)
@@ -395,6 +412,16 @@ def interface_scenario(tmp_path_factory):
     into = tmp_path_factory.mktemp("interface_base")
     fr.release(base_result, into, unit=base_scope)
     return parts, into
+
+
+def test_verify_reports_a_revision_entry_changed_after_the_release(interface_scenario):
+    """Breaks if `verify` reads the listing only and is silent about an entry `release` refuses."""
+    parts, into = interface_scenario
+    signed, _ = _build_interface_board(parts, revision=1, interface="1", with_spare=False, checked="AB")
+    (found,) = fr.verify(signed, into)
+    assert (found.code, found.severity, len(found.subjects)) == ("BASELINE_DIFFERS", fr.Severity.ERROR, 1)
+    assert "revision entry checked" in found.message
+    assert "cut a new revision with fr.release" in found.message
 
 
 def test_bumping_the_board_without_bumping_interface_gives_interface_not_bumped(interface_scenario, tmp_path_factory):
@@ -1380,9 +1407,9 @@ def test_an_old_listing_without_parent_matches_the_new_derived_one(released, tmp
     assert target == into / board_target.relative_to(base_into)
 
 
-def test_a_listing_6_revision_cut_by_0_22_4_verifies_clean_and_releases_the_next(tmp_path, monkeypatch):
+def test_a_listing_6_revision_cut_by_0_22_4_verifies_with_a_note_and_releases_the_next(tmp_path, monkeypatch):
     """BASELINE-V6 (designer R1807): listing 6 and 7 are one rule set, so a revision cut by 0.22.4 reads,
-    `fr.verify` finds nothing to say, and `fr.release` cuts revision 2 with a `changes.md` against it.
+    `fr.verify` only notes that it lists no facts (R7496), and `fr.release` cuts revision 2 with a `changes.md`.
     """
     from stale_releases import cut_old, unit_id
 
@@ -1397,14 +1424,15 @@ def test_a_listing_6_revision_cut_by_0_22_4_verifies_clean_and_releases_the_next
         patch.setattr(baseline_codec, "KEYED_LISTING_VERSION", 6)
         cut_old(folder, first, "baseline-board", "0.22.4", baseline.listing(first.model, unit_id(first, "baseline-board")))
     assert '"listing_version":6' in (folder / "baseline" / "listing.json").read_text(encoding="utf-8")
-    assert fr.verify(first, tmp_path) == ()
+    assert [f.code for f in fr.verify(first, tmp_path)] == ["BASELINE_RULES_MOVED_NOTE"]
     _result, _unit, second = _second_board_release(parts, tmp_path, revision=2, wire_colour="RD")
     assert "colour BU → RD" in (second / "changes.md").read_text(encoding="utf-8")
 
 
-def test_a_container_pinning_a_listing_6_nested_revision_releases_and_verifies_clean(released, tmp_path_factory, monkeypatch):
+def test_a_container_over_a_listing_6_nested_revision_is_refused_until_it_is_rebaselined(released, tmp_path_factory, monkeypatch):
     """BASELINE-V6 (designer R1807): `fr.release` of a container reads the nested unit's stored revisions
-    (`_pin_source` -> `read_stored` -> `baseline.loads`); one cut by 0.22.4 at listing 6 must not refuse it.
+    (`_pin_source` -> `read_stored` -> `baseline.loads`); one cut by 0.22.4 at listing 6 reads, and lists no
+    facts, so the parent release is refused until one `fr.rebaseline` (R7496 addition 1).
     """
     import shutil
 
@@ -1420,6 +1448,11 @@ def test_a_container_pinning_a_listing_6_nested_revision_releases_and_verifies_c
         patch.setattr(baseline_codec, "KEYED_LISTING_VERSION", 6)
         cut_old(board_folder, result, "baseline-board", "0.22.4", baseline.listing(result.model, unit_id(result, "baseline-board")))
     assert '"listing_version":6' in (board_folder / "baseline" / "listing.json").read_text(encoding="utf-8")
+    (refused,) = _refused(lambda: fr.release(result, into, unit=cabinet_scope))
+    assert refused.code == "BASELINE_RULES_MOVED_REFUSED"
+    assert "so they and the nested units' designations were not compared" in refused.message
+    assert "content is unchanged" not in refused.message
+    fr.rebaseline(result, into, unit="baseline-board")
     cabinet = fr.release(result, into, unit=cabinet_scope)
     assert (cabinet / "baseline" / "manifest.json").exists()
     assert fr.verify(result, into) == ()

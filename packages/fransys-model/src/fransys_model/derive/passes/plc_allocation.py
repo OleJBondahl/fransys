@@ -170,10 +170,10 @@ def allocate_plc(model: Model) -> tuple[Model, tuple[Finding, ...]]:
     """Bind every `plc_request` facet to a free channel of matching `Signal`.
 
     Wiring first: a request whose ports share a physical net with channel functions binds to the
-    first free one in serving order whose net holds no other request's function, in any unit. The
-    rest are served by the first unit on their chain (item's unit, then each `Unit.parent`, top
-    level last) that declares a channel of their signal type, from one free queue per (unit, signal
-    type). Siblings never share and nothing reaches downward. If that unit's channels are all taken,
+    one channel the wiring narrows to; several bind none (`PLC_REQUEST_AMBIGUOUS`). A
+    request the wiring gives no free channel is served by the first unit on their chain (item's unit,
+    then each `Unit.parent`, top level last) that declares a channel of their signal type, from one
+    free queue per (unit, signal type). Siblings never share and nothing reaches downward. If that unit's channels are all taken,
     or the chain declares none, the request gets `PLC_REQUEST_UNSERVABLE` with no fall-through.
     Requests serve by `(requesting Function.key, Function.id)`, channels by `(rack
     Item.key, module position, module Item.key, plc_channel.channel, Function.id)`. A request

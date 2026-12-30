@@ -11,13 +11,19 @@ from _model_build_cover import unit_document
 from fransys_model.layout import Page, layout_of
 
 
-# The N=20 test stays when the N=16 twin goes (SUITE-CUT-TOP15, R5618).
-# KI-1537 names this test, so it stays when the N=16 twin goes (SUITE-CUT-TOP15).
-def test_twenty_relays_fed_from_one_controller_build_and_take_several_pages() -> None:
+# This test stays when the N=16 twin goes (SUITE-CUT-TOP15, R5618; KI-1537). Twenty relays fit one page since R7276.
+def test_twenty_two_relays_fed_from_one_controller_build_and_take_several_pages() -> None:
     """The build returns, the bank takes more than one page, and it raises no ERROR finding."""
-    built = built_bank(20)
+    built = built_bank(22)
     assert len(layout_of(built.model, Page)) > 1
     assert [f for f in fr.check(built) if f.severity.name == "ERROR"] == []
+
+
+# R7276: the cut counted a standing row 3 G narrower than placement drew it, and the widen loop quit before reading the placed width.
+def test_a_bank_of_forty_one_relays_is_drawn_inside_its_pages() -> None:
+    built = built_bank(41)
+    assert len(layout_of(built.model, Page)) > 1
+    assert [f.code for f in fr.check(built) if f.severity.name == "ERROR"] == []
 
 
 # R7071 (INK-PART-ONE-WIRE): a net split where the router lost a link had a conductor in neither half, so this sound bank was refused.
@@ -30,8 +36,7 @@ class _Io(NamedTuple):
     feed: fr.TerminalStrip
 
 
-# KI-569 (TEXT-IN-LOOP-T7, R1497, R5393): the chained N=10 bank routes the K2/K6/K10 fan from -X1:2; round 1 loses it to a reference pair today.
-# Held red by the row GAP-FLIP-1691 in tests/field_cases/gap_flip.toml; no fix home yet, so the row is the witness.
+# KI-569 (TEXT-IN-LOOP-T7, R1497, R5393): the chained N=10 bank routes the K2/K6/K10 fan from -X1:2; round 1 lost it to a reference pair (R7276).
 def test_a_chained_bank_of_ten_routes_its_fan() -> None:
     @fr.unit("demo-bank", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
     def bank(u: fr.Design) -> _Io:

@@ -8,7 +8,7 @@ from fransys.colours import BU
 from fransys_el.placement_groups import label_of
 from fransys_el.write_ids import group_ids
 
-from fransys_model.vocab import aspect_nodes
+from fransys_model.vocab.tables import aspect_nodes
 
 
 class _Feed(NamedTuple):

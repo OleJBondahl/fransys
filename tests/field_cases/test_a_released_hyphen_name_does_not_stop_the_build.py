@@ -8,6 +8,7 @@ import fransys as fr
 import pytest
 from _model_build_cover import unit_document
 
+from fransys_model import derive
 from fransys_model.vocab.tables import items
 
 if TYPE_CHECKING:
@@ -52,7 +53,7 @@ def released(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Revision 1.1 released, nested unit first."""
     into = tmp_path_factory.mktemp("old_name_releases")
     result = _build(1)
-    inner = next(u for u in fr.derive.units(result.model) if fr.derive.unit_release(result.model, u).name == "inner")
+    inner = next(u for u in derive.units(result.model) if derive.unit_release(result.model, u).name == "inner")
     fr.release(result, into, unit=inner)
     fr.release(result, into, unit="demo-cab")
     return into

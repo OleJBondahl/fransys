@@ -2,6 +2,7 @@
 
 import dataclasses
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, cast
@@ -36,6 +37,7 @@ from fransys_model.derive import (
     unit_ids,
     unit_release,
 )
+from fransys_model.derive.cable_drawing import named_without_block
 from fransys_model.derive.drawing_text import content_extent
 from fransys_model.derive.numbering_pins import NumberingPins, name_findings
 from fransys_model.derive.order import finding_order_key, findings_in_order
@@ -52,6 +54,7 @@ lazy import electrical_symbols
 lazy from fransys_layout.drawing import Drawing
 lazy from fransys_model.kernel import Draft, Model, Origin
 lazy from fransys_model.layout import Page, sheet_format_of
+lazy from fransys_model.vocab import Document
 lazy from fransys_model.vocab import Unit as ModelUnit
 
 from . import _args, _revision_pins, _subjects
@@ -67,11 +70,10 @@ from ._release_checks import (
     _ReleaseTarget,
 )
 from ._seed_facets import assigned_facets, reserved_facets, tag_facets
-from ._settings_findings import new_engine_only_findings
 from ._settings_library import library_of
 from ._times import BuildTimes, Timer
 from .errors import FransysError
-from .settings import Settings
+from .settings import Settings, SettingsError
 from .settings import settings as fr_settings
 
 if TYPE_CHECKING:
@@ -115,6 +117,8 @@ class BuildResult:
     page_svgs: Mapping[str, str] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
     library: electrical_symbols.Library = dataclasses.field(compare=False, repr=False)
     diagrams: DiagramLayout = dataclasses.field(default=DiagramLayout(diagrams=(), keys=()), compare=False, repr=False)
+    # each later document that shows a page draws it with its own numbers; `drawings` holds the first one's
+    later_drawings: Mapping[tuple[Id[Document], Id[Page]], Drawing] = dataclasses.field(default=MappingProxyType({}), compare=False, repr=False)
 
     def __post_init__(self) -> None:
         """Refuse a result `fr.build` did not make (0640)."""
@@ -219,7 +223,7 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
     """
     folders(releases=releases)
     timer = Timer()
-    chosen = fr_settings() if settings is None else settings
+    chosen = _chosen(settings)
     library = library_of(chosen)
     model = timer.run("merge and freeze", _frozen, drafts, chosen, library)
     model, reserved, sources = timer.run("numbering", _assigned, model, releases)
@@ -232,7 +236,7 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
         "validators",
         _validated,
         model,
-        (*new_engine_only_findings(chosen), *unsupported_sheet_findings(model, chosen), *row_findings, *plc_findings, *number_findings),
+        (*unsupported_sheet_findings(model, chosen), *row_findings, *plc_findings, *number_findings),
     )
     if refuses(found) or not has_documents(model):
         findings = _by_code_in_reader_order(found, model)
@@ -246,12 +250,21 @@ def build(*drafts: Draft | _args.Design, releases: Path | None = None, settings:
     return _with_layout(timer, model, library, chosen, found)
 
 
+def _chosen(settings: object) -> Settings:
+    """`settings`, or our defaults for `None`; anything else is refused."""
+    chosen = fr_settings() if settings is None else settings
+    if not isinstance(chosen, Settings):
+        msg = f"fr.build(settings=) takes what fr.settings(...) returns, got {type(chosen).__name__}"
+        raise SettingsError(msg)
+    return chosen
+
+
 def _with_layout(timer: Timer, model: Model, library: Library, chosen: Settings, found: tuple[Finding, ...]) -> BuildResult:
     """Output: the build's layout steps and the sealed `BuildResult` of a model that may lay out."""
     model, front_counts = timer.run("front pages", with_front_count, model, library, chosen)
     placed = timer.run("diagram layout", lay_out_diagrams_if_needed, model, library)
     model = timer.run("diagram count", with_diagram_count, model, front_counts, diagram_sheets_of(placed[0]))
-    (model, layout_findings, drawn, svgs), diagrams = timer.run("schematic layout", lay_out_if_needed, model, library, chosen.layout, placed)
+    (model, layout_findings, drawn, svgs, later), diagrams = timer.run("schematic layout", lay_out_if_needed, model, library, chosen.layout, placed)
     findings = _by_code_in_reader_order((*found, *layout_findings, *check_unprinted_sets(model)), model)
     return BuildResult(
         model=model,
@@ -260,6 +273,7 @@ def _with_layout(timer: Timer, model: Model, library: Library, chosen: Settings,
         times=timer.times(),
         drawings=MappingProxyType(dict(drawn)),
         page_svgs=MappingProxyType(dict(svgs)),
+        later_drawings=MappingProxyType(dict(later)),
         library=library,
         diagrams=diagrams,
     )
@@ -277,6 +291,9 @@ def _assigned(model: Model, releases: Path | None) -> tuple[Model, Reserved, dic
     """`model` with pins seeded from `releases` and designations assigned; the reserved texts and pin sources travel on."""
     sources = {} if releases is None else _unit_sources(model, releases)
     model, reserved = assign(_seed_designation_pins(model, sources))
+    if unshown := named_without_block(model):
+        msg = f"covers= finds no wire to show for {', '.join(unshown)}: name a cable or harness with a wire, and a cable in a harness only through it"
+        raise FransysError(msg)
     return model, reserved, sources
 
 
@@ -330,6 +347,7 @@ class _Drawn:
     library: Library
     page_svgs: Mapping[str, str]
     pdf: Mapping[str, object] = dataclasses.field(default_factory=lambda: fr_settings().pdf)
+    later: Mapping[tuple[Id[Document], Id[Page]], Drawing] = dataclasses.field(default_factory=dict)
 
     @property
     def digest(self) -> str:
@@ -426,7 +444,7 @@ def _laid_out(result: BuildResult) -> bool:
 def _result_svgs(result: BuildResult) -> dict[str, str]:
     """The drawing of a laid-out `result` (a `Document`, and the sets that laid out); `{}` otherwise."""
     laid_out = _laid_out(result) and has_documents(result.model)
-    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs, result.settings.pdf)
+    drawn = _Drawn(result.model, result.drawings, result.diagrams, result.library, result.page_svgs, result.settings.pdf, result.later_drawings)
     return _svgs(drawn) if laid_out else {}
 
 
@@ -452,9 +470,10 @@ def _raw_findings(result: BuildResult, svgs: dict[str, str]) -> tuple[Finding, .
                 diagrams=sheets,
                 laid=_cable_sizes(model, result.library, result.settings.pdf),
                 pdf=cast("Mapping[str, float]", result.settings.pdf),
+                wrap=partial(fransys_render.wrapped_lines, font=result.library.font, bold=True),
             )
         )
-        raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets)))
+        raw.extend(fransys_render.sheet_check(model, document_sheets_of(model, sheets), result.library))
         cables, unplaced = _cables(_Read(model, result.library, result.settings.pdf))
         raw.extend((*unplaced, *block_wire_findings(model, cables), *cable_text_findings(model, cables)))
     return tuple(raw)

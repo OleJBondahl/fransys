@@ -15,6 +15,7 @@ from fransys_layout.core.flow_values import Fan, FlowGraph
 from fransys_layout.core.place import place_pages
 from fransys_layout.core.place_y import YCycleError
 
+from .conftest import MARKERS
 from .cut_fixtures import AREA, elem, net
 from .pipeline_fixtures import cut_of
 
@@ -101,3 +102,16 @@ def test_a_one_cell_column_of_a_row_group_levels_at_its_head_only() -> None:
     prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=()))
     found = place_pages(cut_of(prob), prob, core_options()).findings
     assert [f for f in found if f.code == "ALIGN_DROPPED"] == []
+
+
+@pytest.mark.rule("ALIGN-PARALLEL")
+def test_the_parts_of_a_parallel_and_a_row_of_circuits_start_at_one_top_line() -> None:
+    """Legs of one source that differ in depth, and circuits that differ in height and length: each set shares one top line."""
+    fan = [elem(i) for i in ("s", "a", "b", "c", "a2", "c2")]
+    fan_nets = [net("n", "s.s", "a.n", "b.n", "c.n"), net("m", "a.s", "a2.n"), net("k", "c.s", "c2.n")]
+    row = [elem("r1", 16, 32), elem("r2", 16, 96), elem("r3", 16, 64), elem("t2")]
+    for syms, nets, heads, above in ((fan, fan_nets, ("a", "b", "c"), "s"), (row, [net("n", "r2.s", "t2.n")], ("r1", "r2", "r3"), None)):
+        prob = PlacementProblem(AREA, tuple(syms), tuple(nets), facts=Facts(far_ends=()))
+        placed = {p.sym: p.body for pg in place_pages(cut_of(prob), prob, core_options(marker_boxes=MARKERS)).pages for p in pg.placed}
+        (top,) = {placed[h].y for h in heads}
+        assert above is None or placed[above].y + placed[above].h < top

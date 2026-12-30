@@ -16,7 +16,7 @@ from fransys_model.derive import (
 from fransys_model.derive.order import function_order_text, functions_in_order
 from fransys_model.kernel import render_id
 
-from .kit_keys import PickKey, box_ports, function_of, held_ports, is_known
+from .kit_keys import PickKey, box_ports, function_of, held_ports, is_known, pick_functions
 from .placement_kit import Pick, SymbolKit, refuse
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ def symbol_key(model: Model, key: PickKey) -> str:
 
 
 def net_lead(model: Model, ports: Iterable[Id[Terminal]]) -> Id[Terminal]:
-    """The port that names a net: the least by function order text, then port name, never by Id (R1615); a junction's terminal is its pin."""
+    """The port that names a net: the first in ladder order, never by Id (R1615); a junction's terminal is its pin."""
     return cast("Id[Terminal]", functions_in_order(model, dict.fromkeys(junction_at(model, p) for p in ports))[0])
 
 
@@ -73,10 +73,9 @@ def symbol_of(kit: SymbolKit, ids: frozendict[PickKey, str]) -> frozendict[PickK
 def _check(model: Model, lead: PickKey, pick: Pick, text: str, named: Collection[Id[Terminal]]) -> None:
     """Every port of the lead and its members is in `named`, the ports of every pick, and the pick names no other function's port."""
     boxed = is_generic_box(pick.key)
-    keys = (function_of(model, lead) if boxed else lead, *pick.members)
-    if pick.part_of:  # a function may span parts: a part draws ports of one it does not own
-        keys = tuple(dict.fromkeys((*keys, *(function_of(model, p) for p in pick.ports))))
-    own = {p for f in keys for p in (box_ports(model, f, *keys) if boxed else held_ports(model, f))}
+    first, *rest = pick_functions(model, lead, pick)
+    keys = (first if boxed else lead, *rest)  # a connector pin's pick is checked by its port (el-0014)
+    own = {p for f in keys for p in (box_ports(model, f) if boxed else held_ports(model, f))}
     missing = own - set(named)
     if missing:
         refuse(

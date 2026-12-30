@@ -10,10 +10,9 @@ from dataclasses import replace
 from itertools import count
 from typing import TYPE_CHECKING
 
-from .arrow_reserve import block_reserves, keep_legs
+from .arrow_reserve import block_reserves, end_rooms, keep_legs
 from .blocks import assign_blocks
 from .cut import cut_pages
-from .cut_costs import with_wires
 from .cut_measured import Measured, placed_rows
 from .errors import CoreError
 from .geometry import page_room
@@ -25,7 +24,7 @@ from .row_measure import page_rows
 from .row_names import row_devices
 from .topology import build_flow
 from .values import Finding, g_text
-from .widen_rounds import asked_of, digits_of, floored, in_symbol_width, settled, tagged_by, unspent
+from .widen_rounds import asked_of, floored, in_symbol_width, settled, tagged_by, unspent
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -64,12 +63,10 @@ def measured_of(cut: CutResult, placement: Placements, routes: Routes, problem: 
 def _spans_of(measured: Measured, cut: CutResult, placement: Placements, env: tuple[PlacementProblem, Options]) -> Measured:
     """The measure with the spans and the row reserves of this cut and placement, its gap reserves kept.
 
-    Read off `PagePlacement.spans` alone: a column keeps its own span and the wires round it
-    (as `item_height` counts), never its block's.
+    Read off `PagePlacement.spans` alone: a column keeps its own placed span, never its block's.
     """
     problem, options = env
-    blocks = {b.id for b in cut.blocks.blocks}
-    columns = {c.id for c in cut.flow.columns}
+    blocks, columns = {b.id for b in cut.blocks.blocks}, {c.id for c in cut.flow.columns}
     heights: dict[str, int] = {}
     own: dict[str, int] = {}
     rises: dict[str, tuple[int, int]] = {}
@@ -80,10 +77,11 @@ def _spans_of(measured: Measured, cut: CutResult, placement: Placements, env: tu
                 heights[key] = max(heights.get(key, 0), bottom - top)
                 rises[key] = (stood.get(key, 0), top)
             if key in columns:
-                own[key] = max(own.get(key, 0), with_wires(bottom - top, options))
+                own[key] = max(own.get(key, 0), bottom - top)
                 rises[key] = (stood.get(key, 0), top)
     arrows = keep_legs(measured.arrows, block_reserves(cut, problem.annexes, options))
-    return Measured(measured.reserves, heights, own, rises, arrows, placed_rows(measured.rows, cut, placement))
+    rooms = {**measured.rooms, **end_rooms(cut.spec.reference_plan, cut.spec.pages, cut.flow, {b.id: b for b in cut.blocks.blocks}, options)}
+    return Measured(measured.reserves, heights, own, rises, arrows, placed_rows(measured.rows, cut, placement), rooms)
 
 
 def _grew(placement: Placements, routes: Routes) -> bool:
@@ -174,9 +172,9 @@ def _keep(
     return (excess, cut, placed) if best is None or sum(excess) <= sum(best[0]) else best
 
 
-def _stalled(excess: tuple[int, int], best: tuple[tuple[int, int], CutResult, Placements] | None) -> bool:
-    """Whether a width-only attempt leaves the width excess no lower than the best so far: more cuts of it are no progress (R4243)."""
-    return best is not None and not excess[0] and excess[1] >= best[0][1]
+def _stalled(excess: tuple[int, int], best: tuple[tuple[int, int], CutResult, Placements] | None, old: Measured, new: Measured, room: int) -> bool:
+    """Whether a width-only attempt lowers no width excess below the best and measures no new too-wide row: no progress (R4243, R2000)."""
+    return not (best is None or excess[0] or excess[1] < best[0][1] or any(w > room >= old.rows.get(k, (0, 0))[0] for k, (w, _) in new.rows.items()))
 
 
 def _again(
@@ -212,18 +210,18 @@ def _recut(
 ) -> tuple[CutResult, Placements]:
     """Cut and place with the measures, then cut again with the fresh measure until the page fits, `_again` ends or `recut_limit` attempts are made.
 
-    A width-only attempt that lowers no width excess below the best so far ends it (`_stalled`). Past the cap the least-excess attempt stands
+    A stalled attempt (`_stalled`) ends it. Past the cap the least-excess attempt stands
     (R1714) and the caller raises PAGE_OVERFLOW as at any other end (R4238, R4239).
     """
     cut, placed = _attempt(lists, flow, (problem, options, measured), 0)
     lanes, best, seen, left = 0, None, [cut], options.recut_limit - 1
     while True:
         excess = _excess(placed, problem, options)
-        stalled = _stalled(excess, best)
+        old, measured = measured, _spans_of(measured, cut, placed, (problem, options))
+        stalled = _stalled(excess, best, old, measured, page_room(problem.area, options).w)
         best = _keep(best, excess, cut, placed)
         if not any(excess) or stalled or not left:
             break
-        measured = _spans_of(measured, cut, placed, (problem, options))
         step = _again(lists, flow, (problem, options, measured), (lanes, seen, excess[0]))
         if step is None:
             break
@@ -240,7 +238,7 @@ def _widen_to(
     measured = measured_of(cut, placement, routes, problem, options)
     measured = replace(measured, arrows=keep_legs(held, measured.arrows))
     flow = build_flow(problem, options)
-    lists = order_blocks(assign_blocks(flow, problem, options, measured.arrows), flow, options, problem.symbols, HOST_KEYS)
+    lists = order_blocks(assign_blocks(flow, problem, options, measured.arrows), flow, options, problem, HOST_KEYS)
     return _recut(lists, flow, problem, options, measured)
 
 
@@ -284,7 +282,7 @@ def widen(
     rnd: Round,
     problem: PlacementProblem,
     options: Options,
-) -> tuple[CutResult, Placements, Round, PlacementProblem, tuple[Finding, ...], int]:
+) -> tuple[CutResult, Placements, Round, PlacementProblem, tuple[Finding, ...]]:
     """Widen until a pass grants nothing new and no page is over: cut again with the measures, place, re-mark, route.
 
     Each pass hands its lost links to the cut as `Net.tagged` (layout-0508); grants only grow, so the loop ends (R1967).
@@ -293,31 +291,28 @@ def widen(
     over: tuple[Finding, ...] = ()
     held: dict[str | tuple[str, str], RowReserve] = {}
     roomed_for: dict[tuple[str, str], Demand] = {}
-    # risen, kept as `CoreLayout.rise`: the digits past one of the page number the annexes were laid for, 0 `annexes`, else `wider[rise - 1]`
-    risen, tried = 0, {}
+    tried = {}
     for i in count():
-        problem, risen, rose = digits_of(placement, problem, risen)
         tried, needs = unspent(tried, rnd.routes, options)
         asked, roomed_for = asked_of(in_symbol_width(needs, placement, problem), roomed_for)
         problem2 = roomed(tagged_by(problem, rnd.lost, rnd.apart, rnd.legless), asked, options.wiring_grid, options.outline)
-        marker_only = problem2 is problem and not rose and (i > 0 or not _grew(placement, rnd.routes))
+        marker_only = problem2 is problem and (i > 0 or not _grew(placement, rnd.routes))
         if marker_only:
             problem2, asked, roomed_for = _marker_room(problem, rnd.asks, roomed_for, options)
         if (
             i == 0
             and len(cut.spec.pages) == 1
             and problem2 is problem
-            and not rose
             and not _grew(placement, rnd.routes)
             and not overflows(placement, cut, problem, options)
         ):
-            return cut, _counted(placement, reserves_of(placement, rnd.routes)), rnd, problem, (), risen
-        if settled(i, options, asked, quiet=problem2 is problem and not rose and not over):
+            return cut, _counted(placement, reserves_of(placement, rnd.routes)), rnd, problem, ()
+        if settled(i, options, asked, quiet=problem2 is problem and not over):
             break
         held = keep_legs(held, block_reserves(cut, problem.annexes, options))
         grown = _widened(cut, placement, rnd.routes, (problem2, options, held))
-        if grown[2] and (over and problem2 is problem and not rose):
+        if grown[2] and (over and problem2 is problem):
             break  # the marker stays unplaced where no page can hold its room, or a page over stays over after one more pass: the finding stands
         cut, placement, over = grown
         problem, rnd = problem2, route_round(cut, placement, problem2, options)
-    return cut, placement, rnd, problem, over, risen
+    return cut, placement, rnd, problem, over

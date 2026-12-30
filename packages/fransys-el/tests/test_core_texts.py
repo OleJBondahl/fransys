@@ -127,7 +127,7 @@ def test_a_core_page_title_carries_its_group_blocks_text(fixture) -> None:
     printed "by others, -A1, ..." from the designations; the core path writes no label record.
     """
     from fransys_model.derive import ordered_pages, page_title
-    from fransys_model.vocab import aspect_nodes
+    from fransys_model.vocab.tables import aspect_nodes
 
     written = fixture[3]
     drawn = fixture[4]
@@ -152,15 +152,15 @@ def test_every_written_marker_is_drawn_with_its_text() -> None:
     assert len(markers) == 2
     assert len(drawn) == len(markers)
     for m in markers:
-        assert drawn[m.x, m.y] == marker_text(written, m)
+        assert drawn[m.x, m.y] == marker_text(written, None, m)
 
 
 def test_the_channels_23_page_draws_its_reference_boxes(channels23) -> None:
     """Measured: channels 23 is the smallest with 2+ markers, its cut card sending S columns that share a net with kept N ones to
-    later pages. The core makes 37 markers and the writer draws 34 boxes: since R6537 a tag at a pin with no free side leaves by a dot.
+    later pages. The core makes 36 markers and the writer draws 34 boxes: since R6537 a tag at a pin with no free side leaves by a dot.
     Markers at one pin share a box, a line each (R1581)."""
     page = channels23
-    assert len(page[2].annotations.markers) == 37
+    assert len(page[2].annotations.markers) == 36
     assert len(_drawn_markers(page)) == 34
 
 
@@ -191,7 +191,7 @@ def test_a_stub_text_wider_than_the_plain_flag_gets_a_fitted_box_for_the_core_to
     kit = box_kit(model)
     kit, (problem, _), _ = build_fitted(model, kit, house(), LIBRARY)
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
-    boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY), pins, stub_bundles(problem))
+    boxes, _, _ = marker_boxes_value(model, kit, (None, LIBRARY, frozenset()), pins, stub_bundles(problem))
     plain = boxes[None, "stub"].footprint
     assert any(b.footprint != plain for (pin, kind), b in boxes.items() if pin is not None and kind in LONE_KINDS)
 

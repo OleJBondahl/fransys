@@ -9,6 +9,7 @@ from _build import (
     PDF,
     REVISION_HEADERS,
     WORDS,
+    bridged_terminal,
     cable_facet,
     cable_product_facet,
     conductor,
@@ -28,7 +29,6 @@ from _build import (
     revision_entry,
     sheet_format,
     source,
-    terminal,
     unit,
     wire_facet,
 )
@@ -488,7 +488,7 @@ def test_system_preset_renders_a_harness_drawing_page_per_top_level_cable():
     m = model(demo_part, cable1, cf1, cpf1, demo_part2, cable2, cf2, cpf2, doc)
     svgs = {cable_block_key(None, cable.id): f"<svg>{cable.id.value}</svg>" for cable in (cable1, cable2)}
     text = source(m, doc.id, svgs, fransys_render.sheets(document_sheets_of(m, ()), LIBRARY), diagrams=())
-    assert text.count("#image(bytes(") == _SYSTEM_CABLE_PAGE_COUNT
+    assert text.count("let art = image(bytes(") == _SYSTEM_CABLE_PAGE_COUNT
     assert all(svg in text for svg in svgs.values())
     assert '"d1"' in text  # the heading, no dangling "-- subject"
 
@@ -562,7 +562,7 @@ def _list_pages_model():
         notes=None,
     )
     strip = item("x1", description="Strip one")
-    t1, t1_facet = terminal("t1", strip=strip.id, group="L", index=1)
+    t1, t1_facet, t1_fn, t1_port = bridged_terminal("t1", strip=strip.id, group="L", index=1)
     module = item("mod1", description="PLC module")
     module_part, template, fn, facet, channel_pin = plc_channel("ch1", module=module.id, name="ch1", signal=Signal.DI, channel=1)
     module = dataclasses.replace(module, part=module_part.id)
@@ -585,6 +585,8 @@ def _list_pages_model():
         strip,
         t1,
         t1_facet,
+        t1_fn,
+        t1_port,
         module,
         module_part,
         template,
@@ -660,29 +662,30 @@ def test_the_cable_list_and_the_bom_stay_full_width(page):
     assert "#columns(" not in text
 
 
-def _boards_model(keys, *, on_net):
-    """A cabinet with one board per key, each with one connector pin; `on_net` lists it on a net."""
+def _boards_model(keys, *, on_net, names=("J1",), bare=(), described="Board {key}"):
+    """A cabinet with one board per key, one pin per `names` connector; `on_net` nets all but `bare`."""
     c1 = location("C1", "Demo cabinet")
     doc = document("d1", pages=_PRESET, subject=c1, cover="# Cover", notes=None)
     records = (c1, doc)
     for key in keys:
         board_part = part(f"{key}-part", description=f"Invented board {key}")
-        board = item(key, description=f"Board {key}", part=board_part.id)
-        conn = connector(f"j-{key}", item=board.id, name="J1", markings=("1",))
+        board = item(key, description=described.format(key=key), part=board_part.id)
         pcb = pcb_facet(key, subject=board_part.id)
         records += (board_part, board, pcb, place(f"p-{key}", item=board.id, node=c1.id))
-        records += (*conn[:4], *conn[4])
-        if on_net:
-            net_key = ("net", key)
-            records += (
-                Node(
-                    id=make_id(Node, net_key),
-                    key=net_key,
-                    name=f"N-{key}",
-                    net_class=NetClass.SIGNAL,
-                    ports=(conn[4][0].id,),
-                ),
-            )
+        for name in names:
+            conn = connector(f"j-{key}-{name}", item=board.id, name=name, markings=("1",))
+            records += (*conn[:4], *conn[4])
+            if on_net and not {key, name} & set(bare):
+                net_key = ("net", key, name)
+                records += (
+                    Node(
+                        id=make_id(Node, net_key),
+                        key=net_key,
+                        name=f"N-{key}-{name}",
+                        net_class=NetClass.SIGNAL,
+                        ports=(conn[4][0].id,),
+                    ),
+                )
     m = model(*records)
     return _lists.connector_list_page(m, document_row(m, doc.id), **FLOW)
 
@@ -715,9 +718,28 @@ def test_connector_with_no_wired_pin_prints_one_line_and_no_heading():
     text = _boards_model(("jb1",), on_net=False)
 
     assert text.count("-JB1") == 1
-    assert 'text("-JB1: no pin wired")' in text
+    assert 'text("-JB1: no pin wired. Board jb1")' in text
     assert "#heading(" not in text
     assert "#table(" not in text
+
+
+@pytest.mark.rule("LIST")
+@pytest.mark.parametrize("names", [pytest.param(("J1", "J2"), marks=pytest.mark.rule("CONNECTOR-LIST"), id="CONNECTOR-LIST")])
+def test_a_device_prints_its_description_once_under_its_first_table(names):
+    """Two wired connectors: one description; an unwired first leaves it to the table (pdf-0030)."""
+    both = _boards_model(("jb1",), on_net=True, names=names)
+    mixed = _boards_model(("jb1",), on_net=True, names=names, bare=names[:1])
+
+    assert (both.count("Board jb1"), both.count("#table(")) == (1, 2)
+    assert mixed.index('text("Board jb1")') < mixed.index("#table(")
+
+
+def test_equal_unwired_connectors_print_one_line_after_the_tables():
+    """`jb1` and `jb-1` both print `-JB1`: one line, tag first, after `-JB2`'s table (pdf-0030)."""
+    text = _boards_model(("jb1", "jb-1", "jb2"), on_net=True, bare=("jb1", "jb-1"), described="Demo module")
+
+    assert text.count('text("-JB1: no pin wired. Demo module")') == 1
+    assert text.rindex("#table(") < text.index("-JB1: no pin wired")
 
 
 def test_a_pin_on_a_net_counts_as_wired():

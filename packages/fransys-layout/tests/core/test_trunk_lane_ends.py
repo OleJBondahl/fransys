@@ -48,7 +48,7 @@ def test_a_lane_with_no_tap_in_the_row_has_no_ends() -> None:
 def test_a_plain_fan_has_one_pair_equal_to_the_hull() -> None:
     taps = [tap(0, 9), tap(1, 3), tap(0, 50)]
     assert _ends(fan_of(1), taps) == ((3, 50),)
-    stepped = Stand(3, poles=(frozenset(), frozenset({0})), legs=6)  # an arrow with legs steps out by their reach and a grid
+    stepped = Stand(3, 3, poles=(frozenset(), frozenset({0})), legs=6)  # an arrow with legs steps out by their reach and a grid
     assert _ends(fan_of(1), taps, {0}, (0, 1), stepped) == ((3, 59),)
     assert _ends(fan_of(1), taps, {0}, (0, 1), stepped._replace(legs=0)) == ((3, 50),)
     assert _ends(fan_of(1), taps, {0}, (0, 1), stepped._replace(right=55)) == ((3, 53),)  # R1010: never past the content box
@@ -67,13 +67,13 @@ def test_a_placed_bundle_trunk_holds_one_entry_per_lane_inside_its_hull() -> Non
 
 def test_a_lane_whose_net_continues_runs_on_to_the_arrow_end_and_a_branching_lane_stops() -> None:
     taps = [tap(0, 6), tap(0, 20), tap(1, 8), tap(1, 30), tap(2, 10), tap(2, 40)]
-    right = _ends(fan_of(3), taps, {0, 1}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0, 1}))))
+    right = _ends(fan_of(3), taps, {0, 1}, (0, 1), Stand(3, 3, poles=(frozenset(), frozenset({0, 1}))))
     assert right == ((6, 46), (8, 46), (10, 40))
-    both = _ends(fan_of(3), taps, {1}, (1, 1), Stand(3, poles=(frozenset({1}), frozenset({1}))))
+    both = _ends(fan_of(3), taps, {1}, (1, 1), Stand(3, 3, poles=(frozenset({1}), frozenset({1}))))
     assert both == ((6, 20), (0, 46), (10, 40))
-    stepped = _ends(fan_of(3), taps, {0, 1}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0})), legs=3))
+    stepped = _ends(fan_of(3), taps, {0, 1}, (0, 1), Stand(3, 3, poles=(frozenset(), frozenset({0})), legs=3))
     assert stepped == ((6, 49), (8, 30), (10, 40))
-    left = _ends(fan_of(3), taps, {0, 1}, (1, 0), Stand(3, poles=(frozenset({0}), frozenset()), legs=3))
+    left = _ends(fan_of(3), taps, {0, 1}, (1, 0), Stand(3, 3, poles=(frozenset({0}), frozenset()), legs=3))
     assert left == ((0, 20), (8, 30), (10, 40))
     assert _ends(fan_of(3), taps, {0, 1}, (0, 0)) == ((6, 20), (8, 30), (10, 40))
 
@@ -103,7 +103,7 @@ def test_an_arrowed_end_is_reachable_along_clear_track_or_stays_at_its_own_symbo
 
 def test_a_lane_of_a_bundle_stops_its_arrow_step_out_at_the_content_box() -> None:
     taps = [tap(0, 6), tap(0, 50), tap(1, 8), tap(1, 30)]
-    stepped = Stand(3, poles=(frozenset(), frozenset({0})), legs=40)
+    stepped = Stand(3, 3, poles=(frozenset(), frozenset({0})), legs=40)
     assert _ends(fan_of(2), taps, {0, 1}, (0, 1), stepped) == ((6, 96), (8, 30))
     assert _ends(fan_of(2), taps, {0, 1}, (0, 1), stepped._replace(right=70))[0] == (6, 68)  # R1010: the last grid step inside it
 
@@ -166,7 +166,7 @@ def test_no_lane_end_lies_past_its_last_tap_without_a_standing_arrow(area: int, 
 def test_a_lane_cut_at_both_ends_of_a_row_with_no_tap_in_it_runs_through_the_row() -> None:
     """KI-755: a pass-through lane is a line from cut end to cut end, so the bundle's one marker stands on ink."""
     both = (frozenset({0, 1}), frozenset({0, 1}))
-    got = _ends(fan_of(2), [tap(1, 8), tap(1, 30)], {0, 1}, (1, 1), Stand(3, poles=both, leads=(frozenset({0}), frozenset({0}))))
+    got = _ends(fan_of(2), [tap(1, 8), tap(1, 30)], {0, 1}, (1, 1), Stand(3, 3, poles=both, leads=(frozenset({0}), frozenset({0}))))
     assert got[0] is not None
     assert got[0] == got[1]
 
@@ -174,14 +174,14 @@ def test_a_lane_cut_at_both_ends_of_a_row_with_no_tap_in_it_runs_through_the_row
 def test_a_lane_steps_out_past_its_hull_only_if_its_pole_belongs_to_the_cut_end() -> None:
     """R1676: a continuing lane that is no pole of the cut end stops at its last attachment."""
     taps = [tap(0, 6), tap(0, 20), tap(1, 8), tap(1, 30)]
-    stand = Stand(3, poles=(frozenset(), frozenset({0})))
+    stand = Stand(3, 3, poles=(frozenset(), frozenset({0})))
     assert _ends(fan_of(2), taps, {0, 1}, (0, 1), stand) == ((6, 36), (8, 30))
 
 
 def test_a_continuing_lane_runs_to_the_marker_lane_x_and_a_branch_only_lane_stops_at_its_last_attachment() -> None:
     """R1676, R1682: of the lanes besides the marker's, only a pole of its cut end is levelled to its x; the third lane stops at its tap."""
     taps = [tap(0, 6), tap(0, 20), tap(1, 8), tap(1, 30), tap(2, 10), tap(2, 40)]
-    stand = Stand(3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))
+    stand = Stand(3, 3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))
     assert _ends(fan_of(3), taps, {0, 1, 2}, (0, 1), stand) == ((6, 46), (8, 46), (10, 40))
 
 
@@ -189,10 +189,10 @@ def _stands() -> dict[str, tuple[Any, ...]]:
     foot = Keep("", Box(22, -10, 30, 20), KeepKind.FOOTPRINT, "S")
     both = (frozenset({0}), frozenset({0}))
     return {
-        "bare": ({0}, (0, 0), Stand(3)),
-        "stepped": ({0}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0})), legs=6, right=70)),
+        "bare": ({0}, (0, 0), Stand(3, 3)),
+        "stepped": ({0}, (0, 1), Stand(3, 3, poles=(frozenset(), frozenset({0})), legs=6, right=70)),
         "walked": ({0}, (1, 1), walk_stand(3, 0, (foot,), both)),
-        "levelled": ({0, 1}, (0, 1), Stand(3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))),
+        "levelled": ({0, 1}, (0, 1), Stand(3, 3, poles=(frozenset(), frozenset({0, 1})), leads=(frozenset(), frozenset({0})))),
     }
 
 
@@ -207,8 +207,8 @@ def test_a_plain_lane_end_depends_only_on_its_outermost_live_tap(stand_id: str) 
     fan = fan_of(1)
     args = (fan, taps, away, arrows, stand)
     base = _lane_ends(*args)
-    trunk = Trunk("f", 1, 0, 6, 50, 1, 0, base.ends, reach=lane_reaches(args, base))
-    line = Line(fan, trunk, "L", 3)
+    trunk = Trunk("f", 1, 0, 6, 50, 1, 0, base.ends, reach=lane_reaches(args, base), step=3)
+    line = Line(fan, trunk, "L")
     for mask in range(1 << len(taps)):
         gone = [taps[i][0] for i in range(len(taps)) if mask >> i & 1]
         direct = _lane_ends(fan, [t for t in taps if t[0] not in gone], *args[2:]).ends[0]
@@ -221,9 +221,9 @@ def test_a_bundle_lane_end_depends_only_on_its_own_outermost_live_tap() -> None:
     """R3982 step 1: a lane with no arrow end follows its own taps; an arrowed lane's end stays at its marker, whatever the taps of the others."""
     taps = [tap(0, 6), tap(0, 20), tap(0, 31), tap(1, 8), tap(1, 30), tap(1, 44), tap(2, 10), tap(2, 40)]
     fan = fan_of(3)
-    args = (fan, taps, {0}, (0, 0), Stand(3))
+    args = (fan, taps, {0}, (0, 0), Stand(3, 3))
     base = _lane_ends(*args)
-    line = Line(fan, Trunk("f", 1, 0, 6, 50, 3, 0, base.ends, reach=lane_reaches(args, base)), "L", 3)
+    line = Line(fan, Trunk("f", 1, 0, 6, 50, 3, 0, base.ends, reach=lane_reaches(args, base), step=3), "L")
     for mask in range(1 << len(taps)):
         gone = [taps[i][0] for i in range(len(taps)) if mask >> i & 1]
         direct = _lane_ends(fan, [t for t in taps if t[0] not in gone], *args[2:]).ends
@@ -236,9 +236,9 @@ def test_an_end_held_at_a_withdrawn_arrow_falls_back_to_its_outermost_live_taps_
     """R3982: the loss withdraws a cut end after placement; its lane then ends at the live tap, not where the marker stood (DANGLING_WIRE_END)."""
     taps = [tap(0, 20), tap(0, 40), tap(1, 10), tap(1, 50)]  # lane 1's hull is wider, so lane 0's arrowed end steps out past its taps
     poles = (frozenset({0}), frozenset()) if side == 0 else (frozenset(), frozenset({0}))
-    args = (fan_of(2), taps, {0}, (1, 0) if side == 0 else (0, 1), Stand(6, poles=poles, legs=6))
+    args = (fan_of(2), taps, {0}, (1, 0) if side == 0 else (0, 1), Stand(6, 6, poles=poles, legs=6))
     base = _lane_ends(*args)
-    line = Line(fan_of(2), Trunk("f", 1, 0, 10, 50, 2, 0, base.ends, reach=lane_reaches(args, base)), "L", 3)
+    line = Line(fan_of(2), Trunk("f", 1, 0, 10, 50, 2, 0, base.ends, reach=lane_reaches(args, base), step=3), "L")
     placed = base.ends[0]
     assert placed is not None
     held = (placed[side],)

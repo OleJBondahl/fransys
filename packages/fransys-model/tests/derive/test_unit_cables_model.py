@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from plant import Plant
 
-from fransys_model.derive import reading_cables, top_level_cables, unit_cables
+from fransys_model.derive import top_level_cables
+from fransys_model.derive.queries import reading_cables, unit_cables
 from fransys_model.kernel import make_id
 from fransys_model.vocab.enums import PartCategory
 from fransys_model.vocab.facets.cable import CableFacet, CableProductFacet

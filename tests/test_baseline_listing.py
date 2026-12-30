@@ -84,7 +84,7 @@ def test_board_own_listing_matches_the_worked_example_text():
     text = baseline.dumps(baseline.listing(result.model, u.unit_id))
 
     expected = {
-        "listing_version": 21,
+        "listing_version": 28,
         "unit": {"name": "demo-io-board", "version": 1, "revision": 3, "interface": "2"},
         "items": [
             {
@@ -161,7 +161,11 @@ def test_board_own_listing_matches_the_worked_example_text():
         "mates": [],
         "nets": [],
     }
-    assert json.loads(text) == expected
+    data = json.loads(text)
+    facts = data.pop("facts")  # test_release_facts.py holds what is listed (R7496)
+    assert {"subject": "K1:co_1", "field": "kind", "value": "contact_changeover"} in facts
+    assert not [f for f in facts if f["subject"].startswith("revision ")]  # a release entry is the manifest's to check (R7496)
+    assert data == expected
 
 
 def test_both_board_instances_and_both_cabinets_give_equal_listings(two_cabinet_system):
@@ -205,8 +209,8 @@ def test_loads_dumps_round_trip(two_cabinet_system):
 def test_loads_refuses_an_unknown_listing_version(two_cabinet_system):
     result, cab1_id, _board1_id, _cab2_id, _board2_id = two_cabinet_system
     text = baseline.dumps(baseline.listing(result.model, cab1_id))
-    bad = text.replace('"listing_version":21', '"listing_version":22')
-    assert '"listing_version":22' in bad
+    bad = text.replace('"listing_version":28', '"listing_version":29')
+    assert '"listing_version":29' in bad
     with pytest.raises(SchemaVersionError):
         baseline.loads(bad)
 
@@ -302,5 +306,5 @@ def test_loads_reads_a_keyed_text(
     keyed = baseline.listing(result.model, cab1_id)
     assert all(row.key is not None for row in keyed.items)
     text = baseline.dumps(keyed)
-    assert '"listing_version":21' in text
+    assert '"listing_version":28' in text
     assert baseline.loads(text) == keyed

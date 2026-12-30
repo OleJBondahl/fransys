@@ -17,6 +17,7 @@ _CORE_ONLY = [
     "OUTLINE_NO_ROOM",
     "OUTLINE_SPLIT",
     "SHEET_OVERFLOWS",
+    "ORDER_NOT_DRAWN",
     "ALIGN_DROPPED",
     "CARD_OVERFULL",
     "PAGE_OVERFLOW",
@@ -33,11 +34,11 @@ _EL_ONLY = [
     "UNKNOWN_SYMBOL_KEY",  # el emits it where it picks the key (el-0039)
     "DRAWING_SET_REFUSED",  # el emits it beside the ERROR that refused a set (R3155)
     "PLACEMENT_PROBLEM",  # el raises it from a ProblemError or a failed set (el-0051)
+    "WIRE_UNMARKED",  # WM6: el emits it for a wire its marking step leaves without a marking (R6950)
     "SYMBOL_TERMINAL_MISSING",  # el raises it from a PortMissingError (decision 0018)
     "OVERLAP",  # DRAWING-INVARIANTS: el emits it over the finished drawings
     "OUT_OF_PAGE",
     "WHERE_TEXT_FAR",
-    "TERMINAL_BLOCK_OFF_PAGE",  # TPC C0 (KI-647): el counts a terminal conductor end drawn on a page without the terminal
     "TEXT_HIDES_TEXT",
     "WIRE_OVER_REFERENCE",  # MARKER-FREE-SIDE: el counts what meets a marker box
     "NOT_SERIES_PARALLEL",  # el emits it for a non-series-parallel region of derive.series_parallel (0364)

@@ -41,7 +41,7 @@ def window_misses(
                 continue
             cols = tuple(it.column for it in seq[i : j + 1])
             blocks = tuple(b for b in unit.blocks if set(b.columns) & set(cols))
-            want = row_width(one_row(cols, blocks, flow, problem, options))
+            want = row_width(one_row(cols, blocks, flow, (problem, options)))
             got = seq[j].at - seq[i].at + seq[i].lead + seq[j].tail
             checked += 1
             if got != want:

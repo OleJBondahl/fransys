@@ -8,14 +8,14 @@
     <Channel Input="1" Model="CDPSignalChannel&lt;bool&gt;" Name="Fan" NetworkConvert="1" Nr="1" Type="bool" Value="0" Description="Digital output channel"></Channel>
   </Module>
   <Module Model="WagoIOModules.IOModule" Name="750-455_3AI_a" Description="4-channel 4-20 mA">
-    <Channel Input="0" Model="CDPSignalChannel&lt;short&gt;" Name="Level" NetworkConvert="1" Routing="Controller.Section.Level" Type="short" Value="0" Description="Analog input channel" Unit="percent">
+    <Channel Input="0" Model="CDPSignalChannel&lt;short&gt;" Name="Level" NetworkConvert="1" Routing="Controller.Section.Level" Type="short" Value="0" Description="Analog input channel" Unit="%">
       <Operator Interpolation="Linear" Model="Automation.ScalingOperator&lt;double&gt;" Name="Scale" Type="double">
         <ScalingPoint InValue="4" OutValue="0" Model="Automation.ScalingPoint&lt;double&gt;" Name="ScalingPoint" Type="double"></ScalingPoint>
         <ScalingPoint InValue="20" OutValue="100" Model="Automation.ScalingPoint&lt;double&gt;" Name="ScalingPoint1" Type="double"></ScalingPoint>
       </Operator>
     </Channel>
     <Channel Input="0" Model="CDPSignalChannel&lt;short&gt;" Name="Flow" NetworkConvert="1" Routing="" Type="short" Value="0" Description="Analog input channel"></Channel>
-    <Channel Input="0" Model="CDPSignalChannel&lt;short&gt;" Name="unused" NetworkConvert="1" Type="short" Value="0" Description="Analog input channel" Unit="percent">
+    <Channel Input="0" Model="CDPSignalChannel&lt;short&gt;" Name="unused" NetworkConvert="1" Type="short" Value="0" Description="Analog input channel" Unit="%">
       <Operator Interpolation="Linear" Model="Automation.ScalingOperator&lt;double&gt;" Name="Scale" Type="double">
         <ScalingPoint InValue="0" OutValue="0" Model="Automation.ScalingPoint&lt;double&gt;" Name="ScalingPoint" Type="double"></ScalingPoint>
         <ScalingPoint InValue="32767" OutValue="100" Model="Automation.ScalingPoint&lt;double&gt;" Name="ScalingPoint1" Type="double"></ScalingPoint>

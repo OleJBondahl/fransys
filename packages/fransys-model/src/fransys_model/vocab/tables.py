@@ -12,7 +12,7 @@ from typing import Any, Protocol, cast
 from fransys_model.kernel import Id, Record, SchemaError, namespace_of
 
 from .aspects import AspectNode, Placement
-from .connectivity import Conductor, Junction, Mate, Node, RailGroup
+from .connectivity import Conductor, Interlock, Junction, Mate, Node, RailGroup
 from .core import Function, Item, Terminal, Unit, UnitRelease
 from .document import Document
 from .parallel_loop import ParallelLoop
@@ -157,6 +157,11 @@ def junctions(model: HasTables) -> frozendict[Id[Junction], Junction]:
     return table_of(model, Junction)
 
 
+def interlocks(model: HasTables) -> frozendict[Id[Interlock], Interlock]:
+    """Return every `Interlock` in `model`, by id."""
+    return table_of(model, Interlock)
+
+
 def mates(model: HasTables) -> frozendict[Id[Mate], Mate]:
     """Return every `Mate` in `model`, by id."""
     return table_of(model, Mate)
@@ -282,13 +287,9 @@ def revisions(model: HasTables) -> frozendict[Id[Revision], Revision]:
 
 
 def facets_of[F](model: HasTables, facet_type: type[F]) -> frozendict[Id[F], F]:
-    """Return every facet of `facet_type` in `model`, keyed by the facet's own id.
+    """Every facet of `facet_type`, by the facet's own id; `SchemaError` outside `facet`.
 
-    Not by its `subject`: a subject may carry several facets of different kinds, and
-    `supply` allows several of the same kind (design/facets.md).
-
-    Raises:
-        SchemaError: `facet_type` is not a `@record` class of the `facet` namespace.
+    Not by `subject`: a subject may carry several facets, even of one kind (design/facets.md).
     """
     kind = kind_of(facet_type)
     if namespace_of(kind) != "facet":
@@ -298,11 +299,7 @@ def facets_of[F](model: HasTables, facet_type: type[F]) -> frozendict[Id[F], F]:
 
 
 def facet_subject(facet: Record) -> Id[Any]:
-    """Return the id `facet` describes: the value of the field its kind declared as `subject`.
-
-    Raises:
-        SchemaError: `facet` is a record of a kind that declares no subject, so not a facet.
-    """
+    """The id `facet` describes, its declared `subject` field; `SchemaError` without one."""
     field = vars(type(facet)).get("__subject__")
     if field is None:
         msg = f"{type(facet).__qualname__} declares no subject, so it is not a facet"

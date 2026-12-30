@@ -53,7 +53,7 @@ def _joins(links: list[Any]) -> tuple[FieldJoin, ...]:
     out = []
     for kind, held in kinds.items():
         cables = tuple(sorted({link.via for link in held if link.via is not None}))
-        out.append(FieldJoin(kind=kind, count=len(cables) or len(held), cables=cables))
+        out.append(FieldJoin(kind=kind, count=len(cables) or len(held), cables=cables, wires=sum(link.count for link in held)))
     return tuple(sorted(out, key=lambda one: one.kind.value))
 
 

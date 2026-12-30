@@ -140,6 +140,7 @@ def test_build_result_fields_are_unchanged_but_for_drawings_and_library():
         "page_svgs",
         "library",
         "diagrams",
+        "later_drawings",
     ]
 
 

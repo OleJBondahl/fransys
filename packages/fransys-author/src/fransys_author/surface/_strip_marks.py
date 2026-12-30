@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from fransys_author._values import whole
+from fransys_author._values import shown, whole
 from fransys_author.errors import AuthorError, AuthorTypeError
 from fransys_author.surface._runs import is_range
 from fransys_model.elecdef import ConductorMark
@@ -27,6 +27,9 @@ def check_marks(tag: str, count: int | None, **specs: Marks) -> None:
     for keyword, spec in specs.items():
         if isinstance(spec, bool):
             continue
+        if not isinstance(spec, tuple):
+            msg = f"{tag}: {keyword}= takes True, False or a tuple of terminal numbers, got {shown(spec)}"
+            raise AuthorTypeError(msg)
         if count is None:
             msg = f"{tag}: {keyword}={spec} names terminals by number, so give the strip a count"
             raise AuthorError(msg)
@@ -48,6 +51,9 @@ def check_run_marks(tag: str, strip_spec: tuple[Marks, Marks], *, interface: Mar
 
 def _ranges(tag: str, count: int | None, bridged: Bridged) -> tuple[tuple[int, int], ...]:
     """The `(first, last)` ranges `bridged` names, each checked; `()` for `False`."""
+    if not isinstance(bridged, bool | tuple | list):
+        msg = f"{tag}: bridged= takes True, False, (first, last) or a tuple of those, got {shown(bridged)}"
+        raise AuthorTypeError(msg)
     if bridged is False:
         return ()
     if count is None:
@@ -84,7 +90,7 @@ def bridge_ranges(strip: TerminalStrip, bridged: Bridged) -> None:
 
 def _check_mark(tag: str, rail: object) -> None:
     if not isinstance(rail, ConductorMark):
-        msg = f"{tag}: rail= takes a conductor mark such as fr.L_PLUS, not {rail!r}"
+        msg = f"{tag}: rail= takes a conductor mark such as fr.L_PLUS, not {shown(rail)}"
         raise AuthorTypeError(msg)
 
 

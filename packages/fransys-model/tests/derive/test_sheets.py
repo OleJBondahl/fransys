@@ -8,15 +8,9 @@ from derive_helpers import numbered_drawing_set
 from derive_helpers import numbered_page as _page
 from plant import Plant
 
-from fransys_model.derive import (
-    DiagramSheet,
-    page_index_rows,
-    page_reference_text,
-    page_title_forms,
-    pdf_page,
-    sheet_title_text,
-    sheets,
-)
+from fransys_model.derive import DiagramSheet, page_index_rows, page_reference_text, page_title_forms, pdf_page
+from fransys_model.derive.page_destination import sheet_title_text
+from fransys_model.derive.sheets import sheets
 from fransys_model.kernel import Id, make_id
 from fransys_model.layout import front_pages_records
 from fransys_model.vocab import Document, PageKind
@@ -62,12 +56,12 @@ def test_diagram_sheets_come_first_then_pages_and_each_prints_its_form() -> None
     kinds = (PageKind.BLOCK_DIAGRAM, PageKind.SCHEMATIC)
     found = sheets(model, record.id, kinds, diagrams)
     assert found == (diagrams[1], diagrams[0], *pages)
-    numbers = [pdf_page(model, s) for s in found]
+    numbers = [pdf_page(model, None, s) for s in found]
     assert numbers[2:] == [2, 3, 4]  # the cover is 1, the pages follow it in order
-    assert pdf_page(model, diagrams[2]) == 2  # the absolute diagram sheet is the SYSTEM document's, after its cover
-    assert [page_reference_text(model, s) for s in found] == [f"p{n}" for n in numbers]
-    assert sheet_title_text(model, found[4], "Pump 1") == "4: Pump 1"
-    assert sheet_title_text(model, found[4], "") == "4"
+    assert pdf_page(model, None, diagrams[2]) == 2  # the absolute diagram sheet is the SYSTEM document's, after its cover
+    assert [page_reference_text(model, None, s) for s in found] == [f"p{n}" for n in numbers]
+    assert sheet_title_text(model, None, found[4], "Pump 1") == "4: Pump 1"
+    assert sheet_title_text(model, None, found[4], "") == "4"
 
 
 def test_a_dropped_kind_contributes_no_sheet_and_system_reads_the_absolute_diagram() -> None:
@@ -100,7 +94,7 @@ def test_a_system_document_numbers_its_cover_then_diagram_sheets_then_schematic_
     plant.add(top, *pages, system, *front_pages_records({system.id: 1}, {system.id: 2}))
     model = plant.model()
     diagrams = (_diagram(1, None), _diagram(2, None))
-    numbers = [pdf_page(model, s) for s in (*diagrams, *pages)]
+    numbers = [pdf_page(model, None, s) for s in (*diagrams, *pages)]
     assert numbers == [2, 3, 4, 5]
 
 
@@ -110,7 +104,7 @@ def test_a_diagram_sheet_is_numbered_from_the_front_count_alone_before_the_diagr
     system = _document(SYSTEM_PAGES, None)
     plant = Plant()
     plant.add(top, _page(top, 1), system, *front_pages_records({system.id: 1}))
-    assert [pdf_page(plant.model(), _diagram(n, None)) for n in (1, 2)] == [2, 3]
+    assert [pdf_page(plant.model(), None, _diagram(n, None)) for n in (1, 2)] == [2, 3]
 
 
 def test_a_system_document_with_a_unit_reads_its_unit_and_not_the_absolute_sheets() -> None:
@@ -120,5 +114,5 @@ def test_a_system_document_with_a_unit_reads_its_unit_and_not_the_absolute_sheet
     plant = Plant()
     plant.add(*_PLANT.records, with_unit, system, *front_pages_records({with_unit.id: 1, system.id: 3}, {with_unit.id: 1, system.id: 1}))
     model = plant.model()
-    assert pdf_page(model, _diagram(1, None)) == 4  # after the plain SYSTEM document's three front pages
-    assert pdf_page(model, _diagram(1, _UNIT)) == 2
+    assert pdf_page(model, None, _diagram(1, None)) == 4  # after the plain SYSTEM document's three front pages
+    assert pdf_page(model, None, _diagram(1, _UNIT)) == 2

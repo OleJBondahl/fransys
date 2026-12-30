@@ -4,13 +4,15 @@ from collections import defaultdict
 lazy from collections.abc import Mapping
 
 from fransys_model.derive.designation import port_designation
+from fransys_model.derive.facts.drawn_closure import drawn_net_of
 from fransys_model.derive.marker_targets import target_lines, target_order
-from fransys_model.derive.page_reference_text import position_at
+from fransys_model.derive.page_reference_text import page_document, position_at
 from fransys_model.derive.reference_heads import heads_group
-from fransys_model.derive.stub_text import off_stub_text
+from fransys_model.derive.stub_text import Place, off_stub_text
 from fransys_model.kernel import DIGEST_CACHE_SIZE, Id, Model, SchemaError, digest_cached, render_id
 from fransys_model.layout import (
     DrawingSet,
+    FrameCell,
     LinkMarker,
     Membership,
     Page,
@@ -19,12 +21,13 @@ from fransys_model.layout import (
     layout_of,
 )
 lazy from fransys_model.vocab.core import Terminal
+lazy from fransys_model.vocab.document import Document
 
 # A reading key.
 type _ReadingKey = tuple[int, int, str, str]
 
 
-def marker_text(model: Model, marker: LinkMarker) -> str:
+def marker_text(model: Model, document: Id[Document] | None, marker: LinkMarker) -> str:
     """`#n-p<sheet>:<col><row>`, one line per other end of the net; a stub's own line last.
 
     Read straight from persisted records: every end's position is already resolved and baked
@@ -37,38 +40,32 @@ def marker_text(model: Model, marker: LinkMarker) -> str:
     shapes `_reference_group` covers. An off stub keeps its own text, unprefixed and unnumbered;
     a tag that names far pins out of the set prints them after its targets (TAG-NAMES-FAR-END).
     """
-    return "\n".join(line for line, _ in _own_text(model, marker))
+    return "\n".join(line for line, _ in _own_text(model, document, marker))
 
 
-# KI-1088: a stub line is no PDF link; ONE-MARKER-PER-END
-def marker_line_targets(model: Model, marker: LinkMarker) -> tuple[LinkMarker | None, ...]:
-    """The end each printed line of `marker`'s box names, `None` for a line that names none (a stub's own text).
+def marker_line_targets(model: Model, document: Id[Document] | None, marker: LinkMarker) -> tuple[LinkMarker | Place | None, ...]:
+    """What each line of `marker`'s box names: an end, on a stub line its far pin's place, `None` for one not drawn.
 
     One entry per line of `marker_text`. Read
     from the lines `marker_text` prints, so a line and its target cannot drift.
     """
-    return tuple(end for _, end in _own_text(model, marker))
+    return tuple(end for _, end in _own_text(model, document, marker))
 
 
-def _own_text(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | None]]:
-    """`marker` alone: each reference line with its first end, or its off stub's text with none."""
+def _own_text(model: Model, document: Id[Document] | None, marker: LinkMarker) -> list[tuple[str, LinkMarker | Place | None]]:
+    """`marker` alone: each reference line with its first end, or its off stub's lines with their places."""
     markers = layout_of(model, LinkMarker)
     group = _reference_group(marker, markers, _branches_of(model))
     if group is None:
-        return _stub_lines(model, marker)
+        return list(off_stub_text(model, document, marker))
     ends = sorted(group, key=lambda one: _reading_key(model, layout_of(model, Page), one))
     first: dict[str, LinkMarker] = {}
     positions = []
     for end in target_order(model, marker, ends):
-        positions.append(_marker_position(model, marker, end))
+        positions.append(_marker_position(model, document, marker, end))
         first.setdefault(positions[-1], end)
-    lines: list[tuple[str, LinkMarker | None]] = list(zip(target_lines(reference_number(model, marker), positions), first.values(), strict=False))
-    return [*lines, *_stub_lines(model, marker)] if marker.pairs else lines  # a tag's far pins out of the set, last, unprefixed
-
-
-def _stub_lines(model: Model, marker: LinkMarker) -> list[tuple[str, LinkMarker | None]]:
-    """The lines of `marker`'s off stub text, each naming no end."""
-    return [(line, None) for line in off_stub_text(model, marker)]
+    lines = list(zip(target_lines(reference_number(model, marker), positions), first.values(), strict=False))
+    return [*lines, *(off_stub_text(model, document, marker, len(lines)) if marker.pairs else ())]  # a tag's far pins out of the set, last
 
 
 def _reference_group(
@@ -202,12 +199,18 @@ REF_SLOTS = 8  # the number of colour slots a net reference cycles through (mode
 
 
 def reference_slot(model: Model, marker: LinkMarker) -> int | None:
-    """The colour slot of `marker`'s net reference, `(#n - 1) % REF_SLOTS`; `None` without a `#n`.
+    """The colour slot of `marker`'s drawn net; `None` without a `#n` (a pure off stub no branch names)."""
+    return _slots(model).get(marker.id)
 
-    A pure off stub that no branch names has no `#n`, so it reads the map by `.get`.
-    """
-    number = _reference_numbers(model).get(marker.id)
-    return None if number is None else (number - 1) % REF_SLOTS
+
+@digest_cached(DIGEST_CACHE_SIZE)
+def _slots(model: Model) -> Mapping[Id[LinkMarker], int]:
+    """Each numbered marker to its drawn net's slot, `(lowest #n - 1) % REF_SLOTS`: a net cut twice has two numbers and one tint."""
+    markers, numbers = layout_of(model, LinkMarker), _reference_numbers(model)
+    nets = defaultdict[object, list[Id[LinkMarker]]](list)
+    for one in numbers:
+        nets[drawn_net_of(model, markers[one].port)].append(one)
+    return {one: (min(map(numbers.__getitem__, held)) - 1) % REF_SLOTS for held in nets.values() for one in held}
 
 
 @digest_cached(DIGEST_CACHE_SIZE)
@@ -225,13 +228,15 @@ def reference_targets(
     found: dict[tuple[Id[Page], tuple[int, str]], list[tuple[Id[LinkMarker], int, frozenset[Id[Terminal]], str]]] = defaultdict(list)
     for marker in markers.values():
         if (group := _reference_group(marker, markers, branches)) is not None:
+            document = page_document(model, layout_of(model, Page)[marker.page])
             found[marker.page, marker_cell(model, marker)].append(
-                (marker.id, reference_number(model, marker), frozenset(one.port for one in group), marker_text(model, marker))
+                (marker.id, reference_number(model, marker), frozenset(one.port for one in group), marker_text(model, document, marker))
             )
     return {key: tuple(ends) for key, ends in found.items()}
 
 
-def _marker_position(model: Model, marker: LinkMarker, partner: LinkMarker) -> str:
+def _marker_position(model: Model, document: Id[Document] | None, marker: LinkMarker, partner: LinkMarker) -> str:
     """`partner`'s position, with its location label across drawing sets."""
     pages = layout_of(model, Page)
-    return position_at(model, pages[marker.page], pages[partner.page], *marker_cell(model, partner))
+    column, row = marker_cell(model, partner)
+    return position_at(model, document, pages[marker.page], pages[partner.page], FrameCell(column=column, row=row))

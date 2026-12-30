@@ -24,6 +24,7 @@ class Built:
     markers: Any
     alone: frozenset[Any] = frozenset()
     titles: Any = None
+    strips: Any = ()
 
     def codes(self, drawings: dict[Any, Any] | None = None) -> set[str]:
         """The sweep's codes (and OVERLAP) over `drawings`, or the build's own."""
@@ -39,7 +40,7 @@ class Built:
 
     def _net(self, drawings: dict[Any, Any]):
         net = drawn_netlist(self.model, self.kit, drawings, self.markers, LIBRARY)
-        return replace(net, alone=frozenset(self.alone), titles=frozendict(self.titles or {}))
+        return replace(net, alone=frozenset(self.alone), titles=frozendict(self.titles or {}), strips=tuple(self.strips))
 
     def netlist(self):
         return self._net(self.drawings)
@@ -64,4 +65,4 @@ def built_of(model: Any, kit: Any, monkeypatch: pytest.MonkeyPatch) -> Built:
     monkeypatch.setattr(lay_out_core, "_Sink", lambda *args: sinks.append(sink_of(*args)) or sinks[-1])
     lay_out_drawn(model, kit, sets, conventions, LIBRARY)
     ((laid, _, drawings, markers, _),) = caught
-    return Built(laid, kit, dict(drawings), markers, frozenset(sinks[-1].alone), dict(sinks[-1].titles))
+    return Built(laid, kit, dict(drawings), markers, frozenset(sinks[-1].alone), dict(sinks[-1].titles), sinks[-1].strips)

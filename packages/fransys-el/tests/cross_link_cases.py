@@ -65,7 +65,7 @@ def pilot_model(*, crossed: bool = False) -> Model:
         if crossed:
             k3 = d.device("K3", "DEMO-RLY-2CO-24")
             fr.series(k2.coil.A2, k3.coil.A1, wire=(BU, 0.75))
-            fr.series(k3.coil.A2, k1.coil.A1, wire=(BU, 0.75))  # chained pin to pin: a point takes 2 (R1266)
+            fr.series(k3.coil.A2, k1.coil.A2, wire=(BU, 0.75))  # chained pin to pin: a point takes 2 (R1266)
     return built(d).model
 
 

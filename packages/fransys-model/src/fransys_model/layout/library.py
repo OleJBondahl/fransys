@@ -11,7 +11,6 @@ class DrawingLibrary:
 
     The facade fills it from the build's symbol library after `freeze()` and before any pass; an
     input never authors it. `module_mm` is one module and `divisions` its grid divisions (`G`).
-    The pitches are in divisions. The two ratios are per font size (ascent, descent).
     `heights` are capital heights in mm by name (`smallest`, `body`, `heading_2`, `heading_1`).
     `ems` are the font sizes in mm of every capital height the build prints at, from symdef, keyed
     by `derive.print_sizes.height_key` of the height. `lines` are the stroke widths in mm by
@@ -23,11 +22,7 @@ class DrawingLibrary:
     key: AuthoringKey
     module_mm: Decimal
     divisions: int
-    wire_pitch: int
-    wire_pitch_fine: int
     font_family: str
-    ascent_ratio: Decimal
-    descent_ratio: Decimal
     heights: frozendict[str, Decimal]
     lines: frozendict[str, Decimal]
     ems: frozendict[str, Decimal]

@@ -127,7 +127,7 @@ def link_rest(model: Model, link: Id[InternalLink]) -> bool | None:
     return link_role(model, link).closed_at_rest
 
 
-def conductor_role(model: Model, conductor: Id[Conductor]) -> ConductorRole:
+def conductor_role(model: HasTables, conductor: Id[Conductor]) -> ConductorRole:
     """The role of a conductor: its kind's row."""
     return CONDUCTOR_ROLES[conductors(model)[conductor].kind]
 
@@ -160,6 +160,11 @@ def changeover_functions(model: Model) -> set[tuple[Id[Part], str]]:
 def connector_ids(functions: Iterable[Function]) -> frozenset[Id[Function]]:
     """The ids of the connector functions among `functions`, records of a model or of a draft."""
     return frozenset(f.id for f in functions if function_role_of(f.kind).pin_group)
+
+
+def coil_ids(functions: Iterable[Function]) -> frozenset[Id[Function]]:
+    """The ids of the coil functions among `functions`, records of a model or of a draft."""
+    return frozenset(f.id for f in functions if function_role_of(f.kind).band == "coil")
 
 
 def connector_pin_names(functions: Iterable[FunctionTemplate], ports: Iterable[TerminalTemplate]) -> tuple[str, ...]:

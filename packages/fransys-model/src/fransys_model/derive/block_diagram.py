@@ -6,7 +6,9 @@ does. A diagram belongs to a reading: `unit=None` is the system, a unit its own.
 """
 
 from dataclasses import replace
+from itertools import takewhile
 from typing import Any, cast
+lazy from collections.abc import Mapping
 
 from fransys_kernel import render_id
 from fransys_model.derive.facts.item_of_port import item_of_port
@@ -19,13 +21,13 @@ from fransys_model.layout import sheet_for
 from fransys_model.vocab.enums import PageKind
 from fransys_model.vocab.tables import conductors, terminals
 from fransys_model.vocab.tables import units as units_table
+lazy from fransys_model.vocab.aspects import AspectNode
 lazy from fransys_model.vocab.core import Function, Item, Terminal, Unit
 lazy from fransys_model.vocab.document import Document
 
 from .cable_drawing import end_by_others, end_label
 from .cable_end_rank import cable_end_owner
 from .designation import printed_designation, unit_list_context
-from .document_reading import reading_unit
 from .drawing_text import (
     outline_title,
     partner_position_text,
@@ -55,6 +57,7 @@ __all__ = [
     "box_lines",
     "box_of",
     "box_order",
+    "box_places",
     "diagram_facts",
     "diagram_lines",
     "diagram_marker_text",
@@ -86,7 +89,7 @@ class DiagramLine:
     """One line of a diagram: a cable between two boxes, `a` before `b` in box order.
 
     `designation` is the cable's, as the cable list prints it in that reading. A tab is the text at
-    the line's end on that box, or `None` for none.
+    the line's end on that box, or `None` for none. `cores` is the cable's cores the line stands for.
     """
 
     cable: Id[Item]
@@ -95,6 +98,7 @@ class DiagramLine:
     designation: str
     tab_a: str | None
     tab_b: str | None
+    cores: int
 
 
 @value
@@ -151,12 +155,22 @@ def end_box(model: Model, port: Id[Terminal], unit: Id[Unit] | None) -> BoxEnd |
     return None if box is None else BoxEnd(box=box, landed=landed, anchored=anchored)
 
 
-def box_order(model: Model, box: BoxKey, unit: Id[Unit] | Id[Document] | None) -> tuple[tuple[NaturalKey, ...], bool, tuple[object, ...]]:
+def box_order(model: Model, box: BoxKey, unit: Id[Unit] | None) -> tuple[tuple[NaturalKey, ...], bool, tuple[object, ...]]:
     """Boxes in text order: by the lines a box prints, then a unit instance by its designation and key, an item by its ladder key."""
     lines = tuple(natural_key(line) for line in box_lines(model, box, unit))
     if is_unit_boundary(box):
         return lines, True, (unit_designation_key(model, cast("Id[Unit]", box)), units_table(model)[cast("Id[Unit]", box)].key)
     return lines, False, ladder_key(model, cast("Id[Item]", box))
+
+
+def box_places(chains: Mapping[BoxKey, tuple[Id[AspectNode], ...]], own: tuple[Id[AspectNode], ...]) -> dict[BoxKey, tuple[Id[AspectNode], ...]]:
+    """The places each box of a diagram stands in, the outermost first.
+
+    `own` is the chain of the reading unit and is left out, then every place all boxes share, at every depth.
+    """
+    found = {box: tuple(n for n in chain if n not in own) for box, chain in chains.items()}
+    shared = sum(1 for _ in takewhile(lambda level: len(set(level)) == 1, zip(*found.values(), strict=False)))
+    return {box: chain[shared:] for box, chain in found.items()}
 
 
 def _cable_ends(model: Model, cable: HarnessCable, unit: Id[Unit] | None) -> dict[Id[Any], list[BoxEnd]]:
@@ -199,24 +213,24 @@ def _core_pairs(model: Model, cable: HarnessCable, unit: Id[Unit] | None) -> dic
     return pairs
 
 
-def diagram_lines(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[DiagramLine, ...]:
+def diagram_lines(model: Model, reading: Id[Unit] | None) -> tuple[DiagramLine, ...]:
     """The lines of `reading`'s diagram, sorted; none means the reading gets no page.
 
     A cable draws one line for each pair of boxes its cores join, each printing the cable's own
     designation (`-W1`, layout-0259). A pair no core joins gets no line (KI-1461).
     """
-    unit = reading_unit(model, reading)
     lines = [
         DiagramLine(
             cable=cable.cable,
             a=a,
             b=b,
             designation=cable.designation,
-            tab_a=_tab(model, a, at_a, unit),
-            tab_b=_tab(model, b, at_b, unit),
+            tab_a=_tab(model, a, at_a, reading),
+            tab_b=_tab(model, b, at_b, reading),
+            cores=len(at_a),
         )
         for cable in reading_cables(model, reading)
-        for (a, b), (at_a, at_b) in _core_pairs(model, cable, unit).items()
+        for (a, b), (at_a, at_b) in _core_pairs(model, cable, reading).items()
     ]
     return tuple(
         sorted(
@@ -231,20 +245,21 @@ def diagram_lines(model: Model, reading: Id[Unit] | Id[Document] | None) -> tupl
     )
 
 
-def box_lines(model: Model, box: BoxKey, reading: Id[Unit] | Id[Document] | None) -> tuple[str, ...]:
+def box_lines(model: Model, box: BoxKey, reading: Id[Unit] | None, *, framed: bool = False) -> tuple[str, ...]:
     """The text of a box in `reading`.
 
     A unit instance: line 1, the location its items print then its tag (`-U1`), left out when both
-    are empty; line 2, `outline_title`. An item: its `end_label`, one line.
+    are empty; line 2, `outline_title`. An item: its `end_label`, one line. `framed`: the box
+    stands in a place frame, which states its location, so no location is printed.
     """
-    unit = reading_unit(model, reading)
     if not is_unit_boundary(box):
-        return (end_label(model, cast("Id[Item]", box), unit),)
+        item = cast("Id[Item]", box)
+        return (printed_designation(model, item, unit=reading) if framed else end_label(model, item, reading),)
     instance = cast("Id[Unit]", box)
-    tags = instance_tags(model, instance, unit)
+    tags = instance_tags(model, instance, reading)
     roots = unit_own_roots(model, instance)
-    context = unit_list_context(model, unit, None)
-    place = product_location(model, min(roots), context, unit=unit) if roots else ""
+    context = unit_list_context(model, reading, None)
+    place = product_location(model, min(roots), context, unit=reading) if roots and not framed else ""
     head = place + (instance_name(tags) if tags else "")
     return (*((head,) if head else ()), outline_title(model, instance))
 
@@ -273,26 +288,23 @@ def _loose_wires(model: Model) -> tuple[DiagramFact, ...]:
     return tuple(facts)
 
 
-def diagram_facts(model: Model, reading: Id[Unit] | Id[Document] | None) -> tuple[DiagramFact, ...]:
+def diagram_facts(model: Model, reading: Id[Unit] | None) -> tuple[DiagramFact, ...]:
     """The findings of `reading`'s diagram as facts, sorted by code and subject.
 
     `DIAGRAM_CABLE_ONE_BOX` for a cable of the reading;
     `DIAGRAM_LOOSE_WIRE` in the system reading only: a unit's schematic draws every wire it has.
     """
-    unit = reading_unit(model, reading)
-    if reading is not None and unit is None:
-        return ()  # a keep document's cables are the system's, which report them
-    found = (*_cable_facts(model, unit), *(_loose_wires(model) if unit is None else ()))
+    found = (*_cable_facts(model, reading), *(_loose_wires(model) if reading is None else ()))
     return tuple(sorted(found, key=lambda fact: (fact.code, render_id(fact.subject))))  # a DiagramFact, not a Finding: keeps its key (R2711)
 
 
-def diagram_marker_text(model: Model, sheet: DiagramSheet, at_sheet: int, column: int, row: str) -> str:
-    """The text a cut marker on `sheet` prints: its partner's cell `column`, `row` on sheet number `at_sheet`, `p3:3B`.
+def diagram_marker_text(model: Model, document: Id[Document] | None, sheet: DiagramSheet, at_sheet: int, cell: tuple[int, str]) -> str:
+    """The text a cut marker on `sheet` prints: its partner's `cell` (column, row) on sheet number `at_sheet`, `p3:3B`.
 
     The cell is the partner marker's, read by the caller from the layout layer's `frame_cell`. Both
-    sheets are pages of one PDF, so the page numbers are `pdf_page`'s (model-0436).
+    sheets are pages of the PDF of `document`, so the page numbers are `pdf_page`'s (model-0436).
     """
     page = sheet_for(model, PageKind.BLOCK_DIAGRAM)
-    labels = cell_labels(frame_form_of(model), page.frame_rows, column, row)
-    pages = pdf_page(model, sheet), pdf_page(model, replace(sheet, number=at_sheet))
+    labels = cell_labels(frame_form_of(model), page.frame_rows, *cell)
+    pages = pdf_page(model, document, sheet), pdf_page(model, document, replace(sheet, number=at_sheet))
     return partner_position_text(reference_text_of(model), *pages, labels)

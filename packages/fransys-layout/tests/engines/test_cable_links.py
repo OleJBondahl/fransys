@@ -15,8 +15,8 @@ from electrical_symbols import LIBRARY
 from fransys_layout.engines.cable.place import place_block
 from fransys_layout.engines.cable.read import read_blocks
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel, rise
-from fransys_layout.geometry import WIRING_GRID, text_width_g
-from fransys_layout.symbols import text_room_on
+from fransys_layout.geometry import WIRING_GRID
+from fransys_layout.symbols import text_room_on, text_width_g
 from fransys_model.derive.cable_drawing import block_cables, cable_heading, core_text, row_links
 from fransys_model.derive.cable_drawing import end_label as label_of
 from fransys_model.layout import sheet_format_of, tuning_of
@@ -45,16 +45,16 @@ def _texts(model, block):
     for end in block.ends:
         label = label_of(model, end.item, block.unit)
         if label and not end.blank:
-            w = text_width_g(label, height=h)
+            w = text_width_g(LIBRARY.font, label, height=h)
             y = end.y + end.height + pad if not end.top else end.y - pad - h
             x = end.x + (end.width - w) / 2
             out.append(("label", x, x + w, y, y + h))
     for placed in block.boxes:
         box = placed.box
-        w = text_width_g(cable_heading(model, cables[placed.cable]), height=h)
+        w = text_width_g(LIBRARY.font, cable_heading(model, cables[placed.cable]), height=h)
         out.append(("heading", box.x + pad, box.x + pad + w, box.y + pad, box.y + pad + h))
     for wire in block.wires:
-        w = text_width_g(core_text(cores[wire.conductor]), height=h)
+        w = text_width_g(LIBRARY.font, core_text(cores[wire.conductor]), height=h)
         if wire.conductor in links:
             x0, y0 = wire.text_x - w / 2, wire.text_y - h / 2
             out.append(("link", x0, x0 + w, y0, y0 + h))

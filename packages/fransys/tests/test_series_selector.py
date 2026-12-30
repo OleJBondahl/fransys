@@ -8,6 +8,8 @@ from _drawn_pages import drawn_pages
 from _factory import built as built_once
 from _model_build_cover import CABINET_PAGES
 
+from fransys_model import derive
+
 
 class _Io(NamedTuple):
     """No boundary."""
@@ -36,7 +38,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> fr.BuildResult:
 
 
 def test_supply_a_reaches_the_make_throws_and_the_commons_feed_the_motor(built) -> None:
-    ends = {frozenset((r.from_, r.to)) for r in fr.derive.wire_rows(built.model)}
+    ends = {frozenset((r.from_, r.to)) for r in derive.wire_rows(built.model)}
     for pole, (line, motor) in enumerate((("2", "U"), ("4", "V"), ("6", "W")), start=1):
         assert frozenset((f"-U1-QA:{line}", f"-U1-Q1:{pole}4")) in ends
         assert frozenset((f"-U1-QB:{line}", f"-U1-Q1:{pole}2")) in ends
@@ -55,6 +57,8 @@ def test_q1s_unwired_coil_is_not_drawn_and_its_contacts_print_q1_with_no_cell(bu
     Each drawn contact of -Q1 still prints its tag, "-Q1", with no cell: no cross-reference.
     # UNDO: engines/schematic/read/loose.py, `without_loose` returns `inputs` unchanged
     """
+    # R7391 addition 2: a row off the references costs no wire its row; R7401's one stair marks every run of -Q1:32's wire
+    assert sorted(f.code for f in built.findings) == ["SPARE_FUNCTIONS", "WIRE_UNMARKED"]
     drawings = tuple(drawn_pages(built.model).values())
     symbols = [symbol for drawing in drawings for symbol in drawing.symbols]
     texts = [text for drawing in drawings for text in drawing.texts if "Q1" in text.text]

@@ -54,7 +54,7 @@ def test_the_seal_in_circuit_is_one_column_with_no_crossing_and_no_reference(
 ) -> None:
     assert (score_of(seal_in).X, score_of(seal_in).R, score_of(seal_in).pages) == (0, (), 1), counts(seal_in)
     assert seal_in.references == (), counts(seal_in)
-    contact_pins = {pin.pin for pin, _ in seal_in.wired}
+    contact_pins = {pin.pin for (_, pin), _ in seal_in.wired}
     assert {"com", "no"} <= contact_pins, "the parallel contact is wired in the loop"
 
 
@@ -94,7 +94,7 @@ def test_without_crosses_unit_the_stubs_are_gone() -> None:
 
 def test_a_drawn_supply_closing_the_circuit_has_no_crossing() -> None:
     x = score_of(solved(drawn_supply_model())).X
-    named(x, 2, f"X={x}")
+    named(x, 1, f"X={x}")
     assert x == 0
 
 

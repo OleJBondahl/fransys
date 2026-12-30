@@ -16,7 +16,8 @@ from fransys_model.layout import (
     layout_of,
 )
 from fransys_model.layout.page_slices import page_members
-from fransys_model.vocab import aspect_nodes, functions, terminals
+from fransys_model.vocab import functions, terminals
+from fransys_model.vocab.tables import aspect_nodes
 lazy from fransys_model.kernel import Id, Model
 lazy from fransys_model.vocab import AspectNode, Function, Unit
 

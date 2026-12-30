@@ -1,5 +1,7 @@
 """A terminal wired from two drawing sets of one document is drawn in both (WHERE-WIRED, R652)."""
 
+import itertools
+from dataclasses import replace
 from typing import Any, NamedTuple
 
 import fransys as fr
@@ -15,7 +17,12 @@ from fransys_el.restrict import restriction
 from fransys_el.scopes import drawing_scopes, frame_titles, sym_units
 
 from electrical_symbols import LIBRARY
-from fransys_model.derive import function_replicas, function_scopes, item_functions
+from fransys_layout.drawing_reads import struck_texts
+from fransys_model.derive import build_indexes, function_replicas, function_scopes, item_functions
+from fransys_model.derive.contact_places import conductor_places
+from fransys_model.kernel import render_id
+from fransys_model.layout import Membership, layout_of
+from fransys_model.vocab.tables import conductors, documents, terminals
 
 
 class _Io(NamedTuple):
@@ -175,6 +182,78 @@ def test_a_unit_set_frames_its_replicas_and_a_place_set_frames_only_an_external_
     rail_kit = symbol_kit(railed.model, LIBRARY)
     (place,) = (s for s in drawing_scopes(railed.model, rail_kit) if s.of_unit is None)
     assert place.replicas
-    titles = frame_titles(railed.model, rail_kit)
+    titles = frame_titles(railed.model, rail_kit, None)
     assert place.frames
     assert {titles[key] for key, _ in place.frames} == {("unit-outline-by-others", "")}
+
+
+@fr.unit("demo-bank", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+def _bank(u: Any) -> _Io:  # one point of X1 feeds the first and the last relay of a bank that spans two pages
+    x1 = u.terminal_strip("X1", "DEMO-TB-2.5-TWIN", 1, interface=True)
+    relays = [u.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(60)]
+    zero = u.terminal_strip("X2", "DEMO-TB-2.5", 60).run("0V", 60, bridged=True)
+    for end in (relays[0], relays[-1]):
+        fr.series(x1[1].inner, end.coil.A1, wire=(BN, 0.75))
+    for a, b in (pair for n, pair in enumerate(itertools.pairwise(relays), 1) if n != 30):
+        fr.series(a.coil.A1, b.coil.A1, wire=(BN, 0.75))
+    for n, relay in enumerate(relays, 1):
+        fr.series(relay.coil.A2, zero[n].inner, wire=(BN, 0.75))
+    return _Io(x1)
+
+
+def test_each_of_two_wires_on_one_terminal_point_is_listed_on_its_own_page() -> None:
+    """R7136: each ring-out `Drawing` cell names the page of its wire, the only page with a row at the point."""
+    d = fr.design("demo_parts")
+    d.add(_bank, "U1")
+    model = built(d, unit_document("demo-bank")).model
+    places, ends = conductor_places(model, next(iter(documents(model)))), build_indexes(model).conductors_by_port
+    port = next(t for t, v in terminals(model).items() if "X1" in str(v.key) and t in ends)
+    cells = [{places[c, render_id(e)].split(":")[0] for e in (conductors(model)[c].a, conductors(model)[c].b)} for c in ends[port]]
+    assert sorted(map(sorted, cells)) == [["p2"], ["p3"]], "each wire's two ends on its own page"
+    assert sorted(r.conductor for r in layout_of(model, Membership).values() if r.conductor and r.key[-3] == render_id(port)) == sorted(ends[port])
+
+
+@fr.unit("demo-two-strips", revision=1, interface_version=1, date="2026-01-01", text="x", by="AB")
+def _two_strips(u: Any) -> _Io:  # X1 and X3 each feed relays on both pages of the bank
+    x1, x3 = (u.terminal_strip(t, "DEMO-TB-2.5-TWIN", 1, interface=t == "X1") for t in ("X1", "X3"))
+    relays = [u.device(f"K{i + 1}", "DEMO-RLY-2CO-24") for i in range(60)]
+    zero = u.terminal_strip("X2", "DEMO-TB-2.5", 60).run("0V", 60, bridged=True)
+    fr.series(x1[1].outer, x3[1].outer, wire=(BN, 0.75))
+    for terminal, i in ((x1, 0), (x1, 49), (x3, 48), (x3, 59)):
+        fr.series(terminal[1].inner, relays[i].coil.A1, wire=(BN, 0.75))
+    for a, b in (pair for n, pair in enumerate(itertools.pairwise(relays), 1) if n != 49):  # a break both strips see across the page cut
+        fr.series(a.coil.A1, b.coil.A1, wire=(BN, 0.75))
+    for n, relay in enumerate(relays, 1):
+        fr.series(relay.coil.A2, zero[n].inner, wire=(BN, 0.75))
+    return _Io(x1)
+
+
+def test_a_wire_between_two_terminals_drawn_on_both_pages_is_listed_on_the_page_that_draws_it() -> None:
+    """R7202: both ends stand on both pages, the wire is drawn on one; only there does the conductor have rows."""
+    d = fr.design("demo_parts")
+    d.add(_two_strips, "U1")
+    model = built(d, unit_document("demo-two-strips")).model
+    strips = {t for t, v in terminals(model).items() if {"X1", "X3"} & set(v.key)}
+    (wire,) = (c for c, v in conductors(model).items() if {v.a, v.b} <= strips)
+    rows = layout_of(model, Membership).values()
+    assert all(len({r.page for r in rows if r.port == end}) == 2 for end in (conductors(model)[wire].a, conductors(model)[wire].b))
+    assert len({r.page for r in rows if r.conductor == wire}) == 1
+
+
+@pytest.mark.parametrize(("unit", "name"), [(_bank, "demo-bank"), (_two_strips, "demo-two-strips")])
+def test_a_terminal_copy_stands_over_the_rail_as_its_home_does_and_no_wire_meets_its_name(unit: Any, name: str) -> None:
+    """R7353: a copy is on its net by the pins its symbol is on it by, so it does not hang under the rail its home stands on."""
+    d = fr.design("demo_parts")
+    d.add(unit, "U1")
+    sides = dict[str, list[set[bool]]]()
+    for drawing in built(d, unit_document(name)).drawings.values():
+        ends = [pair for w in drawing.wires for pair in (w.points[:2], w.points[:-3:-1])]
+        for s in (s for s in drawing.symbols if s.title.startswith(("-X1:", "-X3:"))):
+            sides.setdefault(s.title, []).append({far[1] > near[1] for near, far in ends if near[0] == s.x and abs(near[1] - s.y) == 8})
+            boxes = [
+                replace(t, box=replace(t.box, x=t.box.x - 1, y=t.box.y - 1, w=t.box.w + 2, h=t.box.h + 2)) for t in drawing.texts if t.owner == s.id
+            ]
+            assert boxes
+            assert struck_texts(drawing.wires, boxes) == []
+    assert any(len(placed) > 1 for placed in sides.values()), "the build has no terminal copy"
+    assert all(side == {True} for placed in sides.values() for side in placed)

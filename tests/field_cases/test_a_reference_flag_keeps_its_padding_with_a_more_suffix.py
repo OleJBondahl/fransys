@@ -47,7 +47,7 @@ def test_a_reference_flag_keeps_its_padding_with_a_more_suffix() -> None:
     model = fr.build(d, unit_document("demo-flags")).model
     height = text_room_on(model, sheet_format_of(model, None), LIBRARY)
     padding = tuning_of(model).marker_padding
-    flags = [(marker_text(model, m), m) for m in layout_of(model, LinkMarker).values()]
+    flags = [(marker_text(model, None, m), m) for m in layout_of(model, LinkMarker).values()]
     suffixed = [(t, m) for t, m in flags if t.startswith("#") and " +" in t]
     assert suffixed, "the shape must print a flag with a ` +k` suffix"
     short = []

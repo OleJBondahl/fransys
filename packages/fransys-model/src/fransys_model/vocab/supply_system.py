@@ -97,9 +97,8 @@ _AC_MARKS = {0: ConductorMark.L1, 120: ConductorMark.L2, 240: ConductorMark.L3}
 def supply_rail_row(supply: SupplySystem, potential: str) -> WiringRow | None:
     """The row the rail `potential` of `supply` gives a wire, or `None` when it has no such rail.
 
-    Read from the rail alone: an AC phase of 0, 120 or 240 degrees is L1 to L3 and an AC rail at
-    0 V is N; a DC rail above 0 V is L+ and one below is L-; a DC rail at 0 V is L- or, when the
-    supply has a rail below 0 V (a mid), M. Agrees with `rail_row` on every rail authoring makes.
+    AC phase 0, 120, 240 is L1 to L3, AC 0 V is N; DC above 0 V is L+, below L-, and 0 V is L-
+    or, beside a rail below 0 V (a mid), M. Agrees with `rail_row` on every authored rail.
     """
     rail = supply.rails.get(potential)
     if rail is None:

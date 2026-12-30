@@ -16,6 +16,7 @@ class BoxFacts:
     texts: tuple[str, ...]
     text_widths: tuple[int, ...]
     dashed: bool
+    places: tuple[Ident, ...] = ()  # the places round the box, outermost first
 
 
 @value
@@ -32,6 +33,44 @@ class LineFacts:
     marker_w: int
     tab_a_text: str | None
     tab_b_text: str | None
+    cores: int = 1
+
+
+@value
+class PlaceTitle:
+    """One place frame's title and the width it draws."""
+
+    frame: Ident
+    text: str
+    width: int
+
+
+@value
+class PlaceRoom:
+    """What a place frame needs of the unit-outline symbol in G: its margin, its title slot and the least size it draws."""
+
+    margin: int
+    title_x: int
+    title_y: int
+    title_height: int
+    least_width: int
+    least_height: int
+
+
+@value
+class PlacedFrame:
+    """A place frame on one sheet: its box in G, and its title's text, corner and size."""
+
+    frame: Ident
+    title: str
+    x: int
+    y: int
+    width: int
+    height: int
+    title_x: int
+    title_y: int
+    title_width: int
+    title_height: int
 
 
 @value
@@ -58,6 +97,8 @@ class DiagramFacts:
     row_height: int | None = None
     share_tracks: bool = False
     nest_same: bool = False  # same-column ends and tracks nest (layout-0201)
+    frames: tuple[PlaceTitle, ...] = ()  # one per place with a frame
+    room: PlaceRoom | None = None
 
 
 @value
@@ -100,11 +141,12 @@ class DiagramLine:
     points: tuple[Point, ...]
     text_x: int
     text_y: int
+    cores: int = 1
 
 
 @value
 class PlacedMarker:
-    """The marker ending a cut line's half: the line's identity, the other sheet, its place, the side its flag points to."""
+    """The marker ending a cut line's half: the line's identity, the other sheet, its place, flag side and printed text per reading document."""
 
     cable: Ident
     a: Ident
@@ -113,6 +155,7 @@ class PlacedMarker:
     x: int
     y: int
     facing: Direction
+    texts: tuple[str, ...] = ()
 
 
 @value
@@ -135,6 +178,7 @@ class PlacedSheet:
     lines: tuple[DiagramLine, ...]
     markers: tuple[PlacedMarker, ...]
     texts: tuple[PlacedText, ...] = ()
+    frames: tuple[PlacedFrame, ...] = ()
 
 
 @value

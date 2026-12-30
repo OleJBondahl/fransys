@@ -33,19 +33,22 @@ if TYPE_CHECKING:
 
 
 def _wired_to(model: Model, idx: Indexes, port: Id[Terminal], ctx: PrintContext) -> str | None:
-    """Where the builder wires `port`: its far ends as printed, `None` for none.
+    """Where the builder wires `port`: its far ends as printed; `None` for no conductor, "" if all are blank.
 
     The far end of every conductor at any port of the pin (`same_pin`), via `end_text` (blank: left out).
     Distinct ends print once each, sorted by `bom_sort_key` on the end's item, joined.
     """
     texts: dict[str, Id[Item]] = {}
+    left = False
     pin = same_pin(model, port)
     for conductor_id in (held for near in pin for held in idx.conductors_by_port.get(near, ())):
         conductor = conductors(model)[conductor_id]
         far = conductor.b if conductor.a in pin else conductor.a
-        if far not in pin and (text := end_text(model, far, FAR_END, ctx)):
-            texts.setdefault(text, item_of_port(model, far))
-    if not texts:
+        if far not in pin:
+            left = True
+            if text := end_text(model, far, FAR_END, ctx):
+                texts.setdefault(text, item_of_port(model, far))
+    if not left:
         return None
     ordered = sorted(texts.items(), key=lambda pair: bom_sort_key(model, pair[1]))
     return CELL_SEPARATOR.join(text for text, _ in ordered)

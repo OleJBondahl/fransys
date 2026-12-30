@@ -5,7 +5,7 @@ import pytest
 
 from fransys_model.derive import mpn_text
 from fransys_model.kernel import freeze
-from fransys_model.vocab import parts
+from fransys_model.vocab.tables import parts
 
 _LIBRARY = 'schema = 2\nname = "lib"\nversion = "0.1.0"\ndescription = "d"\n'
 _IDENTITY = 'mpn = "X-1"\nmanufacturer = "Demo"\n'

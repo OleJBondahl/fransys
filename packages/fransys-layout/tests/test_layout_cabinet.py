@@ -10,7 +10,8 @@ from library_records import freeze
 from fransys_model.derive import function_templates, internal_links, port_templates
 from fransys_model.elecdef import LinkKind
 from fransys_model.kernel import make_id
-from fransys_model.vocab import Item, aspect_nodes, conductors, items, nodes, parts
+from fransys_model.vocab import Item
+from fransys_model.vocab.tables import aspect_nodes, conductors, items, nodes, parts
 
 if TYPE_CHECKING:
     from fransys_model.kernel import Model

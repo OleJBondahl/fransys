@@ -18,7 +18,8 @@ from test_units_worked_example import _system_design
 
 from fransys_model.derive import overview_graph
 from fransys_model.kernel import Finding, Severity
-from fransys_model.vocab import conductors, terminals
+from fransys_model.vocab import terminals
+from fransys_model.vocab.tables import conductors
 
 
 def _finding(severity: Severity, *subjects: Any) -> Finding:

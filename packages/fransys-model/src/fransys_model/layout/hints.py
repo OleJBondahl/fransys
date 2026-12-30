@@ -32,6 +32,23 @@ class OrderHint:
             raise SchemaError(msg, kind="layout.order_hint", record_id=holder_of(self))
 
 
+@record(kind="layout.item_order")
+class ItemOrder:
+    """Draw the circuits of the `before` functions ahead of those of the `after` functions."""
+
+    id: Id[ItemOrder]
+    key: AuthoringKey
+    before: tuple[Id[Function], ...]
+    after: tuple[Id[Function], ...]
+    ext: frozendict[str, Value] = frozendict()
+
+    def __post_init__(self) -> None:
+        """Refuse a function ordered before itself."""
+        if set(self.before) & set(self.after):
+            msg = "a function cannot be drawn before itself"
+            raise SchemaError(msg, kind="layout.item_order", record_id=holder_of(self))
+
+
 @record(kind="layout.group_sheet")
 class GroupSheet:
     """The function groups that stand together on a run of pages of their own (SHEET-HINT).

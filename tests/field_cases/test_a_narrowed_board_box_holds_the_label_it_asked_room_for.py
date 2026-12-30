@@ -55,5 +55,6 @@ def _built() -> fr.BuildResult:
 def test_both_board_labels_find_their_room_and_the_set_is_not_refused() -> None:
     result = _built()
     assert [f.code for f in result.findings if f.severity.name == "ERROR"] == []
+    assert "WIRE_AS_REFERENCE" not in [f.code for f in result.findings]
     texts = [t.text for drawing in drawn_pages(result.model).values() for t in drawing.texts]
     assert all(any(text.startswith(tag) for text in texts) for tag in ("-U1-X7", "-U1-X8")), texts

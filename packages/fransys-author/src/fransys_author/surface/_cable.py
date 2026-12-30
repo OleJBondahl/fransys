@@ -18,6 +18,8 @@ from fransys_author.surface.colours import GNYE
 from fransys_model.vocab import RESERVED_CODES
 lazy from fransys_author._cable_handles import Cable as EngineCable
 lazy from fransys_author.surface._device import Device
+lazy from fransys_model.kernel import Id
+lazy from fransys_model.vocab import Item as ModelItem
 
 if TYPE_CHECKING:
     from fransys_author.surface._ledger import Ledger
@@ -58,9 +60,18 @@ class Cable(SeriesBridge):
     def __init__(self, label: str, cable: EngineCable) -> None:
         """Wrap the engine `cable` under `label`; `d.cable` makes these and binds the design."""
         self._label, self._cable = label, cable
+        self._harness: str | None = None  # the harness it is in, as `covers=` names it
         self._ledger: Ledger | None = None  # `d.cable` binds it to its design's ledger
         self._used: set[int] = set()
         self._by: dict[int, str] = {}  # core number -> the series that landed or parked it
+
+    @property
+    def id(self) -> Id[ModelItem]:
+        """The model id of the cable, the key it has in a built model.
+
+        Does not change between the draft and the built model.
+        """
+        return self._cable.id
 
     @property
     def _colours(self) -> tuple[str, ...]:
@@ -227,6 +238,19 @@ class Cable(SeriesBridge):
         return landed + self._land_pe(design, pe_core, (before, after))
 
 
+def covered_id[S](one: S) -> Id[ModelItem] | None:
+    """What a `covers=` tuple takes for the handle `one`: a cable's or a harness's id, else `None`.
+
+    Does not take a cable that is in a harness: it names the harness to give.
+    """
+    if isinstance(one, Cable):
+        if one._harness is not None:
+            msg = f"{one._label} is in the harness {one._harness}: give {one._harness} in covers= instead"
+            raise AuthorError(msg)
+        return one.id
+    return one.id if isinstance(one, Device) and one._is_harness else None
+
+
 class Cables:
     """The `cable` call of `Design`."""
 
@@ -264,4 +288,7 @@ class Cables:
         )
         made = Cable(name or designation, engine)
         made._ledger = self._ledger
+        if parent is not None:
+            parent._is_harness = True
+            made._harness = parent._label
         return made

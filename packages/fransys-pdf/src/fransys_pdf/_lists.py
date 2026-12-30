@@ -17,6 +17,7 @@ from fransys_model.derive import (
     cores_text,
     document_bom_lines,
     document_designation_rows,
+    document_plc_tables,
     document_scope,
     document_unit,
     document_wire_rows,
@@ -26,9 +27,7 @@ from fransys_model.derive import (
     list_context,
     list_pdf_columns,
     list_pdf_heading,
-    plc_channel_rows,
     plc_list_rows,
-    plc_tables,
     printed_designation,
     strip_side_headings,
     terminal_rows,
@@ -38,8 +37,8 @@ from ._flow import flow_columns
 from ._lists_cells import _cell_typst, _kept_columns, _widths
 from ._lists_terminal import _terminal_table
 from ._marks import LIST_HEADING
-from ._sizes import rule_of
-from ._tables import WHOLE, Split, table_source
+from ._sizes import rule_of, thick_of
+from ._tables import WHOLE, Split, merged_rows, ruled_rows, table_source
 from ._typst import description_par, literal
 
 if TYPE_CHECKING:
@@ -75,6 +74,11 @@ _WIDE = {  # per list, the free-text columns (`1fr`, pdf-0008): `auto` ones woul
 }
 
 
+_MERGED = {  # per list with merged cells (`merged_rows`), a column's parent; a group's first member rules it off
+    "cores": {"pin_a": "end_a", "pin_b": "end_b"},
+}
+
+
 def _table(
     model: Model,
     name: str,
@@ -95,19 +99,22 @@ def _table(
     names = [f"strong(text({literal(list_pdf_heading(model, name, headers[i]))}))" for i in kept]
     body = [[_cell_typst(row[i]) for i in kept] for row in rows]
     widths = _widths([headers[i] in _WIDE[name] for i in kept])
+    if name in _MERGED and split[2] is not None:
+        keys = [group[0] for group in split[2]]
+        body = ruled_rows(merged_rows(body, [headers[i] for i in kept], split[2], _MERGED[name]), keys, thick_of(model))
     return table_source(widths, names, body, rule=rule_of(model), split=split)
 
 
 def plc_channel_rows_for(model: Model, record: DocumentRow) -> tuple[PlcChannelRow, ...]:
-    """The PLC_LIST rows of `record`'s unit, ends in its location's context (none: full paths)."""
-    return plc_channel_rows(model, unit=document_unit(model, record.id), context=record.location)
+    """The PLC_LIST rows of `document_plc_tables`."""
+    return tuple(row for table in document_plc_tables(model, record.id) for row in table.rows)
 
 
 def plc_list_page(model: Model, record: DocumentRow, *, share_pct: float, gutter_pct: float) -> str:
-    """The PLC_LIST: a headed table per `plc_tables` entry in two columns, scoped to the unit."""
+    """The PLC_LIST: a headed table per `document_plc_tables` entry in two columns."""
     unit = document_unit(model, record.id)
     sections = []
-    for number, table in enumerate(plc_tables(model, unit=unit, context=record.location)):
+    for number, table in enumerate(document_plc_tables(model, record.id)):
         title = _list_title(model, table.item, unit, table.designation)
         rows: list[tuple[object, ...]] = list(plc_list_rows(model, table.rows))
         sections.append(
@@ -160,7 +167,7 @@ def designation_list_page(model: Model, record: DocumentRow, *, share_pct: float
 def document_cable_rows(model: Model, record: DocumentRow) -> tuple[CableListRow, ...]:
     """The cable list's rows: the cables the document's drawings draw, `scope.cables` (pdf-0042)."""
     scope = document_scope(model, record.id)
-    return cable_list_rows_of(model, {cable.cable for cable in scope.cables})
+    return cable_list_rows_of(model, set(scope.listed_cables), unit=document_unit(model, record.id))
 
 
 def cable_list_page(model: Model, record: DocumentRow) -> str:
@@ -175,17 +182,15 @@ def cable_list_page(model: Model, record: DocumentRow) -> str:
 
 def document_core_rows(model: Model, record: DocumentRow) -> tuple[CoreListRow, ...]:
     scope = document_scope(model, record.id)
-    return core_list_rows_of(model, {cable.cable for cable in scope.cables}, scope.harnesses)
+    return core_list_rows_of(model, set(scope.listed_cables), scope.harnesses, unit=document_unit(model, record.id))
 
 
-def core_list_page(model: Model, record: DocumentRow) -> str:
+def core_list_page(model: Model, record: DocumentRow, *, piece_rows: int) -> str:
+    """The CORE_LIST: one table, equal cells merged and each cable ruled off; a cable longer than `piece_rows` rows is cut into pieces."""
     columns = list_pdf_columns(model, "cores")
-    sections = []
-    for number, (cable, group) in enumerate(groupby(document_core_rows(model, record), key=lambda row: row.cable)):
-        cores = tuple(group)
-        split = (_carried(model, cable), f"cores{number}", tuple(object() if core.core is None else core.core for core in cores))
-        sections.append(_list_heading(cable) + _table(model, "cores", columns, [tuple(getattr(c, n) for n in columns) for c in cores], split))
-    return "".join(sections)
+    cores = document_core_rows(model, record)
+    pieces = [(item, i // piece_rows) for item, group in groupby(cores, key=lambda row: row.item) for i, _ in enumerate(group)]
+    return _table(model, "cores", columns, [tuple(getattr(c, n) for n in columns) for c in cores], ("", "", pieces))
 
 
 def bom_page(model: Model, record: DocumentRow) -> str:
@@ -245,10 +250,15 @@ def _connector_rows_for_page(model: Model, record: DocumentRow) -> tuple[Connect
     return connector_rows_of(model, scope.connector_items, unit=scope.unit, context=record.location)
 
 
+def _wired(row: ConnectorRow) -> bool:
+    """A wire, a net or a mate on any pin (pdf-0039)."""
+    return any(pin.ends or pin.net is not None or pin.mate for pin in row.pins)
+
+
 def _connector_section(model: Model, row: ConnectorRow, description: str, number: int) -> str:
-    """One connector: heading and table, or with no wired pin its description and one line."""
-    if not any(pin.ends or pin.net is not None or pin.mate for pin in row.pins):  # a wire, a net or a mate is wired
-        return description_par(description) + (f"#par(text({literal(f'{row.designation}: no pin wired')}))\n")
+    """One connector: heading, `description` (`""` once its item printed it) and table; unwired, one line (pdf-0030)."""
+    if not _wired(row):
+        return f"#par(text({literal('. '.join(filter(None, (f'{row.designation}: no pin wired', description))))}))\n"
     pins = list_pdf_columns(model, "connectors")
     return (
         _list_heading(row.designation)
@@ -264,9 +274,14 @@ def _connector_section(model: Model, row: ConnectorRow, description: str, number
 
 
 def connector_list_page(model: Model, record: DocumentRow, *, share_pct: float, gutter_pct: float) -> str:
-    """The CONNECTOR_LIST section: a table per connector, headed by its designation (pdf-0030)."""
-    sections = [
-        _connector_section(model, row, item_description(model, connector_item(model, row.connector)), n)
-        for n, row in enumerate(_connector_rows_for_page(model, record))
-    ]
-    return flow_columns(sections, share_pct=share_pct, gutter_pct=gutter_pct)
+    """The CONNECTOR_LIST section (pdf-0030): a table per wired connector, then a line per unwired one."""
+    sections, lines, described = [], {}, set()
+    for number, row in enumerate(_connector_rows_for_page(model, record)):
+        item = connector_item(model, row.connector)
+        description = item_description(model, item)
+        if not _wired(row):  # a dict: equal lines print once
+            lines[_connector_section(model, row, description, number)] = None
+            continue
+        sections.append(_connector_section(model, row, "" if item in described else description, number))
+        described.add(item)
+    return flow_columns([*sections, *lines], share_pct=share_pct, gutter_pct=gutter_pct)

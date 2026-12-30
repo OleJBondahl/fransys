@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from electrical_symbols import Library
     from fransys_model.kernel import Id, Model
-    from fransys_model.vocab import Function, Terminal
+    from fransys_model.vocab import Document, Function, Terminal
 
     from .placement_kit import SymbolKit
 
@@ -40,19 +40,19 @@ def line_count(text: str) -> int:
 
 
 def _lines(
-    model: Model, on: tuple[Library, int, Id[Page]], text: DrawnText, ports: tuple[Id[Terminal], ...], function: Id[Function]
+    model: Model, on: tuple[Library, int, Id[Page], Id[Document] | None], text: DrawnText, ports: tuple[Id[Terminal], ...], function: Id[Function]
 ) -> list[DrawnText]:
     """The where lines under the tag `text`, one per `tag_places` place, a line pitch apart.
 
     A turned tag reads bottom-up, so its lines stack to the right, each its own thickness wide, from the tag's start.
     """
-    library, height, page = on
+    library, height, page, document = on
     here = next((r for r in symbol_placements(model, function, ports) if r[0] == page), None)
     if here is None:
         return []
     step, lines = (
         line_pitch(library, height),
-        [(line, where_link(model, here, there)) for line, there in dict(tag_places(model, function, here, ports)).items()],
+        [(line, where_link(model, document, here, there)) for line, there in dict(tag_places(model, document, function, here, ports)).items()],
     )
     found = []
     for i, (line, link) in enumerate(lines):
@@ -71,12 +71,15 @@ def _faced(texts: Sequence[DrawnText], room: Box, owner: Box) -> list[DrawnText]
     return [replace(t, box=Box(t.box.x + dx, t.box.y + dy, t.box.w, t.box.h)) for t in texts]
 
 
-def place_texts(model: Model, kit: SymbolKit, library: Library, drawings: Mapping[Id[Page], Drawing], rooms: Rooms) -> dict[Id[Page], Drawing]:
+def place_texts(
+    model: Model, kit: SymbolKit, on: tuple[Library, Id[Document] | None], drawings: Mapping[Id[Page], Drawing], rooms: Rooms
+) -> dict[Id[Page], Drawing]:
     """`drawings` with every text that names another placement: a terminal's where-text and a contact's coil place.
 
     Placement reserves a stand-in width for a terminal and measures a contact's line (R6614); the places are in `layout.membership` rows.
     Under each tag, one line per `tag_places` place (R1397, R1571); both face their owner in the box of `rooms` at the tag's top-left.
     """
+    library, document = on
     owner = drawn_subjects(model, kit)
     held = {sym: tuple(pins.values()) for sym, pins in pin_owner(model, kit).items()}
     pages = layout_of(model, Page)
@@ -87,7 +90,7 @@ def place_texts(model: Model, kit: SymbolKit, library: Library, drawings: Mappin
         texts: list[DrawnText] = []
         for text in drawing.texts:
             function = owner.get(text.owner or "")
-            lines = [] if function is None else _lines(model, (library, height, page), text, held.get(text.owner or "", ()), function)
+            lines = [] if function is None else _lines(model, (library, height, page, document), text, held.get(text.owner or "", ()), function)
             room, body = rooms.get((page, text.box.x, text.box.y)), bodies.get(text.owner or "")
             texts.extend((text, *lines) if room is None or body is None else _faced((text, *lines), room, body))
         found[page] = replace(drawing, texts=in_place_order((t.box.y, t.box.x, t) for t in texts))

@@ -35,16 +35,7 @@ def cable_items(model: HasTables) -> frozenset[Id[Item]]:
 def is_cable(model: Model, item: Id[Item]) -> bool:
     """Whether `item` is a cable: `item in cable_items(model)`.
 
-    The one fact that decides it is whether `item`'s `Part` carries a `cable_product` facet.
-    Reads nothing else: not `category`, not the item's own `CableFacet`, which records only the
-    as-installed length of a cable and stays that way.
-
-    Args:
-        model: The model to read.
-        item: The item to check.
-
-    Returns:
-        `True` when `item`'s part carries a `cable_product` facet.
+    Decided only by a `cable_product` facet on its part, never by `category` or the item's `CableFacet`.
     """
     return item in cable_items(model)
 

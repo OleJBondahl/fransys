@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from fransys_layout.core import Box, Options, Orientation, Sym
 
-__all__ = ["label_annexes", "wider_annexes"]
+__all__ = ["label_annexes"]
 
 Corner = Literal["TL", "TR", "BL", "BR"]
 
@@ -77,13 +77,15 @@ def _ladder(label: Size, options: Options, body: Size | Box, *, far_rung: bool, 
     out = -turned.w - (0 if far_rung else LEVEL_OFF)
     side = [Spot("TL", "TL", out, s, "down", options.label_gap, turned=True) for s in (0, step)]
     centred = Spot("TL", "TL", out, (body.h - turned.h) // 2, "down", options.label_gap, turned=True)
-    beside = [Spot("TR", "TR", 0, (body.h - label.h) // 2, "down")] if beside_upright else []
+    level = (body.h - label.h) // 2
+    beside = [Spot("TR", "TR", 0, level, "down"), Spot("TL", "TL", -label.w, level, "down")] if beside_upright else []
     before = 2 if far_rung else len(corners)  # the turned pair follows a strip terminal's second corner, a device's last
     column = (  # the tag turned in its own column: above its body, then below it left of its wire
         Spot("TL", "TL", (body.w - turned.w) // 2, -turned.h, "down", turned=True, column=True),
         Spot("BL", "BL", body.w // 2 - turned.w - 2, 0, "down", turned=True, column=True),
     )
-    return (*chain(*corners[:before]), *side, *chain(*corners[before:]), centred, *beside, *far, *old, *column)
+    raised = [replace(side[0], dy=-2 * step)] if far_rung else []  # clears a two-line marker on the next terminal (R6466)
+    return (*chain(*corners[:before]), *side, *chain(*corners[before:]), centred, *beside, *far, *old, *column, *raised)
 
 
 def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:
@@ -94,16 +96,26 @@ def _annex(owner: str, sym: Sym, label: Size, options: Options) -> Annex:
     return Annex(owner, label, None, frozendict(turns), turned_size(label))
 
 
-def _sym_annex(sym: Sym, home: str, options: Options, rise: int) -> Annex:
+def _sym_annex(sym: Sym, home: str, options: Options) -> Annex:
     """`sym`'s `Annex`; a strip terminal's carries its full-form one as `alone` (STRIP-TAG-ONCE)."""
-    annex = _annex(sym.id, sym, (sym.wider[rise - 1] if rise and sym.wider else sym.labels)[home], options)
-    return replace(annex, alone=_annex(sym.id, sym, sym.alone[home], options)) if sym.alone else annex
+    annex = _annex(sym.id, sym, sym.labels[home], options)
+    if sym.alone:
+        annex = replace(annex, alone=_annex(sym.id, sym, sym.alone[home], options))
+    if not sym.lined:
+        return annex
+    label, least = sym.labels[home], sym.lined[home]
+    full = None
+    if sym.alone:
+        was = sym.alone[home]
+        full = _annex(sym.id, sym, Size(max(was.w, least.w), was.h + max(least.h - label.h, 0)), options)
+    under = _annex(sym.id, sym, Size(max(label.w, least.w), max(label.h, least.h)), options)
+    return replace(annex, lined=replace(under, alone=full))
 
 
-def label_annexes(syms: Sequence[Sym], options: Options, home: str, tags: Mapping[str, Mapping[str, Size]], rise: int = 0) -> tuple[Annex, ...]:
+def label_annexes(syms: Sequence[Sym], options: Options, home: str, tags: Mapping[str, Mapping[str, Size]]) -> tuple[Annex, ...]:
     """One `Annex` per symbol, sized by its tag text as the set of unit `home` prints it ("" the whole model), in the order of `syms`.
 
-    A `rise` of digits more in the where-text page number sizes a symbol by `Sym.wider` (R1883). A strip's first terminal also gives
+    A strip's first terminal also gives
     the strip's `Annex`, sized by `tags`: the run tag template (STRIP-TAG-ONCE). A strip named like a symbol is refused.
     """
     strips: dict[str, Sym] = {}
@@ -113,11 +125,6 @@ def label_annexes(syms: Sequence[Sym], options: Options, home: str, tags: Mappin
     if clash := next((s.id for s in syms if s.id in strips), None):
         refuse(f"strip {clash}", "a strip is named like a symbol: the run tag and the symbol's tag would share one annex owner", clash)
     return (
-        *(_sym_annex(s, home, options, rise) for s in syms),
+        *(_sym_annex(s, home, options) for s in syms),
         *(_annex(g, s, tags[g][home], options) for g, s in strips.items()),
     )
-
-
-def wider_annexes(syms: Sequence[Sym], options: Options, home: str, tags: Mapping[str, Mapping[str, Size]]) -> tuple[tuple[Annex, ...], ...]:
-    """The annexes of `label_annexes` at each rise of the where-text page number's digits the symbols were measured for."""
-    return tuple(label_annexes(syms, options, home, tags, rise) for rise in range(1, 1 + max((len(s.wider) for s in syms), default=0)))

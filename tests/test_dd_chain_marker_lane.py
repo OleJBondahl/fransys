@@ -4,6 +4,7 @@ A strip `X1` of `n` DEMO-TB-2.5 terminals wired inner-to-inner in a chain is one
 rule draws a branch marker per terminal. The marker of terminal `k` stood in the gap under
 """
 
+from collections import Counter
 from itertools import pairwise
 from typing import Any
 
@@ -15,8 +16,6 @@ from _model_build_cover import cabinet_document, layout_trigger_document
 from _no_power_net import assert_no_power_net
 from fransys_author.design import Design
 
-from fransys_model.derive.drawing_text import marker_text
-from fransys_model.derive.facts.house_settings import reference_text_of
 from fransys_model.kernel import Severity
 from fransys_model.layout import LinkMarker, layout_of
 
@@ -101,12 +100,17 @@ def test_a_chain_of_terminals_stands_in_one_row_on_one_line(n: int) -> None:
     assert not [m for drawing in drawn_pages(model).values() for m in markers_in(drawing)]
 
 
-def test_a_chain_split_over_two_pages_draws_every_terminal_once_and_marks_the_link_on_both() -> None:
-    """240 twin terminals on the default sheet fill two pages (a twin draws narrower, so 160 fit one):
-    each is drawn once and the link across the break is a cross-page marker pair,
-    one on each page, its text the `[reference]` home's cross-page form."""
-    # UNDO: the link marker of one page is dropped (the chain then breaks with no reference on that page)
-    result = _build(240)
+@pytest.fixture(scope="module")
+def split_chain():
+    """240 twin terminals: 185 still fit one page. A build with a repeat is laid twice (R7106)."""
+    return _build(240)
+
+
+def test_a_chain_split_over_two_pages_repeats_the_terminal_at_the_break_and_plans_no_reference(split_chain) -> None:
+    """240 twin terminals on the default sheet fill two pages:
+    the one conductor the break would cut is drawn whole, its terminal once on each page (WHERE-WIRED, R6923)."""
+    # UNDO: `where_wired` returns `problem` (the chain then breaks with a reference pair at two terminals)
+    result = split_chain
     model = result.model
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
     pages = drawn_pages(model)
@@ -116,11 +120,9 @@ def test_a_chain_split_over_two_pages_draws_every_terminal_once_and_marks_the_li
         for t in d.texts
         if t.kind == "TAG" and t.owner and designation_line(t.text).rsplit(":", 1)[-1].isdigit()
     ]
-    assert sorted(tags) == sorted(str(k) for k in range(1, 241))
-    assert len(pages) == 2
+    printed = Counter(tags)
+    assert set(printed) == {str(k) for k in range(1, 241)}
+    (repeated,) = [k for k, count in printed.items() if count > 1]
+    assert printed[repeated] == len(pages) == 2
     markers = layout_of(model, LinkMarker)
-    cross = [m for m in markers.values() if markers[m.partner].page != m.page]
-    assert len(cross) == 2
-    assert {m.page for m in cross} == set(pages)
-    refs = reference_text_of(model)
-    assert all(refs.page_prefix in marker_text(model, m) for m in cross)
+    assert [m for m in markers.values() if markers[m.partner].page != m.page] == []

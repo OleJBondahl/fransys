@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from .arrow_reserve import end_widths, leg_fit, leg_pins, leg_rows, leg_unit, reserve
 from .band import arrow_box, lane_offset, lane_rows
-from .clearance import NOBODY, Keep, KeepKind
+from .clearance import NOBODY, Keep, KeepKind, room
+from .cut_drawn import column_joins
 from .cut_end_rooms import arrow_ends, arrow_leads, arrow_poles, cut_ends
 from .errors import CoreError
 from .flow_values import Reach
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 
     from .cut_end_rooms import CutEnd
     from .flow_values import Attach, Fan
-    from .outputs import Placed
+    from .outputs import PinXY, Placed
     from .place_env import PageEnv
     from .values import Options, PinRef
 
@@ -33,7 +34,8 @@ ArrowKey = tuple["PinRef", str]  # an arrow's (pin, kind)
 class Stand(NamedTuple):
     """Where a trunk's lanes stand (R881): a pitch `reach`, the trunk's `y`, arrow `options`, footprint `keeps`, `placed` pins, `legs` (R903)."""
 
-    reach: int = 0
+    reach: int
+    pitch: int  # the y between two lanes (`lane_step`)
     y: int = 0
     options: Options | None = None
     keeps: tuple[Keep, ...] = ()
@@ -48,9 +50,10 @@ class Stand(NamedTuple):
     drop: int = (
         0  # the x of the last placed leg drop of the trunk's right end: an arrow's lane end stands one pitch past it; 0 sets none (BUNDLE-LEGS)
     )
+    tied: frozenset[tuple[int, int]] = frozenset()  # (lane, x) of each tap a column wire joins: its riser stands on that x
 
 
-_BARE = Stand()
+_BARE = Stand(reach=0, pitch=0)
 Taps = tuple[tuple["Attach", int, int | None], ...]  # each attachment with its x and its placed pin's y (None before the pin is placed)
 
 
@@ -66,6 +69,20 @@ def _arrow_at(at: int, step: int, key: ArrowKey, stand: Stand) -> Box:
     return arrow_box(stand.options, "E" if step > 0 else "W", at, stand.y, key)
 
 
+def _beside(at: int, step: int, stand: Stand) -> bool:
+    """Whether another fan's drop lies under a grid behind the tip of an arrow at `at`: the arrow would read as hung on it."""
+    g = stand.reach
+    return bool(room(Box(at - g + 1 if step > 0 else at, stand.y, g - 1, 0), [k for k in stand.keeps if k.kind == KeepKind.WIRE and not k.box.w]))
+
+
+def _off(at: int, step: int, key: ArrowKey, stand: Stand) -> int:
+    """The free stand `at`, moved out past each drop it is beside where the marker still fits there, else `at`."""
+    g, out = stand.reach, at
+    while _beside(out, step, stand):
+        out = (out // g + 1) * g if step > 0 else (out - 1) // g * g
+    return out if out == at or fit(_arrow_at(out, step, key, stand), stand.keeps, NOBODY, stand.limits) == () else at
+
+
 def _free(x: int, step: int, key: ArrowKey, stand: Stand, own: Collection[str]) -> int | None:
     """`x` moved out (step -1 left, +1 right) along clear track to the next grid line where the arrow marker fits (R881, R906, R936, R1333).
 
@@ -76,7 +93,7 @@ def _free(x: int, step: int, key: ArrowKey, stand: Stand, own: Collection[str]) 
     at = x
     while (hit := fit(_arrow_at(at, step, key, stand), stand.keeps, NOBODY, stand.limits)) is not None:
         if not hit:
-            return at
+            return _off(at, step, key, stand)
         nxt = (max(k.box.x + k.box.w for k in hit) // g + 1) * g if step > 0 else (min(k.box.x for k in hit) - 1) // g * g
         if not may_cross(Box(min(at, nxt), ly, abs(nxt - at), 0), (nxt, ly), stand.keeps, own, g):
             return x
@@ -88,7 +105,11 @@ def _back(x: int, step: int, key: ArrowKey, stand: Stand, inner: int) -> int | N
     """The stand for an end `_free` found none for: the first clear grid step from `x` back toward the page, down to the hull end `inner` (R1488)."""
     g = stand.reach
     return next(
-        (a for a in range(x - step * g, inner - step, -step * g) if fit(_arrow_at(a, step, key, stand), stand.keeps, NOBODY, stand.limits) == ()),
+        (
+            a
+            for a in range(x - step * g, inner - step, -step * g)
+            if fit(_arrow_at(a, step, key, stand), stand.keeps, NOBODY, stand.limits) == () and not _beside(a, step, stand)
+        ),
         None,
     )
 
@@ -101,7 +122,7 @@ def _capped(own: tuple[int, int], end: int, right: int, grid: int) -> tuple[int,
 def _stepped(
     own: tuple[int, int], hull: tuple[int, int] | None, at: tuple[int, Fan, Collection[int]], arrows: tuple[int, int], stand: Stand
 ) -> tuple[int, int]:
-    """`own` stepped out where an arrow stands: by `stand.reach` past the hull of an `away` lane, by the legs of a pole's arrow; then capped (R1010).
+    """`own` stepped out where an arrow stands: past an `away` lane's hull, by a pole's legs, one step off a `tied` tap; then capped (R1010).
 
     `at` is the lane j, its fan and the `away` lanes.
     """
@@ -114,6 +135,8 @@ def _stepped(
     elif not fan.bundled:
         own = (own[0], own[1] + (stand.legs + stand.reach * bool(stand.legs)) * (j in stand.poles[1]))
     own = (own[0], max(own[1], stand.drop + stand.reach)) if stand.drop and j in stand.poles[1] else own
+    lo, hi = (stand.reach * (j in stand.poles[s] and (j, own[s]) in stand.tied) for s in (0, 1))  # MARKER-FREE-SIDE
+    own = (own[0] - lo, own[1] + hi)
     return _capped(own, tap_end, stand.right, stand.reach) if j in stand.poles[1] else own
 
 
@@ -169,12 +192,12 @@ def _walked(
 ) -> tuple[tuple[int, int], tuple[bool, bool]]:
     """Lane j's end walked clear at each pole end and whether each found a stand; an end with none stays at its hull.
 
-    `at` is the lane j, its bare `end` and its `hull`. A right end walks out, then back toward the page; a left end likewise (R1488).
+    `at` is the lane j, its bare `end` and its `hull`. A right end walks out, then back, never onto a `tied` tap; a left end likewise (R1488).
     """
     j, end, hull = at
     lane = stand._replace(y=ly)
-    lo = _standing((end[0], j), -1, lane, mine, hull[0]) if j in stand.poles[0] else end[0]
-    hi = _standing((end[1], j), 1, lane, mine, hull[1]) if j in stand.poles[1] else end[1]
+    lo = _standing((end[0], j), -1, lane, mine, hull[0] - stand.reach * ((j, hull[0]) in stand.tied)) if j in stand.poles[0] else end[0]
+    hi = _standing((end[1], j), 1, lane, mine, hull[1] + stand.reach * ((j, hull[1]) in stand.tied)) if j in stand.poles[1] else end[1]
     ends = (hull[0] if lo is None else lo, hull[1] if hi is None else hi)
     return ends, (lo is not None, hi is not None)
 
@@ -195,7 +218,7 @@ def _lane_ends(
     owns = _owns(fan, taps)
     bare = _bare_ends(owns, fan, _hull([v for _, v in taps]), away, (arrows, stand))
     rows = lane_rows(bare)  # a lane's y has one home: the band row of its drawn lane (R1338 G1)
-    lys = [stand.y + lane_offset(rows[j], stand.reach) for j in range(len(bare))]
+    lys = [stand.y + lane_offset(rows[j], stand.pitch) for j in range(len(bare))]
     walked = [_walked((j, end, owns[j] or end), lys[j], stand, mine) if end and stand.keeps else (end, (True, True)) for j, end in enumerate(bare)]
     ends = _levelled(tuple(w[0] for w in walked), stand)
     stood = tuple(w[1] for w in walked)
@@ -277,23 +300,37 @@ def taps_x(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, placed: Mapping
 
 def _marker_keeps(env: PageEnv, placed: Mapping[str, Placed]) -> Iterable[Keep]:
     """The keep of each marker the page hangs at a placed pin: a trunk-end marker walks clear of them too (KI-297)."""
+    return (k for _, k in _hung_at(env, placed))
+
+
+def _hung_at(env: PageEnv, placed: Mapping[str, Placed]) -> Iterable[tuple[PinXY, Keep]]:
+    """Each marker the page hangs at a placed pin, its keep with that pin's point."""
     for (sym, pin, orient), hs in env.hangings.items():
         if (p := placed.get(sym)) is not None and p.orient == orient and (at := next((q for q in p.pin_xy if q.pin == pin), None)):
-            yield from (hanging_keep(h, (at.x, at.y), sym, None) for h in hs if KEEP_KIND[h.kind] == KeepKind.MARKER)
+            yield from ((at, hanging_keep(h, (at.x, at.y), sym, None)) for h in hs if KEEP_KIND[h.kind] == KeepKind.MARKER)
+
+
+def _stems(env: PageEnv, placed: Mapping[str, Placed]) -> Iterable[Keep]:
+    """From a pin to the marker standing straight past it: no lane runs between the two (R1790)."""
+    for at, k in _hung_at(env, placed):
+        b = k.box
+        top, bottom = (b.y + b.h, at.y) if b.y < at.y else (at.y, b.y)
+        if b.x < at.x < b.x + b.w and top < bottom:
+            yield k._replace(box=Box(b.x, top, b.w, bottom - top))
 
 
 def stand_of(
     env: PageEnv,
-    at: tuple[int, tuple[int, int] | None],
+    at: tuple[int, tuple[int, int] | None, int],
     keeps: Sequence[Keep],
     placed: Mapping[str, Placed],
     columns: Iterable[tuple[str, int, Taps]],
 ) -> Stand:
     """The stand of a trunk at y over `keeps` (the footprints and the markers hung at the placed pins) and the "wire" keeps of `columns` (R1022).
 
-    `at` is the trunk's y and its row band. `columns` is each other fan's (id, trunk y, taps_x); a column runs from its pin to its trunk.
+    `at` is the trunk's y, row band and lane step. `columns` is each other fan's (id, trunk y, taps_x); a column runs from its pin to its trunk.
     """
-    y, band = at
+    y, band, pitch = at
     cols = list(columns)
     walls = (
         Keep("", Box(px, min(py, ty), 0, abs(py - ty)), KeepKind.WIRE, fid) for fid, ty, ts in cols for _, px, py in ts if py is not None and py != ty
@@ -304,9 +341,10 @@ def stand_of(
     right = env.problem.area.w - env.options.margin.w - reserve(1, env.options)
     return Stand(
         env.options.wiring_grid,
+        pitch,
         y,
         env.options,
-        (*keeps, *walls, *lines),
+        (*keeps, *walls, *lines, *_stems(env, placed)),
         placed=placed,
         limits=Limits(env.problem.area, band, (env.options.margin.w, env.options.margin.h)),
         right=right,
@@ -318,14 +356,16 @@ def drawn_lane_ends(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int, stand:
 
     With a `stand`, an arrowed end clears every footprint on the page that its marker hits (R906).
     """
-    stand = stand or Stand(env.options.wiring_grid)
+    stand = stand or Stand(env.options.wiring_grid, env.pitches[fan.id])
     taps = [(a, v) for a, v, _ in taps_x(env, x, fan, r, stand.placed)]
     legs = leg_pins(fan, leg_rows(env.refs, env.plan.page), r)
     poles = arrow_poles(fan, env.refs, env.plan, r)
     ends = cut_ends(env.refs, env.plan, (fan,), r)
     fit = leg_fit(env.options, env.refs, env.plan.page)
     keys, fits = (_keys(ends, right=False), _keys(ends, right=True)), (_fits(ends, env.options, right=False), _fits(ends, env.options, right=True))
+    wired = {pin for group in column_joins(env.columns.values()) for pin in group}
     stand = stand._replace(
+        tied=frozenset((a.pole if fan.bundled else 0, v) for a, v in taps if a.pin in wired),
         poles=poles,
         leads=arrow_leads(fan, env.refs, env.plan, r),
         legs=leg_unit(legs, fit),
@@ -358,11 +398,12 @@ def lane_segments(env: PageEnv, x: Mapping[str, int], fan: Fan, r: int) -> tuple
     poles = arrow_poles(fan, env.refs, env.plan, r)
     away, arrows = continuing(fan, page_syms(env), poles[0] | poles[1]), end_widths(env.refs, env.plan, (fan,), r, env.options)
     out: list[tuple[int, int, int] | None] = []
-    ends = drawn_lane_ends(env, x, fan, r).ends
+    pitch = env.pitches[fan.id]
+    ends = drawn_lane_ends(env, x, fan, r, Stand(env.options.wiring_grid, pitch)).ends
     rows = lane_rows(ends)
     for j, e in enumerate(ends):
         keep = not fan.bundled or j in away
-        dy = lane_offset(rows[j], env.options.wiring_grid)
+        dy = lane_offset(rows[j], pitch)
         left, right = (w if keep else 0 for w in arrows)
         out.append(None if e is None else (dy, e[0] - left, e[1] + right))
     return tuple(out)

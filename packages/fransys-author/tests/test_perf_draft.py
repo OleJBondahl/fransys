@@ -4,9 +4,11 @@ whole draft to find one record it already knows the id of."""
 
 from typing import Any
 
+import fransys as fr
 import pytest
 from fransys_author import AuthorError
 from fransys_author.design import Design
+from fransys_author.surface import design
 
 from fransys_model.kernel import Draft
 
@@ -37,3 +39,21 @@ def test_authoring_many_bridges_and_a_repeated_unit_calls_records_zero_times(par
         s.unit("demo-unit", revision=1, interface="1")
 
     assert calls == 0
+
+
+def test_series_between_two_strips_reads_records_in_proportion_to_their_count(parts, monkeypatch):
+    """R7490: `series` reads only the records it asks for, so twice the series reads at most twice the records."""
+    read: list[object] = []
+    records, record_of = Draft.records, Draft.record_of
+    monkeypatch.setattr(Draft, "records", lambda self: read.extend(found := records(self)) or found)
+    monkeypatch.setattr(Draft, "record_of", lambda self, target: read.append(target) or record_of(self, target))
+
+    def reads(count: int) -> int:
+        d = design(parts)
+        x1, x2 = d.terminal_strip("X1", "TEST-TB", count), d.terminal_strip("X2", "TEST-TB", count)
+        read.clear()
+        for number in range(1, count + 1):
+            fr.series(x2[number], x1[number])
+        return len(read)
+
+    assert reads(16) <= 2 * reads(8)

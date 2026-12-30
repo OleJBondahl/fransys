@@ -11,7 +11,7 @@ from _model_build_cover import CABINET_PAGES
 from fransys.parts_module import parts_module
 
 from fransys_model.kernel import Severity
-from fransys_model.vocab import items, parts
+from fransys_model.vocab.tables import items, parts
 
 
 def _typed(folder: Path) -> ModuleType:

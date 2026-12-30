@@ -18,11 +18,10 @@ from .rows import LineRef, OverviewLinkKind, OverviewStub
 
 @value
 class FoldBox:
-    """One box of a folded level.
+    """One box of a folded level; `lines` is its text.
 
-    `lines` is its text. A `GROUP` counts its `items`, nested `units` and `strips`, and
-    `inner_lines`, the connections between its own boxes. `STRIPS` counts the `strips` it holds.
-    `item_kind` is an item box's kind, `terminals` a strip box's or `STRIPS`' terminal count.
+    A `GROUP` counts `items`, `units`, `strips` and `inner_lines`; `terminals` is a strip box's
+    or `STRIPS`' terminal count.
     """
 
     key: OverviewRef
@@ -41,9 +40,8 @@ class FoldBox:
 class FoldLine:
     """One line of a folded level, per pair of boxes and kind, or per strip passed through.
 
-    `count` is the connections it stands for, `vias` the cable items of a cable line. A line
-    drawn through a strip has `strip` set, `terminals` the terminals it stands for and `label` as
-    `-X3 x 3`; otherwise `label` joins the cable designations, "" for none.
+    `count` is its connections, `vias` a cable line's cables; a line through a strip has `strip`,
+    `terminals` and a `label` like `-X3 x 3`, else `label` joins the cable designations.
     """
 
     a: OverviewRef
@@ -72,11 +70,8 @@ class StubPlace(Enum):
 class FoldStub:
     """The outside end of connections at a box, folded by far end.
 
-    `far` names the group, box, unit or location, or for `END` the far device as `stub_far_end`
-    prints it; `end` is the same far end as a reference (a group, a box's own, a unit, a place or
-    the far item). `kind` and `via` are the line's: a stub folds per kind, and `via` is set only
-    for `END`. `count` is the connections. `members` are the single stubs it opens to:
-    those of an outside fold, the stub itself for `END`, empty inside the unit.
+    `far` names it, `end` is the reference, `kind` and `via` are the line's (`via` only for `END`),
+    `count` the connections, `members` the single stubs it opens to (empty inside the unit).
     """
 
     box: OverviewRef
@@ -168,6 +163,7 @@ class LocationLine:
     b: Id[AspectNode] | None
     count: int
     cables: tuple[Id[Item], ...]
+    wires: int
 
 
 @value
@@ -185,6 +181,7 @@ class FieldJoin:
     kind: OverviewLinkKind
     count: int
     cables: tuple[Id[Item], ...]
+    wires: int
 
 
 @value

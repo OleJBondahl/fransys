@@ -88,6 +88,18 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-validators",
     ),
     CodeInfo(
+        code="LIMIT_EXCEEDED",
+        severity=Severity.ERROR,
+        stage="validators",
+        who="consumer",
+        cause="A name, designation, unit depth, box, strip, pin or cable is larger than the limits table of the guide says Fransys handles.",
+        fix=(
+            "Shorten the name or the designation, place fewer units inside units, split the box, strip or cable in two, "
+            'or take wires off the pin through a terminal strip. Write: d.terminal_strip("X1", "DEMO-TB-2.5", 2)'
+        ),
+        page="findings-validators",
+    ),
+    CodeInfo(
         code="MATE_NOT_CONNECTOR",
         severity=Severity.ERROR,
         stage="validators",
@@ -110,7 +122,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         severity=Severity.ERROR,
         stage="validators",
         who="consumer",
-        cause="A mate inside one unit, on a function that holds two mates, or a harness inside a unit, is refused for now.",
+        cause="A mate inside one unit, or on a function that holds two mates, is refused for now.",
         fix='Mate across two units, or use a cable. Write: d.cable("W1", P.CBL)',
         page="findings-validators",
     ),
@@ -167,7 +179,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         cause="A function with an engineering range has no PLC request, or requests a DI, DO or RELAY channel.",
         fix=(
             "Scale only an analogue channel: request it with fr.AI, fr.AO or fr.elecdef.Signal.RTD. "
-            'Write: fn.plc(fr.AI, "level").scale("%", raw=(4, 20), eng=("0", "100"))'
+            'Write: fn.plc(fr.AI, "level").scale(fr.elecdef.Unit.PCT, raw=(4, 20), eng=("0", "100"))'
         ),
         page="findings-validators",
     ),

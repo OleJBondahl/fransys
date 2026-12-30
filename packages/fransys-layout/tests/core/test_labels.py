@@ -412,7 +412,7 @@ def test_a_label_still_reading_as_anothers_asks_for_its_column_rung(height: int,
     annexes = [Annex("S1", Size(16, 8), None, {"R0": spots}), Annex("S2", Size(16, 8), None, {"R0": (Spot("under", "BL", 0, 8, "down"),)})]
     keeps = [*keeps_of(placed), Keep("", Box(120, 72, 16, 8), on_rung, "")]
     labels = [AnnexBox("S1", 1, Box(144, 70, 16, 8), "far"), AnnexBox("S2", 1, Box(144, 120, 16, 8), "under")]
-    assert [d.owner for d in crowded(annexes, placed, keeps, (Size(400, height), 0, ()), labels)] == asked
+    assert [d.owner for d in crowded(annexes, placed, keeps, (Size(400, height), 0, (), {}), labels)] == asked
 
 
 @pytest.mark.rule("LABEL-LADDER")

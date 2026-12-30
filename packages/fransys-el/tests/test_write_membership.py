@@ -21,7 +21,7 @@ from fransys_model.layout import LinkMarker, Membership, Page, Shown, layout_of,
 class Written(_Written):
     """A drawing set of the planted model of `test_write`, its solved layout, the written model and its rows."""
 
-    def __init__(self, number: int = 1) -> None:
+    def __init__(self, number: int = 2) -> None:
         super().__init__(number)
         self.rows = list(layout_of(self.out, Membership).values())
 
@@ -33,7 +33,7 @@ def written() -> Written:
 
 @pytest.fixture(scope="module")
 def marked() -> Written:
-    return Written(2)
+    return Written(3)
 
 
 def _fields(rows: list[Membership]) -> set[str]:

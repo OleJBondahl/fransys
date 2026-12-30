@@ -66,7 +66,7 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
             "no CONNECTION_NOT_DRAWN or DANGLING_WIRE_END result covers its pages and ports. "
             "The message names the pages and the count of ports not read."
         ),
-        fix="No call clears this: fix the refusing ERROR: LABEL_NO_ROOM, WIDER_THAN_PAGE, PAGE_OVERFLOW, LANE_WIRE_DROPPED or PLACEMENT_PROBLEM.",
+        fix="No call clears this: fix the build's other ERROR findings first; each names its own action.",
         page="findings-render",
     ),
     CodeInfo(
@@ -106,15 +106,6 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         page="findings-render",
     ),
     CodeInfo(
-        code="TERMINAL_BLOCK_OFF_PAGE",
-        severity=Severity.WARNING,
-        stage="render",
-        who="Fransys",
-        cause="A terminal's conductor ends at a pin drawn on a page of the terminal's set where no point of the terminal stands.",
-        fix="No call clears this: a Fransys layout limit (the terminal is drawn once and the far page carries a reference).",
-        page="findings-render",
-    ),
-    CodeInfo(
         code="TEXT_HIDES_TEXT",
         severity=Severity.WARNING,
         stage="render",
@@ -147,7 +138,8 @@ FINDING_CODES: tuple[CodeInfo, ...] = (
         stage="render",
         who="Fransys",
         cause=(
-            "A drawn text is not the one the model gives it: a pin marking, a tag, a where-text or a frame title that differs from its derived text."
+            "A drawn text is not the one the model gives it: a pin marking, a tag, a where-text or a frame title that differs from its derived text, "
+            "a tag it does not print, or a cable drawn as wires whose page does not print its name."
         ),
         fix=_REPORT,
         page="findings-render",

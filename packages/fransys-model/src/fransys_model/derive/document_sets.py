@@ -2,7 +2,7 @@
 
 Over units only (R361, R363): (1) a unit set prints on the nearest documented enclosing unit; (2) a
 top-level set prints on the document whose subject is its own place, else on the documented unit
-that feeds it, else on the design root's document, the one with no subject whose pages hold a
+that feeds it (with neither, on the root's), else on the design root's document, the one with no subject whose pages hold a
 SCHEMATIC (R1213); (3) else it has no printer and `check_unprinted_sets` reports it, unless the unit is
 marked `from_release` (`printed_by_release`: its release prints it). A unit set never
 takes the root's document (SYSTEM-UNIT-SETS). A set in a documented unit never takes a place document.
@@ -25,6 +25,8 @@ from .memo import Memo
 from .page_presets import document_page_kinds
 
 __all__ = [
+    "named_across",
+    "own_document",
     "printed_by_release",
     "printing_document",
     "set_context",
@@ -34,6 +36,11 @@ __all__ = [
     "subjects_claimed_twice",
     "unit_has_printer",
 ]
+
+
+def named_across(home: Id[Document] | None, far: Id[Document] | None) -> bool:
+    """False when one PDF prints the reading page and another the place: no position is named across PDFs."""
+    return home is None or far is None or far == home
 
 
 def set_unit(drawing_set: DrawingSet) -> Id[Unit] | None:
@@ -122,6 +129,12 @@ def unit_has_printer(model: Model, unit: Id[Unit]) -> bool:
     return _unit_printer(model, unit) is not None
 
 
+def own_document(model: Model, unit: Id[Unit]) -> Id[Document] | None:
+    """The unit's own document when its pages hold a SCHEMATIC, which draws it in full (UNIT-OUTLINE); else `None`."""
+    document = _subjects_of(model)[0].get(unit)
+    return document if document is not None and PageKind.SCHEMATIC in document_page_kinds(model, document) else None
+
+
 def printed_by_release(model: Model, unit: Id[Unit] | None) -> bool:
     """Whether `unit`, or a unit above it, is marked `from_release`: its own release prints its interior; false for none."""
     table = units(model)
@@ -137,7 +150,8 @@ def printing_document(model: Model, unit: Id[Unit] | None, location: Id[AspectNo
     by_unit, by_location = _subjects_of(model)
     if unit is not None:
         placed = by_location.get(location)
-        return placed or _unit_printer(model, unit)
+        found = placed or _unit_printer(model, unit)
+        return by_unit.get(None) if found is None and location is not None else found
     return by_location.get(location) or by_unit.get(None)
 
 

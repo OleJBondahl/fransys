@@ -70,7 +70,7 @@ def _components(group: Sequence[PinRef], where: Mapping[str, Hashable], piece: U
 def pairs(refs: Sequence[Ref], net_of: Mapping[PinRef, str]) -> set[Pair]:
     """The pairs a planned arrow or tag joins: its ends, two by two, and each lane an end stands for (`also`) to its own net's pin at the other end.
 
-    A stub or copy joins nothing (CL1, R1133).
+    A stub joins nothing (CL1, R1133).
     """
     out: set[Pair] = set()
     for r in refs:

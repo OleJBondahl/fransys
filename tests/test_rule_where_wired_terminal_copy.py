@@ -66,12 +66,12 @@ def test_the_copies_leave_no_connection_undrawn_and_no_more_wire_over_marker(bui
 
 @pytest.mark.rule("PAGE")
 def test_only_a_replica_printed_in_another_document_keeps_its_stub(built) -> None:
-    """The corpus prints each unit in its own document set: no end is abroad, so none keeps a stub (R895).
+    """R895, R7182: a function is abroad only when its own set does not draw it, then in every set it is drawn in.
 
-    The field case holds the cross-document end.
+    Only a boundary pin's replica is so; the field case holds the cross-document end.
     """
     _, result = built
     model = result.model
     functions = [f for fs in item_functions(model).values() for f in fs]
     assert all(function_abroad(model, f) <= function_replicas(model, f) for f in functions)
-    assert not any(function_abroad(model, f) for f in functions)
+    assert all(function_abroad(model, f) in (frozenset(), frozenset(function_scopes(model, f))) for f in functions)

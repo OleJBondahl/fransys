@@ -17,7 +17,7 @@ from fransys_model.derive.document_sets import set_unit
 from fransys_model.derive.drawing_text import outline_title, release_title, tag_text, wire_text
 from fransys_model.derive.facts.house_settings import revision_form_of
 from fransys_model.derive.facts.subjects import subject_kind
-from fransys_model.derive.instance_tag import instance_name, unit_tag
+from fransys_model.derive.instance_tag import unit_system_designation
 from fransys_model.derive.kinds import item_kind
 from fransys_model.derive.page_reference_text import page_reference_text
 from fransys_model.derive.plc_channel_text import plc_channel_text
@@ -27,6 +27,8 @@ from fransys_model.vocab.enums import SubjectKind
 from fransys_model.vocab.finding_ref import REF
 from fransys_model.vocab.tables import conductors, nodes, unit_releases
 from fransys_model.vocab.tables import units as units_table
+
+lazy from .page_reference_text import page_document
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,8 +46,8 @@ def _item(model: Model, target: Id[Any]) -> str:
 def _unit(model: Model, target: Id[Any]) -> str:
     if target not in units_table(model):
         return "unit"
-    tag = unit_tag(model, target)
-    return outline_title(model, target) if tag is None else f"unit {instance_name((tag,))}"
+    name = unit_system_designation(model, target)
+    return outline_title(model, target) if name is None else f"unit {name}"
 
 
 def _release(model: Model, target: Id[Any]) -> str:
@@ -82,7 +84,7 @@ def _function(model: Model, target: Id[Any]) -> str:
 
 def _page(model: Model, target: Id[Any]) -> str:
     pages = layout_of(model, Page)
-    return page_reference_text(model, pages[target]) if target in pages else "page"
+    return page_reference_text(model, page_document(model, pages[target]), pages[target]) if target in pages else "page"
 
 
 def _drawing_set(model: Model, target: Id[Any]) -> str:

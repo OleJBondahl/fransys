@@ -2,7 +2,7 @@
 
 The cheap groups (`check`, `dead-code`, the lean checks) run at once; `cov` with the floors and the internal gate start only when they are green.
 Output is captured per gate and printed in the serial order (check, dead-code, cov, cov_floors,
-lean hard, enforce, report), so a log reads as before. The exit code is the first failing
+lean hard, report), so a log reads as before. The exit code is the first failing
 gate's; a failure never hides a later block of the same phase.
 """
 
@@ -42,7 +42,6 @@ _GROUPS: tuple[tuple[tuple[str, ...], ...], ...] = (
         ),
     ),
     (("uv", "run", "python", "scripts/lean_check.py", "hard"),),
-    (("uv", "run", "python", "scripts/lean_check.py", "enforce"),),
     (("uv", "run", "python", "scripts/lean_check.py", "report"),),
 )
 

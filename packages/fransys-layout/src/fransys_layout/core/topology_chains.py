@@ -27,6 +27,7 @@ PAIR = 2
 Rank = tuple[bool, int, NaturalKey]
 
 Ends = dict[str, tuple[NetEnd, ...]]
+type Sized = tuple[Mapping[str, Sym], Mapping[str, int], Mapping[str | None, int]]  # symbols, ranks, sheet calls
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +47,7 @@ class Node:
     elem: str
     top: str | None
     bottom: str | None
+    through: bool = False  # inside one link: it faces neither way, so a turned chain keeps it
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,7 +152,7 @@ def _walk(start: str, adj: Mapping[str, Sequence[Link]], elems: Mapping[str, Ele
             return tuple(nodes)
         near, far = (nxt.a, nxt.b) if nxt.a.elem == cur else (nxt.b, nxt.a)
         nodes.append(_complete(cur, prev_pin, near.pin.pin, elems))
-        nodes.extend(Node(t, elems[t].n_pin, elems[t].s_pin) for t in nxt.throughs)
+        nodes.extend(Node(t, elems[t].n_pin, elems[t].s_pin, through=True) for t in nxt.throughs)
         prev_pin, cur, came = far.pin.pin, far.elem or "", nxt
 
 
@@ -179,7 +181,7 @@ def cells_of(
     out: list[Cell] = []
     for node in path:
         e = elems[node.elem]
-        wished = flip_turn if reversed_pins(node, e) and e.form != "free" and flip_turn in syms[e.sym].views else "R0"
+        wished = flip_turn if reversed_pins(node, e) and flip_turn in syms[e.sym].views else "R0"
         orient = held.setdefault(e.sym, wished)
         top, bottom = (node.top, node.bottom) if (orient == "R0") == (not reversed_pins(node, e)) else (node.bottom, node.top)
         out.append(Cell(e.sym, orient, top, bottom))
@@ -188,10 +190,6 @@ def cells_of(
 
 def reversed_pins(node: Node, e: Elem) -> bool:
     return (node.top is not None and node.top == e.s_pin) or (node.bottom is not None and node.bottom == e.n_pin)
-
-
-def flipped(node: Node, e: Elem) -> bool:
-    return e.form != "free" and reversed_pins(node, e)
 
 
 def group_columns(paths: Sequence[tuple[Node, ...]], elems: Mapping[str, Elem]) -> tuple[tuple[int, ...], ...]:
@@ -215,9 +213,7 @@ class MemberDraft(LaneDraft):
     ends: tuple[End, ...] = ()
 
 
-def fold_parallel(
-    ends_by_net: Ends, elems: Mapping[str, Elem], sized: tuple[Mapping[str, Sym], Mapping[str, int]], loose: AbstractSet[str]
-) -> tuple[Ends, dict[str, tuple[str, ...]]]:
+def fold_parallel(ends_by_net: Ends, elems: Mapping[str, Elem], sized: Sized, loose: AbstractSet[str]) -> tuple[Ends, dict[str, tuple[str, ...]]]:
     """Two or more pin pairs on the same two nets, either way up, fold into one column, a lane each.
 
     The parent keeps the nets and its chain; the members leave them, and a net left with fewer
@@ -243,22 +239,27 @@ def _nets_by_role(ends_by_net: Ends) -> dict[str, dict[str, str]]:
     return on
 
 
-def _parallel_groups(
-    ends_by_net: Ends, elems: Mapping[str, Elem], sized: tuple[Mapping[str, Sym], Mapping[str, int]], loose: AbstractSet[str]
-) -> dict[str, tuple[str, ...]]:
-    """Group the pin pairs of one-element symbols by their unordered pair of nets.
+def _parallel_groups(ends_by_net: Ends, elems: Mapping[str, Elem], sized: Sized, loose: AbstractSet[str]) -> dict[str, tuple[str, ...]]:
+    """Group the pin pairs of one-element symbols by their unordered pair of nets and their sheet call.
 
     Out of scope: a longer series run, pin pairs of one multi-pair symbol, and a group whose net
     carries a hub (a through end: the fan draws that) or is in `loose`.
     """
     on = _nets_by_role(ends_by_net)
     per_sym = Counter(e.sym for e in elems.values())
+    syms, _, sheet = sized
     by_pair: dict[frozenset[str], list[str]] = defaultdict(list)
     for key in sorted(on, key=natural_key):
         if elems[key].form == "pole" and per_sym[elems[key].sym] == 1 and len(on[key]) == PAIR:
             by_pair[frozenset(on[key].values())].append(key)
-    out: dict[str, tuple[str, ...]] = {}
+    parts: dict[tuple[frozenset[str], int | None], list[str]] = defaultdict(list)
     for pair, keys in by_pair.items():
+        # one other element on a net is in series with the folded ones: a branch of its column, which no sheet call parts
+        branch = any(len(rest := [e for e in ends_by_net[n] if e.elem not in keys]) == 1 and bool(rest[0].elem) for n in pair)
+        for key in keys:
+            parts[pair, None if branch else sheet.get(syms[elems[key].sym].group)].append(key)
+    out: dict[str, tuple[str, ...]] = {}
+    for (pair, _), keys in parts.items():
         if len(keys) >= PAIR and not pair & loose and not any(e.site == "through" for n in pair for e in ends_by_net[n]):
             parent = _pick_parent(keys, pair, ends_by_net, elems, sized)
             out[parent] = tuple(k for k in keys if k != parent)
@@ -274,10 +275,10 @@ def _pick_parent(
     pair: frozenset[str],
     ends_by_net: Ends,
     elems: Mapping[str, Elem],
-    sized: tuple[Mapping[str, Sym], Mapping[str, int]],
+    sized: Sized,
 ) -> str:
     """The member sharing its item with an outside element, then the builder's first (`order.sym_ranks`)."""
-    syms, ranks = sized
+    syms, ranks, _ = sized
     outside = {syms[elems[e.elem].sym].item for net in pair for e in ends_by_net[net] if e.elem and e.elem not in keys}
 
     syms_of = {k: syms[elems[k].sym] for k in keys}

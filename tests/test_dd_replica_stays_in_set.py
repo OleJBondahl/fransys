@@ -1,4 +1,4 @@
-"""Per layout-0076, a terminal replica never leaves its terminal's drawing set.
+"""Per layout-0076 and WHERE-WIRED, a terminal is drawn in each set that wires it.
 
 A strip terminal `T` in group GA at location FIELD, a connector `k` in group GB at location CAB,
 wired `k.1` to `T.inner`, and `T` wired elsewhere too (a cable core from a device at a third
@@ -9,7 +9,7 @@ from typing import Any
 import fransys_parts
 from _dd_core import designation_of
 from _dd_core_c import markers_of, ref_texts
-from _drawn_pages import drawn_pages
+from _drawn_pages import drawn_pages, markers_in
 from _factory import built
 from _model_build_cover import cabinet_document, layout_trigger_document
 from fransys_author.design import Design
@@ -51,21 +51,20 @@ def _ends_of_the_wire(model) -> list[Any]:
     return near_terminal + near_k
 
 
-def test_a_terminal_wired_across_two_leaf_locations_gets_a_marker_pair_and_no_replica() -> None:
-    """0 ERROR; the terminal stands once in its own set; the wire k.1 - T.inner ends in a pair of
-    markers that name each other, no star kind on either."""
-    # UNDO: stages/replicate.py, `replicate_terminals`: `served.drawing_set_key !=
-    #     terminal_home.drawing_set_key` -> `served.unit != terminal_home.unit` (the replica
-    #     comes back beside k, and T's inner port in its own set has no cover)
+def test_a_terminal_wired_across_two_leaf_locations_is_drawn_in_each_set_that_wires_it() -> None:
+    """0 ERROR; T stands in its own set and in the sets of `k` and `dev`, each drawing the wire to it.
+
+    Its own set draws no wire: one marker names `k` pin 1, one `dev` pin 1.
+    """
+    # UNDO: derive/function_scopes.py `_file`: drop `terminal and k[0] in levels`, T stands once and its wires end in markers
     result = _build(under_box=True)
     assert [f.code for f in result.findings if f.severity is Severity.ERROR] == []
-    model = result.model
-    terminals = [symbol for drawing in drawn_pages(model).values() for symbol in drawing.symbols if symbol.key == "terminal"]
-    assert len(terminals) == 1
-    (first_page, first), (second_page, second) = _ends_of_the_wire(model)
-    assert first.key == second.key  # a pair, neither a star kind
-    assert "star" not in first.key
-    assert first_page != second_page
+    drawings = drawn_pages(result.model).values()
+    assert [sum(symbol.key == "terminal" for symbol in d.symbols) for d in drawings] == [1, 1, 1]
+    assert sorted(len(d.wires) for d in drawings) == [0, 1, 1]
+    (own,) = [d for d in drawings if not d.wires]
+    far = sorted(value.rpartition(" ")[2] for marker in markers_in(own) for value in ref_texts(marker))
+    assert far == ["+CAB-J2:1", "+FRAME-J1:1"]
 
 
 def test_the_same_wire_across_top_level_locations_is_a_pair_of_off_stubs() -> None:

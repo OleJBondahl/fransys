@@ -7,7 +7,7 @@ from fransys_wago import modules_xml
 from fransys_wago.signals import SIGNALS
 
 from fransys_model.derive import cdp_kind, plc_rack_modules, rack_modules_for_cdp
-from fransys_model.elecdef import Signal
+from fransys_model.elecdef import Signal, Unit
 from fransys_model.kernel import SchemaError
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "rack.xml"
@@ -90,7 +90,8 @@ def test_every_module_and_channel_matches_the_rows(demo_rack):
             if source.scaling is None:
                 assert operators == []
                 continue
-            assert channel.get("Unit") == source.scaling.unit
+            assert source.scaling.unit is not None
+            assert channel.get("Unit") == source.scaling.unit.symbol
             assert channel.get("Routing") == source.routing
             (operator,) = operators
             assert operator.attrib == {
@@ -325,7 +326,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
         "Lvl",
         module.channels[0],
         signal=Signal.AI_CURRENT,
-        scaling=("bar", 0, 32767, Decimal("0.50"), Decimal("-1E+2")),
+        scaling=(Unit.BAR, 0, 32767, Decimal("0.50"), Decimal("-1E+2")),
     )
     rack.device(
         "T2",
@@ -333,7 +334,7 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
         "Flw",
         module.channels[1],
         signal=Signal.AI_CURRENT,
-        scaling=("m", 4, 20, Decimal(0), Decimal(5)),
+        scaling=(Unit.M, 4, 20, Decimal(0), Decimal(5)),
     )
     text = modules_xml(rack.freeze(), rack.rack)
     assert 'InValue="0" OutValue="0.50"' in text
@@ -346,9 +347,9 @@ def test_scaling_prints_the_numbers_as_they_are(new_rack):
 def test_scaling_follows_the_row_whatever_the_signal(new_rack):
     rack = new_rack()
     module = rack.module(rack.part("p", "750-X", (Signal.DI,)), "m", "A1", 1)
-    rack.device("d", "B1", "Door", module.channels[0], scaling=("x", 0, 1, Decimal(0), Decimal(1)))
+    rack.device("d", "B1", "Door", module.channels[0], scaling=(Unit.PCT, 0, 1, Decimal(0), Decimal(1)))
     ((channel,),) = [list(m) for m in _parse(modules_xml(rack.freeze(), rack.rack))]
-    assert channel.get("Unit") == "x"
+    assert channel.get("Unit") == "%"
     assert [child.tag for child in channel] == ["Operator"]
 
 
@@ -362,7 +363,6 @@ def test_a_channel_without_scaling_has_no_unit_and_no_operator(demo_rack):
 
 def test_xml_special_characters_are_escaped_and_round_trip(new_rack):
     description = 'Module <A> & "B"\nline two\ttab\rend'
-    unit = 'a<b>&"c"\nd'
     rack = new_rack()
     part = rack.part("p", "750-X", (Signal.AI_CURRENT,), description=description)
     module = rack.module(part, "m", "A1", 1)
@@ -372,14 +372,14 @@ def test_xml_special_characters_are_escaped_and_round_trip(new_rack):
         "Lvl",
         module.channels[0],
         signal=Signal.AI_CURRENT,
-        scaling=(unit, 4, 20, Decimal(0), Decimal(100)),
+        scaling=(Unit.PCT, 4, 20, Decimal(0), Decimal(100)),
     )
     text = modules_xml(rack.freeze(), rack.rack)
     assert "Module <A>" not in text
     assert "Module &lt;A&gt; &amp; &quot;B&quot;&#10;line two&#9;tab&#13;end" in text
     (module_element,) = _parse(text)
     assert module_element.get("Description") == description
-    assert module_element[0].get("Unit") == unit
+    assert module_element[0].get("Unit") == "%"
 
 
 def test_an_empty_rack_is_an_empty_modules_element(new_rack):

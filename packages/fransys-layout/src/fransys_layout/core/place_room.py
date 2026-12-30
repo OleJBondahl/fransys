@@ -11,12 +11,11 @@ from collections import Counter, defaultdict
 from itertools import pairwise
 from typing import TYPE_CHECKING, NamedTuple
 
-from fransys_model.kernel import natural_key
-
 from .flow_values import hop_wires, lane_pair
 from .geometry import cell_anchor, cell_footprint, pin_xy, stair_room
 from .intervals import levels
-from .node_names import col_node
+from .node_names import col_node, pin_node
+from .order import net_ranks
 from .pack import cell_node
 
 if TYPE_CHECKING:
@@ -126,23 +125,38 @@ def _moved(env: PageEnv, origin: Mapping[str, int], pc: PlacedColumn, wires: Ite
             yield _Jog(step, pc.row, xa, xb, net)
 
 
+def _box_jogs(env: PageEnv, x: Mapping[str, int], origin: Mapping[str, int]) -> Iterator[_Jog]:
+    """The wires from a column's end cell to a box pin that differ in x: the head's bends at step -1, the foot's below the last cell."""
+    for pc in env.pcs.values():
+        for e in env.columns[pc.id].box_pins:
+            i = len(pc.lanes[e.lane]) - 1 if e.foot else 0
+            cell, to = pc.lanes[e.lane][i], x.get(pin_node(e.pin.sym, e.pin.pin))
+            pin = cell.bottom_pin if e.foot else cell.top_pin
+            if not e.trunk and pin and to is not None and (at := origin[cell.sym] + pin_xy(env.syms[cell.sym], cell, pin)[0]) != to:
+                yield _Jog((pc.id, e.lane, i if e.foot else -1), pc.row, at, to, e.net)
+
+
 def _jogs(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int] | None) -> list[_Jog]:
     """Every wire between consecutive cells of a lane, or of a chain hop, whose two pins differ in x, then the foot joins `_join_wires` keeps."""
     nets, origin, pins = {r: n.id for n in env.problem.nets for r in n.pins}, origins(env, x), {n.id: n.pins for n in env.problem.nets}
     out = [j for pc in env.pcs.values() for j in _moved(env, origin, pc, _wires(env, pc, nets, pins))]
+    out += _box_jogs(env, x, origin)
     busy = {j.step for j in out}
     return out + [j for pc in env.pcs.values() for j in _moved(env, origin, pc, _join_wires(env, pc, y, busy))]
 
 
 def _routed_rooms(env: PageEnv) -> dict[Step, int]:
-    """Room for a join routed round a body (layout-0482): every step beside a cell that lacks the facing pin.
-
-    The join is a cross-link with an end on each symbol; its wire runs above the cell and below the symbol, in any lane.
-    """
+    """Room for a cross-link inside a lane: beside a cell that lacks the facing pin (layout-0482), and at a pin where a link meets the lane wire."""
     pairs = [((pc.id, li, i), a, b) for pc in env.pcs.values() for li, cells in enumerate(pc.lanes) for i, (a, b) in enumerate(pairwise(cells))]
     lacking = {(b if a.bottom_pin else a).sym for _, a, b in pairs if frozenset((a.sym, b.sym)) in env.flow.joined}
+    ended = {(e.pin.sym, e.pin.pin) for ln in env.flow.cross_links if not ln.tagged for e in ln.ends}
     need = env.options.wire_min + 2 * env.options.wiring_grid
-    return {k: need for k, a, b in pairs if lacking & {a.sym, b.sym}}
+    tapped = [{a.pin.sym for a in ln.ends} for ln in env.flow.cross_links if ln.ends[2:] and not ln.tagged]  # a further end leaves between the two
+    return {
+        k: need
+        for k, a, b in pairs
+        if lacking & {a.sym, b.sym} or ended & {(a.sym, a.bottom_pin), (b.sym, b.top_pin)} or any({a.sym, b.sym} <= syms for syms in tapped)
+    }
 
 
 def _beside(env: PageEnv, origin: Mapping[str, int], j: _Jog) -> Iterator[tuple[Step, int]]:
@@ -170,10 +184,10 @@ def step_rooms(env: PageEnv, x: Mapping[str, int], y: Mapping[str, int] | None =
     groups: dict[tuple[int, int, bool], list[_Jog]] = defaultdict(list)
     for j in _jogs(env, x, y):
         groups[j.row, j.step[2], j.bottom_x < j.top_x].append(j)
-    grid, origin = env.options.wiring_grid, origins(env, x)
+    grid, origin, nets = env.options.wiring_grid, origins(env, x), net_ranks(env.problem)
     rooms: dict[Step, int] = _routed_rooms(env) | _head_rooms(env)
     for (_, _, left), group in groups.items():
-        ordered = sorted(group, key=lambda j: (j.top_x, j.bottom_x, natural_key(j.net)), reverse=not left)
+        ordered = sorted(group, key=lambda j: (j.top_x, j.bottom_x, nets[j.net]), reverse=not left)
         spans = [(min(j.top_x, j.bottom_x), max(j.top_x, j.bottom_x)) for j in ordered]
         for j, level in zip(ordered, levels(spans, range(len(ordered))), strict=True):
             need = grid * (level + env.options.jog_lanes)

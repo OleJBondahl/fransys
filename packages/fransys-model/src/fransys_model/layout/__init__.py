@@ -27,6 +27,7 @@ from .formats import (
 from .hints import (
     ConnectorViewHint,
     GroupSheet,
+    ItemOrder,
     OrderHint,
     SymbolChoice,
 )
@@ -95,6 +96,7 @@ __all__ = [
     "FrameForm",
     "GroupSheet",
     "HouseProfile",
+    "ItemOrder",
     "LayoutSheet",
     "LinkMarker",
     "Lists",

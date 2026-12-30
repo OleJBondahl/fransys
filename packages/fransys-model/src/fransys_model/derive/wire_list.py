@@ -20,7 +20,7 @@ from .order_ladder import ladder_key
 from .report_scope import _conductor_belongs, _require_unit
 from .rows import WireRow
 from .texts.context import PrintContext
-from .texts.end_text import FAR_END, end_text
+from .texts.end_text import end_parts
 from .wire_ends import ordered_wire_ends
 
 
@@ -30,6 +30,15 @@ def wire_labels(model: Model) -> frozendict[Id[Conductor], str | None]:
     return frozendict({facet.subject: facet.label for facet in facets_of(model, WireFacet).values()})
 
 
+def wire_end_parts(
+    model: Model, conductor: Conductor, unit: Id[Unit] | None, context: Id[AspectNode] | None
+) -> tuple[tuple[str, str], tuple[str, str]]:
+    """A wire's two ends in the connection table's order and reading, each as device and `:pin`."""
+    ctx = PrintContext(reading=unit, location=unit_list_context(model, unit, context))
+    first, second = ordered_wire_ends(model, conductor.a, conductor.b)
+    return end_parts(model, first, ctx), end_parts(model, second, ctx)
+
+
 def _wire_row(
     model: Model,
     conductor: Conductor,
@@ -37,12 +46,11 @@ def _wire_row(
     context: Id[AspectNode] | None,
     unit: Id[Unit] | None,
 ) -> WireRow:
-    end_from, end_to = ordered_wire_ends(model, conductor.a, conductor.b)
-    ctx = PrintContext(reading=unit, location=context)
+    end_from, end_to = wire_end_parts(model, conductor, unit, context)
     return WireRow(
         conductor=conductor.id,
-        from_=end_text(model, end_from, FAR_END, ctx),
-        to=end_text(model, end_to, FAR_END, ctx),
+        from_="".join(end_from),
+        to="".join(end_to),
         colour=facet.colour,
         cross_section_mm2=facet.cross_section_mm2,
         ends=wire_text(model, conductor.id, unit=unit),

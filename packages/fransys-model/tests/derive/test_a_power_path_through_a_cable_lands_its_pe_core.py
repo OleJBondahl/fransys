@@ -42,6 +42,7 @@ def test_a_second_pe_core_onto_the_motors_pe_pin_builds_and_draws(tmp_path: Path
     d.cable("W2", "DEMO-CBL-4G1.5").core(GNYE, m1.motor.PE, d.terminal_strip("X3", "DEMO-TB-PE-2.5")[1])
     (cover := tmp_path / "cover.md").write_text("# Cabinet\n", encoding="utf-8")
     result = fr.build(d, fr.document("C1", d.location("C1", "Cabinet"), pages=CABINET_PAGES, cover=cover))
-    assert sum("+C1-M1:PE" in (row.end_a, row.end_b) for row in core_list_rows(result.model)) == 2
+    ends = [(f"{r.end_a}:{r.pin_a}", f"{r.end_b}:{r.pin_b}") for r in core_list_rows(result.model)]
+    assert sum("+C1-M1:PE" in row for row in ends) == 2
     assert any(s.kind == "junction" for page in result.drawings.values() for s in page.symbols)
     assert [f.code for f in result.findings if f.severity is fr.Severity.ERROR] == []

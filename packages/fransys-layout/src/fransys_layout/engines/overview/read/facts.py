@@ -1,5 +1,6 @@
 """One view's rows to its `ViewFacts`: the measured diagram facts, the sheet cut turned off."""
 
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from fransys_layout.core import grid_up
@@ -13,8 +14,8 @@ from fransys_layout.engines.overview.read.values import (
 )
 from fransys_layout.engines.overview.sheet_values import DiagramFacts
 from fransys_layout.engines.overview.sizes import TEXT_PAD, marker_reach, measured_box, measured_line
-from fransys_layout.geometry import WIRING_GRID, text_width_g
-from fransys_layout.symbols import text_room_on
+from fransys_layout.geometry import WIRING_GRID
+from fransys_layout.symbols import text_room_on, text_width_g
 from fransys_model.layout import sheet_format_of, tuning_of
 lazy from fransys_model.kernel import Id, Model
 
@@ -42,12 +43,13 @@ def view_facts(
     column, left = open_column(model, unit, open_, specs)
     tuning = tuning_of(model)
     height = text_room_on(model, sheet_format_of(model, None), library)
+    measure = partial(text_width_g, library.font, height=height)
     marker_w = marker_reach(library)
     diagram = DiagramFacts(
         scope=unit,
-        boxes=tuple(measured_box(b.box, b.lines, height, dashed=b.dashed) for b in boxes),
+        boxes=tuple(measured_box(b.box, b.lines, measure, dashed=b.dashed) for b in boxes),
         # an empty text measures as one space, as the diagram's does
-        lines=tuple(measured_line((ln.carrier, ln.a, ln.b), ln.text or " ", (ln.tab_a, ln.tab_b), height, marker_w) for ln in lines),
+        lines=tuple(measured_line((ln.carrier, ln.a, ln.b), ln.text or " ", (ln.tab_a, ln.tab_b), measure, marker_w) for ln in lines),
         text_height=height,
         turn_penalty=tuning.route_turn_penalty,
         crossing_penalty=tuning.route_crossing_penalty,
@@ -70,7 +72,7 @@ def view_facts(
         lines=lines,
         diagram=diagram,
         lanes=plan.lanes,
-        heads=tuple(LaneHead(owner=o, text=t, width=text_width_g(t, height=height)) for o, t in zip(plan.head_owners, plan.head_texts, strict=True)),
+        heads=tuple(LaneHead(owner=o, text=t, width=measure(t)) for o, t in zip(plan.head_owners, plan.head_texts, strict=True)),
         west=plan.west,
         power=plan.power,
         join=plan.join,

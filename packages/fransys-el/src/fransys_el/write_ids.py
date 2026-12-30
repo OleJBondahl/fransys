@@ -6,7 +6,7 @@ it back), and a page group the label of its aspect node (`placement_groups`).
 
 from typing import TYPE_CHECKING
 
-from fransys_model.derive import function_item, strip_of
+from fransys_model.derive import conductor_cables, function_item, strip_of
 from fransys_model.kernel import render_id
 
 from .kit_keys import function_of
@@ -29,11 +29,12 @@ def id_texts(model: Model) -> dict[str, Id[object]]:
 
 
 def symbol_subjects(model: Model, kit: SymbolKit) -> dict[str, Id[object]]:
-    """Every core symbol id of `kit` by its text, as the function it draws, and each strip's run-tag owner as the strip (a finding's subject)."""
+    """Every core symbol id of `kit` by its text, as the function it draws; each run-tag strip and each cable as itself (a finding's subject)."""
     ids = symbol_ids(model, kit)
     found: dict[str, Id[object]] = {sym: function_of(model, lead) for lead, sym in ids.items()}
     strips = (strip_of(model, function_item(model, function_of(model, lead))) for lead in ids)
-    return found | {s.value: s for s in strips if s}
+    cables = conductor_cables(model).values()
+    return found | {s.value: s for s in strips if s} | {c.value: c for c in cables}
 
 
 def group_ids(model: Model) -> dict[str, Id[AspectNode]]:

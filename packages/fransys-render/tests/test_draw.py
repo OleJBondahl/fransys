@@ -323,7 +323,7 @@ def test_a_pole_lead_on_a_single_pole_symbol_is_refused_naming_symbol_and_port()
 
 
 @pytest.mark.rule("TEXT")
-@pytest.mark.parametrize(("w", "h", "dx", "dy"), [pytest.param(420, 297, 5, 7, marks=pytest.mark.rule("DRAWING-SVG-TEXT"), id="DRAWING-SVG-TEXT")])
+@pytest.mark.parametrize(("w", "h", "dx", "dy"), [pytest.param(420, 297, 5, 7, id="DRAWING-SVG-TEXT")])
 def test_sheet_mm_draws_the_whole_sheet_with_the_drawing_at_the_content_box(w, h, dx, dy):
     """render-0027: the content box offset is a translate, the viewBox the sheet."""
     page = drawing(wires=[DrawnWire("w", ((0, 0), (80, 0)), "wire")])

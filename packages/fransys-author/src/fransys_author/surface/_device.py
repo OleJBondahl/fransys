@@ -1,5 +1,6 @@
 """Devices: `d.device("Q1", part)` and the checked references on what it returns."""
 
+from types import NoneType
 from typing import TYPE_CHECKING, Any, Literal, Never, cast, overload, override
 lazy from collections.abc import Mapping
 lazy from types import EllipsisType
@@ -38,18 +39,19 @@ class Device[K: str = Any, R = Fn]:
     def __init__(self, label: str, item: Item, scope: Scope | None = None, designation: str | None = None) -> None:
         """Wrap the engine `item` as `label`, made in `scope`, with its authored `designation`."""
         self._label, self._item, self._scope, self._designation = label, item, scope, designation
+        self._is_harness = False  # set by `d.harness` and by a cable put under the device
 
     @property
     def designation(self) -> str | None:
         """The designation given to `d.device("K1", ...)`, as written; `None` when the call gave none.
 
-        Does not read the printed designation: `fr.derive.printed_designation` does.
+        Does not read the printed designation: `fr.tag` does.
         """
         return self._designation
 
     @property
     def id(self) -> Id[ModelItem]:
-        """The model id of the device, the key `fr.derive` reads it by after a build.
+        """The model id of the device, the key `fr.tag` reads it by after a build.
 
         Does not change between the draft and the built model.
         """
@@ -325,8 +327,8 @@ class Devices:
         check_box(part, tag=designation, external=external, terminals=terminals)
         mpn = _checked_mpn(self, part, designation, name, contacts)
         holder = _parent_handle(self, parent)
-        if mounted_on is not None:
-            own_handle("d.device mounted_on=", self, mounted_on)
+        _values.instance(mounted_on, (Device, Fn, NoneType), "mounted_on=", "a device or a function")
+        own_handle("d.device mounted_on=", self, mounted_on)
         key = self._claim(name or designation or "", per_group=True)
         item = self._engine.item(
             mpn,

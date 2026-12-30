@@ -4,7 +4,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 lazy from pathlib import Path
 
-from fransys_author.surface import Device, Location, Scope, added_unit
+from fransys_author.surface import Device, Location, Scope, added_unit, covered_id
 
 from fransys_model.derive import PageForm, has_form, subject_kind
 from fransys_model.kernel import Draft, Id, make_id
@@ -60,6 +60,39 @@ def _subject_ids(subject: object) -> tuple[Id[Any] | None, Id[Any] | None, str |
     raise FransysError(msg)
 
 
+_NAMED_PAGES = (PageKind.COVER, PageKind.NOTES, PageKind.CONTENTS, PageKind.HARNESS_DRAWING, PageKind.CABLE_LIST, PageKind.CORE_LIST)
+
+
+def _named_id(one: object) -> Id[Any]:
+    """One entry of a `covers=` tuple as its item id: a cable or harness handle, or an item `Id`."""
+    if isinstance(one, Id) and subject_kind(one) is SubjectKind.ITEM:
+        return one
+    if (found := covered_id(one)) is None:
+        msg = f"a covers= tuple names cables and harnesses, not a {type(one).__name__}: give a location or unit alone, in its own document"
+        raise FransysError(msg)
+    return found
+
+
+def _named(covers: tuple[object, ...], kinds: tuple[PageKind, ...]) -> tuple[Id[Any], ...]:
+    """The items a `covers=` tuple names, each once, on the pages a cable document has."""
+    if not covers:
+        msg = "covers=() names nothing: give the cables and harnesses, or None for the whole system"
+        raise FransysError(msg)
+    found = tuple(_named_id(one) for one in covers)
+    if len(set(found)) != len(found):
+        msg = "covers= names a cable or harness twice: give each once"
+        raise FransysError(msg)
+    if refused := [kind.name for kind in kinds if kind not in _NAMED_PAGES]:
+        msg = f"a document of named cables takes {', '.join(k.name for k in _NAMED_PAGES)}, not {', '.join(refused)}"
+        raise FransysError(msg)
+    return found
+
+
+def _names_items(covers: tuple[object, ...]) -> bool:
+    """Whether a tuple of `covers=` names cables, and is no `d.add` result or names alone."""
+    return added_unit(covers) is None and (not covers or not all(isinstance(one, str) for one in covers))
+
+
 def _page_kinds(pages: tuple[PageKind, ...]) -> tuple[PageKind, ...]:
     """`pages` in canonical order, each once."""
     if not isinstance(pages, tuple) or not all(isinstance(kind, PageKind) for kind in pages):
@@ -106,7 +139,7 @@ def document(  # noqa: PLR0913 - R7054 ruling 1 fixes this signature
 
     Returns a `Draft`. `name` is the file's name and the document's key: two documents with one name
     are refused. `covers` is what `d.location(...)` returns, a unit release name (`str`), a unit
-    Scope or `d.add` result, a unit or location `Id`, or `None` (the whole system).
+    Scope or `d.add` result, a unit or location `Id`, a tuple of cables and harnesses, or `None` (the whole system).
     `cover` is required when `pages` holds `COVER` and refused when it does not; its optional
     `<stem>.notes.md` gives the NOTES page. Reads both (a missing cover raises `FileNotFoundError`)
     and the optional `logo` SVG for the title block; `notice` is the title block's IP notice.
@@ -120,7 +153,8 @@ def document(  # noqa: PLR0913 - R7054 ruling 1 fixes this signature
     kinds = _page_kinds(pages)
     cover_text, notes_text = _texts(cover, kinds)
     logo_text = None if logo is None else _logo_text(logo)
-    location_id, unit_id, unit_name = _subject_ids(covers)
+    named = _named(covers, kinds) if isinstance(covers, tuple) and _names_items(covers) else ()
+    location_id, unit_id, unit_name = _subject_ids(None if named else covers)
     key = ("document", name)
     record = ModelDocument(
         id=make_id(ModelDocument, key),
@@ -130,6 +164,7 @@ def document(  # noqa: PLR0913 - R7054 ruling 1 fixes this signature
         location=location_id,
         unit=unit_id,
         unit_name=unit_name,
+        items=named,
         cover=cover_text,
         notes=notes_text,
         logo=logo_text,

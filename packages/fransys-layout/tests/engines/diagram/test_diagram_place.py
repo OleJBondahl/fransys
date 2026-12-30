@@ -184,7 +184,7 @@ def test_a_cut_stub_ends_inside_its_zone():
     first, second = placed.sheets[0], placed.sheets[1]
     (marker,) = (m for m in first.markers)
     (back,) = (m for m in second.markers if m.cable == marker.cable)
-    assert back.x == BARE_MARKER
+    assert back.x == 2 * WIRING_GRID + BARE_MARKER
     assert marker.x % WIRING_GRID == 0
     right = max(b.x + b.width for b in first.boxes)
     assert right < marker.x
@@ -215,7 +215,7 @@ def test_a_cut_chain_is_a_layout_with_matching_markers():
     (facts,) = read_diagrams(chain(12), LIBRARY)
     placed = _place(replace(facts, width=600))
     assert len(placed.sheets) >= 2
-    layout = DiagramLayout(diagrams=(placed,), keys=("k",) * len(placed.sheets))
+    layout = DiagramLayout(diagrams=(placed,), keys=(("k",),) * len(placed.sheets))
     markers = [m for s in layout.diagrams[0].sheets for m in s.markers]
     assert len(markers) == 2 * (len(placed.sheets) - 1)
     for sheet in placed.sheets:
@@ -235,6 +235,15 @@ def test_a_wide_marker_text_widens_the_room_of_its_marker(monkeypatch):
     model = chain(20)
     short, wide = "p2:3C", "p123:12AB"
     monkeypatch.setattr(fit, "diagram_marker_text", lambda *_: short)
-    assert _far_marker_x(model) == marker_reach(LIBRARY, short) > BARE_MARKER
+    assert _far_marker_x(model) == 2 * WIRING_GRID + marker_reach(LIBRARY, short) > 2 * WIRING_GRID + BARE_MARKER
     monkeypatch.setattr(fit, "diagram_marker_text", lambda *_: wide)
-    assert _far_marker_x(model) == marker_reach(LIBRARY, wide) > marker_reach(LIBRARY, short)
+    assert _far_marker_x(model) == 2 * WIRING_GRID + marker_reach(LIBRARY, wide) > 2 * WIRING_GRID + marker_reach(LIBRARY, short)
+
+
+def test_the_room_holds_the_widest_text_of_every_document_that_reads_the_sheet(monkeypatch):
+    """The second reader's text is the wider one: its page numbers are higher."""
+    narrow, wide = "p2:3C", "p123:12AB"
+    model = chain(20)
+    monkeypatch.setattr(fit, "svg_keys", lambda *_: {"a": "1", "b": "2"})
+    monkeypatch.setattr(fit, "diagram_marker_text", lambda _model, document, *_: {"a": narrow, "b": wide}[document])
+    assert _far_marker_x(model) == 2 * WIRING_GRID + marker_reach(LIBRARY, wide) > 2 * WIRING_GRID + marker_reach(LIBRARY, narrow)

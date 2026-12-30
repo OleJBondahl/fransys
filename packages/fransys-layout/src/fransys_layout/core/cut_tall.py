@@ -64,6 +64,7 @@ class Tall:
     height: Mapping[str, int]
     extra: Mapping[str, int]
     fans: Sequence[Fan]
+    conductors: tuple[tuple[PinRef, PinRef], ...]  # `Facts.far_ends`
 
 
 def _extra(height: Mapping[str, int], blocks: BlockList) -> dict[str, int]:
@@ -89,6 +90,7 @@ def split_tall(flow: FlowGraph, blocks: BlockList, problem: PlacementProblem, op
         heights := {c.id: c.height for c in flow.columns},
         _extra(heights, blocks),
         flow.fans,
+        problem.facts.far_ends,
     )
     folds = {c.id: f for c in flow.columns if (f := _fold(c, env)) is not None}
     if not folds:
@@ -241,10 +243,10 @@ def _owner(c: Column) -> dict[str, int]:
 
 
 def _root(c: Column, ends: Sequence[End], lane: int) -> int:
-    """The lane whose end is the net's own: the join partners of `lane` are followed to it."""
+    """The lane whose end is the net's own: the join partners of `lane` are followed to it, while its end is on their net."""
     owner = _owner(c)
-    while (pin := ends[lane].pin) is not None and ends[lane].is_join and pin.sym in owner:
-        lane = owner[pin.sym]
+    while (end := ends[lane]).is_join and end.pin is not None and end.pin.sym in owner and ends[owner[end.pin.sym]].net == end.net:
+        lane = owner[end.pin.sym]
     return lane
 
 
@@ -288,31 +290,33 @@ def _lane_end(c: Column, ends: Sequence[End], *, parted: bool, at: tuple[int, in
     """A lane's end in its piece, its lane renumbered; one parted from its partner takes the root's kind."""
     i, lane, side = at
     root = ends[_root(c, ends, i)] if parted else ends[i]
-    if root.lane is not None:  # only a boxpin end carries a lane
-        return replace(root, lane=lane)
     if not parted:
-        return root
+        return root if root.lane is None else replace(root, lane=lane)  # only a boxpin end carries a lane
     return End("fan", root.net, _own_pin(c, side, i), fan=root.fan) if root.kind == "fan" else End("open", root.net, _own_pin(c, side, i))
 
 
 def _taps(
     c: Column, bounds: Sequence[tuple[int, ...]], env: Tall, pieces: Sequence[Column]
 ) -> tuple[tuple[tuple[Attach, Attach], ...], tuple[Ref, ...]]:
-    """For each parted join end, the root fan's attach and the new one at the lane's own pin, else a TAG pair to its partner (REFERENCE-PAIR)."""
+    """For each parted join end, the root fan's attach and its own pin's, else one TAG pair per far pin of a conductor leaving the piece (R7398)."""
     taps: list[tuple[Attach, Attach]] = []
     joints: list[Ref] = []
-    for (side, i), (here, there) in _parted(c, bounds).items():
+    for (side, i), (here, _) in _parted(c, bounds).items():
         ends = (c.heads, c.feet)[side]
         root, r = ends[_root(c, ends, i)], _root(c, ends, i)
         found = [a for f in env.fans for a in f.attached if a.column == c.id and a.lane == r and a.pin == root.pin]
         if root.kind == "fan" and found:
             cell = len(c.lanes[i].cells) - 1 if side else 0
             taps.append((found[0], Attach(c.id, i, cell, _own_pin(c, side, i), found[0].pole, net=found[0].net)))
-        elif root.lane is None:  # a piece that meets a box pin is spilled: its own pair to that pin joins it
+        else:
+            at = {x.sym: p.id for p in pieces for ln in p.lanes for x in ln.cells}
             far = cast("PinRef", ends[i].pin)  # _parted lists only join ends that carry a pin
-            ref_ends = (RefEnd(0, pieces[here].id, _own_pin(c, side, i)), RefEnd(0, pieces[there].id, far))
-            joints.append(Ref(env.net_of[far], RefKind.TAG, ref_ends, 0))
-    return tuple(taps), tuple(joints)
+            net, held = env.net_of[far], {x.sym for ln in pieces[here].lanes for x in ln.cells}
+            out = {b: (a, b) for a, b in env.conductors if a.sym in held and b.sym not in held and env.net_of.get(a) == net == env.net_of.get(b)}
+            joints += [
+                Ref(net, RefKind.TAG, tuple(RefEnd(0, at.get(p.sym), p) for p in pair), 0) for pair in out.values() or [(_own_pin(c, side, i), far)]
+            ]
+    return tuple(taps), tuple(dict.fromkeys(joints))
 
 
 def _rewrite_fan(f: Fan, folds: Mapping[str, Fold]) -> Fan:
@@ -320,7 +324,7 @@ def _rewrite_fan(f: Fan, folds: Mapping[str, Fold]) -> Fan:
     taps = [t for fold in folds.values() for t in fold.taps]
     drivers = (*f.drivers, *(new for root, new in taps if root in f.drivers))
     legs = (*f.legs, *(new for root, new in taps if root in f.legs))
-    return replace(f, drivers=_moved(drivers, folds), legs=_moved(legs, folds))
+    return replace(f, drivers=_moved(drivers, folds), legs=_moved(legs, folds), head=f.head and _move(f.head, folds))
 
 
 def _moved(attaches: Sequence[Attach], folds: Mapping[str, Fold]) -> tuple[Attach, ...]:

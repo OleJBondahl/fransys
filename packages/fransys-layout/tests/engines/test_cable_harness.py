@@ -25,8 +25,8 @@ from electrical_symbols import LIBRARY
 from fransys_layout.engines.cable.place import _widest, block_pitch, place_block
 from fransys_layout.engines.cable.read.facts import block_facts as block_facts_of
 from fransys_layout.engines.cable.read.values import CableFacts, CoreFacts, EndFacts, PinFacts
-from fransys_layout.geometry import WIRING_GRID, text_width_g
-from fransys_layout.symbols import text_room_on
+from fransys_layout.geometry import WIRING_GRID
+from fransys_layout.symbols import text_room_on, text_width_g
 from fransys_model.derive.cable_drawing import block_cables, cable_heading
 from fransys_model.kernel import make_id
 from fransys_model.layout import sheet_format_of, tuning_of
@@ -139,7 +139,7 @@ def test_a_two_cable_harness_is_one_dashed_box_around_two_solid_ones():
     """
     s = _fan_out()
     head = _block(s.layout, s.harness)
-    dash = head.harness
+    dash = head.frames[0]
     assert dash is not None
     placed = sorted(head.boxes, key=lambda p: p.box.x)
     cables = [p.box for p in placed]
@@ -181,7 +181,7 @@ def test_harness_block_geometry_is_clean():
         for placed in block.boxes:
             box = placed.box
             assert_outside_the_box(runs, (box.x, box.y, box.w, box.h))
-        for box in (block.harness, *(p.box for p in block.boxes)):
+        for box in (block.frames[0], *(p.box for p in block.boxes)):
             assert all(v % G == 0 for v in (box.x, box.y, box.w, box.h))
         for end in block.ends:
             assert all(v % G == 0 for v in (end.x, end.y, end.width, end.height))
@@ -224,7 +224,9 @@ def test_a_short_cable_box_grows_the_pitch_until_its_heading_fits():
     cables = {c.cable: c for c in block_cables(s.frozen, s.harness, None)}
     for placed in head.boxes:
         heading = cable_heading(s.frozen, cables[placed.cable])
-        wide = text_width_g(heading, height=text_room_on(s.frozen, sheet_format_of(s.frozen, None), LIBRARY)) + 2 * tuning.marker_padding
+        wide = (
+            text_width_g(LIBRARY.font, heading, height=text_room_on(s.frozen, sheet_format_of(s.frozen, None), LIBRARY)) + 2 * tuning.marker_padding
+        )
         assert placed.box.w >= wide
     assert cable_heading(s.frozen, cables[s.w1]).endswith("5000 mm")
     plain = block_pitch(_widest(block_facts_of(s.frozen, s.harness, None, LIBRARY)))

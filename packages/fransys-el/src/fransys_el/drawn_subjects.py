@@ -19,5 +19,6 @@ def drawn_subjects(model: Model, kit: SymbolKit) -> dict[str, Id[Function]]:
     """For the drawn id of each symbol `kit` picks, the lead function of its pick.
 
     A pole-group member, marker, table and power symbol are no pick and are absent.
+    An owned text takes its symbol's function; a free text has none.
     """
     return {core_symbol_id(sym): function_of(model, lead) for lead, sym in symbol_ids(model, kit).items()}

@@ -1,16 +1,17 @@
 """The build methods of `Scope`: items, strips, cables, harnesses and their wires."""
 
 import itertools
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 lazy from decimal import Decimal
 
-from fransys_model.derive import has_terminal_template, sorted_pair, spliced
+from fransys_model.derive import coil_ids, has_terminal_template, sorted_pair, spliced
 from fransys_model.kernel import AuthoringKey, Id, make_id
 from fransys_model.vocab import (
     CableFacet,
     Conductor,
     ConductorKind,
     HarnessFacet,
+    Interlock,
     Mate,
     NetClass,
     Node,
@@ -120,12 +121,13 @@ class BuildScope:
         self._design._extend(stamped, origin)
         return _item_from_stamped(key, stamped, self._design, self)
 
-    def strip(
+    def strip(  # noqa: PLR0913 -- identity, placement and the strip's own facts [public keyword API kept, decision 0444]
         self: Scope,
         designation: str | None,
         *,
         name: str | None = None,
         at: Location | None = None,
+        group: Group | None = None,
         external: bool = False,
         description: str = "",
     ) -> Strip:
@@ -150,6 +152,7 @@ class BuildScope:
         )
         self._design._add(record, origin)
         self._place(record.id, key, at=at, default=self._at, origin=origin)
+        self._place(record.id, key, at=group, default=self._group, origin=origin)
         return Strip(self._design, record.id, key, self._unit, self)
 
     def cable(  # noqa: PLR0913 -- identity, placement and the cable's own build facts [public keyword API kept, decision 0444]
@@ -248,9 +251,29 @@ class BuildScope:
     def mate(self: Scope, a: Fn | Item, b: Fn | Item) -> None:
         """Record a mate; the model checks it (`MATES_DISABLED` inside one unit)."""
         fn_a, fn_b = _as_function(a), _as_function(b)
+        if fn_a.id == fn_b.id:
+            msg = "mate needs two different devices, got one twice"
+            raise AuthorError(msg)
         ends = sorted_pair(fn_a.key, fn_b.key)
         key = scoped(self._prefix, "mate", spliced(ends[0]), spliced(ends[1]))
         record = Mate(id=make_id(Mate, key), key=key, a=fn_a.id, b=fn_b.id)
+        self._design._add(record, caller_origin())
+
+    def interlock(self: Scope, a: Item, b: Item) -> None:
+        """Record a mechanical interlock of two devices; a refusal names the cure (R7325)."""
+        if a.id == b.id:
+            msg = "fr.interlock needs two different devices, got one twice: pass the other contactor"
+            raise AuthorError(msg)
+        for item in (a, b):
+            if len(coil_ids(cast("Any", item.functions))) != 1:
+                msg = f"an interlock joins two devices with one coil each; {'/'.join(item.key)} has not one coil: pass two contactors or relays"
+                raise AuthorError(msg)
+        ends = sorted_pair(a.key, b.key)
+        key = scoped((), "interlock", spliced(ends[0]), spliced(ends[1]))
+        record = Interlock(id=make_id(Interlock, key), key=key, a=a.id, b=b.id)
+        if self._design._draft.key_of(record.id) is not None:
+            msg = f"the interlock of {'/'.join(a.key)} and {'/'.join(b.key)} is stated twice: remove one fr.interlock"
+            raise AuthorError(msg)
         self._design._add(record, caller_origin())
 
     def bridge(self: Scope, *terminals: TerminalBlock) -> None:

@@ -13,6 +13,8 @@ from fransys.colours import BU
 
 from fransys_model.derive import function_moves
 from fransys_model.kernel import Severity
+from fransys_model.layout import DrawingSet, Membership, Page, layout_of
+from fransys_model.vocab.tables import functions
 
 
 class _Io(NamedTuple):
@@ -51,3 +53,9 @@ def test_a_group_drawing_only_a_connection_to_a_nested_units_pin_gets_no_order_h
     assert not function_moves(result.model)
     expect_codes(result)
     assert "CONNECTION_NOT_DRAWN" not in {f.code for f in result.findings}
+    model = result.model
+    pages, sets = layout_of(model, Page), layout_of(model, DrawingSet)
+    cabinet = {p for p, page in pages.items() if sets[page.drawing_set].unit is None}
+    drawn = {functions(model)[r.function].name for r in layout_of(model, Membership).values() if r.function and r.page in cabinet}
+    assert {"di_2", "make"} <= drawn  # both ends and the wire between them (R7452 addition 5)
+    assert sum(len(drawing.wires) for page, drawing in result.drawings.items() if page in cabinet) == 1

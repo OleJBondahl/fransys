@@ -276,7 +276,7 @@ def _system_level(model: Model) -> OverviewLevel:
             OverviewLine(
                 ref=LineRef(a=diagram.a, b=diagram.b, kind=OverviewLinkKind.CABLE, via=diagram.cable),
                 label=diagram.designation,
-                count=len(cores),
+                count=diagram.cores,
                 conductors=cores,
             )
         )

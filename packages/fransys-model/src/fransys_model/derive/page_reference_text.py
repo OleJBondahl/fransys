@@ -6,19 +6,30 @@ A page's number is its place in its PDF, counted from 1 on the cover (pdf-0054, 
 from fransys_model.layout import Page, sheet_format_of
 from fransys_model.vocab import PageKind
 from fransys_model.vocab.tables import documents
-lazy from fransys_model.kernel import Id, Model
+lazy from fransys_model.kernel import Id, Model, render_id
+lazy from fransys_model.layout import FrameCell
 lazy from fransys_model.vocab.document import Document
 
 from .memo import Memo
 lazy from .document_pages import drawn_pages, ordered_pages
 lazy from .document_reading import document_reading
+lazy from .document_sets import set_printers
 lazy from .facts.house_settings import diagram_count_of, frame_form_of, front_count_of, reference_text_of
 lazy from .frame_labels import cell_labels
 lazy from .frame_position import partner_position_text, position_text, row_letter
 lazy from .page_presets import document_page_kinds
-lazy from .rows_sheet import DiagramSheet
+lazy from .rows_sheet import DiagramSheet, diagram_sheet_key
 
-__all__ = ["covered_documents", "front_pages", "page_reference_text", "pdf_page", "position_at", "position_room"]
+__all__ = [
+    "covered_documents",
+    "front_pages",
+    "page_document",
+    "page_reference_text",
+    "pdf_page",
+    "position_at",
+    "position_room",
+    "svg_keys",
+]
 
 
 def covered_documents(model: Model) -> tuple[Id[Document], ...]:
@@ -44,61 +55,71 @@ def _kind_offset(model: Model, document: Id[Document], kind: PageKind) -> int:
     )
 
 
-def _places(model: Model) -> dict[Id[Page], int]:
-    """Each drawn page's number in its PDF: its kind's offset plus its place among the document's drawn pages.
+def _places(model: Model) -> dict[tuple[Id[Document] | None, Id[Page]], int]:
+    """Each drawn page's number in the PDF that draws it; under `None` the number any other reader prints.
 
     A page no document prints (it already carries a warning) is counted among all pages, with no front.
     """
-    found: dict[Id[Page], int] = {}
+    found: dict[tuple[Id[Document] | None, Id[Page]], int] = {}
     for document in documents(model):
         offset = _kind_offset(model, document, PageKind.SCHEMATIC)
-        found.update({page.id: offset + place for place, page in enumerate(drawn_pages(model, document), 1)})
-    loose = (page for page in ordered_pages(model) if page.id not in found)
-    found.update({page.id: place for place, page in enumerate(loose, 1)})
+        for place, page in enumerate(drawn_pages(model, document), 1):
+            found[document, page.id] = found[None, page.id] = offset + place
+    loose = (page for page in ordered_pages(model) if (None, page.id) not in found)
+    found.update({(None, page.id): place for place, page in enumerate(loose, 1)})
     return found
 
 
 _places_of = Memo(_places)
 
 
-def _diagram_document(model: Model, sheet: DiagramSheet) -> Id[Document] | None:
-    """The first document that reads `sheet`: the SYSTEM one for the absolute reading, else its unit's."""
-    unit = sheet.reading
-    for record in documents(model).values():
-        if PageKind.BLOCK_DIAGRAM not in document_page_kinds(model, record.id):
-            continue
-        if (unit,) == document_reading(model, record.id):
-            return record.id
-    return None
+def page_document(model: Model, page: Page, reader: Id[Document] | None = None) -> Id[Document] | None:
+    """The document whose numbers a reader in `reader` sees for `page`: `reader` if it shows the page, else the first one that does."""
+    keys = svg_keys(model, page)
+    return reader if reader in keys else next(iter(keys))
 
 
-def pdf_page(model: Model, sheet: Page | DiagramSheet) -> int:
-    """The number `sheet` prints: its place in the PDF of the document that prints it, the cover being 1.
+def svg_keys(model: Model, sheet: Page | DiagramSheet) -> dict[Id[Document] | None, str]:
+    """The SVG key of `sheet` per showing document (`None` with none): the first keeps the sheet's own, as each prints its own pages."""
+    if isinstance(sheet, DiagramSheet):
+        keeps = (d for d in documents(model) if PageKind.BLOCK_DIAGRAM in document_page_kinds(model, d))
+        shown = [d for d in keeps if (sheet.reading,) == document_reading(model, d)]
+        base = diagram_sheet_key(sheet)
+    else:
+        shown = [d for d in (set_printers(model).get(sheet.drawing_set),) if d]
+        base = render_id(sheet.id)
+    first, *later = shown or [None]
+    return {first: base} | {d: f"{base}:{render_id(d)}" for d in later if d}
+
+
+def pdf_page(model: Model, document: Id[Document] | None, sheet: Page | DiagramSheet) -> int:
+    """The number `sheet` prints in the PDF of `document`, the cover being 1; under `None` a diagram sheet's is its first reader's.
 
     A diagram sheet is its reading's number after the front pages; a drawing page is its place among
-    its document's drawn pages. A SYSTEM document's diagram sheets come before its harness pages.
+    the document's drawn pages. A SYSTEM document's diagram sheets come before its harness pages.
     """
     if isinstance(sheet, DiagramSheet):
-        document = _diagram_document(model, sheet)
+        document = document or next(iter(svg_keys(model, sheet)))
         return sheet.number if document is None else _kind_offset(model, document, PageKind.BLOCK_DIAGRAM) + sheet.number
-    return _places_of(model)[sheet.id]
+    places = _places_of(model)
+    return places.get((document, sheet.id)) or places[None, sheet.id]
 
 
-def page_reference_text(model: Model, page: Page | DiagramSheet) -> str:
+def page_reference_text(model: Model, document: Id[Document] | None, page: Page | DiagramSheet) -> str:
     """`p3`: the page named alone, the text of a destination and of a finding about a whole page."""
-    return position_text(reference_text_of(model), pdf_page(model, page), None)
+    return position_text(reference_text_of(model), pdf_page(model, document, page), None)
 
 
-def position_at(model: Model, own_page: Page, partner_page: Page, column: int, row: str) -> str:
-    """The printed position of frame cell (`column`, `row letter`) on `partner_page`, as a reader of `own_page` sees it.
+def position_at(model: Model, document: Id[Document] | None, own_page: Page, partner_page: Page, cell: FrameCell) -> str:
+    """The printed position of frame `cell` on `partner_page`, as a reader of `own_page` sees it.
 
     The cell alone on the same page, else `p<n>:<cell>`: a reference into another PDF prints no position.
     It is the one place a partner's position is printed; a reference marker and a copied terminal's where-text
     both call it. Compare a drawn text with this value by recomputing it, never by parsing the printed text.
     """
     rows = sheet_format_of(model, partner_page.sheet_format).frame_rows
-    labels = cell_labels(frame_form_of(model), rows, column, row)
-    pages = (pdf_page(model, own_page), pdf_page(model, partner_page))
+    labels = cell_labels(frame_form_of(model), rows, cell.column, cell.row)
+    pages = (pdf_page(model, document, own_page), pdf_page(model, document, partner_page))
     return partner_position_text(reference_text_of(model), *pages, labels)
 
 

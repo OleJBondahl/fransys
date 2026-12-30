@@ -11,27 +11,24 @@ import pytest
 from examples import relay_part_bundle
 
 from fransys_model.derive import (
-    THROW_WORDS,
     conductor_of,
     connector_pin_names,
     contact_kind_of,
-    function_signal,
     has_terminal_template,
     implied_rest,
     is_contact_kind,
     pin_side,
-    pole_count,
     pole_pin_names,
     poles_of_template,
     protection_symbols,
     template_throws,
 )
+from fransys_model.derive.facts.part import THROW_WORDS, pole_count
 from fransys_model.derive.facts.part_pins import pair_unlinked
-from fransys_model.elecdef import ConductorMark, LinkKind, OutputKind, Side, Signal, TerminalRole
+from fransys_model.elecdef import ConductorMark, LinkKind, Side, TerminalRole
 from fransys_model.kernel import Id, ModelError
 from fransys_model.vocab import ProtectionType
 from fransys_model.vocab.enums import FunctionKind, TerminalBoundary
-from fransys_model.vocab.facets import PlcChannelFacet, SignalFacet
 from fransys_model.vocab.templates import FunctionTemplate, InternalLink, TerminalTemplate
 lazy from fransys_model.derive.rows_poles import Pole
 
@@ -211,16 +208,6 @@ def test_contact_kind_of_names_the_plain_contacts() -> None:
 def test_the_throw_words_name_the_throws_and_the_changeover() -> None:
     """BREAK is `nc`, MAKE is `no`, COMMON stands for the changeover's `co`."""
     assert THROW_WORDS == {TerminalRole.BREAK: "nc", TerminalRole.MAKE: "no", TerminalRole.COMMON: "co"}
-
-
-def test_function_signal_reads_the_channel_or_signal_facet_or_none() -> None:
-    """A channel template gives its facet's signal, a signal template its own; any other template gives none."""
-    channel, signal = (Id(kind="function_template", value=c * 32) for c in "23")
-    facet = PlcChannelFacet(id=Id(kind="facet.plc_channel", value="3" * 32), key=("f",), subject=channel, signal=Signal.AI_CURRENT, channel=1)
-    own = SignalFacet(id=Id(kind="facet.signal", value="4" * 32), key=("g",), subject=signal, signal=Signal.DO, output=OutputKind.TRANSISTOR)
-    assert function_signal(channel, {channel: facet}, {signal: own}) is Signal.AI_CURRENT
-    assert function_signal(signal, {channel: facet}, {signal: own}) is Signal.DO
-    assert function_signal(_FUNCTION, {channel: facet}, {signal: own}) is None
 
 
 def test_poles_of_one_function_of_a_bundle() -> None:

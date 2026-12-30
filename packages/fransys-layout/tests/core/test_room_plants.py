@@ -85,11 +85,11 @@ def test_a_free_tall_column_inside_a_trunk_span_stands_below_the_trunk() -> None
 
 def test_a_box_riser_is_a_span_of_its_fan_for_the_level_ordering() -> None:
     """Input: box A1 (pins p1, p2 south) right of L and M; net k = A1.p<k>, L.n<k-1>, M.n<k-1>.
-    Expected: fan f:n1's span ends at the x of A1.p1 (984), f:n2's at A1.p2 (1000).
+    Expected: fan f:n1's span ends at the x of A1.p1 (880), f:n2's at A1.p2 (896).
     """
     syms = (box_sym(2), poles("L", 2), poles("M", 2))
     nets = (net("n1", "A1.p1", "L.n0", "M.n0"), net("n2", "A1.p2", "L.n1", "M.n1"))
     prob = PlacementProblem(AREA, syms, nets, facts=Facts(far_ends=()))
     (env,) = page_envs(cut_of(prob, OPTIONS), prob, OPTIONS)
     ends = {s.fan: s.x1 for s in _spans(env, place_x(env)[0])}
-    assert ends == {"f:n1": 984, "f:n2": 1000}
+    assert ends == {"f:n1": 880, "f:n2": 896}

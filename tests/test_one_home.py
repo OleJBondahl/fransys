@@ -39,8 +39,8 @@ HEADER = """\
 # [literal_homes]: "module::literal" = a string constant holding a HOMES literal outside its home.
 # [word_literals]: "module::word" = a string constant equal to a `[words]` value of settings.toml
 # (the words' one home, R503 W4). Zero: `_not_printed_ids` skips the positions that name, select or fill a developer message.
-# [selection_branches]: "module::PageKind" = compares and dispatch keys on `DocumentPreset` or
-# `PageKind` members outside `fransys_model.derive` (root-0212).
+# [selection_branches]: "module::PageKind" = compares and dispatch keys on `PageKind`
+# members outside `fransys_model.derive` (root-0212).
 # [render_derive_imports]: "module::name" = a `fransys_model.derive` function imported by render
 # (a row type or a constant is free; the title-block-text names are exempt). Ends at none.
 # [render_svg_literals]: "module::<tag" = a string constant that opens an SVG element (render,
@@ -192,10 +192,9 @@ SELECTIONS = frozenset(
         "unit_racks",
         "cable_list_rows_of",
         "bridge_lanes",
-        "cable_runs",
     ]
 )
-SELECTION_ENUMS = frozenset(["DocumentPreset", "PageKind"])
+SELECTION_ENUMS = frozenset(["PageKind"])
 SELECTION_HOMES = ("fransys_model.derive", "fransys_model.vocab")
 
 # Gate 2: render calls no derive function except these, and reads derive's row types and constants.
@@ -213,12 +212,12 @@ PATH_RECEIVERS = frozenset(["path", "target", "folder"])
 
 # Gate 5 (MODEL-DOORS, EL-MODEL amendment 3): which of the model's four doors a package may use.
 # A package outside the table is unknown and raises; a `fransys_model` module outside the four
-# doors raises. Counts only fall; the five outputs may import only three `vocab` names.
+# doors raises. Counts only fall; the five outputs may import only two `vocab` names.
 ALL_DOORS = frozenset(["kernel", "vocab", "layout", "derive", "refdef", "elecdef"])
 INPUT_DOORS = ALL_DOORS
 OUTPUT_DOORS = frozenset(["kernel", "derive"])
-OUTPUT_VOCAB_NAMES = frozenset(["PageKind", "DocumentPreset", "Aspect"])
-OUTPUTS = frozenset(["fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview"])
+OUTPUT_VOCAB_NAMES = frozenset(["PageKind", "Aspect"])
+OUTPUTS = frozenset(["fransys_reports", "fransys_pdf", "fransys_kicad", "fransys_wago", "fransys_overview", "fransys_dxf"])
 MODEL_DOORS: dict[str, frozenset[str]] = {
     "fransys_author": INPUT_DOORS,
     "fransys_parts": INPUT_DOORS,
@@ -240,6 +239,7 @@ LAYOUT_FOR_INPUTS = frozenset(
         "Profile",
         "OrderHint",
         "GroupSheet",
+        "ItemOrder",
         "SymbolChoice",
         "ConnectorView",
         "ConnectorViewHint",
@@ -621,7 +621,7 @@ def _enum_lookup(node: ast.AST) -> str | None:
 
 
 def selection_branches(tree: ast.AST, module: str) -> list[tuple[str, int]]:
-    """Members of `DocumentPreset` or `PageKind` that select a branch or a value outside derive."""
+    """Members of `PageKind` that select a branch or a value outside derive."""
     if module.startswith(SELECTION_HOMES):
         return []
     found: list[tuple[str, int]] = []
@@ -1339,18 +1339,23 @@ def test_the_selection_gate_can_fail():
     source = (
         "if kind is PageKind.PARTS_LIST:\n    pass\n"
         "ok = kind in (PageKind.COVER, PageKind.NOTES)\n"
-        "table = {PageKind.PARTS_LIST: f, DocumentPreset.FULL: g}\n"
+        "table = {PageKind.PARTS_LIST: f, Energy.DC: g}\n"
         "bad = other is Energy.DC\n"
     )
     sites = scan(selection_branches, source, module)
     assert {k.split("::")[1]: v for k, v in sites.items()} == {
         "PageKind": [1, 3, 3, 4],
-        "DocumentPreset": [4],
     }
     assert scan(selection_branches, source, "fransys_model.derive.x") == {}
     two = {"a": "def drawn_pages(): pass", "b": "drawn_pages = Memo(f)", "c": "x = 1"}
     assert definitions(two)["drawn_pages"] == ["a", "b"]
     assert definitions({"c": "x = 1"})["drawn_pages"] == []
+
+
+def test_every_selection_enum_is_a_class_in_src():
+    classes = {n.name for _, p in src_modules() for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))) if isinstance(n, ast.ClassDef)}
+    assert classes >= SELECTION_ENUMS
+    assert not classes >= SELECTION_ENUMS | {"DocumentPreset"}
 
 
 def _enum_sites(source: str) -> dict[str, list[int | str]]:
@@ -1361,25 +1366,25 @@ def _enum_sites(source: str) -> dict[str, list[int | str]]:
 def test_the_selection_gate_flags_a_match_on_a_member():
     source = (
         "match kind:\n    case PageKind.PARTS_LIST | PageKind.COVER:\n        pass\n"
-        "    case DocumentPreset.FULL:\n        pass\n"
+        "    case PageKind.NOTES:\n        pass\n"
         "match PageKind.NOTES:\n    case _:\n        pass\n"
     )
-    assert _enum_sites(source) == {"PageKind": [2, 2, 6], "DocumentPreset": [4]}
+    assert _enum_sites(source) == {"PageKind": [2, 2, 4, 6]}
     assert "fransys_pdf.x:2" in " ".join(compare(scan(selection_branches, source, "fransys_pdf.x"), {}))
     plain = 'match kind:\n    case "bom":\n        pass\n    case Energy.DC:\n        pass\n'
     assert _enum_sites(plain) == {}
 
 
 def test_the_selection_gate_flags_a_name_or_member_subscript():
-    source = 'a = PageKind["PARTS_LIST"]\nb = table[PageKind.PARTS_LIST]\nc = table[DocumentPreset.FULL, 1]\n'
-    assert _enum_sites(source) == {"PageKind": [1, 2], "DocumentPreset": [3]}
+    source = 'a = PageKind["PARTS_LIST"]\nb = table[PageKind.PARTS_LIST]\nc = table[PageKind.COVER, 1]\n'
+    assert _enum_sites(source) == {"PageKind": [1, 2, 3]}
     near = "a = table[kind]\nb = Other['BOM']\nc = table[Energy.DC]\nd: dict[PageKind, str] = {}\n"
     assert _enum_sites(near) == {}
 
 
 def test_the_selection_gate_flags_a_mapping_read_keyed_by_a_member():
-    source = "a = t.get(PageKind.PARTS_LIST)\nb = t.get(DocumentPreset.FULL, d)\nc = t.pop(PageKind.NOTES)\nd = t.setdefault(PageKind.COVER, [])\n"
-    assert _enum_sites(source) == {"PageKind": [1, 3, 4], "DocumentPreset": [2]}
+    source = "a = t.get(PageKind.PARTS_LIST)\nb = t.get(PageKind.COVER, d)\nc = t.pop(PageKind.NOTES)\nd = t.setdefault(PageKind.COVER, [])\n"
+    assert _enum_sites(source) == {"PageKind": [1, 2, 3, 4]}
     near = "a = t.get(kind)\nb = t.get('x', PageKind.PARTS_LIST)\nc = t.update(PageKind.PARTS_LIST)\n"
     assert _enum_sites(near) == {}
 
@@ -1517,8 +1522,8 @@ def test_a_type_checking_model_import_counts():
     assert list(_door_sites(source)) == ["fransys_reports::fransys_model.layout"]
 
 
-def test_an_output_may_import_three_vocab_names_only():
-    assert _door_sites("from fransys_model.vocab import PageKind, Aspect, DocumentPreset\n") == {}
+def test_an_output_may_import_only_the_listed_vocab_names():
+    assert _door_sites("from fransys_model.vocab import PageKind, Aspect\n") == {}
     sites = _door_sites("from fransys_model.vocab import PageKind, items, terminals\n")
     assert sites == {"fransys_reports::fransys_model.vocab": ["fransys_reports.x:1", "fransys_reports.x:1"]}
     inputs = scan(model_doors, "from fransys_model.vocab import items\n", "fransys_author.x")
@@ -1539,18 +1544,20 @@ def _reads(source: str, module: str = "fransys_pdf.x") -> dict[str, list[int | s
 
 
 def test_the_vocab_reexport_count_can_fail():
-    source = "from fransys_model.vocab import terminals, items, Aspect\nfrom fransys_model import vocab as v\ny = v.units(m)\nz = Page.ports\n"
+    source = (
+        "from fransys_model.vocab import terminals, functions, Aspect\nfrom fransys_model import vocab as v\ny = v.identifier(m)\nz = Page.ports\n"
+    )
     sites = _reads(source)
     assert sites == {
         "terminals": ["fransys_pdf.x:1"],
-        "items": ["fransys_pdf.x:1"],
-        "units": ["fransys_pdf.x:3"],
+        "functions": ["fransys_pdf.x:1"],
+        "identifier": ["fransys_pdf.x:3"],
     }
     assert "fransys_pdf.x:1" in compare(sites, {})[0]
-    assert compare(sites, {"terminals": 1, "items": 1, "units": 2}) == ["units read 1 times, allowed 2: lower the allowlist"]
+    assert compare(sites, {"terminals": 1, "functions": 1, "identifier": 2}) == ["identifier read 1 times, allowed 2: lower the allowlist"]
     assert _reads(source, "fransys_model.derive.x") == {}
-    assert _reads("import fransys_model.vocab as v\nv.parts\n") == {"parts": ["fransys_pdf.x:2"]}
-    assert _reads("import fransys_model.vocab\nfransys_model.vocab.nodes\n") == {"nodes": ["fransys_pdf.x:2"]}
+    assert _reads("import fransys_model.vocab as v\nv.terminals\n") == {"terminals": ["fransys_pdf.x:2"]}
+    assert _reads("import fransys_model.vocab\nfransys_model.vocab.functions\n") == {"functions": ["fransys_pdf.x:2"]}
 
 
 if __name__ == "__main__":

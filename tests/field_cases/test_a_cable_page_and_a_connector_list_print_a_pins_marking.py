@@ -9,6 +9,7 @@ from fransys_render import cable_blocks
 
 from electrical_symbols import LIBRARY
 from fransys_layout import lay_out_cables
+from fransys_model import derive
 
 
 def test_the_cable_page_and_the_connector_list_print_each_pins_marking() -> None:
@@ -22,5 +23,5 @@ def test_the_cable_page_and_the_connector_list_print_each_pins_marking() -> None
     (svg,) = dict(cable_blocks(model, lay_out_cables(model, LIBRARY)[0], LIBRARY, ink="black")).values()
     texts = re.findall(r">([^<]*)</text>", svg)
     assert [t for t in texts if t in {"1", "2", "P01", "P02"}] == ["P01", "P02", "P01", "P02"]
-    j1 = fr.derive.connector_rows(model, a1.id)[0]
+    j1 = derive.connector_rows(model, a1.id)[0]
     assert [pin.marking for pin in j1.pins] == ["P01", "P02", "P03", "P04"]

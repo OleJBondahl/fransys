@@ -27,6 +27,7 @@ _EXPECTED_SURFACE_MODULES = (
     "fransys_author",
     "fransys_author.surface",
     "fransys_author.surface.colours",
+    "fransys_dxf",
     "fransys_el",
     "fransys_generic",
     "fransys_kernel",
@@ -60,7 +61,7 @@ _EXPECTED_SURFACE_MODULES = (
 )
 
 
-def test_surface_modules_is_the_expected_29_entries():
+def test_surface_modules_is_the_expected_30_entries():
     """Every `packages/*` top-level module (`fransys_model` excepted), its nine named
     modules, `fransys.colours` and the author package's two surface modules:
     no more, no fewer.
@@ -109,16 +110,16 @@ def test_surface_names_real_for_fransys():
     assert "Design" in names["fransys"]
     assert "author" not in names["fransys"]
     assert "build" in names["fransys"]
-    assert "derive" in names["fransys"]
+    assert "elecdef" in names["fransys"]
 
 
 def test_resolve_surface_names_skips_module_references_without_erroring():
-    """`fransys.__all__` lists `"derive"`, a submodule -- `resolve_
+    """`fransys.__all__` lists `"elecdef"`, a module -- `resolve_
     surface_names` never raises on it and never returns an entry for it.
     """
     resolved = lean_surface.resolve_surface_names(("fransys",))
     names = {entry.name for entry in resolved}
-    assert "derive" not in names
+    assert "elecdef" not in names
     assert "build" in names
 
 

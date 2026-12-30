@@ -35,16 +35,16 @@ def test_a_lane_whose_leg_column_is_the_next_lanes_driver_column_takes_the_row_b
 @pytest.mark.parametrize("lanes", [1, 2, 3])
 def test_a_lane_end_arrow_keeps_its_room_under_the_last_lane(lanes: int) -> None:
     """N2, R1719: an arrow of room 16 under the last lane hangs `arrow_hang` past the band; one inside the band hangs 0."""
-    assert trunk_room(lanes, 8) == (8, lanes * 8)
+    assert trunk_room(lanes, 8, pitch=8) == (8, lanes * 8)
     assert arrow_hang(lanes, 8, 16) == 8
     assert arrow_hang(lanes, 8, 4) == 0
-    assert trunk_room(lanes, 8, arrow_hang(lanes, 8, 16)) == (8, lanes * 8 + 8)
+    assert trunk_room(lanes, 8, arrow_hang(lanes, 8, 16), pitch=8) == (8, lanes * 8 + 8)
 
 
 def test_a_trunk_stands_its_lanes_by_its_own_lane_count() -> None:
-    one = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),))
-    two = Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (80, 300)))
-    assert lane_line(one, 0, 8) == (40, 500, 100, (True, True))
-    assert lane_line(two, 1, 8) == (80, 300, 100 + lane_offset(lane_rows(two.lane_ends)[1], 8), (True, True))
-    assert lane_span(one, 0, 8, right=True) == 0
-    assert lane_span(two, 1, 8, right=True) == 0
+    one = Trunk("f", 1, 100, 40, 500, 1, 0, ((40, 500),), step=8)
+    two = Trunk("f", 1, 100, 40, 500, 2, 0, ((40, 500), (80, 300)), step=8)
+    assert lane_line(one, 0) == (40, 500, 100, (True, True))
+    assert lane_line(two, 1) == (80, 300, 100 + lane_offset(lane_rows(two.lane_ends)[1], 8), (True, True))
+    assert lane_span(one, 0, {0}, right=True) == 0
+    assert lane_span(two, 1, {0, 1}, right=True) == 0

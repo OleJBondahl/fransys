@@ -9,10 +9,12 @@ from typing import TYPE_CHECKING
 import pytest
 from turn_fixtures import refit
 
+from fransys_layout.core.pack_sep import separation
 from fransys_layout.core.topology_lanes import _clear
 from fransys_layout.core.values import Box
 
 from .flow_builders import OPTIONS, elem, flow_of, free, hub_pins, net, poles
+from .pack_fixtures import placed
 
 if TYPE_CHECKING:
     from fransys_layout.core.flow_values import FlowGraph
@@ -147,3 +149,20 @@ def test_a_lane_that_is_only_a_wire_stands_clear_of_the_body_beside_it(width: in
     syms = [poles("a", 2), poles("b", 2), refit(elem("c"), keepout=box, footprint=box)]
     nets = [net("n0", "a.s0", "c.n"), net("n1", "c.s", "b.n0"), net("n2", "a.s1", "b.n1")]
     assert offsets(flow_of(syms, nets), "a") == [0, apart]
+
+
+def _keepouts_and_the_gap_apart() -> None:
+    """Keep-outs 48 and 16 wide: half of each and the gap, 40; the widest twice would be 56."""
+    near, far = elem("t0", 48), elem("t1", 16)
+    apart = 24 + 8 + OPTIONS.column_gap_min
+    assert separation(placed("a", "t0"), placed("b", "t1"), {"t0": near, "t1": far}, OPTIONS) == apart
+    syms = [poles("a", 2), near, far, elem("u0"), elem("u1")]
+    nets = [net("n0", "u0.s", "a.n0"), net("n1", "u1.s", "a.n1"), net("m0", "a.s0", "t0.n"), net("m1", "a.s1", "t1.n")]
+    (o0,), (o1,) = offsets(flow_of(syms, nets), "t0"), offsets(flow_of(syms, nets), "t1")
+    assert abs(o1 - o0) == apart
+
+
+@pytest.mark.rule("STRAIGHT")
+@pytest.mark.parametrize("case", [pytest.param(_keepouts_and_the_gap_apart, marks=pytest.mark.rule("KEEP-OUT"), id="KEEP-OUT")])
+def test_two_neighbours_stand_apart_on_columns_and_on_lanes(case) -> None:
+    case()

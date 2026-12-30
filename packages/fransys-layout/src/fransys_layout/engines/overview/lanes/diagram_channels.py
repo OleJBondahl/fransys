@@ -4,18 +4,22 @@ A pair is column `c` and `c + 1` (None after the last). Its channel is drawn whe
 sheet; when a sheet ends between them it is a cut, and the pair's `trail` and `lead` zones apply.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass, replace
+from heapq import heappop, heappush
 lazy from collections.abc import Mapping, Sequence
 
 from fransys_layout.engines.overview.lanes.frame_values import FrameChannel, FrameCut, FrameTrack
 from fransys_layout.engines.overview.lanes.plan_channel import plan_channel
 from fransys_layout.engines.overview.sizes import (
+    jump_room,
     label_room,
     tab_reach,
 )
 from fransys_layout.geometry import Direction
 lazy from fransys_layout.engines.overview.lanes.arrange import Joint
 lazy from fransys_layout.engines.overview.lanes.frame_values import FrameEnd
+lazy from fransys_layout.engines.overview.place_frames import Sides
 lazy from fransys_layout.engines.overview.sheet_values import DiagramFacts, Ident
 
 type Ends = Mapping[tuple[Ident, Direction], Sequence[FrameEnd]]
@@ -33,6 +37,8 @@ class Pair:
     tab_l: int
     tab_r: int
     label: int
+    near_l: int  # the room of the jump stubs and markers on the left column, and on the right one
+    near_r: int
     cut_label: int
     marker: int
     tracks: tuple[FrameTrack, ...]
@@ -40,30 +46,33 @@ class Pair:
     pitch: int
     pad: int
     same_first: bool = False
-    stubbed: bool = False
+    margins: int = 0  # the margins of the place frames in this channel, inside tab_l and tab_r
+    gap: int = 0  # tracks left free past the same-column tracks, so a frame edge stands between them and the rest
 
     @property
     def width(self) -> int:
-        """The channel's width (rule 6): two page pads when nothing is routed in it."""
-        if not self.lines and not self.same:
-            return 2 * self.pad
-        last = max([self.count + max(self.same_tracks, default=0), *(t.track for t in self.tracks)])
-        tracks = (last + 1) * self.pitch + (self.marker if self.stubbed else 0)
-        return self.tab_l + self.label + tracks + (self.label + self.tab_r if self.right else 0)
+        """The channel's width (rule 6): two page pads when nothing is routed or stubbed in it."""
+        if not (self.lines or self.same or self.near_l or self.near_r):
+            return 2 * self.pad + self.margins
+        last = max([self.count + max(self.same_tracks, default=0) + self.gap, *(t.track for t in self.tracks)])
+        right = max(self.label, self.near_r) + self.tab_r if self.right else 0
+        return self.tab_l + max(self.label, self.near_l) + (last + 1) * self.pitch + right
 
     @property
     def trail(self) -> int:
         """The room right of the left column: its channel's width, or a cut's stub zone."""
         if self.right is None:
             return self.width
-        if not self.lines and not self.same:
-            return self.pad
-        return self.tab_l + self.label + max(self.same_tracks, default=0) * self.pitch + self.marker
+        if not (self.lines or self.same or self.near_l or self.near_r):
+            return self.pad + self.margins
+        near = self.near_l + (self.marker if self.same else 0)  # same-column tracks stand past near_l, so the marker clears it
+        return self.tab_l + max(self.label + self.marker, near) + (max(self.same_tracks, default=0) + self.gap) * self.pitch
 
     @property
     def lead(self) -> int:
         """The room right of a sheet's start before the right column when this pair is cut."""
-        return self.tab_r + self.cut_label + self.marker if self.lines or self.stubbed else self.pad
+        room = self.tab_r + max(self.cut_label + self.marker, self.near_r)
+        return self.pad + (room if self.lines or self.near_l or self.near_r else self.margins)
 
 
 def tab_room(boxes: Sequence[Ident], ends: Ends, side: Direction) -> int:
@@ -72,10 +81,10 @@ def tab_room(boxes: Sequence[Ident], ends: Ends, side: Direction) -> int:
     return max(reach, default=0)
 
 
-def _tracks(between: Sequence[Joint], line_y: Mapping[tuple[int, Ident], int], *, pitch: int) -> tuple[tuple[FrameTrack, ...], int] | None:
-    """The plan of the lines between two columns as tracks and their count, or None."""
+def _tracks(nets: Sequence[tuple[int, int, int]], *, pitch: int) -> tuple[tuple[FrameTrack, ...], int] | None:
+    """The plan of the runs `(line, left y, right y)` of a channel as tracks and their count, or None."""
     plan = plan_channel(
-        [(j.line, line_y[j.line, j.left], line_y[j.line, j.right]) for j in between],
+        list(nets),
         spans=True,
         pitch=pitch,
     )
@@ -83,6 +92,15 @@ def _tracks(between: Sequence[Joint], line_y: Mapping[tuple[int, Ident], int], *
         return None
     runs = tuple(FrameTrack(line=n.core, part=n.part, left_y=n.top, right_y=n.bottom, track=t) for n, t in zip(plan.nets, plan.tracks, strict=True))
     return runs, plan.count
+
+
+@dataclass(frozen=True, slots=True)
+class Routing:
+    """What decides which lines a channel holds: the marker lines, each skipping line's lane y and the frame margins."""
+
+    jumps: Sequence[int]
+    lanes: Mapping[int, int]
+    sides: Sides
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +116,7 @@ class Context:
     share: bool
     pitch: int
     pad: int
+    routing: Routing
     nest: bool = False
 
 
@@ -161,43 +180,69 @@ def _apart(runs: Sequence[FrameTrack], ys: frozenset[int], first: int) -> tuple[
     """The runs, each that a stretch from the left lies along moved to its own track from `first`.
 
     Moving it beyond the stretch's track makes the two meet only where they cross (LEGACY-B3 L12).
+    Every track is below `first`, so a moved run can newly strike only the runs that end at its left y.
     """
-    out, free = list(runs), first
-    for _ in runs:
-        hit = next((i for i, r in enumerate(out) if _struck(r, out, ys, first)), None)
-        if hit is None:
+    out, left, right = list(runs), defaultdict(list), defaultdict(list)
+    for i, r in enumerate(runs):
+        left[r.left_y].append(r)
+        right[r.right_y].append(i)
+    todo = [i for i, r in enumerate(runs) if _struck(r, left[r.right_y], ys, first)]
+    held = set(todo)
+    for free in range(first, first + len(runs)):
+        if not todo:
             break
-        r = out[hit]
-        out[hit] = FrameTrack(line=r.line, part=r.part, left_y=r.left_y, right_y=r.right_y, track=free)
-        free += 1
+        i = heappop(todo)
+        held.remove(i)
+        r = out[i] = replace(out[i], track=free)
+        new = [j for j in right[r.left_y] if out[j].line != r.line and j not in held]
+        for j in new:
+            heappush(todo, j)
+        held.update(new)
     return tuple(out)
 
 
-def _plan(between: Sequence[Joint], same: Sequence[Joint], ctx: Context) -> tuple[tuple[FrameTrack, ...], int, tuple[int, ...]] | None:
+def _net(j: Joint, c: int, where: Mapping[Ident, int], ctx: Context) -> tuple[int, int, int]:
+    """Line `j`'s run through the channel right of column `c`: its y at the left and right, its lane's where it runs on past the channel."""
+    left = ctx.line_y[j.line, j.left] if where[j.left] == c else ctx.routing.lanes[j.line]
+    lands = j.line not in ctx.routing.lanes or where[j.right] - 1 == c
+    right = ctx.line_y[j.line, j.right] if lands else ctx.routing.lanes[j.line]
+    return j.line, left, right
+
+
+def _plan(
+    nets: Sequence[tuple[int, int, int]], same: Sequence[Joint], gap: int, ctx: Context
+) -> tuple[tuple[FrameTrack, ...], int, tuple[int, ...]] | None:
     """The between tracks, their count and the same-column tracks of a pair, or None."""
-    planned = _tracks(between, ctx.line_y, pitch=ctx.pitch)
+    planned = _tracks(nets, pitch=ctx.pitch)
     if planned is None:
         return None
     runs, count = planned
     spans = [_span(ctx.line_y, j) for j in same]
     own = same_tracks(spans, share=ctx.share, nest=ctx.nest)
     if ctx.nest:
-        runs = tuple(replace(t, track=t.track + max(own, default=0)) for t in runs)  # moved outward past the same-column lines' tracks
+        runs = tuple(replace(t, track=t.track + max(own, default=0) + gap) for t in runs)  # past the same-column lines' tracks
     ys = frozenset(y for span in spans for y in span)
-    return _apart(runs, ys, count + max(own, default=0) + 1), count, own
+    return _apart(runs, ys, count + max(own, default=0) + gap + 1), count, own
 
 
-def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
+def _between(c: int, where: Mapping[Ident, int], ctx: Context) -> list[Joint]:
+    """The lines with a run in the channel right of column `c`: those starting there, and the lanes landing there."""
+    starting = [j for j in ctx.joints if not j.same and where[j.left] == c and j.line not in ctx.routing.jumps]
+    return starting + [j for j in ctx.joints if j.line in ctx.routing.lanes and where[j.left] < c == where[j.right] - 1]
+
+
+def _pair(c: int, ctx: Context) -> Pair | None:
     """The pair of column `c` and the next, or None when its channel cannot be planned."""
-    columns = ctx.columns
+    columns, jumps = ctx.columns, ctx.routing.jumps
     where = {b: i for i, col in enumerate(columns) for b in col}
-    between = [j for j in ctx.joints if not j.same and where[j.left] == c and j.line not in jumps]
-    stubbed = any(j.line in jumps and c in (where[j.left], where[j.right] - 1) for j in ctx.joints)
+    between = _between(c, where, ctx)
     same = [j for j in ctx.joints if j.same and where[j.left] == c]
-    planned = _plan(between, same, ctx)
+    right = c + 1 if c + 1 < len(columns) else None
+    closes, opens = ctx.routing.sides.closes[c], ctx.routing.sides.opens[c + 1] if right is not None else 0
+    gap = closes // ctx.pitch + 1 if same and closes else 0
+    planned = _plan([_net(j, c, where, ctx) for j in between], same, gap, ctx)
     if planned is None:
         return None
-    right = c + 1 if c + 1 < len(columns) else None
     tab_r = tab_room(columns[c + 1], ctx.ends, Direction.W) if right is not None else 0
     landing = [j for j in ctx.joints if j.line in jumps and where[j.right] - 1 == c]
     stubs = [j for j in ctx.joints if j.line in jumps and where[j.left] == c]
@@ -209,9 +254,13 @@ def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
         lines=tuple(j.line for j in between),
         same=tuple(j.line for j in same),
         same_tracks=planned[2],
-        tab_l=tab_room(columns[c], ctx.ends, Direction.E),
-        tab_r=tab_r,
+        tab_l=tab_room(columns[c], ctx.ends, Direction.E) + closes,
+        tab_r=tab_r + opens,
+        margins=closes + opens,
+        gap=gap,
         label=label_room(widest),
+        near_l=jump_room((ctx.labels[j.line], ctx.markers[j.line]) for j in stubs),
+        near_r=jump_room((ctx.labels[j.line], ctx.markers[j.line]) for j in landing),
         cut_label=label_room(wide),
         marker=max((ctx.markers[j.line] for j in (*between, *landing, *stubs)), default=0),
         tracks=planned[0],
@@ -219,7 +268,6 @@ def _pair(c: int, ctx: Context, jumps: Sequence[int]) -> Pair | None:
         pitch=ctx.pitch,
         pad=ctx.pad,
         same_first=ctx.nest,
-        stubbed=stubbed,
     )
 
 
@@ -228,7 +276,7 @@ def build_pairs(
     columns: Sequence[Sequence[Ident]],
     joints: Sequence[Joint],
     ends: Ends,
-    jumps: Sequence[int] = (),
+    routing: Routing,
 ) -> tuple[Pair, ...] | None:
     """Every pair, left to right, or None when any channel cannot be planned."""
     line_y = {(e.line, box): e.y for (box, _), found in ends.items() for e in found}
@@ -244,8 +292,9 @@ def build_pairs(
         pitch=facts.track_pitch,
         pad=facts.page_pad,
         nest=facts.nest_same,
+        routing=routing,
     )
-    pairs = [_pair(c, ctx, jumps) for c in range(len(columns))]
+    pairs = [_pair(c, ctx) for c in range(len(columns))]
     return None if None in pairs else tuple(p for p in pairs if p is not None)
 
 
@@ -257,7 +306,7 @@ def to_channel(pair: Pair, start: int) -> FrameChannel:
         start=start,
         tab_l=pair.tab_l,
         tab_r=pair.tab_r,
-        label=pair.label,
+        label=max(pair.label, pair.near_l),
         lines=pair.lines,
         same=pair.same,
         same_tracks=pair.same_tracks,
@@ -280,7 +329,8 @@ def to_cut(pair: Pair, left_sheet: int) -> FrameCut:
         same_tracks=pair.same_tracks,
         tab_l=pair.tab_l,
         tab_r=pair.tab_r,
-        label=pair.label,
+        label=max(pair.label, pair.near_l),
         left_zone=pair.trail,
+        start=pair.pad,
         pitch=pair.pitch,
     )

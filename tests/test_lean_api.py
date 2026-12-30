@@ -125,7 +125,7 @@ def test_a_function_prints_a_real_signature():
     check_line = next(line for line in output.splitlines() if line.startswith("fransys_pdf.check("))
     assert check_line == (
         "fransys_pdf.check(model: Model, svgs: Mapping[str, str], *, diagrams: tuple[DiagramSheet, ...], laid: CableSizes, "
-        "pdf: Mapping[str, float]) -> tuple[Finding, ...]"
+        "pdf: Mapping[str, float], wrap: Wrap) -> tuple[Finding, ...]"
     )
 
 
@@ -144,7 +144,7 @@ def test_md_page_lists_every_name_of_all_exactly_once(module_path):
     assert len(headings) == len(set(headings))
 
 
-@pytest.mark.parametrize("module_path", ["fransys", "fransys.derive"])
+@pytest.mark.parametrize("module_path", ["fransys"])
 def test_the_owner_pages_hold_every_name_once(module_path):
     """DS10: the pages of one surface hold each `__all__` name exactly once."""
     held = [name for _, names in lean_api.owners(module_path) for name in names]
@@ -155,8 +155,8 @@ def test_a_fransys_name_is_owned_by_the_page_help_names():
     """The owning page of a `fr` name is the one `python -m fransys help` prints."""
     from fransys import _help_names
 
-    pages = [("a.md", ["the `mates` field"]), ("b.md", ["`fr.derive.mates` lists them"])]
-    assert lean_api._owner("fransys.derive", "mates", pages) == "b.md"  # R5139: a bare word files nothing
+    pages = [("a.md", ["the `mates` field"]), ("b.md", ["`fr.layout.mates` lists them"])]
+    assert lean_api._owner("layout.mates", pages) == "b.md"  # R5139: a bare last word files nothing
     for page, names in lean_api.owners("fransys"):
         assert {getattr(_help_names.resolve(name), "page", None) for name in names} == {page}
 

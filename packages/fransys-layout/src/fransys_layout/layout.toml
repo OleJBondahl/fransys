@@ -24,12 +24,10 @@ crossing_penalty = 64
 column_wire_lanes = 3
 jog_lanes = 2
 spare_cells = 3
-reroute_rounds = 3
+reroute_rounds = 4
 share_penalty = 64
 history_step = 16
 ripup_worst = 3
-# digit rises of a where-text page number the recut follows (R1883)
-where_digit_rounds = 2
 # standing labels a blocked label may move to their next free candidates before the recut (R1479)
 label_moves = 2
 # recuts a blocked label asks for before the loop stops asking: the worst need measured was 5 passes (R1967); past it the label is LABEL_NO_ROOM
@@ -42,6 +40,8 @@ solve_rounds = 3
 widen_rounds_limit = 50
 corner_order = ["TL", "BL", "TR", "BR"]
 label_gap = 8
+# a wire marking's distance from its own wire; every other wire is farther
+mark_gap = 2
 top_headroom_lanes = 3
 bottom_headroom_lanes = 1
 end_bias_weight = 3
@@ -57,7 +57,7 @@ PE = 1
 # values of the label ladder (rule LABEL-LADDER), per item kind (`derive.item_kind`) over the defaults
 [layout.label]
 far_rung = false
-beside_upright = false  # rung 12: the tag upright beside the body, along its wire
+beside_upright = false  # rungs 12, 13: the tag upright beside the body, right then left, along its wire
 
 [layout.label.group.terminal]
 far_rung = true  # tags one strip pitch apart overlap: one more rung a label height out; corners above and below, not level as a device's (R6643)

@@ -1,8 +1,7 @@
-"""Cable drawing pages grouped by part (pdf-0020): one run per part number, blocks inside it.
+"""Cable drawing pages (pdf-0020): every cable and harness block of the document in one flow.
 
-A run is one Typst `#page` whose header carries the part line (pdf-0021), so a run that flows onto
-further pages repeats it there as a continued heading. Its cable blocks fill a column
-from the top, then the next column to the right, then a new page; a block always stays whole.
+Each block carries its part line above it (pdf-0021). The blocks stand in rows, left to right,
+a full row followed by one below while the page has room; a block always stays whole.
 A block taller than the page body never reaches the flow: `check` stops it first (pdf-0022).
 """
 
@@ -20,7 +19,7 @@ if TYPE_CHECKING:
 
 
 def body_size_mm(content_mm: tuple[float, float], pdf: Mapping[str, float]) -> tuple[float, float]:
-    """The width and height in mm a cable run's blocks may fill on a page whose sheet has `content_mm` (width, height)."""
+    """The width and height in mm a cable block's drawing may fill on a page whose sheet has `content_mm` (width, height)."""
     return (
         content_mm[0] - 2 * pdf["page_margin_mm"],
         content_mm[1] - 2 * pdf["page_margin_mm"] - pdf["cable_run_header_mm"],
@@ -29,73 +28,67 @@ def body_size_mm(content_mm: tuple[float, float], pdf: Mapping[str, float]) -> t
 
 _FLOW = """
 #context {
-  let (W, H, gap, vgap) = (%(w)s, %(h)s, %(gap)s, %(vgap)s)
-  let items = (%(items)s)
-  let out = ()
-  let pages = ()
-  let cols = ()
+  let (W, H, gap) = (%(w)s, %(h)s, %(gap)s)
+  let rows = ()
+  let row = ()
   let used = 0pt
-  let col = (w: 0pt, h: 0pt, items: ())
-  for c in items {
+  let tall = 0pt
+  for c in (%(items)s) {
     let w = calc.min(measure(c).width, W)
     let h = measure(block(width: w, c)).height
-    if col.items.len() > 0 and (col.h + vgap + h > H or used + calc.max(col.w, w) > W) {
-      cols.push(col)
-      used += col.w + gap
-      col = (w: 0pt, h: 0pt, items: ())
-      if used + w > W { pages.push(cols); cols = (); used = 0pt }
-    }
-    col.h = if col.items.len() > 0 { col.h + vgap + h } else { h }
-    col.w = calc.max(col.w, w)
-    col.items.push(c)
+    if row.len() > 0 and used + gap + w > W { rows.push((row, tall)); row = (); used = 0pt; tall = 0pt }
+    used = if row.len() > 0 { used + gap + w } else { w }
+    tall = calc.max(tall, h)
+    row.push(block(width: w, breakable: false, c))
   }
-  if col.items.len() > 0 { cols.push(col) }
-  if cols.len() > 0 { pages.push(cols) }
+  if row.len() > 0 { rows.push((row, tall)) }
+  let pages = ()
+  let page = ()
+  let y = 0pt
+  for (r, h) in rows {
+    if page.len() > 0 and y + gap + h > H { pages.push(page); page = (); y = 0pt }
+    y = if page.len() > 0 { y + gap + h } else { h }
+    page.push(stack(dir: ltr, spacing: gap, ..r))
+  }
+  if page.len() > 0 { pages.push(page) }
   for (n, p) in pages.enumerate() {
     if n > 0 { pagebreak() }
-    stack(dir: ltr, spacing: gap, ..p.map(k => block(width: k.w, stack(dir: ttb, spacing: vgap,
-      ..k.items.map(c => block(breakable: false, c))))))
+    stack(dir: ttb, spacing: gap, ..p)
   }
 }
 """
 
 
-def _flow(bodies: list[str], width_mm: float, height_mm: float, gaps_mm: tuple[float, float]) -> str:
-    """The run's cable blocks laid in columns: down a column, then right, then a new page.
+def _flow(bodies: list[str], width_mm: float, height_mm: float, gap_mm: float) -> str:
+    """The cable blocks in rows, left to right with equal tops.
 
-    A column is as wide as its widest block. A block never splits across pages.
+    A full row is followed by a row below it while the page body has room, then a new page.
     """
     items = "".join(f"[{body}], " for body in bodies)
-    return _FLOW % {
-        "w": f"{width_mm:g}mm",
-        "h": f"{height_mm:g}mm",
-        "gap": f"{gaps_mm[0]:g}mm",
-        "vgap": f"{gaps_mm[1]:g}mm",
-        "items": items,
-    }
+    return _FLOW % {"w": f"{width_mm:g}mm", "h": f"{height_mm:g}mm", "gap": f"{gap_mm:g}mm", "items": items}
 
 
-def _header(headings: tuple[str, str], label: str) -> str:
-    """The page header: the part number, continued on every page after the run's first.
+_BLOCK = """#context {
+  let (W, band, gap) = (%(w)s, %(band)s, %(gap)s)
+  let art = image(bytes(%(svg)s), format: "svg")
+  let line = %(line)s
+  let part = strong(line.split(" ").map(word => box(word)).join(" "))
+  let w = calc.min(measure(art).width, W)
+  while w < W and measure(block(width: w, part)).height > band { w = calc.min(w + 5mm, W) }
+  block(width: w, stack(block(width: w, height: band, part), art))
+}"""
 
-    `headings` is the part line and the same line carrying the continued word.
+
+def cable_page(doc: Doc, background_source: str, blocks: list[tuple[str, str]]) -> str:
+    """The cable pages: one `#page` flowing every block, each `(part line, svg)` under its part line.
+
+    The band over a block takes the part line wrapped at the block's width, widened until it fits.
     """
-    heading, continued = headings
-    return (
-        f"context {{ let first = query(label({literal(label)})).first().location().page(); "
-        f"strong(text(if here().page() > first {{ {literal(continued)} }} "
-        f"else {{ {literal(heading)} }})) }}"
-    )
-
-
-def run_page(doc: Doc, index: int, headings: tuple[str, str], background_source: str, bodies: list[str]) -> str:
-    """One part's run: a `#page` with the part heading as header, each cable block in turn."""
     sheet, pdf = doc[3], doc[6]
-    label = run_label(index)
     width, height = body_size_mm((sheet.content_width_mm, sheet.content_height_mm), pdf)
-    margin = f"{{ let m = {text_margin(sheet, pdf['page_margin_mm'])}; (..m, top: m.top + {pdf['cable_run_header_mm']}mm) }}"
-    blocks = _flow(bodies, width, height, (pdf["page_margin_mm"], pdf["cable_block_gap_mm"]))
-    return (
-        f"#page(margin: {margin}, header-ascent: {pdf['cable_header_ascent_mm']}mm, header: {{ {_header(headings, label)} }}, "
-        f"background: {background_source})[#metadata(none) <{label}>\n{blocks}]"
-    )
+    band = pdf["cable_run_header_mm"]
+    size = {"w": f"{width:g}mm", "band": f"{band:g}mm", "gap": f"{pdf['cable_block_gap_mm']:g}mm"}
+    bodies = [_BLOCK % (size | {"svg": literal(svg), "line": literal(line)}) for line, svg in blocks]
+    flow = _flow(bodies, width, height + band, pdf["cable_block_gap_mm"])
+    margin = text_margin(sheet, pdf["page_margin_mm"])
+    return f"#page(margin: {margin}, background: {background_source})[#metadata(none) <{run_label()}>\n{flow}]"

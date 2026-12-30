@@ -92,10 +92,9 @@ _CORE: tuple[CodeInfo, ...] = (
         severity=Severity.WARNING,
         stage="render",
         who="consumer",
-        cause="A framed unit's members stand in more than one row of a page, so it draws one frame per row; the message says why.",
+        cause="No row of a page holds a framed unit's members, so it draws one frame per row.",
         fix=(
-            "Where no row holds them, choose paper A2 or give <subject> fewer pins on one drawing; where other symbols "
-            'stand between them, no call clears this. Write: [paper] default = "A2" in the settings file, '
+            'Choose paper A2 or give <subject> fewer pins on one drawing. Write: [paper] default = "A2" in the settings file, '
             "passed as fr.build(settings=fr.settings(path))"
         ),
         page="findings-render",
@@ -213,6 +212,15 @@ _CORE: tuple[CodeInfo, ...] = (
         cause="The named symbols are wired as a non-series-parallel region, which no series or parallel holds.",
         fix="Nothing is wrong: the symbols stay drawn, and their wires are routed or drawn as references."
         " CONNECTION_NOT_DRAWN names a wire only if it is left undrawn.",
+        page="findings-render",
+    ),
+    CodeInfo(
+        code="WIRE_UNMARKED",
+        severity=Severity.INFO,
+        stage="render",
+        who="note",
+        cause="A drawn wire has no free spot on a lead of either of its pins that only its own colour and size may stand on.",
+        fix="Nothing is wrong: the wire list states its colour and size.",
         page="findings-render",
     ),
     CodeInfo(

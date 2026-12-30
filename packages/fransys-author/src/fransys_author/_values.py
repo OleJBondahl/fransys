@@ -2,15 +2,27 @@
 
 from decimal import Decimal, InvalidOperation
 
-from .errors import AuthorError
+from .errors import AuthorError, AuthorTypeError
 
 type ProfileNumber = int | Decimal  # a profile keyword: G or mm
+
+
+def shown(value: object) -> str:
+    """`value` by `repr` where that is the same in every run, else its type name."""
+    return repr(value) if isinstance(value, str | int | float | None) else type(value).__name__
+
+
+def instance(value: object, cls: type | tuple[type, ...], field: str, what: str) -> None:
+    """Refuse a `value` that is no `cls`; `what` names it for the reader."""
+    if not isinstance(value, cls):
+        msg = f"{field} takes {what}, got {shown(value)}"
+        raise AuthorTypeError(msg)
 
 
 def number(value: object, field: str) -> Decimal:
     """`value` as a finite `Decimal`; a float is read through `str`, so 4.35 stays 4.35."""
     if isinstance(value, bool) or not isinstance(value, int | float | str | Decimal):
-        msg = f"{field} is a number, not {value!r}"
+        msg = f"{field} is a number, not {shown(value)}"
         raise AuthorError(msg)
     try:
         found = Decimal(str(value))

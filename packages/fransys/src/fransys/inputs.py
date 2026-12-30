@@ -4,7 +4,7 @@ import json
 lazy from collections.abc import Mapping
 lazy from pathlib import Path
 
-from fransys_model.kernel import Draft, merge, model_digest, record_hash, render_id
+from fransys_model.kernel import Draft, merge, model_digest, record_hashes, render_id
 
 from . import _args
 from ._release_reader import tree_hash
@@ -23,7 +23,7 @@ def input_digest(drafts: tuple[Draft | _args.Design, ...], settings: Settings | 
     `settings=None` means our defaults. `releases` is hashed by the content of its files, never by its path.
     """
     merged = merge(*_args.drafts_of(drafts))
-    parts = {render_id(r.id): record_hash(r) for r in merged.records()}
+    parts = {render_id(key): found for key, found in record_hashes(merged.records()).items()}
     parts |= {f"alias {render_id(old)}": render_id(new) for old, new in merged.alias_map().items()}
     if settings is not None:
         base = _tables(default_settings())

@@ -53,7 +53,9 @@ class Links:
             group=self._group,
             external=external,
         )
-        return Device(name or designation or "", item, self._engine, designation)
+        made = Device(name or designation or "", item, self._engine, designation)
+        made._is_harness = True
+        return made
 
     def rack(
         self: "Design",

@@ -59,5 +59,5 @@ def test_the_sleeves_draw_nothing(tmp_path: Path) -> None:
     model = result.model
     owned = item_functions(model)
     assert all(s.id not in owned for s in sleeves)
-    drawn = sorted(symbol.key for drawing in drawn_pages(model).values() for symbol in drawing.symbols)
+    drawn = sorted(symbol.key for drawing in drawn_pages(model).values() for symbol in drawing.symbols if symbol.kind != "wire-marking")
     assert drawn == ["fuse", "fuse", "lamp"]  # F1, F2 and H1: no symbol for a sleeve

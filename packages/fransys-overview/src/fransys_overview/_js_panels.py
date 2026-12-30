@@ -54,7 +54,7 @@ const countClasses = (view) => {
 const drawLegend = (view) => {
   if (state.split === 'none') {
     $('legend').replaceChildren(el('span',
-      'Lines: wire thin, cable thick, mate dotted. Hollow box: a stub. Dashed: by others.'));
+      'Lines: thin one wire, thick several. Hollow box: a stub. Dashed: by others.'));
     return;
   }
   const counts = countClasses(view);

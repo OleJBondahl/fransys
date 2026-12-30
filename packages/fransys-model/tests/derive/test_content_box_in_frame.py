@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from fransys_model.derive import sheet_frame
+from fransys_model.derive.sheet_frame import sheet_frame
 from fransys_model.kernel import make_id
 from fransys_model.layout import FrameForm, SheetFormat
 

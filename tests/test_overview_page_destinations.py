@@ -43,7 +43,7 @@ def test_every_link_of_the_page_lands_on_the_drawing_page_it_names(
     """A8 at page level: breaks if a label is not a destination of its PDF or lands elsewhere."""
     result, out, page = built
     pages = _pages_of(result, _cabinet_node(result))
-    by_label = {page_reference_text(result.model, p): p for p in pages}
+    by_label = {page_reference_text(result.model, None, p): p for p in pages}
     links = [(link, text) for link, text in _links(page) if "cabinet.pdf#" in link]  # the labels repeat in each document's PDF
     assert len(links) > 5
     for link, text in links:
@@ -54,6 +54,6 @@ def test_every_link_of_the_page_lands_on_the_drawing_page_it_names(
             index = _landing(pdf, label)
             assert index is not None, link
             drawn = by_label[label]
-            assert index == pdf_page(result.model, drawn) - 1, link
+            assert index == pdf_page(result.model, None, drawn) - 1, link
         finally:
             pdf.close()

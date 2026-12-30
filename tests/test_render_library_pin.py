@@ -17,4 +17,3 @@ def test_render_reads_the_library_it_is_given_equal_to_the_facade_record() -> No
     smallest = Decimal(str(LIBRARY.font.heights["smallest"]))
     size = printed_font_mm(LIBRARY, smallest)
     assert float(size) == pytest.approx(float(record.ems["1.8"]), abs=1e-4)
-    assert record.ascent_ratio == Decimal(LIBRARY.font.ascent) / Decimal(LIBRARY.font.units_per_em)

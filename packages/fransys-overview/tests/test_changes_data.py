@@ -74,6 +74,12 @@ def test_a_marked_box_gets_no_text_prefix():
     assert "d.label = " not in JS_CHANGES
 
 
+def test_the_page_draws_a_line_thick_at_two_or_more_wires():
+    assert "'edge[wires > 1]', style: { width: 3 }" in APP_JS
+    assert "wires: line.wires" in APP_JS
+    assert "Lines: thin one wire, thick several." in APP_JS
+
+
 def test_the_legend_names_the_marks_while_the_switch_is_on():
     assert "legendChanges();" in APP_JS
     assert "green border added, orange border changed" in JS_CHANGES
@@ -93,7 +99,7 @@ def test_an_added_cable_marks_its_line_and_is_not_listed(demo_plant):
     prev = dataclasses.replace(now, items=tuple(r for r in now.items if r.designation != text))
     keys = [BoxKey(ref=OverviewRef(kind=OverviewRefKind.ITEM, item=make_id(Item, (k,)))) for k in ("a1", "y10")]
     boxes = tuple(ViewBox(key=k, lines=("B",), dashed=False) for k in keys)
-    line = ViewLine(a=keys[0], b=keys[1], kind="cable", via=cable, strip=None, text="W1")
+    line = ViewLine(a=keys[0], b=keys[1], kind="cable", via=cable, strip=None, text="W1", wires=1)
     rows = ViewRows(unit=None, level=None, mode=OverviewMode.PLAIN, open=None, boxes=boxes, lines=(line,))
     data = changes_data(_Tables(new, 8), [rows], diff(prev, now))
     assert data is not None

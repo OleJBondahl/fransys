@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from .errors import CoreError
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Container, Mapping, Sequence
 
     from .annex_values import Annex, AnnexBox
     from .outputs import Demand, Placed, StripRun
@@ -28,7 +28,7 @@ def stand_runs(problem: PlacementProblem, placed: Mapping[str, Placed], runs: Se
     A terminal alone in its run has no strip annex: its own annex is its `alone` one (`alone_annexes`).
     A run whose strip has no template annex raises: a strip tag is never skipped silently.
     """
-    runs = [r for r in runs if len(r.members) > 1]
+    runs = [r for r in runs if r.owes_strip_tag]
     templates = {a.owner: a for a in problem.annexes}
     if (missing := next((r.strip for r in runs if templates.get(r.strip) is None), None)) is not None:
         msg = f"strip {missing}: its terminals stand in a run with no strip tag Annex owned by the strip; the builder gave none"
@@ -46,7 +46,15 @@ def named(
     return labels, found, {i: replace(d, owner=runs[d.owner][1].sym) if d.owner in runs else d for i, d in asks.items()}
 
 
+def lined_annexes(annexes: Sequence[Annex], repeated: Container[str]) -> tuple[Annex, ...]:
+    """`annexes` with each owner of `repeated` given its annex with a where-line (R6844)."""
+    return tuple(
+        replace(a.lined, owner=a.owner, alone=a.lined.alone and replace(a.lined.alone, owner=a.owner)) if a.lined and a.owner in repeated else a
+        for a in annexes
+    )
+
+
 def alone_annexes(annexes: Sequence[Annex], runs: Sequence[StripRun]) -> tuple[Annex, ...]:
     """`annexes` with each terminal alone in its run given its full-form annex (STRIP-TAG-ONCE)."""
-    alone = {r.members[0] for r in runs if len(r.members) == 1}
+    alone = {r.members[0] for r in runs if not r.owes_strip_tag}
     return tuple(a.alone if a.owner in alone and a.alone else a for a in annexes)

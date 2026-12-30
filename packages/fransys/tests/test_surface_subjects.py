@@ -9,6 +9,8 @@ from _model_build_cover import CABINET_PAGES
 from fransys._exports import _resolve_unit
 from fransys.colours import BK
 
+from fransys_model import derive
+
 
 class _Board(NamedTuple):
     X1: fr.Device
@@ -43,8 +45,8 @@ def _records(document) -> list[Any]:
 def test_device_and_function_ids_are_read_by_derive_after_a_build() -> None:
     d, p1, _ = _cabinet()
     model = built(d).model
-    assert getattr(fr.derive.items(model)[p1.id].tag, "text", None) == "P1"
-    assert fr.derive.functions(model)[p1.x1.id].item == p1.id
+    assert getattr(derive.items(model)[p1.id].tag, "text", None) == "P1"
+    assert derive.functions(model)[p1.x1.id].item == p1.id
 
 
 def test_a_document_takes_a_release_name_and_refuses_a_device(tmp_path) -> None:
@@ -70,4 +72,3 @@ def test_a_unit_is_named_by_its_release_name_only() -> None:
 def test_the_public_names_of_ea15() -> None:
     assert {"CONTROL", "SIGNAL", "GENERIC", "parts_module"} <= set(fr.__all__)
     assert "Wire" not in fr.__all__
-    assert "unit_ids" not in fr.derive.__all__

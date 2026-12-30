@@ -1,7 +1,7 @@
 """The texts the overview prints on a line and on a leaving stub (model-0198).
 
 One function each, so the engine that measures a text and the page that prints it agree.
-Re-exported from `fransys_model.derive`, not from the consumer `fr.derive` facade (model-0197).
+Re-exported from `fransys_model.derive` (model-0197).
 """
 
 lazy from collections.abc import Sequence

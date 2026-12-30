@@ -128,7 +128,7 @@ def field_info(cls: type) -> FieldInfo:
 def cached_field_info(cls: type, specs: dict[type, FieldInfo]) -> FieldInfo:
     """Return `cls`'s `FieldInfo`, deriving it once into `specs` and reusing it after.
 
-    `specs` is one call's own memo, never a cache that outlives it: `freeze()` builds an empty
+    `specs` is one call's own memo, never a cache that outlives it: `record_hashes` builds an empty
     dict per call, shared by every record and nested `@value` class, so each kind resolves once.
     """
     info = specs.get(cls)

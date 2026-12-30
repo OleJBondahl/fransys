@@ -10,22 +10,21 @@ lazy from fransys_model.vocab.core import Terminal
 
 @digest_cached(DIGEST_CACHE_SIZE)
 def _carried(model: Model) -> frozendict[Id[Terminal], frozenset[str]]:
-    """Each physical net's potentials, the net keyed by its first port."""
+    """Each port's potentials: those of the declared nets that list it."""
     found: dict[Id[Terminal], set[str]] = {}
     for net in nodes(model).values():
         potential = net_potential(model, net.id)
         if potential is None:
             continue
         for port in net.ports:
-            physical = net_of(model, port)
-            if physical is not None:
-                found.setdefault(physical.ports[0], set()).add(potential)
-    return frozendict({first: frozenset(names) for first, names in found.items()})
+            found.setdefault(port, set()).add(potential)
+    return frozendict({port: frozenset(names) for port, names in found.items()})
 
 
 def physical_potentials(model: Model, physical: PhysicalNet) -> frozenset[str]:
-    """The potentials the declared nets on `physical` carry; cached."""
-    return _carried(model).get(physical.ports[0], frozenset())
+    """The potentials the declared nets carry on the ports of `physical`, a whole net or a part of one."""
+    carried = _carried(model)
+    return frozenset(name for port in physical.ports for name in carried.get(port, ()))
 
 
 @digest_cached(DIGEST_CACHE_SIZE)

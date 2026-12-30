@@ -46,25 +46,22 @@ def _moved(
 
     `nested` makes it an `ERROR`: `release` refuses until `fr.rebaseline` re-cuts the baseline.
     """
-    first = "; run fr.rebaseline first" if nested else ""
     cut = f"{label} was released by fransys {version}"
     if status.state == "rules_moved":
-        text = f"{cut}; its content is unchanged, and {status.moved_in} changed how it prints"
-        return _finding(
-            "BASELINE_RULES_MOVED_REFUSED" if nested else "BASELINE_RULES_MOVED_NOTE",
-            unit,
-            text + first,
+        code = "BASELINE_RULES_MOVED_REFUSED" if nested else "BASELINE_RULES_MOVED_NOTE"
+        unchanged = "the rows it stored are unchanged" if status.facts_unlisted else "its content is unchanged"
+        text = f"{cut}; {unchanged}, and {status.moved_in} changed how it prints"
+    else:
+        code = "BASELINE_ROWS_UNCHECKED_REFUSED" if nested else "BASELINE_ROWS_UNCHECKED_NOTE"
+        text = (
+            f"{cut}; {status.unchecked} rows hold a contact block numbered before the holder rule "
+            f"of fransys {status.moved_in}, which today's numbering cannot print, and were not "
+            "compared; the other rows are unchanged"
         )
-    text = (
-        f"{cut}; {status.unchecked} rows hold a contact block numbered before the holder rule "
-        f"of fransys {status.moved_in}, which today's numbering cannot print, and were not "
-        "compared; the other rows are unchanged"
-    )
-    return _finding(
-        "BASELINE_ROWS_UNCHECKED_REFUSED" if nested else "BASELINE_ROWS_UNCHECKED_NOTE",
-        unit,
-        text + first,
-    )
+    if status.facts_unlisted:
+        text += "; the release stored no facts, so they and the nested units' designations were not compared: check them before fr.rebaseline"
+    first = "; run fr.rebaseline first" if nested else ""
+    return _finding(code, unit, text + first)
 
 
 def status_findings(

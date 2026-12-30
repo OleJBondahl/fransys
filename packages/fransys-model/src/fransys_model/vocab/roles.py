@@ -93,7 +93,7 @@ _ITEM_ROWS: frozendict[ItemKind, ItemRole] = frozendict(
         # kinds.py:60 strip_set
         _I.STRIP: ItemRole(strip=True),
         # kinds.py:63 an item whose functions are all connectors
-        _I.CONNECTOR: ItemRole(),
+        _I.CONNECTOR: ItemRole(connector=True),
         # kinds.py:60 is_plc_module
         _I.PLC_MODULE: ItemRole(),
         # kinds.py:57 is_cable
@@ -115,7 +115,7 @@ _CONDUCTOR_ROWS: frozendict[ConductorKind, ConductorRole] = frozendict(
     {
         # overview_conns.py:25 _PLAIN, contact_lines.py:12 used_pins; harness_wires.py a single wire
         _C.WIRE: ConductorRole(wire=True, carries=True),
-        _C.CORE: ConductorRole(carries=True),
+        _C.CORE: ConductorRole(carries=True, core=True),
         # wiring.py:74 and unused.py:65 bridge; G-POT-20 link, never a wire
         _C.BRIDGE: ConductorRole(joins_net=True, bridge=True),
         _C.BUSBAR: ConductorRole(joins_net=True),

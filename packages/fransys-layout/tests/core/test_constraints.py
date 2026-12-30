@@ -14,7 +14,7 @@ from fransys_layout.core.constraints import Graph
     ("first", "second", "expected"),
     [
         (8, 8, (0, 8, 16)),
-        pytest.param(13, -3, (0, 13, 10), marks=pytest.mark.rule("ROW-ON-GRID")),
+        (13, -3, (0, 13, 10)),
     ],
 )
 def test_longest_path_keeps_each_distance_as_given(first: int, second: int, expected: tuple[int, int, int]) -> None:

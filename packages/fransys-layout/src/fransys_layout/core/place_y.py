@@ -43,7 +43,6 @@ if TYPE_CHECKING:
 
     from .flow_values import Cell, Fan
     from .pack import PlacedColumn
-    from .place_align import Align
     from .place_env import PageEnv
     from .values import Box
 
@@ -64,7 +63,7 @@ def _gap(env: PageEnv, above: Cell, below: Cell, room: int = 0) -> int:
     fa, fb = _footprint(env, above), _footprint(env, below)
     wire = env.options.wire_min
     pins = max(wire, room)
-    by_box = fa.y + fa.h + wire - fb.y
+    by_box = _apart(env, above, below) if room > wire else fa.y + fa.h + wire - fb.y  # room for a wire: a free line between the footprints
     pa = pin_xy(env.syms[above.sym], above, above.bottom_pin)[1] if above.bottom_pin else fa.y + fa.h
     pb = _pin_y(env, below, below.top_pin) if below.top_pin else fb.y
     return grid_up(max(by_box, pa + pins - pb) + below.hold, env.options.wiring_grid)
@@ -175,21 +174,49 @@ def join_constraints(g: Graph, env: PageEnv) -> None:
                 g.equal(cell_node(pc.id, lane, index), cell_node(pc.id, li, at), shift)
 
 
-def _held(g: Graph, r: int, env: PageEnv, node: str, extent_: tuple[int, int]) -> None:
-    """A symbol's `extent` stays inside its row: below its top, above the next row's top."""
+def _held(g: Graph, r: int, node: str, extent_: tuple[int, int]) -> None:
+    """A symbol's `extent` stays inside its row: below its top, above its foot."""
     g.after(f"row:{r}", node, extent_[0])
-    g.after(node, f"row:{r + 1}", extent_[1] + env.options.row_gap)
+    g.after(node, f"foot:{r}", extent_[1])
 
 
-def _row_constraints(g: Graph, r: int, env: PageEnv) -> None:
-    """Every cell's extent, hangings included, stays inside the row; the top keeps the headroom."""
-    for col in env.plan.rows[r].columns:
-        pc = env.pcs[col]
+def _row_boxes(env: PageEnv, r: int) -> list[str]:
+    """The box symbols that stand in row r."""
+    return [env.blocks[b].anchor or "" for b in env.plan.rows[r].blocks if env.blocks[b].holds_box]
+
+
+def _row_constraints(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int]) -> None:
+    """Every cell's extent, hangings included, stays inside the row; the top keeps the headroom.
+
+    A box wire from the row above bends in the gap between them: that gap holds its room, when that is more than row_gap.
+    """
+    pcs = [env.pcs[col] for col in env.plan.rows[r].columns]
+    above = set(_row_boxes(env, r - 1)) if r else set()
+    ends = [(pc.id, e.lane, -1) for pc in pcs for e in env.columns[pc.id].box_pins if not (e.foot or e.trunk) and e.pin.sym in above]
+    g.after(f"row:{r}", f"foot:{r}", 0)  # a row under a touching box it shares an edge with still ends below its top: bands never overlap
+    g.after(f"foot:{r}", f"row:{r + 1}", env.options.row_gap)
+    if r:
+        g.after(f"foot:{r - 1}", f"row:{r}", max((env.options.row_gap, *(rooms.get(k, 0) for k in ends))))
+    for pc in pcs:
         for li, cells in enumerate(pc.lanes):
             for i, cell in enumerate(cells):
-                extent = held(_footprint(env, cell), env.options)
-                _held(g, r, env, cell_node(pc.id, li, i), extent)
+                _held(g, r, cell_node(pc.id, li, i), held(_footprint(env, cell), env.options))
     g.at_least(f"row:{r}", env.options.top_headroom)
+
+
+def _box_held(g: Graph, r: int, env: PageEnv, box: str, extent_: tuple[int, int]) -> None:
+    """`_held` for a box; a touching pair shares one edge (MATE-TOUCHING): the upper keeps no row gap, the lower only its row's foot."""
+    touch = next((s for s in env.flow.stands if s.touch and box in (s.box, s.host) and s.box in env.syms and s.host in env.syms), None)
+    node, lower, (above, below) = box_y_node(box), touch is not None and (box == touch.host) == touch.over, extent_
+    if touch is not None and box == touch.box:  # the plug stands at its pins; the host keeps its row, where its wires are
+        (mine, there), (own, theirs) = ({p.id: p for p in env.syms[s].pins} for s in (touch.box, touch.host or "")), touch.wires[0]
+        mate, pin = there[there[theirs].mating or theirs], mine[own]
+        pin = mine[pin.mating or own] if pin.side == mate.side else pin  # the box meets the mating edge with its other one
+        g.equal(box_y_node(touch.host or ""), node, mate.dy - pin.dy)
+        below = pin.dy if touch.over else below  # over its host its row ends at the shared edge
+    if not lower:
+        g.after(f"row:{r}", node, above)
+    g.after(node, f"foot:{r}", below - (env.options.row_gap if touch and not lower else 0))
 
 
 def _holding_lanes(env: PageEnv, pc: PlacedColumn, *, above: bool) -> Sequence[int]:
@@ -205,6 +232,15 @@ def _holding_lanes(env: PageEnv, pc: PlacedColumn, *, above: bool) -> Sequence[i
     return [li for li in lanes if li not in behind] or lanes
 
 
+def _alone_y(pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int], *, rigid: bool) -> Mapping[str, int]:
+    """The y of one column's cells solved on its own; joined lanes are level, not independent."""
+    alone = Graph()
+    stack_constraints(alone, pc, env, rooms, rigid=rigid)
+    join_constraints(alone, env)
+    y: dict[str, int] = alone.solve() or {}
+    return y
+
+
 def _attach_y(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int], hang: tuple[bool, bool]) -> None:
     """An attached column hangs box_gap under the box's S edge, or stands over its N edge: every lane's end cell clears the box.
 
@@ -214,18 +250,19 @@ def _attach_y(g: Graph, pc: PlacedColumn, env: PageEnv, rooms: Mapping[Step, int
     above, slack = hang
     box = env.attach[pc.id][0]
     body, fp = env.syms[box].body, env.syms[box].footprint
-    room = max((rooms.get((pc.id, li, -1), 0) for li in range(len(pc.lanes))), default=0)  # a join on the head's top pin bends in this gap
+    # a jog or join between the end cell and the box bends in this gap
+    room = max((rooms.get((pc.id, li, len(lane) - 1 if above else -1), 0) for li, lane in enumerate(pc.lanes)), default=0)
     shifts = [
-        fp.y - gap - dy if above else body.y + body.h + grid_up(max(gap + fp.y + fp.h - body.y - body.h, room), env.options.wiring_grid) - dy
+        fp.y - max(gap, room) - dy
+        if above
+        else body.y + body.h + grid_up(max(gap + fp.y + fp.h - body.y - body.h, room), env.options.wiring_grid) - dy
         for lane in pc.lanes
         for c in (lane[-1 if above else 0],)
         for dy in (_pin_y(env, c, c.bottom_pin if above else c.top_pin),)
         for gap in (_box_gap(env, c, above=above, dy=dy),)
     ]
     nodes = [cell_node(pc.id, li, len(lane) - 1 if above else 0) for li, lane in enumerate(pc.lanes)]
-    alone = Graph()
-    stack_constraints(alone, pc, env, rooms, rigid=above)
-    y = alone.solve() or {}
+    y = _alone_y(pc, env, rooms, rigid=above)
     edge = (max if above else min)(_holding_lanes(env, pc, above=above), key=lambda li: y.get(nodes[li], 0) - shifts[li])
     for li, (node, shift) in enumerate(zip(nodes, shifts, strict=True)):
         if li == edge and (above or not slack):
@@ -245,16 +282,16 @@ def _box_gap(env: PageEnv, cell: Cell, *, above: bool, dy: int) -> int:
 def _row_graph(g: Graph, r: int, env: PageEnv, rooms: Mapping[Step, int], free: tuple[AbstractSet[str], ...]) -> None:
     """`free` holds the loose columns, then the attached columns that hang at least wire_min."""
     (loose, slack), row = free, env.plan.rows[r]
-    _row_constraints(g, r, env)
+    _row_constraints(g, r, env, rooms)
     for col in row.columns:
         above = col in env.attach and box_edge(env.blocks, row, *env.attach[col][:2]) == env.options.card_edges[0]
         stack_constraints(g, env.pcs[col], env, rooms, rigid=above and col not in loose and not _binds_itself(env.pcs[col], env, rooms))
         if col in env.attach:
             _attach_y(g, env.pcs[col], env, rooms, (above, col in slack or any(b.trunk for b in env.columns[col].box_pins)))
-    for box in (env.blocks[b].anchor or "" for b in row.blocks if env.blocks[b].holds_box):
+    for box in _row_boxes(env, r):
         above, below = held(env.syms[box].footprint, env.options)
         room = annex_room(env.problem.annexes, box)  # the annex cards stand in the band, as place_span's hull counts them
-        _held(g, r, env, box_y_node(box), (above + room, below + room))
+        _box_held(g, r, env, box, (above + room, below + room))
 
 
 def _y_graph(
@@ -297,7 +334,8 @@ def _spans(env: PageEnv, x: Mapping[str, int]) -> list[Span]:
                 ends = tuple(sym for _, sym in stood[1])
                 stub = stub_room(env.refs, env.plan, [fan], r, env.options)
                 arrow = max(arrow_room(env.refs, env.plan, [fan], [fan], (r, env.options)), stub)
-                out.append(Span(fan.id, r, lo, hi, fan.lanes, side, drivers, legs, arrow, ends))
+                above = arrow_room(env.refs, env.plan, [fan], [], (r, env.options))
+                out.append(Span(fan.id, r, lo, hi, fan.lanes, side, env.pitches[fan.id], drivers, legs, arrow, above, ends))
     return out
 
 
@@ -314,10 +352,6 @@ def _settle(env: PageEnv, spans: Sequence[Span], rooms: Mapping[Step, int]) -> t
         tangled |= found
 
 
-def _dropped(env: PageEnv, align: Align) -> Finding:
-    return Finding("ALIGN_DROPPED", align.note, env.plan.page, align.subject)
-
-
 def _loosened(env: PageEnv, trunks: AbstractSet[str]) -> list[Finding]:
     text = "{}: leg alignment contradicts the stacks; dropped, the legs hang loose under the trunk"
     return [Finding("ALIGN_DROPPED", text.format(t), env.plan.page, t) for t in sorted(trunks, key=natural_key)]
@@ -327,10 +361,7 @@ def _cycle_text(env: PageEnv, base: Graph) -> str:
     """Name the symbols of the ring (their problem keys), its edge chain, and the fix."""
     symbols, edges = ring(env, base)
     keys = ", ".join(sorted(symbols, key=natural_key)) or "none found"
-    return (
-        f"cyclic y constraints through symbols {keys}: a column feeds its own head through a fan, "
-        f"or a card box ties fans into a ring (split it in stage 1); ring edges: {'; '.join(edges)}"
-    )
+    return f"cyclic y constraints through symbols {keys}: the heights of this row close a ring; ring edges: {'; '.join(edges)}"
 
 
 def _larger(jogs: Mapping[Step, int], flags: Mapping[Step, int]) -> dict[Step, int]:
@@ -371,7 +402,7 @@ def place_y(env: PageEnv, x: Mapping[str, int]) -> tuple[dict[str, int], tuple[F
         result = accept(base, page_aligns(env, base))
     if result is None:
         raise YCycleError(_cycle_text(env, base))
-    findings = (*_loosened(env, refused), *(_dropped(env, a) for a in result.dropped))
+    findings = (*_loosened(env, refused), *(Finding("ALIGN_DROPPED", a.note, env.plan.page, a.subject) for a in result.dropped))
     return result.y, findings
 
 

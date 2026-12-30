@@ -6,6 +6,7 @@ from plant import Plant
 from query_builders import make_pin, make_terminal
 
 from fransys_model.kernel import Id, Model, make_id
+from fransys_model.vocab.connectivity import Conductor
 from fransys_model.vocab.core import Item, Unit
 from fransys_model.vocab.project import Project
 
@@ -33,21 +34,18 @@ def unit_plant(*, project: bool = False) -> tuple[Model, Id[Unit], Id[Unit]]:
     plant.wire(k1, z1, key="w5")
     plant.wire(k1, k2, key="w6")
     plant.wire(k1b, k2, key="w7")
-    homes = {"x1": outer, "k1": outer, "k2": outer, "z1": nested}
-    plant.records = [dataclasses.replace(r, unit=homes[r.key[0]]) if isinstance(r, Item) and r.key[0] in homes else r for r in plant.records]
+    homes = {"x1": outer, "k1": outer, "k2": outer, "z1": nested, **dict.fromkeys(("w1", "w2", "w3", "jump", "w5", "w6", "w7"), outer)}
+    plant.records = [
+        dataclasses.replace(r, unit=homes[r.key[0]]) if isinstance(r, Item | Conductor) and r.key[0] in homes else r for r in plant.records
+    ]
     if project:
-        plant.add(
-            Project(
-                id=make_id(Project, ("p",)),
-                key=("p",),
-                title="T",
-                number="P-1",
-                customer="C",
-                revision=1,
-                author="A",
-            )
-        )
+        add_project(plant)
     return plant.model(), outer, nested
+
+
+def add_project(plant: Plant) -> None:
+    """The one `Project` a system listing needs."""
+    plant.add(Project(id=make_id(Project, ("p",)), key=("p",), title="T", number="P-1", customer="C", revision=1, author="A"))
 
 
 def item_id(*key: str) -> Id[Item]:

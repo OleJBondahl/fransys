@@ -10,8 +10,9 @@ import pytest
 from fransys.colours import BK, BN, GNYE
 
 from fransys_model import derive as model_derive
-from fransys_model.derive import ItemKind, item_kind, item_role
+from fransys_model.derive import ItemKind, item_kind
 from fransys_model.derive.facts.item_predicates import terminal_items
+from fransys_model.derive.kinds import item_role
 from fransys_model.vocab.tables import items, parts, terminals
 
 TIER = "T2"
@@ -21,15 +22,15 @@ _PE_PART = "DEMO-TB-PE-2.5"
 
 def _gnye(model) -> list[tuple[str, str, str]]:
     """The ends and the word of the GNYE core of the model's one cable, wired or open."""
-    (cable,) = fr.derive.cable_items(model)
-    wired = [(r.end_a_designation, r.end_b_designation, "") for r in fr.derive.cable_rows(model, cable) if r.colour == GNYE]
+    (cable,) = model_derive.cable_items(model)
+    wired = [(r.end_a_designation, r.end_b_designation, "") for r in model_derive.cable_rows(model, cable) if r.colour == GNYE]
     opened = [(r.at_designation, "", "spare" if r.spare else "") for r in model_derive.open_core_rows(model, cable) if r.colour == GNYE]
     return wired + opened
 
 
 def _strip_pe_terminal(model) -> str:
     (pe,) = {
-        fr.derive.port_designation(model, port.id)
+        model_derive.port_designation(model, port.id)
         for port in terminals(model).values()
         if (item := items(model)[model_derive.item_of_port(model, port.id)]).part and parts(model)[item.part].mpn == _PE_PART
     }
@@ -81,7 +82,7 @@ def test_an_open_core_on_a_pe_port_off_the_pe_net_is_a_spare() -> None:
     fr.series(m1.motor.PE, x1[1], wire=(BK, 1.5))
     w1.spare(BN, at=m1.motor.PE)
     model = fr.build(d).model
-    (cable,) = fr.derive.cable_items(model)
+    (cable,) = model_derive.cable_items(model)
     (row,) = model_derive.open_core_rows(model, cable)
     assert (row.colour, row.spare) == (BN, True)
 
@@ -91,8 +92,8 @@ def test_a_pair_between_two_pe_strips_joins_them_on_the_gnye_core() -> None:
     a, b = (d.terminal_strip(tag, _PE_PART, 1) for tag in ("PA", "PB"))
     fr.pair((a[1],), d.cable("W1", "DEMO-CBL-4G1.5"), (b[1],))
     model = fr.build(d).model
-    (cable,) = fr.derive.cable_items(model)
-    assert [r.colour for r in fr.derive.cable_rows(model, cable)] == [GNYE]
+    (cable,) = model_derive.cable_items(model)
+    assert [r.colour for r in model_derive.cable_rows(model, cable)] == [GNYE]
 
 
 def test_core_list_rows_are_by_core_number_and_equal_the_rows_of_the_listed_cables() -> None:
@@ -108,14 +109,14 @@ def test_core_list_rows_are_by_core_number_and_equal_the_rows_of_the_listed_cabl
     rows = model_derive.core_list_rows(model)
     assert [row.core for row in rows] == [1, 2, 3, 4]
     (cable,) = [row.cable for row in model_derive.cable_list_rows(model)]
-    (wired,) = fr.derive.cable_rows(model, cable)
-    assert (rows[0].end_a, rows[0].end_b) == (wired.end_a_designation, wired.end_b_designation)
+    (wired,) = model_derive.cable_rows(model, cable)
+    assert (f"{rows[0].end_a}:{rows[0].pin_a}", f"{rows[0].end_b}:{rows[0].pin_b}") == (wired.end_a_designation, wired.end_b_designation)
     opened = {row.index: row for row in model_derive.open_core_rows(model, cable)}
-    assert [row.end_a for row in rows[1:]] == [opened[i].at_designation for i in (2, 3, 4)]
+    assert [":".join(filter(None, (row.end_a, row.pin_a))) for row in rows[1:]] == [opened[i].at_designation for i in (2, 3, 4)]
     assert [row.note for row in rows] == ["", "spare", "spare", "spare"]
     assert [row.pair for row in rows] == ["P1", "P1", "P2", "P2"]
-    assert model_derive.core_list_rows_of(model, {cable}) == rows
-    assert model_derive.core_list_rows_of(model, set()) == ()
+    assert model_derive.core_list_rows_of(model, {cable}, unit=None) == rows
+    assert model_derive.core_list_rows_of(model, set(), unit=None) == ()
 
 
 def test_the_terminal_role_flag_is_the_terminal_kind_on_every_item_of_a_strip_a_breaker_and_a_connector() -> None:

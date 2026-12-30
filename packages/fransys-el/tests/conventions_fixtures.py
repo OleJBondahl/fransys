@@ -36,7 +36,7 @@ def unwired(problem: PlacementProblem) -> PlacementProblem:
 def drawn_options(model, kit, problem: PlacementProblem, conventions: Conventions) -> Options:
     """The core options `lay_out` solves `problem` with: the conventions' options and the marker boxes fitted to its pins (SB4)."""
     pins = [PinRef(s.id, p.id) for s in problem.symbols for p in s.pins]
-    boxes, lines, table = marker_boxes_value(model, kit, (None, LIBRARY), pins, stub_bundles(problem))
+    boxes, lines, table = marker_boxes_value(model, kit, (None, LIBRARY, frozenset()), pins, stub_bundles(problem))
     turned = facing_views()
     tag_lines, tag_table = tag_boxes_value(model, kit, (None, LIBRARY), max((len(n.pins) for n in problem.nets), default=2))
     return replace(

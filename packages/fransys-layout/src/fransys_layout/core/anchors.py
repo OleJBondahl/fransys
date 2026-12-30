@@ -93,7 +93,7 @@ def _anchor_keeps(page: int, anchored: Sequence[Anchored], net_of: Mapping[PinRe
 #: The kinds each reader of a page's keeps takes, in its order (TP1): the router's obstacles, a label's besides those, a marker's, an anchor's.
 ROUTED = (KeepKind.MARKER, KeepKind.ANCHOR, KeepKind.HANGING)
 HELD = (KeepKind.KEEPOUT, KeepKind.BODY, KeepKind.OUTLINE)
-MARKED = (KeepKind.WIRE, KeepKind.TEXT, KeepKind.HANGING, KeepKind.OUTLINE, KeepKind.ANCHOR, KeepKind.KEEPOUT)
+MARKED = (KeepKind.WIRE, KeepKind.TEXT, KeepKind.OUTLINE, KeepKind.ANCHOR, KeepKind.KEEPOUT)
 ANCHORED = (KeepKind.BODY, KeepKind.PIN, KeepKind.OUTLINE, KeepKind.MARKER, KeepKind.ANCHOR)
 
 
@@ -132,7 +132,7 @@ def page_keeps(
         KeepKind.BODY: lambda: tuple(Keep("", p.body, KeepKind.BODY, p.sym) for p in page.placed),
         KeepKind.KEEPOUT: lambda: tuple(Keep("", p.keepout, KeepKind.KEEPOUT, p.sym) for p in page.placed if p.keepout is not None),
         KeepKind.PIN: lambda: tuple(Keep("", Box(xy.x, xy.y, 0, 0), KeepKind.PIN, p.sym) for p in page.placed for xy in p.pin_xy),
-        KeepKind.OUTLINE: lambda: outline_keeps(stood.outlines, options.outline, page.page),
+        KeepKind.OUTLINE: lambda: outline_keeps(stood.outlines, options.outline, page.page, page.placed),
         KeepKind.WIRE: lambda: wire_keeps(stood.wires),
         KeepKind.TEXT: lambda: text_keeps(stood.labels),
     }
@@ -164,13 +164,14 @@ def _further(pose: Pose, frame: Box, grid: int) -> Iterable[Pose]:
 
 
 def _hung(view: Turned, pin_at: tuple[int, int], rel: Box, step: int) -> Turned:
-    """The view whose footprint also holds `rel` (a box from the pin) at the pin, grown to whole `step` cells (ROW-ON-GRID, R5646): the one fold."""
+    """The view whose footprint also holds `rel` (a box from the pin) at the pin, grown to whole `step` cells (R5646): the one fold."""
     box = shift(grid_out(rel, step), *pin_at)
     row = view.row_footprint
     return replace(
         view,
         footprint=union(view.footprint, box),
         row_footprint=None if row is None else union(row, box),
+        bare=view.bare and _hung(view.bare, pin_at, rel, step),
     )
 
 
@@ -304,17 +305,17 @@ def anchor_pages(
     return tuple(out), tuple(found)
 
 
-def _on_trunk(page: PagePlacement, at: tuple[int, int], step: int) -> bool:
+def _on_trunk(page: PagePlacement, at: tuple[int, int]) -> bool:
     """Whether the point lies on a lane line of one of the page's trunks."""
     x, y = at
-    return any(t.x0 <= x <= t.x1 and any(y == t.y + k * step for k in range(t.lanes)) for t in page.trunks)
+    return any(t.x0 <= x <= t.x1 and any(y == t.y + k * t.step for k in range(t.lanes)) for t in page.trunks)
 
 
-def _hits(item: Anchored, page: PagePlacement, others: Sequence[Anchored], frame: Box, step: int) -> list[str]:
+def _hits(item: Anchored, page: PagePlacement, others: Sequence[Anchored], frame: Box) -> list[str]:
     box = item.outline
     hit = [p.sym for p in page.placed if overlaps(box, p.body)]
     hit += [o.sym + "/" + o.pin for o in others if o is not item and overlaps(box, o.outline)]
-    hit += ["trunk"] * _on_trunk(page, item.port, step)
+    hit += ["trunk"] * _on_trunk(page, item.port)
     return hit if contains(frame, box) else [*hit, "frame"]
 
 
@@ -332,7 +333,7 @@ def anchor_misses(
         mine = [a for a in anchored if a.page == pg.page]
         marks = _marker_keeps(pg.page, markers, options)
         for item in mine:
-            hit = _hits(item, pg, mine, frame, options.wiring_grid)
+            hit = _hits(item, pg, mine, frame)
             hit += ["marker"] * bool(room(item.outline, marks, edge="open"))
             if hit:
                 out.append((item, hit))

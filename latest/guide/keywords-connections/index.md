@@ -9,6 +9,15 @@ Needs: the handles of a design ([d calls](../keywords-design/index.md)).
 
 `fr.earth(*pins)` takes the pins to join to protective earth, one `PE` net. A terminal lands on its inner side. It writes no conductor: a device pin with none draws one earth symbol; a terminal point needs its series wire. Example: `fr.earth(x1[3], q1.PE)`.
 
+## `fr.interlock`
+
+States a mechanical interlock between two devices of one unit; each coil's tag names the other.
+
+| keyword | default | effect | example |
+|---|---|---|---|
+| [`a`](../authoring/index.md#interlock-two-contactors) | required | A contactor or relay: a device with one coil. | `fr.interlock(k1, k2)` |
+| [`b`](../authoring/index.md#interlock-two-contactors) | required | The other device, with one coil. | `fr.interlock(k1, k2)` |
+
 ## `fr.mate`
 
 Plugs two connectors of two different units into each other; each pin prints its partner.

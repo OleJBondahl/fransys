@@ -6,7 +6,13 @@ The drawing rule LIST and its detail rules.
 
 **Applies to:** every list
 
-A list is the builder's work order: one row per thing he handles, in the drawing's words, covering exactly what the drawings draw. Groups are ruled off, a table splits only when taller than a page and repeats its heading, and an empty list prints no page.
+A list is the builder's work order: one row per thing he handles, in the drawing's words, covering exactly what the drawings draw. Groups are ruled off, a table splits only when taller than a page and repeats its heading, and an empty list prints no page. A system document's list leaves out what is inside a unit that has its own document; such a unit with no row of its own is one row in the designation list.
+
+## SVG-EXPORT
+
+**Applies to:** every page SVG a write puts in the output folder
+
+With `[export] page_svgs`, `write` puts one `svg/<document>-p<n>.svg` for each schematic page of each document, the bytes its PDF embeds, `n` the page's PDF number; cable pages and diagram sheets are left out. Without it the folder gets no SVG.
 
 ## COVER-REVISIONS
 
@@ -30,19 +36,19 @@ Builder-facing rows; one table per device; share flow; a list or text table of f
 
 **Applies to:** every core list page and every cores.csv
 
-The core list prints one row per core of every cable its document draws, spares included, in the cable list's order, then core number. Each end is the device and pin in one cell as the cable drawing prints it, a core on a terminal printing the terminal; colours are the IEC 60757 codes. The PDF prints one table per cable headed by its designation; cores.csv is flat, cable first, and holds the same rows.
+The core list prints one row per core of every cable its document draws, spares included, in the cable list's order, then core number, then one per harness wire. The PDF is one table: Designation, Type, Core, Pair, From, Pin, To, Pin, Note. An end is the device and its pin as the cable drawing prints them; Type is the cable heading's words, or <cores>x<mm2> (G with a GNYE core). Equal consecutive cells of a column merge within one cable, a Pin only inside its From or To cell; a heavier rule stands above each cable. A cable longer than a piece is cut, and each piece names it. cores.csv is flat, cable first, and holds the same rows, with the core colour as the IEC 60757 code.
+
+## LIST-CABLE-NAMES
+
+**Applies to:** every cable list and core list page
+
+A cable, wire-core and cable-list row is read in the document's reading: a location holding two instances of one unit prints -U1-W1 and -U2-W1, and a unit's own document prints -W1.
 
 ## NOTES-PAGE
 
 **Applies to:** every document
 
 A document has a notes page only when it has notes text: the document call reads the file beside the cover named like it with .notes.md, and with no such file the page is left out.
-
-## OVERVIEW-MEMBERSHIP
-
-**Applies to:** every item on an overview page
-
-The pages an item is on are written per drawing set: a set replaces its own membership rows and leaves the rows of every other set, so a document of several sets keeps all their memberships.
 
 ## CORES-CSV-UNIT-CABLES
 
@@ -58,9 +64,9 @@ The PLC list is a wiring list: one row per pin, with the pin (-A2:5), the channe
 
 ## CABLE-TABLE-ORDER
 
-**Applies to:** every cable table page
+**Applies to:** every cable page
 
-Cable table pages group cables by part, part runs by part number, cables by designation; cables with no part number form one last run.
+A document's cable pages hold all its cable and harness blocks in designation order, left to right; a full row is followed by a row below it while the page has room. Each block carries its part line (part number, description, cores x cross-section), or "No part number", above it.
 
 ## BOM-STRIP-ONCE
 
@@ -79,3 +85,15 @@ A junction end prints the dot sign and the terminal the junction joins ('• -S1
 **Applies to:** every hinted wire
 
 A wire's row comes from its nets in one order: a pin's stated row, PE on an earth net, the rail a power path carries with every contact closed, else the rail at rest, a DC channel's signal row, the control row of the rail with contacts closed, else OTHER; two stated rows or two rails are an ERROR, and a row with no size on a power path is refused with the fix wire= (spec WIRE-MARKING WM1)
+
+## LIST-COVERS
+
+**Applies to:** every list page
+
+A list page lists what its document covers.
+
+## CONNECTOR-LIST
+
+**Applies to:** every connector list
+
+A device's description stands under its first table only. A connector with no wired pin is one line, its tag first, after the last table, and equal lines print once.

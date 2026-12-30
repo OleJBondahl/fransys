@@ -18,7 +18,7 @@ Symbols stand as one series-parallel tree per region of the wiring: a series in 
 
 **Applies to:** every chain of devices and every path taller than its column
 
-A chain of devices (each hop wires one device to the next) draws as one box per device down a column, the pins facing the previous device on top and those facing the next below. A chain holds each symbol at most once; a net that would bring it back to a symbol it holds is an ordinary net (layout-0576). Two-net boxes in series stand as a run whatever the run's ends wire; a closed loop opens before its first box. A tall chain: CHAIN-COLUMN-TALL; a selector: M1.
+A chain of devices (each hop wires one device to the next) draws as one box per device down a column, the pins facing the previous device on top and those facing the next below. A chain holds each symbol at most once; a net that would bring it back to a symbol it holds is an ordinary net (layout-0576). A box with more pins wired to parts than to its neighbour boxes is in no chain (layout-0695). Two-net boxes in series stand as a run whatever the run's ends wire; a closed loop opens before its first box. A tall chain: CHAIN-COLUMN-TALL; a selector: M1.
 
 ## BOX-SIDES
 

@@ -32,12 +32,6 @@ Does not run the function; `d.add` builds the child and calls it.
 
 ## Constants
 
-### derive
-
-```python title="Signature"
-derive: submodule
-```
-
 ### elecdef
 
 ```python title="Signature"

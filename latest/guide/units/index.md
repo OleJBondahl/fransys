@@ -188,7 +188,8 @@ u1 = d.add(first, "U1")
 u2 = d.add(revised, "U2")
 d.cable("W1", "DEMO-CBL-4G1.5").core(1, d.device("P1", "DEMO-CONN-2P").x1[1], u1.X1.x1[1])
 d.cable("W2", "DEMO-CBL-4G1.5").core(1, d.device("P2", "DEMO-CONN-2P").x1[1], u2.X1.x1[1])
-assert len(fr.derive.units(fr.build(d).model)) == 2
+result = fr.build(d)
+assert [fr.tag(result, u.X1) for u in (u1, u2)] == ["-U1-X1", "-U2-X1"]
 ```
 
 ## Reaching a unit from outside
@@ -266,6 +267,8 @@ A unit's `revision=` only states which revision is current. Earlier entries go i
 list of mappings with `revision`, `date`, `text` and `created`. The decorator writes the history
 first, then the unit's own entry from `date=`, `text=` and `by=`. If the current revision has no
 entry, the build reports `REVISION_CURRENT_MISSING`.
+`checked=` and `approved=` sign the current revision, and a history entry takes the same keys.
+Sign before the release: a signature added afterwards is refused (`REVISION_ALREADY_RELEASED`); raise the revision.
 Each history entry also takes `version`. An entry with no `version` takes the unit's current
 version, so after a version bump, earlier entries must name their old `version`.
 
@@ -307,7 +310,7 @@ project's history the same way.
 
 `fr.write(result, out_dir, unit="demo-io-board")` restricts `out_dir` to that unit's own
 documents and lists. A unit's release name is the `unit=` value. The tuple `d.add` returns, such as
-`io`, is not accepted there. To list a model's units, read `sorted(fr.derive.units(model))`.
+`io`, is not accepted there. `fr.export_names(result)` names each unit's files under `units/<unit name>/`.
 A name with several instances writes the unit design: lists only, with no cell naming a thing outside the unit and no PDF; build the unit alone for its PDF.
 
 ## The wrong way an agent writes it

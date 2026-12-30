@@ -6,13 +6,13 @@ The drawing rule STRAIGHT and its detail rules.
 
 **Applies to:** every connection
 
-What a pin connects to stands on that pin's line, so the conductor runs straight and never turns back. Parallel parts share a top where the wiring allows. One cable or pole path is one line.
+What a pin connects to stands on that pin's line, so the conductor runs straight and never turns back. Parallel parts share a top where the wiring allows. One cable or pole path is one line. Every symbol origin and wire end stands on the wiring grid.
 
 ## PARALLEL-FIRST-PLUMB
 
 **Applies to:** every parallel of a series-parallel tree and every fan of loads off one net
 
-The first branch of a parallel stands in its series predecessor's lane, plumb under it. Each further branch stands parallel_pitch (G) right of the branch before it, or further when the keep-out pitch needs more: parallel_pitch is a floor under KEEP-OUT's pitch, not a second rule. A symbol after the parallel stands below the tallest branch. The first branch is the first of Parallel.parts; the tallest has no privilege. A fan of loads off one net below a series foot: the first load by designation stands plumb under the driver (off a box pin: `topology_fans:plumbed`, drawn once by the fan), each next load parallel_pitch right of the one before, or further. The next loads and a fan off a lane foot are pending FAN-PLUMB-2. A box in parallel below another box stands level with the span's first box, beside it, and its head hop is a cross-link the router draws. Loads on a net that is drawn as a tag pair are not folded: each stands in its own lane.
+The first branch of a parallel stands in its series predecessor's lane, plumb under it. Each further branch stands parallel_pitch (G) right of the branch before it, or further when the keep-out pitch needs more: parallel_pitch is a floor under KEEP-OUT's pitch, not a second rule. Where a wire joins several symbols, the first symbol below it stands plumb under the first symbol above it; first is source side first, then designation. Where the first symbol above stands on a box below it, on a wire with several above and several below, the first below stands in its own column. Each further symbol, above or below, stands to the right of the one before it, by parallel_pitch or more. Two columns that each hang on a pin of a box stay two columns. A symbol after a parallel is the first below that wire: it stands plumb under the first branch, below the tallest. The first branch is the first of Parallel.parts; the tallest has no privilege. Pending: bundled wires (BUNDLE-FIRST-LINE) and columns of several lanes (SERIES-FIRST-LINE step 2). A box in parallel below another box stands level with the span's first box, beside it, and its head hop is a cross-link the router draws. Loads on a net that is drawn as a tag pair are not folded: each stands in its own lane.
 
 ## ALIGN-PARALLEL
 
@@ -24,7 +24,7 @@ Circuits side by side start at one top line; a row is as tall as its tallest par
 
 **Applies to:** every box wired to one function with more ports
 
-A part stands next to the box pins it is wired to: under or over them at their x when it hangs on one box. A box hangs on a host of its own unit when all its wired far ends are on one function with strictly more ports (`derive.hangs_on`); equal counts never hang, and a box whose host hangs does not. It stands on its pins when both are boxes, it has no column, its pins are on one edge and its host pins on the other, the host pins rise in its marking order and the boxes of one host edge fit the page without interleaving; else it stands as a card. A host and its hung rows stand on one page, a row never mixing tiers.
+A part stands next to the box pins it is wired to: under or over them at their x when it hangs on one box. A box hangs on a host of its own unit when all its wired far ends are on one function with strictly more ports (`derive.hangs_on`); a conductor that power symbols carry is no wired far end, equal counts never hang, and a box whose host hangs does not. It stands on its pins when both are boxes, it has no column, its pins are on one edge and its host pins on the other, the host pins rise in its marking order and the boxes of one host edge fit the page without interleaving; else it stands as a card. A host and its hung rows stand on one page, a row never mixing tiers. Touching pairs of neighbouring hosts share a row where they fit, and no other card stands in it. A touching pin pair (MATE-TOUCHING) places one box on the other whatever their pin counts or third parties.
 
 ## LEAD-STRAIGHT
 
@@ -42,7 +42,7 @@ A symbol two lanes share has one turn, its first chain's. Each lane's net end cl
 
 **Applies to:** every placed symbol, column, pin row
 
-Keep-out is body plus leads; pitch is the widest keep-out plus clearance; no text inside; a conflict pushes along the lead by whole grids, clearance wire_min plus box_gap (a stub and its room), and two cells an alignment levels keep no order; a parallel's parallel_pitch is a floor under this pitch (PARALLEL-FIRST-PLUMB).
+Keep-out is body plus leads. Two neighbours stand their keep-outs plus a clearance apart: column_gap_min between columns and between lanes, wire_min plus box_gap where a conflict pushes along the lead. No text stands inside a keep-out. A conflict pushes along the lead by whole grids, and two cells an alignment levels keep no order. A parallel's parallel_pitch is a floor under this pitch (PARALLEL-FIRST-PLUMB). Columns are kept apart in pack_sep; lanes are kept apart in topology_lanes, box pins in placement_pins and card pins in pack_row, and place_y does the push along the lead.
 
 ## BOX-GAP-BELOW
 
@@ -60,25 +60,25 @@ The neighbour stands on the port's side and line; the lead is straight; no turn-
 
 **Applies to:** every multi-conductor connection
 
-One trunk with lanes at wire pitch; one fan per end toward the far end; a lane swap is one crossing; a black-box end stops at the outline. Each conductor of the trunk is a line of its own net from its first tap to its last tap. Lane ends: BUNDLE-LANE-END; the cut arrow: BUNDLE-ARROW.
+One trunk with lanes at wire pitch, at two pitches when two neighbour lanes each carry a reference at the same end (ROOM-BEFORE-OVERLAP); one fan per end toward the far end; a lane swap is one crossing; a black-box end stops at the outline. A reference's flag reaches only the lanes of the poles it names. Each conductor of the trunk is a line of its own net from its first tap to its last tap. Lane ends: BUNDLE-LANE-END; the cut arrow: BUNDLE-ARROW.
 
 ## FAN-HUB-ONE-CONDUCTOR
 
 **Applies to:** every free-sided element on a net of a fan
 
-A free-sided element stands inline between two ends it has conductors to; with one conductor to a leg's head pin it stands over the trunk at that leg, as a hub does, only when the fan hangs (has no driver at its foot; in a driven fan it is a leaf); with none it is a leaf with its own lane (CHAIN-FROM-HEAD). In a fan with no driver the hub is the first through wired to a leg's head pin, whichever it is in the net's order, so that every lane of the fan meets its one trunk at the same stack index.
+A free-sided element stands inline between two ends it has conductors to; with one conductor to a leg's head pin it stands over the trunk at that leg, as a hub does; with none it is a leaf with its own lane (CHAIN-FROM-HEAD). In a fan with no driver the hub is the first through wired to a leg's head pin, whichever it is in the net's order, so that every lane of the fan meets its one trunk at the same stack index.
 
 ## BARE-CARD-2
 
-**Applies to:** every card block with no column and no fan host that is wired by box pins to one card block
+**Applies to:** every card block with no column and no fan host that is wired by box pins to one card block, and any card of an ordered group
 
-A card block with no column and no fan block that reaches it stands right after the one card block, bare or not, all its box-pin ends go to, and the cards of one host stand in the host's pin order. A bare host counts only when its other peers are all one-peer cards; a card of a chain, wired to two or more boxes, keeps its order and the unit's end.
+A card block with no column and no fan block that reaches it stands right after the one card block, bare or not, all its box-pin ends go to, and the cards of one host stand in the host's pin order. A bare host counts only when its other peers are all one-peer cards. Boxes of one unit wired in a chain of four or more, with no column and no fan block, stand in the order of the chain; it starts at the box whose pin to the next stands further right, so a hop leaves right and enters left. An order the engineer gives still wins. An order call holds a card at its place once; a pair still out of order is warned.
 
 ## LONE-STRIP-SEAT
 
 **Applies to:** every column block of strip terminals alone that meets no box pin and no fan
 
-A lone column block stands right after the one card or fan block that shares its strip; when none or several, the one that shares its net. With several or none of those, it keeps its place.
+A lone column block stands right after the one card or fan block that shares its strip; when none or several, the one that shares its net. With several or none of those, it keeps its place. An order call holds a card at its place once; a pair still out of order is warned.
 
 ## ALIGN-RETRY
 
@@ -126,7 +126,13 @@ A function whose wires were all made in one function block B, not its device's b
 
 **Applies to:** every two trunks of one row whose spans overlap
 
-Two trunks of one row whose spans overlap never share a y, whatever side of the row their fans stand on. The edge between two levels holds the arrow room of the upper trunk's own markers, as drawn on the current cut: a tag counts only at a pin the trunk's fan attaches to.
+Two trunks of one row whose spans overlap never share a y, whatever side of the row their fans stand on. The edge between two levels holds the arrow room of the upper trunk's own markers, as drawn on the current cut: a tag counts only at a pin the trunk's fan attaches to. Of two overlapping trunks, the one whose fan stands above the row lies over the one whose fan stands below, unless a stack relation says the opposite.
+
+## MATE-TOUCHING
+
+**Applies to:** every mate with the interface connector of a unit below
+
+A mate with the interface connector of a unit below is drawn with each mated pin at one point with its partner: no ink and no reference between them. Where that cannot be, MATE-PARTNER-REFERENCE.
 
 ## PIN-PITCH-OWN
 

@@ -25,6 +25,18 @@ and system (the whole integrated design).
 
 Does not start a design: call fr.design.
 
+### Fn
+
+```python title="Signature"
+class Fn
+```
+
+One function of a device: `K1.coil`; a pin by `[ ]` (`Q1.main[2]`) or by name (`K1.coil.A1`).
+
+`P` is the pin numbers it accepts: any by default, none on `TypedFn`, so a generated part's stub names them.
+
+Does not accept a guessed name: an unknown pin raises and lists the pins it has.
+
 ### Location
 
 ```python title="Signature"

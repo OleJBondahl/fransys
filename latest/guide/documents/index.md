@@ -40,7 +40,7 @@ Fransys names no audience and no default PDF: you declare every one. Two common 
 | `CORE_LIST` | no | yes |
 | `PARTS_LIST` | yes | yes |
 
-`CORE_LIST` is the core list, after the cable list. It has one table per cable the document draws, headed by its designation, with one row per core, spares included. Each row holds the core, its colour, its pair, and the device and pin at each end (a core on a terminal prints the terminal). Then comes one table per harness with single wires. Each wire row has no core number, its colour and size, and both ends. It prints the rows `cores.csv` writes. A document that draws no cable and no harness wire gets no page and one `DOCUMENT_EMPTY_LIST` INFO.
+`CORE_LIST` is the core list, after the cable list. It is one table over all the cables the document draws, then the single wires of its harnesses, with one row per core or wire, spares included. The columns are Designation, Type, Core, Pair, From, Pin, To, Pin and Note; a core on a terminal prints the terminal. Equal consecutive cells of one cable merge into one cell, and a heavier rule stands above each cable. A cable longer than 40 rows is cut into pieces that each name it. A wire row has no core number; its Type is its colour and size. It prints the rows `cores.csv` writes. A document that draws no cable and no harness wire gets no page and one `DOCUMENT_EMPTY_LIST` INFO.
 
 The cover starts on page 1, and the drawings start after its last page: a long revision table continues on further cover pages.
 
@@ -210,7 +210,8 @@ because a unit's strips feed it.
 
 A set of by-others items prints on the document for its place. Without one it prints on the system document, which
 covers `None`, the whole system. A document that covers a unit, with `BLOCK_DIAGRAM` or `CABLE_LIST` in its pages, shows that unit's own cables. The system document's heading and the where-texts into it name the project title (d.project).
-`fr.derive.document_reading(model, document)` returns the reading a document draws: `(unit,)`, `(None,)` for the system, `(document,)` for a system document that keeps named parts, or `()` for none. Its schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
+A document's schematic pages follow its block diagram sheets. A design with a system document and no `d.project` is refused with `SYSTEM_DOCUMENT_NO_PROJECT`.
+A system document's list leaves out what is inside a unit that has its own document: the wire, designation and PLC lists and the ring-out sheet. Such a unit is one row in the designation list, with its designation, reference and title, when none of its own rows stays.
 
 A set of your own devices outside a unit prints on the unit whose strips feed it. A set that no document prints is `UNPRINTED_SET`.
 
@@ -226,14 +227,41 @@ A reference into the system document names the design's title.
 
 The terminal, PLC, connector, wire-label and designation lists flow in two columns. The cable list and the parts list take the full width. A row never splits. A table that reaches a column foot continues in the next column or page under its heading with " (cont.)". A split leaves at least two rows on each side, else the table moves whole. A long token breaks only at a hyphen or a slash. The cover's revision table stands one padding above the title block.
 
-The connector list prints one table per connector, headed by its designation and the item's description, with a row per pin: Pin, Net, Mate and Ends. It prints with `PageKind.CONNECTOR_LIST`. A pin no wire inside the unit reaches is not drawn on the unit's own pages, and its row in the connector table is where it shows. A cabinet document with no connector reports an INFO `DOCUMENT_EMPTY_LIST`, as it does for terminals.
+The connector list prints one table per wired connector, headed by its designation, with a row per pin: Pin, Net, Mate and Ends. A device's description stands under its first table only. A connector with no wired pin has no table. It is one line after the tables: its designation, `no pin wired` and the description. Equal lines print once. The list prints with `PageKind.CONNECTOR_LIST`. A pin no wire inside the unit reaches is not drawn on the unit's own pages, and its row in the connector table is where it shows. A cabinet document with no connector reports an INFO `DOCUMENT_EMPTY_LIST`, as it does for terminals.
 
 ## Cable drawings
 
-A `HARNESS_DRAWING` page draws each cable as one block, and a harness as one block around its cables and single wires. A block has its end boxes with their pins, a box per cable with its heading, and one wire per core. A core whose two ends stand in one row is a short link at that row. Two cores on one pin stand side by side in the pin's cell. A cable's block wider than the page is drawn in equal parts, one under another. A harness whose cables interleave is not drawn yet, and a harness block wider than the page is not split. A document that shows either stops with
+A `HARNESS_DRAWING` page draws each cable as one block, and a harness as one block around its cables and single wires. A block has its end boxes with their pins, a box per cable with its heading, and one wire per core. A core whose two ends stand in one row is a short link at that row. Two cores on one pin stand side by side in the pin's cell. A cable's or harness's block wider than the page is drawn in parts, one under another. The cut is between cables where it can be. Each part of a harness has its dashed box and name. A harness whose cables interleave is not drawn yet. A block too tall for one page is not drawn either. A document that shows one of these stops with
 `DOCUMENT_NO_DRAWINGS`, whose message says to split the harness.
 
-A `TERMINAL_LIST` page lists the terminal strips of each unit and location. A document whose design has no unit and no location lists nothing, so declare a unit or a location to get the page.
+A `TERMINAL_LIST` page lists the terminal strips its document covers: a unit's own, a location's, or on the system document those no unit owns. The connector list does the same with connectors. A list with no rows prints no page.
+
+## Cable drawings or a core list
+
+A cable that the core list tells in full needs no drawing; a harness that splits is worth one. `covers` takes a non-empty tuple of cables and harnesses, and the document covers exactly those. A cable in a harness is named through its harness. Such a document takes `COVER`, `NOTES`, `CONTENTS`, `HARNESS_DRAWING`, `CABLE_LIST` and `CORE_LIST`; names in it are absolute, as in a system document. A cable or harness may stand in any number of documents.
+
+```python title="cables.py"
+import fransys as fr
+
+d = fr.design("demo_parts")
+d.project(title="Plant", number="P-1", customer="Example Co", author="AB", revision=1)
+d.revision(1, date="2026-01-01", text="First issue", created="AB")
+
+simple = d.cable("W1", "DEMO-CBL-3X0.34", length_m=1)
+wh2 = d.harness("WH2")
+p1 = d.device("P1", "DEMO-HSG-4F", parent=wh2, contacts="DEMO-CRIMP-F")
+p2 = d.device("P2", "DEMO-HSG-4F", parent=wh2, contacts="DEMO-CRIMP-F")
+a, b = d.device("P8", "DEMO-HSG-4F"), d.device("P9", "DEMO-HSG-4F")
+simple.core(1, a.x1[1], b.x1[1])
+fr.series(p1.x1[1], p2.x1[1], wire=(fr.colours.RD, 0.5))
+
+cables = fr.document("cables", None, pages=(fr.PageKind.CABLE_LIST, fr.PageKind.CORE_LIST))
+harness = fr.document("harness WH2", (wh2,), pages=(fr.PageKind.HARNESS_DRAWING, fr.PageKind.CORE_LIST))
+result = fr.build(d, cables, harness)
+assert "CABLE_NOT_SHOWN" not in {f.code for f in fr.check(result)}
+```
+
+A document over a unit or over `None` draws every cable it covers when it asks for `HARNESS_DRAWING`: with simple cables, leave that page kind out. A cable or harness that no document draws, or gives in a `CORE_LIST`, is `CABLE_NOT_SHOWN`; a `CABLE_LIST` alone names no pin and does not count. A cable inside a unit taken from a release is shown by that release.
 
 ## Block diagrams
 

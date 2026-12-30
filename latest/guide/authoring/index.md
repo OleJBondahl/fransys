@@ -22,8 +22,8 @@ The sections after them list the one-call tasks.
 A place is where units and field devices stand: a room, a site, a ship's hold. `d.location("HOLD", text)`
 names it and returns its `fr.Location`; `location=` on `d.device` takes that handle and puts devices there. `fr.design(location="HOLD")` declares the default place, and `d.location("HOLD", "")` then returns its handle. A cabinet is not a place.
 It is a unit that holds components, units and wires (see `units.md`). A group block is one circuit,
-such as one pump's or one string's: `with d.group("LAMPS", text):` puts every device made inside it
-in that block, and a circuit is never a place. Tags are bare: `"HOLD"`, never `"+HOLD"`, and a prefixed
+such as one pump's or one string's. `with d.group("LAMPS", text):` puts every device and terminal strip made inside it
+in that block. A circuit is never a place. Tags are bare: `"HOLD"`, never `"+HOLD"`, and a prefixed
 tag raises. A name is a plain label (`"Main hall"`) or a code (`"C1"`). A name with a sign, `-`, `.`, outer spaces or a padded number (`"C01"`) raises. The error says how to write it.
 
 What `location=` changes, on every call that takes it.
@@ -100,7 +100,8 @@ prints `+HOLD+BATT`. Without `within=` a place sits at the root.
 
 A device has functions, and a function has pins. Both are plain attributes and brackets.
 
-`Q1.coil` is a function by name, `Q1.coil.A1` a pin by name, and `Q1.coil[2]` a pin by number (a string in brackets is refused: write the attribute or the integer). A name or
+`Q1.coil` is a function by name, `Q1.coil.A1` a pin by name, and `Q1.coil[2]` a pin by number (a string in brackets is refused: write the attribute or the integer). Your type checker sees that on a generated part, not on a plain `fr.Fn` or a device made from an MPN string; the run refuses both.
+A name or
 marking the part lacks raises and lists the choices. The vocabulary is the electrotechnical one: a
 make contact closes when its coil is on, a break contact opens, a line conductor is `L1`.
 
@@ -119,14 +120,24 @@ Terminal strips, runs, bridges and power rails are on [strips.md](../strips/inde
 ## Plug a connector
 
 `fr.mate(a, b)` plugs connector `a` into connector `b`, each a device with one function, in two different units.
-Each mated pin prints its partner pin as a reference. The connector list has a Mate column.
+A connector mated with the interface connector of a unit below it is drawn touching, pin on pin, inside
+that unit's frame. A connector shown as single pins does not touch. Nor does a pair that cannot stand, one
+too wide for the page or with pins that do not face it. Nor does a connector of a unit below that is wired
+outside its unit. Any other mated pin whose partner stands on another page prints the partner pin as
+a reference; on one page the mate is drawn as wires. The connector list has a Mate column.
 
 Two mates are refused (`MATES_DISABLED`): inside one unit, on a connector with two mates. A wired
 pin with no partner pin is an ERROR (`MATE_PIN_MISSING`).
 
+## Interlock two contactors
+
+`fr.interlock(k1, k2)` states a mechanical interlock between two devices with one coil each, in one unit. It is no conductor and adds no list line; a bought interlock is a device of its own.
+Each coil's tag prints the other, `interlock -K2`, and links to the other coil when it is drawn. The word is the `[words]` key `interlock`.
+The same device twice, a device without exactly one coil, two units and a pair stated twice are refused.
+
 ## Add a harness
 
-A harness (`d.harness`) holds its plugs (`parent=`), its cables and the single wires between its plugs. The `SYSTEM` document draws it on a harness page. It lists the wires in the core list and `cores.csv`. A single wire has no core number, and its size stands with its colour. A design whose documents draw it nowhere gives the WARNING `HARNESS_NOT_DRAWN`. Its wires are not in the wire list, and it has no BOM line of its own. A harness inside a unit is refused for now with `MATES_DISABLED`, an ERROR.
+A harness (`d.harness`) holds its plugs (`parent=`), its cables and the single wires between its plugs. The `SYSTEM` document draws it on a harness page. It lists the wires in the core list and `cores.csv`. A single wire has no core number, and its size stands with its colour. A harness or cable that no document draws or lists by core gives the WARNING `CABLE_NOT_SHOWN`. Its wires are not in the wire list, and it has no BOM line of its own. A harness inside a unit is read in that unit: the unit's document draws and lists it, and the `SYSTEM` document does not.
 
 ## PLC channels
 

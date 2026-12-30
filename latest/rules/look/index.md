@@ -8,12 +8,6 @@ The drawing rule LOOK and its detail rules.
 
 A thing has one IEC symbol, the same on every page and document. Layout places, turns, gives room to and repeats every symbol by the same rules, reading only its size, pins, wires and texts, never what it is; where one symbol fits, any symbol of that size fits. A line's weight, style and colour state its class and nothing else. A multi-pole switching or protective symbol is its single-pole symbol repeated; symbols compose from symbols.
 
-## SYMDEF-DATA
-
-**Applies to:** every drawn thing
-
-Every drawn thing is symdef data with its size, keep-out, ports and slots; layout positions and turns, render calls symdef. For every DrawnSymbol on the example pages, the symbol render draws equals the one layout measured (same ports at the same positions).
-
 ## SVG-IDENTITY
 
 **Applies to:** every drawn thing on a page
@@ -42,7 +36,7 @@ It is the one electrical_symbols symbol `thermistor` (the resistor body with the
 
 **Applies to:** every net reference marker in the PDF
 
-A net reference gets one of eight light tints (fill; black text), the same net the same tint on every page; the text is unchanged. The tint set is fixed (`[look] ref_tints`) and none may read as a wire colour of the WIRE-COLOUR table. The overview zooms to individual pins and highlights what a clicked pin connects to. Follow-up (known-issue entry): the check that a tint never reads as a wire colour, and the overview highlight in the tint (it uses the accent colour today).
+A net reference gets one of eight light tints (fill; black text), the same net the same tint on every page; the text is unchanged. A marker that stands for several nets has no fill. The tint set is fixed (`[look] ref_tints`) and none may read as a wire colour of the WIRE-COLOUR table. The overview zooms to individual pins and highlights what a clicked pin connects to. Follow-up (known-issue entry): the check that a tint never reads as a wire colour, and the overview highlight in the tint (it uses the accent colour today).
 
 ## CONNECTOR-BOX
 
@@ -60,7 +54,7 @@ Two documents may draw one fact differently (a unit's rail as a power symbol on 
 
 **Applies to:** every cable drawing
 
-C1: no colour is written on a cable drawing. D2: the cable heading says screened, and no shield geometry is drawn. G2: an end by others draws solid and unmarked, like our own; a by-others cable's heading ends "by others". H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside one dashed harness box.
+C1: no colour is written on a cable drawing unless colour is set for a wire/core. D2: the cable heading says screened, and no shield geometry is drawn. G2: an end by others draws solid and unmarked, like our own; a by-others cable's heading ends "by others". H2: a blank end is bare wire ends with short stubs and no text, only where the end is blank (a nested unit document). I1: a wire label stands in the core row only, when set, with no separator. J1: one drawing per harness, the cables' solid boxes inside a dashed harness box, one per part of a cut block.
 
 ## TRANSFORMER-BOX-NAMES
 
@@ -97,9 +91,3 @@ An actuator draws the three-phase motor symbol when every port name is a motor t
 **Applies to:** every protection function
 
 A protection function whose type has library symbols draws the first of them, before any table row.
-
-## PORT-BINDING-PATHS
-
-**Applies to:** every function bound to a symbol
-
-A model port binds to the symbol port by its changeover throw, else by the part's port map, else by the same name, else to the symbol's single port, else through its pole pair; a changeover port in a port map is refused.

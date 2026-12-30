@@ -18,13 +18,13 @@ A page prints one number, its place in its PDF counted from 1 on the first page,
 
 **Applies to:** every printed reference to a place in the same PDF: a marker line and a where line
 
-Each reference line is one invisible link over its text box that jumps to the cell of its target on that page, a cell of its own page too; a reference into another PDF, or an off stub's own line, has none.
+Each reference line is one invisible link over its text box that jumps to the cell of its target on that page, a cell of its own page too; each line of an off stub jumps to the cell its far pin is drawn at; a line that names another PDF has none.
 
 ## STUB-FAR-POSITION
 
 **Applies to:** every harness or cut stub
 
-A stub prints the far end's position: its page, and its cell when the page has one (p3:1A).
+A stub prints the far end's position: its page, and its cell when the page has one (p3:1A). A stub into another PDF names its far end alone. The position stands under the name, or behind it where the symbol's own pins stand too close.
 
 ## CROSS-DOC-REFERENCE
 

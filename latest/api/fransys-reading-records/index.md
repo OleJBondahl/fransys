@@ -1,6 +1,6 @@
-# Records, lookups and ratings (`fr`)
+# Ratings and part records (`fr`)
 
-The `fr` names that [Records, lookups and ratings](../../guide/reading-records/index.md) covers.
+The `fr` names that [Ratings and part records](../../guide/reading-records/index.md) covers.
 
 ## Constants
 

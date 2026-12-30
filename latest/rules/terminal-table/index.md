@@ -6,7 +6,7 @@ The drawing rule TERMINAL-TABLE and its detail rules.
 
 **Applies to:** every terminal list
 
-A terminal row states what is landed on each side. A bridge is shown here and never drawn.
+A terminal row states what is landed on each side. A bridge is shown here and never drawn. The Bridge column marks it with a 3 mm lane line and a 2 mm member tick, in the rule pen.
 
 ## BRIDGE-NO-WIRE-END
 

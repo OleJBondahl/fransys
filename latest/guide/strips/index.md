@@ -60,6 +60,10 @@ makes two bridges, and `bridged=True` bridges them all. A bad range raises and n
 each new one is bridged to the one before. A bridged run fills its terminals. A conductor takes the
 internal side of the lowest terminal with a free one, then the external side, then the next terminal.
 A series that passes through needs both sides of one terminal; an `interface=` run keeps its side.
+A side holds one conductor, or the `clamping_units` its part states (see [Describe a part in a part file](../part-file-fields/index.md)).
+On an `interface=` run each side fills on its own: the container takes a terminal while its outer side has a unit left.
+`x1.count` and `feed.count` give the terminals a strip or a run holds: its size, else how many it has made so far.
+Read it after the last connection. A strip's count does not include the terminals of its runs.
 `feed[n]` names a terminal already taken; a higher `n`
 raises. A strip or a run is also a core's end: each place takes its next free terminal, a series on the
 inner side and `W1.core` on the outer side.

@@ -6,13 +6,13 @@ The drawing rule NAMED and its detail rules.
 
 **Applies to:** every line and every thing drawn in parts
 
-Every line carries the identity its view level needs, and a thing drawn in parts names where the others are. A drawn line is preferred to a reference; where a path breaks, both ends name the far end.
+Every line carries the identity its view level needs, and a thing drawn in parts names where the others are. A drawn line is preferred to a reference; where a path breaks, both ends name the far end. A cable's name stands along its drawn wires, once at each device needed to reach every core.
 
 ## BUNDLE-ARROW
 
 **Applies to:** every cut trunk
 
-At a cut one arrow for the bundle. Every end of one reference names a pin of one net, the arrow's lane; a cut that no lane crosses draws no arrow. The arrow's lane is the first net of the fan's pole order that crosses the cut. A fan cut twice draws two stars, one per cut. Fans that meet a common symbol form one bundle for a marker's stand: it may stand beside their lanes. An arrow stands at both its ends or at neither (BUNDLE-LANE-END). A lane that crosses the cut runs through every row and page up to its next pin; on a page where the fan has no pin there is no trunk, and the arrow joins the pages on either side. A fan whose hub is copied has no arrow at a page cut (PAGE-CUT), so at a row cut only the pins on that page count. Every other crossing lane is in `also` at both ends; a lane with no pin on the page names its nearest pin. No cut end of a lane lists the far pins of its net: the wires and the pairs between a lane's pieces show them (CUT-CONTINUATION).
+At a cut one arrow for the bundle. An arrow names every conductor of its lane that runs over the cut; a conductor whose pin is withheld leaves the arrow and is named by that pin's reference. A lane no conductor carries over the cut is left out, and a cut with none draws no arrow. The arrow's lane is the first net of the fan's pole order that crosses the cut. A fan cut twice draws two stars, one per cut. Fans that meet a common symbol form one bundle for a marker's stand: it may stand beside their lanes. An arrow stands at both its ends or at neither (BUNDLE-LANE-END). A lane that crosses the cut runs through every row and page up to its next pin; on a page where the fan has no pin there is no trunk, and the arrow joins the pages on either side. A fan whose hub is copied has no arrow at a page cut (PAGE-CUT), so at a row cut only the pins on that page count. Every other crossing lane is in `also` at both ends. No cut end of a lane lists the far pins of its net: the wires and the pairs between a lane's pieces show them (CUT-CONTINUATION).
 
 ## ROTATED-REFERENCES
 
@@ -30,7 +30,7 @@ A conductor whose drawn path breaks ends in a reference pair naming the far end'
 
 **Applies to:** every tag end at a pin with a conductor to a pin outside the drawing set
 
-A tag end at a pin wired out of the set keeps its page and cell and prints each far end out of the set as a line after its target lines; no stub stands at that pin. The tag's box holds those lines (fransys_layout.core.geometry:tag_boxes); its text is printed by the model's derive only (marker_text._own_text). An arrow or a copy at such a pin keeps its stub (KI1069-B).
+A tag end at a pin wired out of the set keeps its page and cell and prints each far end out of the set as a line after its target lines; no stub stands at that pin. The tag's box holds those lines (fransys_layout.core.geometry:tag_boxes); its text is printed by the model's derive only (marker_text._own_text). An arrow at such a pin keeps its stub (KI1069-B).
 
 ## WIRE-CAPTION
 
@@ -42,16 +42,10 @@ A harness block wire's caption is its two end designations, then colour and cros
 
 **Applies to:** every pin of a mate between two units
 
-Each mated pin prints its partner pin as a reference on the mating side; no ink runs between the halves.
+Each mated pin that does not touch its partner prints it as a reference on the mating side; no ink runs between the halves.
 
 ## WIRE-MARKING
 
 **Applies to:** every drawn wire
 
-Every drawn wire carries one marking, the IEC colour code and size in mm2 ('BK 1'), along the wire near its middle; a conductor's colour and size come from its connection's wire=, else the design's wiring rows by its potential at rest (rest_rails); a project may mark only wires that differ from its default
-
-## REFERENCE-ONLY-MARK
-
-**Applies to:** every conductor end of a placed symbol
-
-A conductor end is listed as a reference when a marker names its pin and no wire reaches it, and as drawn otherwise; a placed symbol's port rows are drawn.
+A wire's marking, the IEC colour code and size in mm2 ('BK 1') from its wire= or else the wiring rows by its potential at rest (rest_rails), stands level on the own lead of one of its two pins (the run from a pin with one drawn direction up to the first dot, marker, power symbol or other pin), else on a run between two dots it goes along where every wire of the drawn piece prints it; equal wires that share a lead share one text, each side of a reference pair is marked, a lead stays bare when the wires and cores it carries differ (one ending at a marker or power symbol carries only its own pin's wires), and a wire left out is said by WIRE_UNMARKED

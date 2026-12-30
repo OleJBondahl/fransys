@@ -81,7 +81,7 @@ fr.earth(m1.motor.PE, s.pe[1])
 cover = Path("cover.md")
 cover.write_text("# Motor starter\n", encoding="utf-8")
 K = fr.PageKind
-pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.PARTS_LIST)
+pages = (K.COVER, K.SCHEMATIC, K.TERMINAL_LIST, K.CONNECTOR_LIST, K.CORE_LIST, K.PARTS_LIST)
 targets = {"motor-starter": "motor-starter", "field": field}
 docs = [fr.document(name, t, pages=pages, cover=cover) for name, t in targets.items()]
 result = fr.build(d, *docs)
@@ -109,7 +109,7 @@ Open `out/motor-starter-v1.1.pdf`. Its first schematic sheet is the power and co
 just wrote.
 
 <figure class="sheet" markdown="span">
-  [![Motor power circuit, from page 2 of 4. Devices: -W1, -X0, -Q0, -Q1, -F1, -X1](../../assets/home-detail.png){ .detail width=225 height=637 loading=lazy }](../../assets/motor-starter.pdf#page=2){ target=_blank }
+  [![Motor power circuit, from page 2 of 4. Devices: -W1, -X0, -Q0, -Q1, -F1, -X1](../../assets/home-detail.png){ .detail width=257 height=637 loading=lazy }](../../assets/motor-starter.pdf#page=2){ target=_blank }
   <figcaption markdown="span">Motor power circuit, from page 2 of 4. [Full sheet](../../assets/home.png) · [Download PDF](../../assets/motor-starter.pdf)</figcaption>
 </figure>
 

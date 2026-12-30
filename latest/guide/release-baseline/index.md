@@ -27,11 +27,12 @@ cabinet_cover.write_text("# Cabinet\n")
 
 `fr.release(result, into, *, unit=None)` writes one unit's (or the whole system's) frozen
 baseline. It has its document set, as `write` would for that unit, plus a canonical
-listing, a manifest of file hashes and package/tool versions, and the model itself. The target
+listing and a manifest of file hashes and package/tool versions. The target
 is `<into>/<unit release name>/<version>.<revision>/`, or `<into>/<project number>/<version>.<revision>/`
 for the system (`unit=None`). Every check runs first -- the same gate `write` uses,
 plus five checks of its own -- and any `ERROR` writes nothing. The manifest lists every Fransys workspace
 package with its version.
+The listing holds the items, nested units, boundary, conductors, mated connectors and nets, so a moved plug is a change.
 
 ```python title="release.py"
 def board(revision, *, spare=None):
@@ -102,6 +103,8 @@ own release if stored, else the previous one; `fr.diff` raises `FileNotFoundErro
 `fr.verify(result, baselines) -> tuple[Finding, ...]` reruns `release`'s `BASELINE_DIFFERS`
 comparison for every unit instance (and the system, when the model has a project) with a stored
 baseline. It writes nothing, and `fr.write` never calls it: run it in a test guarding a released revision.
+It also compares the stored revision entry: a text, date or signature changed after the release is a
+`BASELINE_DIFFERS`. Restore the entry, or cut a new revision.
 
 ```python title="release.py"
 assert fr.verify(second_result, Path("releases")) == ()
@@ -136,6 +139,7 @@ assert fr.verify(second_result, Path("releases")) == ()
 ```
 
 Rebaseline only on `BASELINE_RULES_MOVED_NOTE`.
+A release cut before `listing_version` 25 stored no facts (descriptions, titles, cover text and other authored fields), so they are not compared: rebaseline on the unchanged design.
 
 ## Listing the releases
 

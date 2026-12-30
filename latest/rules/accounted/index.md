@@ -8,12 +8,6 @@ The drawing rule ACCOUNTED and its detail rules.
 
 Every function, terminal and conductor of a view is drawn, listed with its reason, or an ERROR. Every WARNING names the action that removes it.
 
-## PLACEMENT
-
-**Applies to:** every drawn symbol and net end
-
-The layout core places every symbol and net end it is given; nothing drawn is placed after the core, and the core names no electrical word.
-
 ## LEFT-OUT-LISTED
 
 **Applies to:** every function, terminal or lane wire the pages leave out

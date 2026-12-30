@@ -35,18 +35,6 @@ A DC supply: `plus`, `minus` and `mid` when the source has an M conductor.
 Stands in a series whole, as a power path's poles, or by one rail, as a control path's.
 Does not have a `mid` rail unless the source has an M conductor.
 
-### Fn
-
-```python title="Signature"
-class Fn
-```
-
-One function of a device: `K1.coil`; a pin by `[ ]` (`Q1.main[2]`) or by name (`K1.coil.A1`).
-
-`P` is the pin names it accepts: any by default, none on `TypedFn`, so a generated part's stub names them.
-
-Does not accept a guessed name: an unknown pin raises and lists the pins it has.
-
 ### SupplyRail
 
 ```python title="Signature"
@@ -105,4 +93,10 @@ AI: Signal
 
 ```python title="Signature"
 AO: Signal
+```
+
+### DO
+
+```python title="Signature"
+DO: Signal
 ```

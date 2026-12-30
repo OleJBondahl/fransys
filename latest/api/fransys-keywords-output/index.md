@@ -78,7 +78,7 @@ Output: author a document record from a name, what it covers, its pages and a co
 
 Returns a `Draft`. `name` is the file's name and the document's key: two documents with one name
 are refused. `covers` is what `d.location(...)` returns, a unit release name (`str`), a unit
-Scope or `d.add` result, a unit or location `Id`, or `None` (the whole system).
+Scope or `d.add` result, a unit or location `Id`, a tuple of cables and harnesses, or `None` (the whole system).
 `cover` is required when `pages` holds `COVER` and refused when it does not; its optional
 `<stem>.notes.md` gives the NOTES page. Reads both (a missing cover raises `FileNotFoundError`)
 and the optional `logo` SVG for the title block; `notice` is the title block's IP notice.
@@ -94,9 +94,10 @@ def export_names(result: BuildResult, *, unit: object=None) -> dict[tuple[str, I
 
 Read: the path from out_dir that `write` gives each export of `result`, by `(kind, subject)`.
 
-A kind is `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"overview"`, `"cables"` or `"cores"`
+A kind is `"bom"`, `"plc"`, `"wires"`, `"designations"`, `"overview"`, `"cables"`, `"cores"`, `"listing"` or `"nets"`
 (subject `None`), `"terminals"`, `"connectors"` or `"wago"` (the strip, board or rack id), or
-`"pdf"` or `"ring_out"` (the document id). `unit=` is `write`'s. Without it the names also hold each unit set's files, kind
+`"pdf"` or `"ring_out"` (the document id), or `"page_svg"` or `"page_dxf"` (the page id). `unit=` is `write`'s.
+Without it the names also hold each unit set's files, kind
 `"units/<unit name>/<kind>"` and path `units/<unit name>/...`, as `write` puts them. Writes nothing and compiles no PDF; raises what
 `write` raises for a bad `unit` or a name two subjects share (`ExportNameClashError`).
 
@@ -238,10 +239,22 @@ The text only reads the findings and their `CodeInfo`; it adds no rule of its ow
 
 Does not write files, raise on an ERROR, or drop a finding.
 
+### tag
+
+```python title="Signature"
+def tag(result: BuildResult, thing: Device | Terminal | TerminalBlock | Cable | str) -> str
+```
+
+Read: the tag of a device, terminal or cable as the drawings of the whole design print it, such as `-U1-K1`.
+
+`thing` is a device, terminal or cable handle, or a `data-item` or `data-port` value of a page SVG, as a `result.drawings` row lists.
+A unit's own documents print it without the unit's part. A thing that prints no tag, or other text, raises `FransysError`.
+Does not take a function or a group, and writes nothing.
+
 ### unit
 
 ```python title="Signature"
-def unit(name: str, *, revision: int, interface_version: int | str, date: str, text: str, by: str, version: int=1, title: str='', number: str='', history: Sequence[Mapping[str, str | int]]=()) -> Callable[[Callable[..., R]], UnitDef[R]]
+def unit(name: str, *, revision: int, interface_version: int | str, date: str, text: str, by: str, checked: str='', approved: str='', version: int=1, title: str='', number: str='', history: Sequence[Mapping[str, str | int]]=()) -> Callable[[Callable[..., R]], UnitDef[R]]
 ```
 
 Core: make a function the unit release `name`.
@@ -253,7 +266,7 @@ The interface is an instance of a `typing.NamedTuple` class, one field per bound
 Does not build anything: `d.add(fn, "U1")` does. `history` entries take `d.revision`'s keywords.
 A `history=` entry with no `version` is numbered as this unit's own `version`; two entries of
 one version and revision must match, else `d.add` raises (`AuthorError` for the unit's own
-current revision, `MergeConflictError` for another).
+current revision or one instance's second writing, `MergeConflictError` across instances).
 
 ### verify
 
@@ -261,11 +274,11 @@ current revision, `MergeConflictError` for another).
 def verify(result: BuildResult, baselines: Path) -> tuple[Finding, ...]
 ```
 
-Output: return one `BASELINE_DIFFERS` `ERROR` per unit instance, or the system, that drifted.
+Output: return the `BASELINE_DIFFERS` `ERROR`s of every unit instance, and the system, that drifted.
 
-Compares the rebuilt listing with the stored one under `baselines`, for every unit and for the
-system when the model holds a `Project`, under the rules of the `fransys` that cut it: a rule
-that moved since gives `BASELINE_RULES_MOVED` (INFO), one too old to know `BASELINE_TOO_OLD`.
+Compares the rebuilt listing and revision entry with the stored ones under `baselines`, for every
+unit and for the system when the model holds a `Project`; the listing under the rules of the
+`fransys` that cut it. A rule that moved since gives `BASELINE_RULES_MOVED` (INFO), one too old to know `BASELINE_TOO_OLD`.
 The model digest is never compared.
 Also re-hashes every release file: `RELEASE_FILE_CHANGED`, `RELEASE_FILE_MISSING`.
 Meant for a consumer's test, wherever they want it.
@@ -281,7 +294,7 @@ def write(result: BuildResult, out_dir: Path, *, unit: object=None, intermediate
 Output: write a built model's exports into `out_dir` and return their paths, the system set sorted, then each unit's.
 
 Writes CSV reports, WAGO XML, overview HTML, one PDF per document and, if `[export] reports` names
-`ring_out`, one `.xlsx` for each document with drawings;
+`ring_out`, one `.xlsx` for each document with drawings, and each schematic page as SVG (`[export] page_svgs`) or DXF (`page_dxf`);
 `unit=` restricts them to that unit's own set (no `overview.html`); without it each unit's own set is also
 written into `units/<unit>/`. Intermediates (SVGs, netlists, `.typ`
 sources) go only to `intermediates`, if given. `releases` is a release root as `release`'s

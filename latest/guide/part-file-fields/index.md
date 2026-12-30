@@ -13,6 +13,10 @@ import fransys as fr
 d = fr.design("demo_parts")
 ```
 
+## A terminal with two clamping units a side
+
+A terminal port may state `clamping_units = 2`: the clamping units on that side of one terminal, as on a four-conductor terminal. Each port states its own side, for example `{ name = "internal", role = "internal", clamping_units = 2 }`. Unstated is one, and a value below 1 is refused with `FIELD_TYPE`. A bridged run fills the units before it takes the next terminal (see [Strips and bridges](../strips/index.md#bridges)).
+
 ## A module's catalogue wording
 
 A PLC module part may state `catalogue_description = "2-channel analog input; For Pt100/RTD resistance sensors"` in `[part]`: the maker's catalogue text, apart from `description`, which stays BOM text. The Wago rack XML writes it as the module's `Description`; a part without it writes `description`.
@@ -23,7 +27,7 @@ A part may state `value = "10k"` in `[part]` (text, default empty): a resistor's
 
 ## A part with no MPN
 
-A part may leave out `mpn` and `manufacturer` in `[part]`: give both or neither, never one. An empty string is refused; omit the key. The part is then found by its library and file name: `d.device("X1", ("<library name>", "<file name without .toml>"))`, or by the generated class, which carries `key` in place of `mpn`. Its class name is the file name. The BOM and every list print an empty MPN cell. `mpn_text` is the one function that prints a missing MPN as an empty string.
+A part may leave out `mpn` and `manufacturer` in `[part]`: give both or neither, never one. An empty string is refused; omit the key. The part is then found by its library and file name: `d.device("X1", ("<library name>", "<file name without .toml>"))`, or by the generated class, which carries `key` in place of `mpn`. Its class name is the file name. The BOM and every list print an empty MPN cell.
 
 ## A supplier's own part number
 
@@ -293,9 +297,9 @@ link = d.device(None, "DEMO-FUSE-LINK-4A-T", name="link", parent=f1)
 x1 = d.terminal_strip("X1", "DEMO-TB-2.5")
 x1.run("L", 3, bridged=True)
 bar = d.device(None, "DEMO-BRIDGE-BAR-3P", name="bar", parent=x1)
-model = fr.build(d).model
-assert fr.derive.item_designation(model, link.id) == "F1"
-assert fr.derive.item_designation(model, bar.id) == "X1"
+result = fr.build(d)
+assert fr.tag(result, link) == "-F1"
+assert fr.tag(result, bar) == "-X1"
 ```
 
 The BOM prints one line per part: count is its installed items, designations are the holders'. F1 is shown; with F2 alike, four bars give one line for the bar part, count 4, F1 F2; a name is unique, and the bars draw nothing.

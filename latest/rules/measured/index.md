@@ -6,7 +6,13 @@ The drawing rule MEASURED and its detail rules.
 
 **Applies to:** every symbol, reference and text
 
-Every symbol and reference asks for and takes the room of its ink and given text, by one measure. No room is held for a text or mark that is not drawn.
+Every symbol and reference asks for and takes the room of its ink and given text, by one measure. No room is held for a text or mark that is not drawn. A where-text's room is measured with two page digits.
+
+## ROOM-BY-MODEL
+
+**Applies to:** every text room
+
+The room kept for a text is that of its widest form in any document. It does not depend on which documents are declared. The box drawn is that of the printed text, and of the lanes it reaches over, inside that room.
 
 ## REF-BOX-OWN-LENGTH
 
@@ -18,7 +24,7 @@ A reference box is as long as its own text needs, never as long as a worst case 
 
 **Applies to:** every page, column, label and reference marker
 
-The layout core names no turn, corner or view of its own: the caller passes them as option values. A page count that grows a digit swaps in the wider where-texts and routes again, the digits only rising and capped at the widest set passed (until MEASURE-LOOP: this breaks TEXT-BOX-MEASURED). A blocked label may move up to the passed number of standing labels, each once to a free place, before the pages are cut again. A designation takes the first free corner of its symbol in the passed order, top left by default. A marker's box turns to face the side of its pin by the passed turn for each side. Pieces that a cut leaves apart and that must join stand as references, not announced as a lost path.
+The layout core names no turn, corner or view of its own: the caller passes them as option values. A blocked label may move up to the passed number of standing labels, each once to a free place, before the pages are cut again. A designation takes the first free corner of its symbol in the passed order, top left by default. A marker's box turns to face the side of its pin by the passed turn for each side. Pieces that a cut leaves apart and that must join stand as references, not announced as a lost path.
 
 ## TEXT-BOX-MEASURED
 

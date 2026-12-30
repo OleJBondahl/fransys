@@ -90,7 +90,7 @@ fed, _ = draw(relays)
 
 Write the circuits with the method in `engineer.md` first. Layout stands a path's elements in series order, with the first terminal on top and the last at the bottom.
 
-1. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them, and a function with no conductor still warns FUNCTION_NOT_WIRED unless it is declared `unused=`: the option hides, it never silences. A device by others (`external=True`) always leaves them off.
+1. Set `hide_unused_pins=True` to leave unwired pins of box-drawn devices off the drawings. The lists keep them, and a function with no conductor still warns FUNCTION_NOT_WIRED unless it is declared `unused=`: the option hides, it never silences. A device by others (`external=True`) always leaves them off. A function in a unit's interface with no wire keeps its pins, also beside a wired one in the same box.
 2. A terminal that only the parent wires is left off the unit's own pages; its table lists it.
 3. Build, then read `fr.check(result)`. `findings-render.md` lists the layout findings and their fixes.
 
@@ -122,6 +122,7 @@ Each hint advises the layout and invents nothing. Every name below is in `fr.lay
 | You want | Tool | What it does to the drawing |
 | --- | --- | --- |
 | This order | `fr.layout.order(g1, g2)` | Moves `g2` after `g1`. The other groups keep their places. |
+| This order in a group | `fr.layout.order(s1, k1.coil)` | Draws the circuits of `s1` before that of `k1.coil`. |
 | Circuits on pages of their own | `fr.layout.sheet(g1, g2)` | The groups stand together on a run of pages no other group enters. See [Tweak a drawing](../tweak-a-drawing/index.md). |
 
 `fr.series` is a wiring call, not a layout hint, so it has no row.
@@ -149,9 +150,8 @@ def drawn(body):
     d.add(cabinet, "U1")
     doc = fr.document("cab", "cab", pages=(fr.PageKind.COVER, fr.PageKind.SCHEMATIC), cover=Path("cover.md"))
     result = fr.build(d, doc)
-    names = {f"{i.kind}:{i.value}": fr.derive.item_designation(result.model, i) for i in fr.derive.items(result.model)}
     pages = [
-        [f"F{names[x].rpartition('-K')[2]}" for row in page.rows for x in row.devices if "-K" in names[x]]
+        [f"F{fr.tag(result, x).rpartition('-K')[2]}" for row in page.rows for x in row.devices if "-K" in fr.tag(result, x)]
         for page in result.drawings.values()
     ]
     return pages, [f.code for f in fr.check(result)]
@@ -183,6 +183,7 @@ The profile sets the numbers, and the hints set the page order.
 
 - **A profile reaches only its own unit.** The top design's profile does not reach a unit, and a unit with no profile of its own uses the house numbers. A unit or the top design has at most one profile, and a second one with other values raises `AuthorError`.
 - **A keyword left out** keeps its house value.
+- **An order the drawing does not show** gives the WARNING finding `ORDER_NOT_DRAWN`. One circuit may hold both. Both may stand in two groups: order the groups, `fr.layout.order(pumps, valves)`. A sheet or another order call may say otherwise. No drawing set may hold both. A card may have no circuit of its own. It then stands beside the card it is wired to, last in its unit, or in its own place. Order the group it stands beside, or remove the pair. A group order that a sheet or such a card overturns gives it too.
 - **Order hints that form a cycle** give the ERROR finding `ORDER_HINT_CYCLE`, which names the file and line of each hint in the cycle.
 - **A chain names a box-drawn function only at its head or its tail.** A PLC channel or a supply output stands there and anchors the path at its pin. In the middle the build raises `fr.AuthorError` that says where box-drawn functions may stand.
 

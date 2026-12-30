@@ -15,6 +15,16 @@ Core: Join the pins to protective earth, one `PE` net.
 Does not take a name or a net kind; a terminal lands on its inner side. A later call in
 the same design adds its pins to that design's one `PE` net.
 
+### interlock
+
+```python title="Signature"
+def interlock(a: Device, b: Device) -> None
+```
+
+Core: State that a mechanical interlock keeps the devices `a` and `b` from closing together.
+
+Does not connect anything; a device has one coil, and both are devices of one unit. Each coil's tag names the other.
+
 ### mate
 
 ```python title="Signature"

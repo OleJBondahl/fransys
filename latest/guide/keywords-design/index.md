@@ -113,7 +113,7 @@ A group block that holds only a connection draws nothing of its own. Put the dev
 
 ## `d.harness`
 
-A harness inside a unit is refused today with the ERROR `MATES_DISABLED`; a harness of the design itself is drawn and listed.
+A harness is drawn and listed by the document of the unit it stands in; a harness of the design itself by the `SYSTEM` document.
 
 | keyword | default | effect | example |
 |---|---|---|---|

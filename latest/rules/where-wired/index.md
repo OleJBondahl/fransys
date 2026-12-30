@@ -6,7 +6,7 @@ The drawing rule WHERE-WIRED and its detail rules.
 
 **Applies to:** every thing wired into more than one set
 
-A thing is drawn in every set that wires it. A symbol whose pins are one node is drawn again wherever a wire of it needs one. A black box and a device on one page are joined by a wire.
+A thing is drawn in every set that wires it; for a unit's own set UNIT-SCOPE decides, this rule holds for every other set. A symbol whose pins are one node is drawn again wherever a wire of it needs one. A black box and a device on one page are joined by a wire.
 
 ## SAME-PAGE-BLACK-BOX-WIRE
 

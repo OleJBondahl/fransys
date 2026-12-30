@@ -20,6 +20,7 @@ A build with an `ERROR` writes no page SVG: fix the `ERROR` first ([Building a d
 | --- | --- | --- |
 | Circuits drawn as one block | `with d.group("P1", "Pump 1") as p1:` | Layout packs whole blocks and never reorders them to fill a gap. Split a crowded group into two. |
 | Another order | `fr.layout.order(p1, p2)`, or group names (`P01` before `P02`) | Moves `p2`'s blocks after `p1`'s. Other groups keep their places. |
+| Another order in a group | `fr.layout.order(s1, k1.coil)` | Draws the circuits of `s1` before the circuit of `k1.coil`; a device means all its circuits. An order that cannot be drawn is an `ORDER_NOT_DRAWN` WARNING. |
 | Circuits that share pages | `fr.layout.sheet(p1, p2)` | The groups stand together on a run of pages no other group's circuits enter. A run no page holds is a `SHEET_OVERFLOWS` WARNING. `title=` names the run's pages. |
 | A circuit on pages of its own | a unit (`d.add(fn, "U1")`, [Units](../units/index.md)) | The unit gets its own drawing set and pages. |
 | More room on a page | `fr.settings(paper={fr.PageKind.SCHEMATIC: "A2"})` | A2 instead of A3: fewer page breaks and splits. |
@@ -49,11 +50,12 @@ Each control only changes what the one layout reads, so every check runs on the 
 ## Recipes
 
 - **A crowded page.** Split the group into two groups, or draw the kind on A2.
-- **Related circuits apart.** Order them next to each other with `fr.layout.order`.
+- **Related circuits apart.** Order them next to each other with `fr.layout.order`: groups, or devices and functions of one group.
 - **A circuit split over two pages.** Name its group in `fr.layout.sheet`; the cut keeps the whole run on one page when one page holds it.
-- **One circuit per page.** `fr.layout.sheet(p1)` gives `p1` pages of its own: every other group stays off them. For a unit's own drawing set, make it a unit.
+- **One circuit per page.** `fr.layout.sheet(p1)` gives `p1` pages of its own: every other group stays off them, also when one wired supply feeds them all. With a supply declared by `d.dc_supply` every such page looks the same, since no shared wire is drawn. For a unit's own drawing set, make it a unit.
+- **What stands elsewhere.** A supply in no group that feeds more than one of them stands on the pages after the sheets. A circuit that runs through parts of two groups stands whole with one of them, and the page title names both. A circuit on a pin of a drawn device stands with that device.
 
-The block below draws two pump circuits on one page, then gives the second a page of its own.
+The block below draws two pump circuits on one supply and one page. Then it gives the second pump a page of its own. The first keeps one, and the supply follows.
 
 ```python title="design.py"
 from pathlib import Path
@@ -64,9 +66,10 @@ from fransys.colours import BU
 Path("cover.md").write_text("# Cabinet\n", encoding="utf-8")
 
 
-def pump(d, n):
-    k, h, g = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24"), d.device(f"G{n}", "DEMO-PSU-24")
-    fr.series(getattr(g.output, "+"), k.co_1[11], h.lamp[1], wire=(BU, 0.5))
+def pump(d, g, n):
+    k, h = d.device(f"K{n}", "DEMO-RLY-2CO-24"), d.device(f"H{n}", "DEMO-LAMP-24")
+    fr.series(getattr(g.output, "+"), k.co_1[11], wire=(BU, 0.5))
+    fr.series(k.co_1[14], h.lamp[1], wire=(BU, 0.5))
     fr.series(h.lamp[2], getattr(g.output, "-"), wire=(BU, 0.5))
 
 
@@ -75,10 +78,11 @@ def pages(own_page):
     d.project(title="Pumps", number="P-1", customer="Example Co", revision=1, author="XX")
     d.revision(1, date="2026-12-18", text="First issue", created="XX")
     cab = d.location("CAB", "Cabinet")
+    g = d.device("G1", "DEMO-PSU-24")  # one supply for both pumps, in no group
     with d.group("P1", "Pump 1") as p1:
-        pump(d, 1)
+        pump(d, g, 1)
     with d.group("P2", "Pump 2") as p2:
-        pump(d, 2)
+        pump(d, g, 2)
     fr.layout.order(p1, p2)
     if own_page:
         fr.layout.sheet(p2)  # P2 stands on pages of its own
@@ -88,5 +92,5 @@ def pages(own_page):
 
 
 assert len(pages(False)) == 1
-assert len(pages(True)) == 2
+assert len(pages(True)) == 3  # pump 1, pump 2, then the supply
 ```

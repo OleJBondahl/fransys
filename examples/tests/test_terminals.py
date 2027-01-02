@@ -13,16 +13,15 @@ location-qualified (`-U1-X1:L1:1`). The cabinet's own strips are read from `out/
 cabinet unit's view, where its own items print without the location (`-Q1:1L1`) and what
 lies outside it prints with its location (`+EXT-X0:L1:1`).
 `side_a` lists a terminal's conductors in a fixed order (the output is deterministic).
-The expected literals are kept as text, not computed with `fr.derive` (`terminal_rows`,
+The expected literals are kept as text, not computed with the functions that write them (`terminal_rows`,
 `TERMINAL_COLUMNS`, `terminal_designation`): those produce the CSV under test, so an expectation
-computed by them could not fail when they are wrong. Only `CELL_SEPARATOR`, the inverse of how a
-cell is joined, is taken from `fr.derive` where a cell is split.
+computed by them could not fail when they are wrong. A joined cell is split at `CELL_SEPARATOR`.
 """
 
 import csv
 from pathlib import Path
 
-import fransys as fr
+CELL_SEPARATOR = "; "  # how a joined CSV cell is written
 
 EXPECTED_EXT_X0 = [
     {
@@ -480,28 +479,28 @@ def _read_rows(path: Path, strip: str) -> list[dict[str, str]]:
 
 def test_ext_x0_matches_terminal_plan(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "all" / "data" / "EX-1-v1.6-terminals.csv", "-X0")
+    rows = _read_rows(out_dir / "all" / "data" / "EX-1-v1.7-terminals.csv", "-X0")
     assert len(rows) == 5, f"expected exactly 5 rows on +EXT-X0, got {len(rows)}: {rows}"
     assert rows == EXPECTED_EXT_X0
 
 
 def test_x1_matches_terminal_plan(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X1")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X1")
     assert len(rows) == 5, f"expected exactly 5 rows on -X1, got {len(rows)}: {rows}"
     assert rows == EXPECTED_X1
 
 
 def test_x01_matches_terminal_plan(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X4")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X4")
     assert len(rows) == 12, f"expected exactly 12 rows on -X4, got {len(rows)}: {rows}"
     assert rows == EXPECTED_X4
 
 
 def test_x2_matches_terminal_plan(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X2")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X2")
     assert len(rows) == 18, f"expected exactly 18 rows on -X2, got {len(rows)}: {rows}"
     assert rows == EXPECTED_X2
 
@@ -528,7 +527,7 @@ def test_x2_24v_bridge_joins_every_24v_landing(built: tuple) -> None:
     the terminals carry no `bridged_run`.
     """
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X2")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X2")
     rail = _x2_group(rows, "24V", 11)
     for designation, landing in (
         ("-X2:24V:1", "-T1:+"),
@@ -543,7 +542,7 @@ def test_x2_24v_bridge_joins_every_24v_landing(built: tuple) -> None:
         ("-X2:24V:10", "-B22:97"),
         ("-X2:24V:11", "-Q21:83/NO"),
     ):
-        ends = rail[designation]["side_a"].split(fr.derive.CELL_SEPARATOR)
+        ends = rail[designation]["side_a"].split(CELL_SEPARATOR)
         assert landing in ends, f"{designation} does not land on {landing}: {ends}"
 
 
@@ -554,7 +553,7 @@ def test_x2_gnd_bridge_joins_every_gnd_landing(built: tuple) -> None:
     terminals carry no `bridged_run`.
     """
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X2")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X2")
     ground = _x2_group(rows, "GND", 7)
     rail = _x2_group(rows, "24V", 11)
     assert ground["-X2:GND:1"]["bridged_run"] != rail["-X2:24V:1"]["bridged_run"], (
@@ -569,12 +568,12 @@ def test_x2_gnd_bridge_joins_every_gnd_landing(built: tuple) -> None:
         ("-X2:GND:6", "-Q21:A2"),
         ("-X2:GND:7", "-P2:X2"),
     ):
-        ends = ground[designation]["side_a"].split(fr.derive.CELL_SEPARATOR)
+        ends = ground[designation]["side_a"].split(CELL_SEPARATOR)
         assert landing in ends, f"{designation} does not land on {landing}: {ends}"
 
 
 def test_x3_matches_terminal_plan(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-terminals.csv", "-X3")
+    rows = _read_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-terminals.csv", "-X3")
     assert len(rows) == 8, f"expected exactly 8 rows on -X3, got {len(rows)}: {rows}"
     assert rows == EXPECTED_X3

@@ -52,10 +52,10 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
 
 @fr.unit(
     "injection-box",
-    revision=2,
-    interface_version=1,
-    date="2026-12-07",
-    text="Re-release on Fransys v0.23.63; the design is unchanged (R4705).",
+    revision=3,
+    interface_version=2,
+    date="2027-01-02",
+    text="Re-release on Fransys v0.29.0: a terminal strip made in a group prints with its function, such as =PWR-X1; no part, wire or terminal changed",
     by="PP",
     title="Injection machine electric box",
     number="PP-INJ-BOX-1",
@@ -70,6 +70,12 @@ def zone(u, n, name, *, switched, neutral, live, he_m, tc_p, tc_m):
             "revision": 2,
             "date": "2026-12-07",
             "text": "Re-release on Fransys v0.23.63; the design is unchanged (R4705).",
+            "created": "PP",
+        },
+        {
+            "revision": 3,
+            "date": "2027-01-02",
+            "text": "Re-release on Fransys v0.29.0: a terminal strip made in a group prints with its function, such as =PWR-X1; no part, wire or terminal changed",
             "created": "PP",
         },
     ],
@@ -118,17 +124,23 @@ d.project(
     title="Precious Plastic injection, electric",
     number="PP-INJ-1",
     customer="Open hardware (Precious Plastic)",
-    revision=1,
+    revision=2,
     author="fransys-examples",
 )
 d.revision(
     1, date="2026-12-03", text="First issue, rebuilt from the published schematic", created="PP"
 )
+d.revision(
+    2,
+    date="2027-01-02",
+    text="References now name the function: -U1-X1 is =PWR-U1-X1, -U1-X2 is =PWR-U1-X2, -U1-X3 is =PWR-U1-X3, -X0 is =SUP+EXT-X0 (Fransys 0.29.0)",
+    created="PP",
+)
 
 injection_box = d.add(box, "U1", location=None)
 
 # -- the machine side and the supply, outside the box --------------------------------------
-with d.group("SUP", "Mains supply"):
+with d.group("SUP", "Mains supply") as supply:
     x0 = d.terminal_strip(
         "X0", P.P_2002_1201, external=True, location=ext
     )  # the upstream outlet, by others
@@ -161,8 +173,9 @@ ZONES = (
     ),
 )
 heater_no = 0
+zones = []
 for n, name, count, he_p, he_m, tc_p, tc_m in ZONES:
-    with d.group(f"H{n}", f"Zone {n}, {name}, heating and measuring"):
+    with d.group(f"H{n}", f"Zone {n}, {name}, heating and measuring") as zone_group:
         for point in range(1, count + 1):
             heater_no += 1
             heater = d.device(f"E{heater_no}", P.a12022000ux0095)
@@ -173,6 +186,10 @@ for n, name, count, he_p, he_m, tc_p, tc_m in ZONES:
         lead = d.cable(f"W{4 + n}", P.P_2x0_5_thermocouple_lead, length_m=2)
         lead.core(1, tc_p[1], sensor.sig[1])
         lead.core(2, tc_m[1], sensor.sig[2])
+    zones.append(zone_group)
+
+# The groups are drawn supply first, then each zone.
+fr.layout.order(supply, *zones)
 
 HERE = Path(__file__).parent
 LOGO = HERE.parent / "assets" / "fransys-mark.svg"

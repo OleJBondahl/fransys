@@ -1,8 +1,8 @@
-data/injection-box-v1.2-bom.csv
-data/injection-box-v1.2-cables.csv
-data/injection-box-v1.2-cores.csv
-data/injection-box-v1.2-designations.csv
-data/injection-box-v1.2-plc.csv
-data/injection-box-v1.2-terminals.csv
-data/injection-box-v1.2-wires.csv
+data/injection-box-v1.3-bom.csv
+data/injection-box-v1.3-cables.csv
+data/injection-box-v1.3-cores.csv
+data/injection-box-v1.3-designations.csv
+data/injection-box-v1.3-plc.csv
+data/injection-box-v1.3-terminals.csv
+data/injection-box-v1.3-wires.csv
 injection-box.pdf

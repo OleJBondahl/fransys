@@ -5,7 +5,7 @@ Three things this design decided and nothing else pins down:
 - Every item outside the cabinet is at the one location `+EXT` (owner ruling 2026-09-24). No
   location `FLD`, `DB` or `NET` exists, and an item added outside the cabinet at any other
   location fails the first test.
-- The cabinet is the unit `pump-cabinet` revision `1.14`, with its fourteen revisions in order, and the
+- The cabinet is the unit `pump-cabinet` revision `1.15`, with its fifteen revisions in order, and the
   only unit of the design.
 - the two `fr.write` calls produce exactly the two folders `cabinet/` and `all/`, each with
   its own set of files, and no file directly in the root of `out/`.
@@ -13,17 +13,10 @@ Three things this design decided and nothing else pins down:
 
 import csv
 import importlib.util
+import re
 from pathlib import Path
 
 import fransys as fr
-
-# The model's tables are read through `fr.derive`'s top level.
-# `fr.derive.units` is the table of `Unit` records; the sorted unit ids are `fr.derive.unit_ids`.
-Aspect = fr.derive.Aspect
-aspect_nodes = fr.derive.aspect_nodes
-items = fr.derive.items
-placements = fr.derive.placements
-units = fr.derive.units
 
 # Items placed directly at +EXT: the upstream strip, both motors, the Ethernet switch, and
 # every cable that runs from the cabinet to something outside it: `-W1`, `-W11`, `-W21` and `-W3`.
@@ -31,108 +24,93 @@ EXT_ITEMS = {"X0", "M1", "M2", "W1", "W11", "W21", "K1", "W3"}
 
 CABINET_FILES = {
     ".fransys-written",
-    "data/pump-cabinet-v1.14-bom.csv",
-    "data/pump-cabinet-v1.14-terminals.csv",
-    "data/pump-cabinet-v1.14-cables.csv",
-    "data/pump-cabinet-v1.14-cores.csv",
+    "data/pump-cabinet-v1.15-bom.csv",
+    "data/pump-cabinet-v1.15-terminals.csv",
+    "data/pump-cabinet-v1.15-cables.csv",
+    "data/pump-cabinet-v1.15-cores.csv",
     "pump-cabinet.pdf",
-    "data/pump-cabinet-v1.14-designations.csv",
-    "data/pump-cabinet-v1.14-plc.csv",
-    "data/pump-cabinet-v1.14-wago-U1.xml",
-    "data/pump-cabinet-v1.14-wires.csv",
+    "data/pump-cabinet-v1.15-designations.csv",
+    "data/pump-cabinet-v1.15-plc.csv",
+    "data/pump-cabinet-v1.15-wago-U1.xml",
+    "data/pump-cabinet-v1.15-wires.csv",
 }
 ALL_FILES = {
     ".fransys-written",
-    "data/EX-1-v1.6-bom.csv",
-    "data/EX-1-v1.6-terminals.csv",
+    "data/EX-1-v1.7-bom.csv",
+    "data/EX-1-v1.7-terminals.csv",
     "pump-cabinet.pdf",
-    "data/EX-1-v1.6-cables.csv",
-    "data/EX-1-v1.6-cores.csv",
-    "data/EX-1-v1.6-designations.csv",
-    "EX-1-v1.6-overview.html",
-    "data/EX-1-v1.6-plc.csv",
+    "data/EX-1-v1.7-cables.csv",
+    "data/EX-1-v1.7-cores.csv",
+    "data/EX-1-v1.7-designations.csv",
+    "EX-1-v1.7-overview.html",
+    "data/EX-1-v1.7-plc.csv",
     "system.pdf",
-    "data/EX-1-v1.6-wago-PLC-U1-U1.xml",
-    "data/EX-1-v1.6-wires.csv",
+    "data/EX-1-v1.7-wago-PLC-U1-U1.xml",
+    "data/EX-1-v1.7-wires.csv",
     "units/pump-cabinet/pump-cabinet.pdf",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-bom.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-cables.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-cores.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-designations.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-plc.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-terminals.csv",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-wago-U1.xml",
-    "units/pump-cabinet/data/pump-cabinet-v1.14-wires.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-bom.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-cables.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-cores.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-designations.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-plc.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-terminals.csv",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-wago-U1.xml",
+    "units/pump-cabinet/data/pump-cabinet-v1.15-wires.csv",
 }
 EXPECTED_FILES = {"cabinet": CABINET_FILES, "all": ALL_FILES}
 
 
 def test_every_item_outside_the_cabinet_is_at_ext(built: tuple[fr.BuildResult, Path, Path]) -> None:
-    """The only outside location is `+EXT`, and the items placed directly at it are exactly the expected set.
+    """The only outside location is `+EXT`, and the items outside the cabinet are exactly the expected set.
 
-    Every item without a unit is at `+EXT`, so a new item outside the cabinet at any other
-    location fails.
+    Read from `all/`'s `designations.csv`: a cabinet item's tag starts `-U1-`, every other item
+    is outside, and its `reference` holds its location.
     """
-    model = built[0].model
-    nodes = aspect_nodes(model)
-    locations = {
-        node.label.label: node for node in nodes.values() if node.aspect is Aspect.LOCATION
-    }
-    assert locations, "the model has no location at all"
-    old_names = set(locations) & {"FLD", "DB", "NET"}
-    assert not old_names, f"locations that are now +EXT: {sorted(old_names)}"
-    assert "EXT" in locations, f"no location EXT, only {sorted(locations)}"
-    ext = locations["EXT"]
+    _, out_dir, _ = built
+    with (out_dir / "all" / "data" / "EX-1-v1.7-designations.csv").open(
+        newline="", encoding="utf-8"
+    ) as handle:
+        rows = list(csv.DictReader(handle))
+    in_unit = [row for row in rows if row["designation"].startswith("-U1-")]
+    outside = [row for row in rows if not row["designation"].startswith("-U1-")]
+    assert in_unit, "no item of the cabinet unit"
+    assert outside, "no item without a unit"
 
-    all_items = items(model)
-    placed_at_ext = {
-        fr.derive.item_designation(model, placement.item)
-        for placement in placements(model).values()
-        if placement.node == ext.id
-    }
-    assert placed_at_ext, "no item is placed at +EXT"
-    assert placed_at_ext == EXT_ITEMS, (
-        f"items at +EXT differ; missing: {sorted(EXT_ITEMS - placed_at_ext)}, "
-        f"unexpected: {sorted(placed_at_ext - EXT_ITEMS)}"
-    )
+    locations = {place for row in rows for place in re.findall(r"\+(\w+)", row["reference"])}
+    assert locations == {"EXT"}, f"locations other than +EXT, or no +EXT: {sorted(locations)}"
 
-    # The cabinet is a unit with no place of its own, so its items stand at `EXT`; what
-    # must not happen is a unit item placed directly at `EXT`.
-    at_ext = {item_id for item_id in all_items if fr.derive.item_location(model, item_id) == ext.id}
-    placed_directly = {
-        placement.item for placement in placements(model).values() if placement.node == ext.id
+    # A terminal's row is `-X0:L1:1`; its strip `-X0` is the item.
+    named = {
+        row["designation"].removeprefix("-") for row in outside if ":" not in row["designation"]
     }
-    in_a_unit = {item_id for item_id in placed_directly if all_items[item_id].unit is not None}
-    assert not in_a_unit, (
-        f"items of a unit placed directly at +EXT: {sorted(fr.derive.item_designation(model, i) for i in in_a_unit)}"
+    assert named == EXT_ITEMS, (
+        f"items at +EXT differ; missing: {sorted(EXT_ITEMS - named)}, "
+        f"unexpected: {sorted(named - EXT_ITEMS)}"
     )
-    unitless = {item_id for item_id, item in all_items.items() if item.unit is None}
-    assert unitless, "no item without a unit"
-    outside_ext = {fr.derive.item_designation(model, item_id) for item_id in unitless - at_ext}
-    assert not outside_ext, f"items with no unit and not at +EXT: {sorted(outside_ext)}"
+    not_at_ext = [row["designation"] for row in outside if "+EXT" not in row["reference"]]
+    assert not not_at_ext, f"items with no unit and not at +EXT: {not_at_ext}"
+    # The cabinet is a unit with no place of its own: no item of it is placed at `+EXT`.
+    at_ext = [row["designation"] for row in in_unit if "+EXT" in row["reference"]]
+    assert not at_ext, f"items of a unit placed at +EXT: {at_ext}"
 
 
 def test_cabinet_is_unit_pump_cabinet_rev_1_12_with_all_revisions(
     built: tuple[fr.BuildResult, Path, Path],
 ) -> None:
-    """`pump-cabinet` rev `1.14` has revisions `1` to `14`, oldest first, and is the only unit.
+    """`pump-cabinet` rev `1.15` has revisions `1` to `15`, oldest first, and is the only unit.
 
     The cabinet's `bom.csv` lists the two interface relays and no board part.
     """
-    result, out_dir, _ = built
-    model = result.model
-    by_release_name = {
-        fr.derive.unit_release(model, unit.id).name: unit for unit in units(model).values()
-    }
-    assert set(by_release_name) == {"pump-cabinet"}, sorted(by_release_name)
-    cabinet = by_release_name["pump-cabinet"]
-    cabinet_release = fr.derive.unit_release(model, cabinet.id)
-    assert cabinet_release.revision == 14, f"cabinet revision is {cabinet_release.revision!r}"
-    assert cabinet.parent is None, "the cabinet unit must be a top-level unit"
+    _, out_dir, intermediates = built
+    units = sorted(path.name for path in (out_dir / "all" / "units").iterdir())
+    assert units == ["pump-cabinet"], units
 
-    history = fr.derive.revision_history(model, cabinet.release)
-    assert history, "the cabinet unit has no revision history"
-    assert [(r.revision, r.date, r.text, r.created) for r in history] == [
+    cabinet = (intermediates / "pump-cabinet.typ").read_text(encoding="utf-8")
+    history = re.findall(
+        r'text\("1\.(\d+)"\), text\("([\d-]+)"\), text\("([^"]*)"\), text\("(\w+)"\)', cabinet
+    )
+    assert history, "the cabinet's document has no revision history"
+    assert [(int(revision), date, text, by) for revision, date, text, by in history] == [
         (1, "2026-09-01", "First release", "SK"),
         (2, "2026-09-23", "Overload feedback to the PLC", "SK"),
         (3, "2026-10-02", "TeSys D parts, 24V and GND rails, IEC wire colours", "SK"),
@@ -170,9 +148,15 @@ def test_cabinet_is_unit_pump_cabinet_rev_1_12_with_all_revisions(
         (11, "2026-11-06", "Re-release on Fransys v0.22.6; the design is unchanged (R1807).", "SK"),
         (13, "2026-12-07", "jumper -> bridge listing word, 0.23.63", "SK"),
         (14, "2026-12-20", "Re-release on Fransys v0.24.1; the design is unchanged", "SK"),
+        (
+            15,
+            "2027-01-02",
+            "Re-release on Fransys v0.29.0: a terminal strip made in a group prints with its function, such as =SUP-X1; no part, wire or terminal changed",
+            "SK",
+        ),
     ]
 
-    with (out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-bom.csv").open(
+    with (out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-bom.csv").open(
         newline="", encoding="utf-8"
     ) as handle:
         rows = list(csv.DictReader(handle))

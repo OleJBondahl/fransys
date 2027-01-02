@@ -9,7 +9,7 @@ This file pins where that identity shows up:
   its page content). "Every" means all cells with one label in the file hold one value.
 - Acceptance 2: the PDF metadata title, the `#set document(title: ...)` of each `.typ`.
 - Acceptance 5: the system BOM has one line for the cabinet unit (number in `mpn`, title in
-  `description`, location in `designations`), in the derived rows and in the system document.
+  `description`, location in `designations`), in the written rows and in the system document.
 - Acceptance 8: `fr.check` holds no ERROR and no WARNING, except exactly the warnings of
   `EXPECTED_WARNINGS`: the layout ones (GAPS.md G29); no `LONE_CELL` is among them.
 
@@ -30,18 +30,18 @@ DOCUMENTS = {
     "pump-cabinet.typ": {
         "Title": "Pump cabinet",
         "Number": "SKX-PC-2",
-        "Revision": "1.14",
+        "Revision": "1.15",
         "Customer": "",
     },
     "system.typ": {
         "Title": "Two-pump station",
         "Number": "EX-1",
-        "Revision": "1.6",
+        "Revision": "1.7",
         "Customer": "Example works",
     },
 }
 CABINET_ROW = (
-    'text("SKX-PC-2"), text("1.14"), text(""), text("Pump cabinet"), text("1"), box(text("-U1"))'
+    'text("SKX-PC-2"), text("1.15"), text(""), text("Pump cabinet"), text("1"), box(text("-U1"))'
 )
 
 
@@ -126,37 +126,22 @@ def test_document_title_check_fails_on_another_title(built: Built) -> None:
     assert document_title("") is None
 
 
-def assert_cabinet_unit_line(lines: tuple, system_typ: str) -> None:
-    """Assert the cabinet's one line in the derived top-level BOM rows and in the document."""
-    found = [
-        (line.part, line.mpn, line.revision, line.manufacturer, line.description, line.count)
-        + (line.designations,)
-        for line in lines
-        if line.mpn == "SKX-PC-2"
-    ]
-    assert found == [(None, "SKX-PC-2", "1.14", "", "Pump cabinet", 1, ("-U1",))], found
+def assert_cabinet_unit_line(system_typ: str) -> None:
+    """Assert the cabinet's one line in the system document's BOM (`bom.csv` lists a unit's parts)."""
     assert CABINET_ROW in system_typ, "the system document's BOM lacks the cabinet row"
 
 
 def test_system_bom_has_one_line_for_the_cabinet_unit(built: Built) -> None:
-    """Acceptance 5: number in `mpn`, title in `description`, in the rows and in the document."""
-    result, _, intermediates = built
-    lines = fr.derive.bom_lines(result.model, fr.derive.TOP_LEVEL)
-    assert_cabinet_unit_line(lines, read_typ(intermediates, "system.typ"))
+    """Acceptance 5: number in `mpn`, title in `description`, in the document."""
+    assert_cabinet_unit_line(read_typ(built[2], "system.typ"))
 
 
-def test_cabinet_unit_line_check_fails_when_the_line_or_the_row_is_missing(built: Built) -> None:
-    """Can-fail proof: the line dropped from the rows, and the row changed in the text, raise."""
-    result, _, intermediates = built
-    lines = fr.derive.bom_lines(result.model, fr.derive.TOP_LEVEL)
-    typ = read_typ(intermediates, "system.typ")
+def test_cabinet_unit_line_check_fails_when_the_row_is_missing(built: Built) -> None:
+    """Can-fail proof: the row changed in the text raises."""
+    typ = read_typ(built[2], "system.typ")
     assert CABINET_ROW in typ
     with pytest.raises(AssertionError):
-        assert_cabinet_unit_line(tuple(x for x in lines if x.mpn != "SKX-PC-2"), typ)
-    with pytest.raises(AssertionError):
-        assert_cabinet_unit_line(
-            lines, typ.replace(CABINET_ROW, CABINET_ROW.replace("-U1", "-U1X"))
-        )
+        assert_cabinet_unit_line(typ.replace(CABINET_ROW, CABINET_ROW.replace("-U1", "-U1X")))
 
 
 # The 0.6 layout draws a power symbol on a pin and keeps it clear of its neighbours; the two

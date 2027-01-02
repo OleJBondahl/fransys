@@ -20,13 +20,13 @@ designation,reference,description
 -U1-Q21,=P2-U1-Q21,"TeSys D contactor, 3-pole, AC-3 9 A, 1 NO + 1 NC auxiliary, 24 V DC coil"
 -U1-T1,=CTL-U1-T1,"Power supply, 1-phase, 24 V DC; 2.5 A"
 -U1-U1,=PLC-U1-U1,
--U1-X1,-U1-X1,
+-U1-X1,=SUP-U1-X1,
 -U1-X1:L1:1,=SUP-U1-X1:L1:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X1:L2:1,=SUP-U1-X1:L2:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X1:L3:1,=SUP-U1-X1:L3:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X1:N:1,=SUP-U1-X1:N:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X1:PE:1,=SUP-U1-X1:PE:1,"TOPJOB S ground terminal block, 2.5 mm2, green-yellow"
--U1-X2,-U1-X2,
+-U1-X2,=CTL-U1-X2,
 -U1-X2:24V:1,=CTL-U1-X2:24V:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X2:24V:2,=CTL-U1-X2:24V:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X2:24V:3,=CTL-U1-X2:24V:3,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
@@ -54,7 +54,7 @@ designation,reference,description
 -U1-X3:V:2,=P2-U1-X3:V:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X3:W:1,=P1-U1-X3:W:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X3:W:2,=P2-U1-X3:W:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
--U1-X4,-U1-X4,
+-U1-X4,=SUP-U1-X4,
 -U1-X4:L1:1,=SUP-U1-X4:L1:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X4:L1:2,=SUP-U1-X4:L1:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -U1-X4:L1:3,=SUP-U1-X4:L1:3,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
@@ -71,7 +71,7 @@ designation,reference,description
 -W3,=PLC+EXT-W3,"ETHERLINE Cat.6A P, industrial Ethernet cable, S/FTP"
 -W11,=P1+EXT-W11,"OELFLEX CLASSIC 110, 4G1.5"
 -W21,=P2+EXT-W21,"OELFLEX CLASSIC 110, 4G1.5"
--X0,+EXT-X0,
+-X0,=SUP+EXT-X0,
 -X0:L1:1,=SUP+EXT-X0:L1:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X0:L2:1,=SUP+EXT-X0:L2:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X0:L3:1,=SUP+EXT-X0:L3:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"

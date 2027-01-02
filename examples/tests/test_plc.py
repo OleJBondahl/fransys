@@ -16,7 +16,7 @@ from pathlib import Path
 # the cabinet tag in `all/` (`-U1-DI1:DI1`); `wired_to` is the far end at the pin -- `all/` has no
 # list context, so it prints the located end (`-U1-...`, model DESIGN 12), while `cabinet/` prints
 # the unit-local form (`-K1:A1`). The literals stay literals so the test does not check
-# `fr.derive.PLC_COLUMNS` or the row builders against themselves.
+# `PLC_COLUMNS` or the row builders against themselves.
 EXPECTED_ALL_PLC_ROWS = [
     {
         "pin": "-U1-DI1:DI1",
@@ -161,7 +161,7 @@ def _read_plc_rows(path: Path) -> list[dict[str, str]]:
 
 def test_all_plc_csv_matches_io_list(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    path = out_dir / "all" / "data" / "EX-1-v1.6-plc.csv"
+    path = out_dir / "all" / "data" / "EX-1-v1.7-plc.csv"
     rows = _read_plc_rows(path)
     with path.open(newline="", encoding="utf-8") as f:
         header = next(csv.reader(f))
@@ -172,7 +172,7 @@ def test_all_plc_csv_matches_io_list(built: tuple) -> None:
 
 def test_cabinet_plc_csv_matches_io_list(built: tuple) -> None:
     _result, out_dir, _intermediates = built
-    path = out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-plc.csv"
+    path = out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-plc.csv"
     rows = _read_plc_rows(path)
     with path.open(newline="", encoding="utf-8") as f:
         header = next(csv.reader(f))
@@ -184,7 +184,7 @@ def test_cabinet_plc_csv_matches_io_list(built: tuple) -> None:
 def test_cabinet_do1_1_wired_to_reads_k1_a1(built: tuple) -> None:
     """Acceptance 5: pin `-DO1:DO1` (channel 1) reads the relay coil `-K1:A1` in `cabinet/`."""
     _result, out_dir, _intermediates = built
-    rows = _read_plc_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.14-plc.csv")
+    rows = _read_plc_rows(out_dir / "cabinet" / "data" / "pump-cabinet-v1.15-plc.csv")
     row = next(r for r in rows if r["pin"] == "-DO1:DO1")
     assert row["channel_name"] == "DO1", row
     assert row["wired_to"] == "-K1:A1", row
@@ -195,7 +195,7 @@ def test_all_do1_1_wired_to_reads_u1_k1_a1(built: tuple) -> None:
     (model DESIGN 12), `-U1-K1:A1`, as `all/wires.csv` does.
     """
     _result, out_dir, _intermediates = built
-    rows = _read_plc_rows(out_dir / "all" / "data" / "EX-1-v1.6-plc.csv")
+    rows = _read_plc_rows(out_dir / "all" / "data" / "EX-1-v1.7-plc.csv")
     row = next(r for r in rows if r["pin"] == "-U1-DO1:DO1")
     assert row["channel_name"] == "DO1", row
     assert row["wired_to"] == "-U1-K1:A1", row

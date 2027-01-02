@@ -103,10 +103,10 @@ def pump(
 
 @fr.unit(
     "pump-cabinet",
-    revision=14,
+    revision=15,
     interface_version=1,
-    date="2026-12-20",
-    text="Re-release on Fransys v0.24.1; the design is unchanged",
+    date="2027-01-02",
+    text="Re-release on Fransys v0.29.0: a terminal strip made in a group prints with its function, such as =SUP-X1; no part, wire or terminal changed",
     by="SK",
     title="Pump cabinet",
     number="SKX-PC-2",
@@ -182,12 +182,18 @@ def pump(
             "text": "jumper -> bridge listing word, 0.23.63",
             "created": "SK",
         },
+        {
+            "revision": 14,
+            "date": "2026-12-20",
+            "text": "Re-release on Fransys v0.24.1; the design is unchanged",
+            "created": "SK",
+        },
     ],
 )
 def cabinet(u):
     """The pump cabinet: incoming feed, control supply, PLC, interface relays and two pump starters."""
     # -- =SUP: incoming terminals and main switch ------------------------------------------
-    with u.group("SUP", "Incoming supply"):
+    with u.group("SUP", "Incoming supply") as supply:
         # One strip, one run per conductor: a run is a named group of terminals (L1, N, PE).
         x1 = u.terminal_strip("X1", P.P_2002_1201, pe=P.P_2002_1207, interface=True)
         x1_l1, x1_l2, x1_l3, x1_n = (x1.run(kind, 1) for kind in ("L1", "L2", "L3", "N"))
@@ -214,7 +220,7 @@ def cabinet(u):
             fr.series(getattr(q1.main, port), rail[1], wire=(colour, 2.5))
 
     # -- =CTL: miniature circuit breaker and the 24 V DC power supply ----------------------
-    with u.group("CTL", "Control supply"):
+    with u.group("CTL", "Control supply") as control:
         f1 = u.device("F1", P.P_5SY6506_7)
         fr.series(l1[2], f1.pole[1], wire=(BN, 1.5))
         fr.series(x1_n[1], getattr(f1.pole, "3 N"), wire=(BU, 1.5))
@@ -237,7 +243,7 @@ def cabinet(u):
         fr.series(getattr(t1.output, "-"), gnd[1], wire=(BK, 1.5))
 
     # -- =PLC: WAGO controller and I/O modules ---------------------------------------------
-    with u.group("PLC", "WAGO PLC"):
+    with u.group("PLC", "WAGO PLC") as plc:
         rack = u.rack("U1")
         # The rack container is -U1; its modules carry the rack scheme as explicit tags,
         # counting up per type (C1 controller, DI1, DO1, E1 end module).
@@ -271,10 +277,10 @@ def cabinet(u):
     x3 = u.terminal_strip("X3", P.P_2002_1201, pe=P.P_2002_1207, interface=True)
     motor_u, motor_v, motor_w, motor_pe = (x3.run(kind, 2) for kind in ("U", "V", "W", "PE"))
     feeds = {1: (l1[3], l2[3], l3[3]), 2: (l1[4], l2[4], l3[4])}
-    pump_pe = []
+    pump_pe, pumps = [], []
     for row in PUMPS:
         n = row.n
-        with u.group(f"P{n}", f"Pump {n}"):
+        with u.group(f"P{n}", f"Pump {n}") as pump_group:
             # The interface relay between the PLC output and the contactor coil: a 24 V DC relay
             # with no diode, since the PLC module handles the coil.
             relay = u.device(row.relay, P.P_40_61_9_024_1000)
@@ -300,10 +306,14 @@ def cabinet(u):
             overload.make.plc(fr.DI, f"P{n}_OVERLOAD")
             aux_block.no_2.plc(fr.DI, f"P{n}_RUNNING")
             relay.coil.plc(fr.DO, f"P{n}_RUN")
+        pumps.append(pump_group)
 
     fr.earth(
         incoming_pe, *pump_pe
     )  # one PE net for the whole design; the feet bond each terminal to the mounting rail
+
+    # Inside the cabinet the groups are drawn supply first, then each pump, PLC and control.
+    fr.layout.order(supply, *pumps, plc, control)
 
     return CabinetPoints(
         x1_l1, x1_l2, x1_l3, x1_n, x1_pe, motor_u, motor_v, motor_w, motor_pe, controller.x1
@@ -316,7 +326,7 @@ d.project(
     title="Two-pump station",
     number="EX-1",
     customer="Example works",
-    revision=6,
+    revision=7,
     author="fransys-examples",
 )
 d.revision(1, date="2026-09-23", text="First issue", created="SK")
@@ -351,11 +361,17 @@ d.revision(
     text="Pump cabinet 1.10: no mate, board unit or harness line; the Ethernet link W3 is a cable",
     created="SK",
 )
+d.revision(
+    7,
+    date="2027-01-02",
+    text="References now name the function: -U1-X1 is =SUP-U1-X1, -U1-X2 is =CTL-U1-X2, -U1-X4 is =SUP-U1-X4, -X0 is =SUP+EXT-X0 (Fransys 0.29.0)",
+    created="SK",
+)
 
 cab = d.add(cabinet, "U1", location=None)
 
 # -- outside the cabinet, at +EXT ----------------------------------------------------------
-with d.group("SUP", "Incoming supply"):
+with d.group("SUP", "Incoming supply") as supply:
     # The upstream terminals, by others, and the incoming cable.
     x0 = d.terminal_strip("X0", P.P_2002_1201, pe=P.P_2002_1207, external=True)
     upstream = [x0.run(kind, 1) for kind in ("L1", "L2", "L3", "N", "PE")]
@@ -365,16 +381,18 @@ with d.group("SUP", "Incoming supply"):
     ):
         w1.core(core, outside[1], inside[1])
 
+pumps = []
 for row in PUMPS:
     n = row.n
-    with d.group(f"P{n}", f"Pump {n}"):
+    with d.group(f"P{n}", f"Pump {n}") as pump_group:
         motor = d.device(f"M{n}", P.P_1LE1003_0EB42_2AA4)
         cable = d.cable(f"W{n}1", P.P_1119304, length_m=15)
         ends = (cab.U, cab.V, cab.W, cab.PE_PUMP)
         for core, (run, pin) in enumerate(zip(ends, ("U1", "V1", "W1", "PE"), strict=True), 1):
             cable.core(core, run[n], getattr(motor.motor, pin))
+    pumps.append(pump_group)
 
-with d.group("PLC", "WAGO PLC"):
+with d.group("PLC", "WAGO PLC") as plc:
     # The network switch is by others; a patch cable joins it to the controller's first
     # Ethernet port, every one of its eight cores landed on both ends.
     switch = d.device("K1", P.P_1085039, external=True)
@@ -382,7 +400,9 @@ with d.group("PLC", "WAGO PLC"):
     for core in range(1, 9):
         w3.core(core, cab.ETH[core], switch.port_1[core])  # ty: ignore[invalid-argument-type] -- the typed part lists its pin names as literals; str(core) is one of them
 
-# Every profile field this leaves out takes its house value; the drawing order of the groups is the house one.
+# The groups are drawn supply first, then each pump, then the controller; every profile field this
+# leaves out takes its house value.
+fr.layout.order(supply, *pumps, plc)
 d.layout.profile(hide_unused_pins=True)
 
 # Cover paths are relative to this file, so they do not depend on the working directory.

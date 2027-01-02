@@ -17,13 +17,13 @@ designation,reference,description
 -Q21,=P2-Q21,"TeSys D contactor, 3-pole, AC-3 9 A, 1 NO + 1 NC auxiliary, 24 V DC coil"
 -T1,=CTL-T1,"Power supply, 1-phase, 24 V DC; 2.5 A"
 -U1,=PLC-U1,
--X1,-X1,
+-X1,=SUP-X1,
 -X1:L1:1,=SUP-X1:L1:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X1:L2:1,=SUP-X1:L2:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X1:L3:1,=SUP-X1:L3:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X1:N:1,=SUP-X1:N:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X1:PE:1,=SUP-X1:PE:1,"TOPJOB S ground terminal block, 2.5 mm2, green-yellow"
--X2,-X2,
+-X2,=CTL-X2,
 -X2:24V:1,=CTL-X2:24V:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X2:24V:2,=CTL-X2:24V:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X2:24V:3,=CTL-X2:24V:3,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
@@ -51,7 +51,7 @@ designation,reference,description
 -X3:V:2,=P2-X3:V:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X3:W:1,=P1-X3:W:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X3:W:2,=P2-X3:W:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
--X4,-X4,
+-X4,=SUP-X4,
 -X4:L1:1,=SUP-X4:L1:1,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X4:L1:2,=SUP-X4:L1:2,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"
 -X4:L1:3,=SUP-X4:L1:3,"TOPJOB S feed-through terminal block, 2.5 mm2, grey; 24 A; 800 V"

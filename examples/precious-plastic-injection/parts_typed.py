@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, Never, override
 from fransys import Terminal, Throw, TypedDevice, TypedFn
 
 SOURCES = ("example_parts",)
-LIBRARY_DIGEST = "be7fd8573174affd9bbe4585f760db36d2f905daf858d0a82613e489f469d08e"
+LIBRARY_DIGEST = "0e7c41df34a8626df155171d5d1c0b0918eb845dedb89c2c43c17b8bdf06a24c"
 
 
 class P_1085039__port_1(TypedFn):
@@ -20,9 +20,7 @@ class P_1085039__port_1(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(
-            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8]
-        ) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Terminal: ...
 
 
 class P_1085039(TypedDevice[Literal["port_1"], "P_1085039"]):
@@ -45,7 +43,7 @@ class P_1757022__x(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2, "3", 3]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3]) -> Terminal: ...
 
 
 class P_1757022(TypedDevice[Literal["x"], "P_1757022"]):
@@ -60,7 +58,7 @@ class P_1757255__x(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2, "3", 3]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3]) -> Terminal: ...
 
 
 class P_1757255(TypedDevice[Literal["x"], "P_1757255"]):
@@ -74,7 +72,7 @@ class P_1801_1102__sw(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class P_1801_1102(TypedDevice[Literal["sw"], "P_1801_1102"]):
@@ -87,10 +85,6 @@ class P_1LE1003_0EB42_2AA4__motor(TypedFn):
     U1: Terminal
     V1: Terminal
     W1: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["PE", "U1", "V1", "W1"]) -> Terminal: ...
 
 
 class P_1LE1003_0EB42_2AA4(TypedDevice[Literal["motor"], "P_1LE1003_0EB42_2AA4"]):
@@ -101,10 +95,6 @@ class P_1LE1003_0EB42_2AA4(TypedDevice[Literal["motor"], "P_1LE1003_0EB42_2AA4"]
 class P_2002_1201__terminal(TypedFn):
     external: Terminal
     internal: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["external", "internal"]) -> Terminal: ...
 
 
 class P_2002_1201(TypedDevice[Literal["terminal"], "P_2002_1201"]):
@@ -115,10 +105,6 @@ class P_2002_1201(TypedDevice[Literal["terminal"], "P_2002_1201"]):
 class P_2002_1204__terminal(TypedFn):
     external: Terminal
     internal: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["external", "internal"]) -> Terminal: ...
 
 
 class P_2002_1204(TypedDevice[Literal["terminal"], "P_2002_1204"]):
@@ -129,10 +115,6 @@ class P_2002_1204(TypedDevice[Literal["terminal"], "P_2002_1204"]):
 class P_2002_1207__terminal(TypedFn):
     external: Terminal
     internal: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["external", "internal"]) -> Terminal: ...
 
 
 class P_2002_1207(TypedDevice[Literal["terminal"], "P_2002_1207"]):
@@ -152,9 +134,7 @@ class P_21700601__x(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(
-            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8]
-        ) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Terminal: ...
 
 
 class P_21700601(TypedDevice[Literal["x"], "P_21700601"]):
@@ -181,10 +161,6 @@ class P_3LD2054_0TK51__main(TypedFn):
     P_4T2: Terminal
     P_5L3: Terminal
     P_6T3: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["1L1", "2T1", "3L2", "4T2", "5L3", "6T3"]) -> Terminal: ...
 
 
 class P_3LD2054_0TK51(TypedDevice[Literal["main"], "P_3LD2054_0TK51"]):
@@ -202,9 +178,7 @@ class P_3NW7033__main(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(
-            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6]
-        ) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3, 4, 5, 6]) -> Terminal: ...
 
 
 class P_3NW7033(TypedDevice[Literal["main"], "P_3NW7033"]):
@@ -219,10 +193,6 @@ class P_3NW8004_1(TypedDevice[Never, "P_3NW8004_1"]):
 class P_3SU1102_6AA40_1AA0__lamp(TypedFn):
     X1: Terminal
     X2: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["X1", "X2"]) -> Terminal: ...
 
 
 class P_3SU1102_6AA40_1AA0(TypedDevice[Literal["lamp"], "P_3SU1102_6AA40_1AA0"]):
@@ -233,10 +203,6 @@ class P_3SU1102_6AA40_1AA0(TypedDevice[Literal["lamp"], "P_3SU1102_6AA40_1AA0"])
 class P_40_61_9_024_1000__coil(TypedFn):
     A1: Terminal
     A2: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["A1", "A2"]) -> Terminal: ...
 
 
 class P_40_61_9_024_1000__contact(TypedFn):
@@ -248,7 +214,7 @@ class P_40_61_9_024_1000__contact(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["11", 11, "12", 12, "14", 14]) -> Terminal: ...
+        def __getitem__(self, m: Literal[11, 12, 14]) -> Terminal: ...
 
 
 class P_40_61_9_024_1000(TypedDevice[Literal["coil", "contact"], "P_40_61_9_024_1000"]):
@@ -265,7 +231,7 @@ class P_5SY6506_7__pole(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2, "3 N", "N 4"]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class P_5SY6506_7(TypedDevice[Literal["pole"], "P_5SY6506_7"]):
@@ -275,43 +241,23 @@ class P_5SY6506_7(TypedDevice[Literal["pole"], "P_5SY6506_7"]):
 
 class P_750_402__di_1(TypedFn):
     DI1: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DI1"]) -> Terminal: ...
 
 
 class P_750_402__di_2(TypedFn):
     DI2: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DI2"]) -> Terminal: ...
 
 
 class P_750_402__di_3(TypedFn):
     DI3: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DI3"]) -> Terminal: ...
 
 
 class P_750_402__di_4(TypedFn):
     DI4: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DI4"]) -> Terminal: ...
 
 
 class P_750_402__power(TypedFn):
     P_0V: Terminal
     P_24V: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["0V", "24V"]) -> Terminal: ...
 
 
 class P_750_402(TypedDevice[Literal["di_1", "di_2", "di_3", "di_4", "power"], "P_750_402"]):
@@ -325,43 +271,23 @@ class P_750_402(TypedDevice[Literal["di_1", "di_2", "di_3", "di_4", "power"], "P
 
 class P_750_504__do_1(TypedFn):
     DO1: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DO1"]) -> Terminal: ...
 
 
 class P_750_504__do_2(TypedFn):
     DO2: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DO2"]) -> Terminal: ...
 
 
 class P_750_504__do_3(TypedFn):
     DO3: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DO3"]) -> Terminal: ...
 
 
 class P_750_504__do_4(TypedFn):
     DO4: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["DO4"]) -> Terminal: ...
 
 
 class P_750_504__power(TypedFn):
     P_0V: Terminal
     P_24V: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["0V", "24V"]) -> Terminal: ...
 
 
 class P_750_504(TypedDevice[Literal["do_1", "do_2", "do_3", "do_4", "power"], "P_750_504"]):
@@ -380,19 +306,11 @@ class P_750_600(TypedDevice[Never, "P_750_600"]):
 class P_750_8212__field(TypedFn):
     _plus: Terminal
     _minus: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["+", "-"]) -> Terminal: ...
 
 
 class P_750_8212__system(TypedFn):
     P_0V: Terminal
     P_24_V: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["0V", "24 V"]) -> Terminal: ...
 
 
 class P_750_8212__x1(TypedFn):
@@ -407,9 +325,7 @@ class P_750_8212__x1(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(
-            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8]
-        ) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Terminal: ...
 
 
 class P_750_8212__x2(TypedFn):
@@ -424,9 +340,7 @@ class P_750_8212__x2(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(
-            self, m: Literal["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8]
-        ) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Terminal: ...
 
 
 class P_750_8212(TypedDevice[Literal["field", "system", "x1", "x2"], "P_750_8212"]):
@@ -443,7 +357,7 @@ class LADN22__brk(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["61/NC", "62", 62]) -> Terminal: ...
+        def __getitem__(self, m: Literal[62]) -> Terminal: ...
 
 
 class LADN22__make(TypedFn):
@@ -452,7 +366,7 @@ class LADN22__make(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["53/NO", "54", 54]) -> Terminal: ...
+        def __getitem__(self, m: Literal[54]) -> Terminal: ...
 
 
 class LADN22__nc_2(TypedFn):
@@ -461,7 +375,7 @@ class LADN22__nc_2(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["71/NC", "72", 72]) -> Terminal: ...
+        def __getitem__(self, m: Literal[72]) -> Terminal: ...
 
 
 class LADN22__no_2(TypedFn):
@@ -470,7 +384,7 @@ class LADN22__no_2(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["83/NO", "84", 84]) -> Terminal: ...
+        def __getitem__(self, m: Literal[84]) -> Terminal: ...
 
 
 class LADN22(TypedDevice[Literal["brk", "make", "nc_2", "no_2"], "LADN22"]):
@@ -487,7 +401,7 @@ class LC1D09BD__aux(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["13/NO", "14", 14]) -> Terminal: ...
+        def __getitem__(self, m: Literal[14]) -> Terminal: ...
 
 
 class LC1D09BD__aux_nc(TypedFn):
@@ -496,16 +410,12 @@ class LC1D09BD__aux_nc(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["21/NC", "22", 22]) -> Terminal: ...
+        def __getitem__(self, m: Literal[22]) -> Terminal: ...
 
 
 class LC1D09BD__coil(TypedFn):
     A1: Terminal
     A2: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["A1", "A2"]) -> Terminal: ...
 
 
 class LC1D09BD__main(TypedFn):
@@ -515,12 +425,6 @@ class LC1D09BD__main(TypedFn):
     P_4_T2: Terminal
     P_5_L3: Terminal
     P_6_T3: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(
-            self, m: Literal["1/L1", "2/T1", "3/L2", "4/T2", "5/L3", "6/T3"]
-        ) -> Terminal: ...
 
 
 class LC1D09BD(TypedDevice[Literal["aux", "aux_nc", "coil", "main"], "LC1D09BD"]):
@@ -537,7 +441,7 @@ class LRD08__brk(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["95", 95, "96", 96]) -> Terminal: ...
+        def __getitem__(self, m: Literal[95, 96]) -> Terminal: ...
 
 
 class LRD08__main(TypedFn):
@@ -547,12 +451,6 @@ class LRD08__main(TypedFn):
     P_4_T2: Terminal
     P_5_L3: Terminal
     P_6_T3: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(
-            self, m: Literal["1/L1", "2/T1", "3/L2", "4/T2", "5/L3", "6/T3"]
-        ) -> Terminal: ...
 
 
 class LRD08__make(TypedFn):
@@ -561,7 +459,7 @@ class LRD08__make(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["97", 97, "98", 98]) -> Terminal: ...
+        def __getitem__(self, m: Literal[97, 98]) -> Terminal: ...
 
 
 class LRD08(TypedDevice[Literal["brk", "main", "make"], "LRD08"]):
@@ -574,27 +472,15 @@ class LRD08(TypedDevice[Literal["brk", "main", "make"], "LRD08"]):
 class QUINT4_PS_1AC_24DC_2_5_SC__input(TypedFn):
     L__plus: Terminal
     N__minus: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["L/+", "N/-"]) -> Terminal: ...
 
 
 class QUINT4_PS_1AC_24DC_2_5_SC__output(TypedFn):
     _plus: Terminal
     _minus: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["+", "-"]) -> Terminal: ...
 
 
 class QUINT4_PS_1AC_24DC_2_5_SC__signal(TypedFn):
     SIG: Terminal
-    if TYPE_CHECKING:
-
-        @override
-        def __getitem__(self, m: Literal["SIG"]) -> Terminal: ...
 
 
 class QUINT4_PS_1AC_24DC_2_5_SC(
@@ -612,7 +498,7 @@ class REX_C100FK02_V_AN__alarm(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["6", 6, "7", 7]) -> Terminal: ...
+        def __getitem__(self, m: Literal[6, 7]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN__out_3(TypedFn):
@@ -620,7 +506,7 @@ class REX_C100FK02_V_AN__out_3(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["3", 3]) -> Terminal: ...
+        def __getitem__(self, m: Literal[3]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN__power(TypedFn):
@@ -629,7 +515,7 @@ class REX_C100FK02_V_AN__power(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN__rtd_8(TypedFn):
@@ -637,7 +523,7 @@ class REX_C100FK02_V_AN__rtd_8(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["8", 8]) -> Terminal: ...
+        def __getitem__(self, m: Literal[8]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN__ssr_drive(TypedFn):
@@ -646,7 +532,7 @@ class REX_C100FK02_V_AN__ssr_drive(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["4", 4, "5", 5]) -> Terminal: ...
+        def __getitem__(self, m: Literal[4, 5]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN__tc_in(TypedFn):
@@ -655,7 +541,7 @@ class REX_C100FK02_V_AN__tc_in(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["9", 9, "10", 10]) -> Terminal: ...
+        def __getitem__(self, m: Literal[9, 10]) -> Terminal: ...
 
 
 class REX_C100FK02_V_AN(
@@ -682,7 +568,7 @@ class SSR_40DA__input(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["3", 3, "4", 4]) -> Terminal: ...
+        def __getitem__(self, m: Literal[3, 4]) -> Terminal: ...
 
 
 class SSR_40DA__output(TypedFn):
@@ -691,7 +577,7 @@ class SSR_40DA__output(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class SSR_40DA(TypedDevice[Literal["input", "output"], "SSR_40DA"]):
@@ -706,7 +592,7 @@ class a12022000ux0095__heater(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class a12022000ux0095(TypedDevice[Literal["heater"], "a12022000ux0095"]):
@@ -720,7 +606,7 @@ class a18111600ux0387__sig(TypedFn):
     if TYPE_CHECKING:
 
         @override
-        def __getitem__(self, m: Literal["1", 1, "2", 2]) -> Terminal: ...
+        def __getitem__(self, m: Literal[1, 2]) -> Terminal: ...
 
 
 class a18111600ux0387(TypedDevice[Literal["sig"], "a18111600ux0387"]):
